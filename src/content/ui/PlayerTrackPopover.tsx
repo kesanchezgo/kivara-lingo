@@ -106,7 +106,7 @@ export function PlayerTrackPopover({
       aria-modal="false"
       aria-label={t('player.audioAndSubtitles')}
       onKeyDownCapture={onKeyDown}
-      className="absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl bg-zinc-950/95 backdrop-blur-xl ring-1 ring-white/[0.1] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)] text-zinc-100 overflow-hidden pointer-events-auto"
+      className="absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl bg-zinc-950/95 ring-1 ring-white/[0.1] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)] text-zinc-100 overflow-hidden pointer-events-auto"
       style={{ maxHeight: `min(380px, max(180px, ${availableAbovePx ?? 380}px))` }}
     >
       {empty ? (

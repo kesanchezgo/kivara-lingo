@@ -264,7 +264,7 @@ export function StudyBar(props: StudyBarProps) {
       ref={barRef}
       className={native
         ? 'relative z-30 flex items-center gap-0.5 h-9 text-white/90 transition-opacity duration-200 opacity-100 pointer-events-auto'
-        : `absolute right-3 z-30 flex items-center gap-0.5 rounded-lg bg-zinc-900/80 ring-1 ring-white/[0.08] backdrop-blur-md p-0.5 text-white transition-opacity duration-200 ${
+        : `absolute right-3 z-30 flex items-center gap-0.5 rounded-lg bg-zinc-900/90 ring-1 ring-white/[0.08] p-0.5 text-white transition-opacity duration-200 ${
           visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         } [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto`}
       style={native ? undefined : placement.left != null

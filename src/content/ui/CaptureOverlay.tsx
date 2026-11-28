@@ -53,7 +53,7 @@ export function CaptureOverlay({
           <div
             role="status"
             aria-live="polite"
-            className="bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl pl-3 pr-4 py-2.5 flex items-center gap-3 shadow-[0_12px_32px_-8px_rgba(0,0,0,.45)]"
+            className="bg-white/95 dark:bg-zinc-900/95 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl pl-3 pr-4 py-2.5 flex items-center gap-3 shadow-[0_12px_32px_-8px_rgba(0,0,0,.45)]"
           >
             <div className="w-8 h-8 rounded-lg bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] flex items-center justify-center shrink-0">
               <AudioLines size={16} className="text-indigo-600 dark:text-indigo-300" />

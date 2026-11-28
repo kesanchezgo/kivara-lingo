@@ -25,7 +25,8 @@ import { useKivaraStore } from '../../shared/use-kivara-store';
 import { nativePopupOpen } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
 import { comboOf, withCombo } from './combo-hints';
-import { usePlaybackTimeMs } from './useStudyPlayback';
+import { readPlaybackTimeMs, usePlaybackTimeMs } from './useStudyPlayback';
+import { onDomChanged } from './dom-observer';
 import { PlayerTrackPopover } from './PlayerTrackPopover';
 import { PlayerEpisodesPopover } from './PlayerEpisodesPopover';
 import { listEpisodesThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
@@ -151,13 +152,16 @@ function SeekBar({ duration, onSeek, interactive, video }: {
       const ranges = video.buffered;
       setBufferedMs(ranges && ranges.length > 0 ? ranges.end(ranges.length - 1) * 1000 : 0);
     };
+    // PR #173: `progress` + `loadedmetadata` only. The per-frame time event
+    // fired a setState on every playback frame, and a render per frame on a
+    // DRM surface is part of the storm this PR removes; the buffered fill
+    // moves when the player actually appends data, which is what `progress`
+    // reports.
     video.addEventListener('progress', sync);
-    video.addEventListener('timeupdate', sync);
     video.addEventListener('loadedmetadata', sync);
     sync();
     return () => {
       video.removeEventListener('progress', sync);
-      video.removeEventListener('timeupdate', sync);
       video.removeEventListener('loadedmetadata', sync);
     };
   }, [video]);
@@ -402,9 +406,9 @@ function useNativeControl(selector: string): boolean {
   useEffect(() => {
     const check = () => setPresent(!!document.querySelector(selector));
     check();
-    const observer = typeof MutationObserver === 'function' ? new MutationObserver(check) : null;
-    observer?.observe(document.documentElement, { childList: true, subtree: true });
-    return () => observer?.disconnect();
+    // PR #173: the shared, coalesced observer — one sweep for every watcher
+    // instead of one private observer per selector.
+    return onDomChanged(check);
   }, [selector]);
   return present;
 }
@@ -488,11 +492,9 @@ export function PlayerBar({
   useEffect(() => {
     const check = () => setPopupOpen(popupOpenNow());
     check();
-    const observer = typeof MutationObserver === 'function'
-      ? new MutationObserver(check)
-      : null;
-    observer?.observe(document.body, { childList: true, subtree: true });
-    return () => observer?.disconnect();
+    // PR #173: same shared observer as the control probes — one sweep, one
+    // React render per coalesced batch.
+    return onDomChanged(check);
   }, []);
   // The icon follows the real state, which the browser owns, not us.
   useEffect(() => {
@@ -576,14 +578,22 @@ export function PlayerBar({
       return null;
     }
   }, []);
+  // PR #173: the catalog is read ON DEMAND — a click (or hover) on Episodios
+  // asks the graph then. Netflix starts the video the moment the tray mounts,
+  // and walking a real falcorCache on that frame stole time from the decoder:
+  // the boot stall this PR fixes. Compat: when the site mounts NO episodes
+  // control (a film hides it too), ONE deferred look after 2.5 s decides
+  // whether the button exists at all; it is cancelled on unmount and never
+  // runs on frame 0.
+  const deferredCatalogTried = useRef(false);
   useEffect(() => {
-    let cancelled = false;
-    void refreshCatalog().then((next) => {
-      if (cancelled) return;
-      setCatalog(next);
-    });
-    return () => { cancelled = true; };
-  }, [refreshCatalog, video]);
+    if (episodes || deferredCatalogTried.current) return;
+    const handle = window.setTimeout(() => {
+      deferredCatalogTried.current = true;
+      void refreshCatalog();
+    }, 2500);
+    return () => window.clearTimeout(handle);
+  }, [episodes, refreshCatalog]);
   // The tray holds still while a menu is open, and any interruption (a capture,
   // a native popup) closes it: its anchors move under those conditions.
   useEffect(() => {
@@ -639,10 +649,12 @@ export function PlayerBar({
     };
   }, [openPopover]);
   const nextEpisode = useNativeControl('[data-uia="control-next"]');
-  const time = usePlaybackTimeMs();
 
   const seekBy = (deltaMs: number) => {
-    const target = time + deltaMs;
+    // PR #173: synchronous read, no subscription — the ROOT of the tray must
+    // not re-render at the tick rate; only SeekBar and TimeReadout follow the
+    // playhead (they are the leaves that draw it).
+    const target = readPlaybackTimeMs() + deltaMs;
     // Through the adapter, never the element: Netflix rejects direct writes
     // (M7375) and the controller is what keeps seeking alive across episodes.
     onSeek(deltaMs < 0 ? Math.max(0, target) : duration > 0 ? Math.min(duration, target) : target);
@@ -678,7 +690,7 @@ export function PlayerBar({
       role="toolbar"
       aria-label={t('rail.title')}
       onFocusCapture={wakeOnFocus}
-      className={`absolute inset-x-4 bottom-3 px-4 pt-2.5 pb-2.5 rounded-2xl z-20 bg-zinc-950/85 backdrop-blur-xl ring-1 ring-white/[0.08] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.75)] flex flex-col gap-2 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
+      className={`absolute inset-x-4 bottom-3 px-4 pt-2.5 pb-2.5 rounded-2xl z-20 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.75)] flex flex-col gap-2 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -773,6 +785,9 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             {(episodes || (catalog?.seasons.length ?? 0) > 0) && (
               <button type="button"
                 data-kvl-trigger="episodes"
+                // Reaching for the button is the moment the graph is worth
+                // reading: a prefetch that costs nothing when it is cached.
+                onPointerEnter={() => { if (!catalog) void refreshCatalog(); }}
                 onClick={() => {
                   if ((catalog?.seasons.length ?? 0) > 0) {
                     setOpenPopover((open) => (open === 'episodes' ? null : 'episodes'));
