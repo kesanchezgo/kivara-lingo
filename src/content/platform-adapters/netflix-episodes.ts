@@ -149,7 +149,15 @@ function readSeasonLabel(cache: unknown, node: unknown, state: WalkState): { tit
   };
 }
 
-/** Every node directly under `videos`, bounded by the walk budget. */
+/**
+ * PR #173: a real `falcorCache` accumulates EVERY video the /browse rows ever
+ * fetched — thousands of entries on a long session. The walk never touches
+ * more than this many video keys, and each key costs budget even when the
+ * node turns out to be a stranger's video, so the seasons walk keeps its share.
+ */
+const MAX_VIDEO_KEYS = 600;
+
+/** Every node directly under `videos`, bounded by the walk budget and the cap. */
 function videoNodes(cache: unknown, videos: unknown, state: WalkState): unknown[] {
   if (!videos || typeof videos !== 'object') return [];
   const out: unknown[] = [];
@@ -159,8 +167,9 @@ function videoNodes(cache: unknown, videos: unknown, state: WalkState): unknown[
   } catch {
     return [];
   }
-  for (const key of keys) {
+  for (const key of keys.slice(0, MAX_VIDEO_KEYS)) {
     if (state.budget <= 0) break;
+    state.budget -= 1;
     const node = safeRead(videos, key);
     if (node !== undefined) out.push(node);
     void cache;
@@ -184,6 +193,13 @@ export function extractNetflixEpisodesCatalog(
     const state: WalkState = { budget: MAX_NODES };
 
     const videos = safeRead(cache, 'videos');
+    // PR #173: the current video's OWN node decides film-or-episode in ONE
+    // read. A real cache lists thousands of videos; walking them all to learn
+    // that this one is a film was time paid on the video's first frame.
+    if (currentVideoId !== undefined) {
+      const own = safeRead(videos, currentVideoId);
+      if (own !== undefined && readEpisodeFacts(cache, own, state) === null) return null;
+    }
     const facts: EpisodeFacts[] = [];
     for (const node of videoNodes(cache, videos, state)) {
       if (state.budget <= 0) break;

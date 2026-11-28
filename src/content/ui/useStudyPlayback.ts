@@ -50,6 +50,25 @@ export function usePlaybackTimeMs(): number {
   return useSyncExternalStore(subscribeClock, () => clockMs, () => clockMs);
 }
 
+/**
+ * PR #173: the same playhead WITHOUT subscribing. Event handlers and seek
+ * math (the ±10 s buttons) read it synchronously — a subscriber re-renders at
+ * the tick rate, and the tray's owner must not be a 10 Hz render surface.
+ */
+export function readPlaybackTimeMs(): number {
+  return clockMs;
+}
+
+/** Test seam (pr173): drive the clock exactly the way a tick does. */
+export function __publishPlaybackTimeForTests(ms: number): void {
+  publishTime(ms);
+}
+
+/** Test seam (pr173): how many surfaces subscribe to the clock right now. */
+export function __playbackClockListenerCount(): number {
+  return clockListeners.size;
+}
+
 /** Playhead polling period, ms. */
 const TICK_MS = 100;
 /**

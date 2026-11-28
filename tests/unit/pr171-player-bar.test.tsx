@@ -43,14 +43,16 @@ const barProps = () => ({
 const byLabel = (label: string) => screen.getByRole('button', { name: label });
 
 describe('PR #171 · the floating tray', () => {
-  it('is the modern dock: inset, rounded, blurred, above the bottom edge', () => {
+  it('is the modern dock: inset, rounded, opaque enough, above the bottom edge', () => {
     const { container } = render(<PlayerBar {...barProps()} />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-bar]')!;
     expect(bar.className).toContain('inset-x-4');
     expect(bar.className).toContain('bottom-3');
     expect(bar.className).toContain('rounded-2xl');
-    expect(bar.className).toContain('backdrop-blur-xl');
-    expect(bar.className).toContain('bg-zinc-950/85');
+    // PR #173: backdrop-filter over a Widevine <video> forces GPU readbacks
+    // that end in TDR on Windows — the tray is a clean translucent panel.
+    expect(bar.className).not.toContain('backdrop-blur');
+    expect(bar.className).toContain('bg-zinc-950/92');
     // The caption needs to clear the 12px gap under the tray: App adds it, and
     // the constant is exported so App and the tests share one number.
     expect(OWNED_BAR_BOTTOM_OFFSET_PX).toBe(12);

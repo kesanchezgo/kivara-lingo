@@ -68,34 +68,31 @@ afterEach(() => {
 });
 
 describe('PR #172 · the episodes trigger and a late catalog', () => {
-  it('re-reads the catalog on the click, and opens OUR menu instead of the native one', async () => {
+  it('reads the catalog on the click, and opens OUR menu instead of the native one', async () => {
     // The graph is not hydrated yet, but Netflix's own episodes control is on
-    // screen: that is what makes our trigger exist in the first place.
+    // screen: that is what makes our trigger exist in the first place. With no
+    // mount-time read (PR #173), the click IS the first look at the graph.
     const native = document.createElement('button');
     native.setAttribute('data-uia', 'control-episodes');
     const nativeClicked = vi.fn();
     native.addEventListener('click', nativeClicked);
     document.body.appendChild(native);
 
-    listEpisodesThroughMainWorld
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(CATALOG);
+    listEpisodesThroughMainWorld.mockResolvedValueOnce(CATALOG);
 
     render(<PlayerBar {...barProps()} />);
-    // The mount read came back empty…
-    await act(async () => { await Promise.resolve(); });
     expect(document.querySelector('[data-kvl-episodes-popover]')).toBeNull();
 
     fireEvent.click(screen.getByRole('button', { name: t('player.episodes') }));
-    // …and the click found the graph.
+    // The click found the graph and opened OUR menu.
     await waitFor(() => expect(document.querySelector('[data-kvl-episodes-popover]')).not.toBeNull());
-    expect(listEpisodesThroughMainWorld, 'one retry, not a loop').toHaveBeenCalledTimes(2);
+    expect(listEpisodesThroughMainWorld, 'one read, not a loop').toHaveBeenCalledTimes(1);
     expect(nativeClicked, 'the user never sees Netflix own drawer').not.toHaveBeenCalled();
     expect(screen.getByText('Chapter Two')).toBeTruthy();
     expect(nativePopupOpen(document), 'our menu is not a native popup').toBe(false);
   });
 
-  it('falls back to the site menu only when the retry is empty too', async () => {
+  it('falls back to the site menu only when the click read is empty too', async () => {
     const native = document.createElement('button');
     native.setAttribute('data-uia', 'control-episodes');
     const nativeClicked = vi.fn();
@@ -111,18 +108,48 @@ describe('PR #172 · the episodes trigger and a late catalog', () => {
     expect(document.querySelector('[data-kvl-episodes-popover]'), 'nothing to list').toBeNull();
   });
 
-  it('names the catalog read after the video, so a new episode is not the old list', async () => {
-    const video = document.createElement('video');
-    document.body.appendChild(video);
-    listEpisodesThroughMainWorld.mockResolvedValue(CATALOG);
-    const { rerender } = render(<PlayerBar {...barProps()} video={video} />);
-    await waitFor(() => expect(listEpisodesThroughMainWorld).toHaveBeenCalledTimes(1));
+  it('never reads the catalog on mount; ONE deferred look when the site has no episodes control', async () => {
+    // PR #173: Netflix starts the video the moment the tray mounts — walking
+    // the falcorCache on frame 0 is the boot stall PR #173 removes.
+    vi.useFakeTimers();
+    try {
+      listEpisodesThroughMainWorld.mockResolvedValue(CATALOG);
+      const page = render(<PlayerBar {...barProps()} />);
+      await act(async () => { await Promise.resolve(); });
+      expect(listEpisodesThroughMainWorld, 'nothing on frame 0').not.toHaveBeenCalled();
 
-    // The player swaps the element when the episode changes: the catalog is
-    // re-read, because the graph belongs to the video that is playing.
-    const next = document.createElement('video');
-    document.body.appendChild(next);
-    rerender(<PlayerBar {...barProps()} video={next} />);
-    await waitFor(() => expect(listEpisodesThroughMainWorld).toHaveBeenCalledTimes(2));
+      // Without a native control the button cannot exist yet, so ONE look is
+      // deferred past the video's start.
+      await vi.advanceTimersByTimeAsync(2_600);
+      expect(listEpisodesThroughMainWorld, 'one deferred look, not a loop').toHaveBeenCalledTimes(1);
+      expect(document.querySelector('[data-kvl-episodes-popover]')).toBeNull();
+
+      // Unmounting cancels whatever is pending: nothing reads after death.
+      page.unmount();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(listEpisodesThroughMainWorld).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('the deferred look never arms when the site already exposes its control', async () => {
+    vi.useFakeTimers();
+    try {
+      listEpisodesThroughMainWorld.mockResolvedValue(CATALOG);
+      // Present BEFORE the mount: `useNativeControl` reads it at init, so the
+      // deferred fallback is not needed at all — the click and the hover read
+      // the graph on demand instead.
+      const native = document.createElement('button');
+      native.setAttribute('data-uia', 'control-episodes');
+      document.body.appendChild(native);
+      const page = render(<PlayerBar {...barProps()} />);
+      await act(async () => { await Promise.resolve(); });
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(listEpisodesThroughMainWorld, 'the site answered first').not.toHaveBeenCalled();
+      page.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
