@@ -203,7 +203,7 @@ function StudyPausedPill({
         type="button"
         data-chrome
         onClick={onResume}
-        className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-zinc-900/75 backdrop-blur-md ring-1 ring-white/10 text-white/85 text-[11px] font-medium px-2.5 h-7 rounded-full shadow-lg hover:bg-zinc-800/80 transition-colors kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-300/80"
+        className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-zinc-900/92 ring-1 ring-white/10 text-white/85 text-[11px] font-medium px-2.5 h-7 rounded-full shadow-lg hover:bg-zinc-800/80 transition-colors kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-300/80"
       >
         <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
         {t('rail.pausedEnd')}
@@ -212,7 +212,7 @@ function StudyPausedPill({
   }
   if (lookupPaused) {
     return (
-      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-zinc-900/75 backdrop-blur-md ring-1 ring-white/10 text-white/85 text-[11px] font-medium px-2.5 h-7 rounded-full shadow-lg pointer-events-none">
+      <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-zinc-900/92 ring-1 ring-white/10 text-white/85 text-[11px] font-medium px-2.5 h-7 rounded-full shadow-lg pointer-events-none">
         <Pause size={11} weight="fill" className="text-indigo-300" aria-hidden="true" />
         {t('ovl.paused')}
       </div>

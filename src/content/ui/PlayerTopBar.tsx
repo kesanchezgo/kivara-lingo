@@ -91,7 +91,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
     >
       {/* ── Left: back + what is playing ───────────────────────────────── */}
       <div className="flex min-w-0 items-center gap-2">
-        <div className={`h-9 ${title ? 'pl-1.5 pr-3' : 'px-1'} flex items-center gap-2 rounded-xl bg-zinc-950/85 backdrop-blur-xl ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)] ${capsulePointer}`}>
+        <div className={`h-9 ${title ? 'pl-1.5 pr-3' : 'px-1'} flex items-center gap-2 rounded-xl bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)] ${capsulePointer}`}>
           <button
             type="button"
             onClick={goBack}

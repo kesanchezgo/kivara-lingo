@@ -922,7 +922,7 @@ export function WordPopover({
         whiteSpace: 'normal',
       }}
     >
-      <div className="flex flex-col bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] overflow-hidden text-left text-zinc-900 dark:text-white">
+      <div className="flex flex-col bg-white/95 dark:bg-zinc-900/95 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] overflow-hidden text-left text-zinc-900 dark:text-white">
         {/* Header — text only. Every clickable control lives in the pinned
             edge action bar below/above so nothing here drifts as content lands. */}
         <div className="flex items-start justify-between gap-3 px-3.5 pt-3 pb-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">

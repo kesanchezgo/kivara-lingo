@@ -27,6 +27,7 @@ import {
   pickNetflixManifestTrack,
 } from './netflix-manifest-hook';
 import { parseAny, detectSubtitleKind, detectTrackLanguage } from './parsers';
+import { MAX_SUBTITLE_BYTES, isBinaryMediaRangeOrMime, looksLikeTextPrefix } from './binary-media-guard';
 import { pickTimedTextTrack } from './timed-text';
 import { extractNetflixEpisodesCatalog } from './netflix-episodes';
 
@@ -164,11 +165,6 @@ declare global {
     return SNIFF_HOSTS.some((re) => re.test(host)) || host === window.location.hostname;
   }
 
-  function looksLikeSubtitle(body: string): boolean {
-    if (!body) return false;
-    return detectSubtitleKind('', body) !== null;
-  }
-
   function looksLikeDashManifest(body: string, url: string): boolean {
     if (!body) return false;
     if (/\.mpd(\?|$)/i.test(url)) return true;
@@ -245,10 +241,12 @@ declare global {
     }
   }
 
-  function maybePostCues(url: string, body: string, fromSniff: boolean) {
-    // Sniff requests aren't guaranteed to be subtitles — gate them on the
-    // body header so we don't try to parse random JSON / HTML.
-    if (fromSniff && !looksLikeSubtitle(body) && !looksLikeDashManifest(body, url)) {
+  function maybePostCues(url: string, body: string) {
+    // PR #173: the signature gate is UNCONDITIONAL. A fast-matched URL whose
+    // body is not a subtitle or a manifest — a binary that lied about its
+    // headers, an empty placeholder — must never reach the parser, whatever
+    // path brought the body here.
+    if (detectSubtitleKind(url, body) === null && !looksLikeDashManifest(body, url)) {
       return;
     }
     postCues(url, body);
@@ -283,13 +281,27 @@ declare global {
           ? args[0]
           : (args[0] as Request)?.url || (args[0] as URL)?.href || '';
       if (!url) return response;
+      // PR #173: the binary guard runs BEFORE any clone. Netflix's video and
+      // audio segments share the subtitle CDN and its `?o=` parameter; cloning
+      // one read the whole encrypted stream back into memory on every chunk —
+      // on Windows with Widevine DRM that is the readback storm that kills the
+      // decoder (TDR, green frames). Media answers here untouched.
+      if (
+        isBinaryMediaRangeOrMime(
+          url,
+          response.headers?.get?.('content-type'),
+          response.headers?.get?.('content-length'),
+        )
+      ) {
+        return response;
+      }
       const fast = isFastMatch(url);
       const sniff = !fast && shouldSniff(url);
       if (fast || sniff) {
         response
           .clone()
           .text()
-          .then((body) => maybePostCues(url, body, sniff))
+          .then((body) => maybePostCues(url, body))
           .catch(() => {});
       }
     } catch (err) {
@@ -308,7 +320,13 @@ declare global {
         return typeof xhr.responseText === 'string' ? xhr.responseText : null;
       }
       if (t === 'arraybuffer' && xhr.response instanceof ArrayBuffer) {
-        if (xhr.response.byteLength > 2 * 1024 * 1024) return null;
+        if (xhr.response.byteLength > MAX_SUBTITLE_BYTES) return null;
+        // PR #173: decide on the first 512 bytes only. A subtitle or a
+        // manifest declares itself at the head of the file; encrypted media
+        // starts with NUL bytes and box names. If the head is not text, the
+        // buffer is NEVER decoded whole.
+        const head = new Uint8Array(xhr.response, 0, Math.min(512, xhr.response.byteLength));
+        if (!looksLikeTextPrefix(head)) return null;
         return new TextDecoder('utf-8', { fatal: false }).decode(xhr.response);
       }
       if (t === 'json') return null;
@@ -324,7 +342,6 @@ declare global {
   function PatchedXHR(this: any) {
     const xhr = new OrigXHR();
     let interceptUrl: string | null = null;
-    let sniffOnly = false;
     const origOpen = xhr.open;
     xhr.open = function (
       method: string,
@@ -343,12 +360,8 @@ declare global {
             url = u;
           }
         }
-        if (isFastMatch(u)) {
+        if (isFastMatch(u) || shouldSniff(u)) {
           interceptUrl = u;
-          sniffOnly = false;
-        } else if (shouldSniff(u)) {
-          interceptUrl = u;
-          sniffOnly = true;
         }
       } catch {
         // ignore
@@ -357,9 +370,20 @@ declare global {
     };
     xhr.addEventListener('load', () => {
       if (!interceptUrl) return;
+      // PR #173: media aborts in O(1) — the URL and the headers decide before
+      // a single byte of `xhr.response` is read.
+      if (
+        isBinaryMediaRangeOrMime(
+          interceptUrl,
+          xhr.getResponseHeader?.('content-type'),
+          xhr.getResponseHeader?.('content-length'),
+        )
+      ) {
+        return;
+      }
       try {
         const body = decodeXhrBody(xhr);
-        if (body) maybePostCues(interceptUrl, body, sniffOnly);
+        if (body) maybePostCues(interceptUrl, body);
       } catch (err) {
         // Players that use `responseType = 'arraybuffer'` (HBO Max, etc.) used
         // to throw an InvalidStateError here because we read `responseText`
