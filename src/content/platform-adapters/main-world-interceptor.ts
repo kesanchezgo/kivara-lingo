@@ -438,9 +438,16 @@ declare global {
   // `XMLHttpRequest.DONE === undefined`, and page code comparing against it
   // (Netflix's player does) broke in ways that were miserable to trace.
   Object.setPrototypeOf(PatchedXHR, OrigXHR);
+  // defineProperty, never assignment: the real XMLHttpRequest constants are
+  // inherited NON-WRITABLE data properties after the setPrototypeOf above, so
+  // a plain assignment throws (strict mode) and would kill the whole script.
   for (const [index, constant] of ['UNSENT', 'OPENED', 'HEADERS_RECEIVED', 'LOADING', 'DONE'].entries()) {
-    (PatchedXHR as unknown as Record<string, unknown>)[constant] =
-      (OrigXHR as unknown as Record<string, unknown>)[constant] ?? index;
+    Object.defineProperty(PatchedXHR, constant, {
+      value: (OrigXHR as unknown as Record<string, unknown>)[constant] ?? index,
+      writable: false,
+      enumerable: true,
+      configurable: true,
+    });
   }
 
   (window as any).XMLHttpRequest = PatchedXHR;
