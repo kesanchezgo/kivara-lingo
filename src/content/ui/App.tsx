@@ -11,7 +11,7 @@ import { usePointerIdleOverPlayer } from './pointer-idle';
 import { playSound } from '../../ui/sounds';
 import { Pause } from '../../ui/icons';
 import { useKivaraStore } from '../../shared/use-kivara-store';
-import { captureFrame, captureBestFrame } from '../capture/frame';
+import { captureBestFrame, captureFrame, hasEncryptedMediaKeys } from '../capture/frame';
 import { comboFromEvent, normalizeCombo, readManifestCombos } from '../../shared/shortcuts';
 import { dbgOnce } from '../../shared/logger';
 import { focusInsideKivaraZone, getShadowRoot, overKivaraZone } from '../shadow-host';
@@ -1445,6 +1445,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         );
         return;
       }
+      // PR #174: DRM pixels are protected — no canvas is ever built, and the
+      // toast explains instead of shipping a black rectangle.
+      if (hasEncryptedMediaKeys(videoElement)) {
+        toast.error(t('app.frameCaptureFailed'));
+        return;
+      }
       void captureFrame(videoElement).then(async (frameDataUrl) => {
         if (!frameDataUrl) {
           toast.error(t('app.frameCaptureFailed'));
@@ -1635,7 +1641,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     if (pre?.frame) {
       // The frame was already captured at save time — reuse it verbatim.
       scene.frame = pre.frame;
-    } else if (videoElement) {
+    } else if (videoElement && !hasEncryptedMediaKeys(videoElement)) {
+      // PR #174: a DRM element captures nothing — the orchestrator's
+      // web-image fallback takes over, and no GPU readback is attempted.
       try {
         const frame = await captureBestFrame(
           videoElement,

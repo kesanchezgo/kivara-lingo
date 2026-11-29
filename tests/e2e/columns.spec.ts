@@ -77,9 +77,12 @@ test('the rail reserves its column on YouTube and nudges the player both ways', 
         timeout: 20_000,
       })
       .toBeGreaterThan(0);
+    // PR #174: the motion sheet no longer exists — the resize is instant. The
+    // mount marker is any Kivara stylesheet (the cleanup sheet lands with the
+    // same mount effects the keydown listener belongs to).
     await expect
-      .poll(() => page.evaluate(() => !!document.getElementById('kivara-col-motion-youtube')), { timeout: 20_000 })
-      .toBe(true);
+      .poll(() => page.evaluate(() => document.querySelectorAll('style[id^="kivara-"]').length), { timeout: 20_000 })
+      .toBeGreaterThan(0);
 
     const columnsStyle = page.locator('#kivara-columns-youtube');
     await expect(columnsStyle).toHaveCount(0);
@@ -154,10 +157,10 @@ test('alternating the rail and the docked panel moves the edge by 0 px', async (
       .poll(() => page.evaluate(() => !!document.getElementById('kivara-lingo-video-host')), { timeout: 20_000 })
       .toBe(true);
     // App's own effects (the keydown listener included) are in before the
-    // shortcut goes out; the columns motion sheet is written by applyColumnsCss.
+    // shortcut goes out; the cleanup sheet is written by the same mount.
     await expect
-      .poll(() => page.evaluate(() => !!document.getElementById('kivara-col-motion-youtube')), { timeout: 20_000 })
-      .toBe(true);
+      .poll(() => page.evaluate(() => document.querySelectorAll('style[id^="kivara-"]').length), { timeout: 20_000 })
+      .toBeGreaterThan(0);
 
     const geometry = () => page.evaluate(() => {
       const player = document.querySelector<HTMLElement>('.html5-video-player');

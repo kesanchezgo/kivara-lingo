@@ -31,8 +31,15 @@ export function isBinaryMediaRangeOrMime(
   url: string,
   contentType?: string | null,
   contentLength?: string | null,
+  status?: number | null,
+  contentRange?: string | null,
 ): boolean {
   if (!url) return false;
+  // PR #174: Open Connect serves the `/?o=1` segments WITHOUT `/range/` in the
+  // URL — the `Range` machinery shows up only as a 206 status or a
+  // Content-Range header. Either one is media, decided in O(1).
+  if (status === 206) return true;
+  if (Boolean(contentRange && contentRange.trim())) return true;
   if (RANGE_URL.test(url) || RANGE_PARAM.test(url)) return true;
   const mime = (contentType ?? '').split(';')[0]?.trim() ?? '';
   if (mime && BINARY_MIME.test(mime)) return true;
@@ -40,8 +47,9 @@ export function isBinaryMediaRangeOrMime(
   return Number.isFinite(length) && length > MAX_SUBTITLE_BYTES;
 }
 
-/** What the head of a text track or a DASH manifest looks like. */
-const TEXT_HEAD = /^(?:WEBVTT|<\?xml|<tt[\s>]|<MPD[\s>])/i;
+/** What the head of a text track or a DASH manifest looks like — YouTube's
+ * JSON3 (`{"wireMagic":…}` / `{"events":…}`, parsers.ts:200) included. */
+const TEXT_HEAD = /^(?:WEBVTT|<\?xml|<tt[\s>]|<MPD[\s>]|\{\s*"(?:wireMagic|events)"\s*:)/i;
 
 /**
  * Decide from the FIRST 512 bytes whether an ArrayBuffer can be a subtitle or
@@ -51,6 +59,66 @@ const TEXT_HEAD = /^(?:WEBVTT|<\?xml|<tt[\s>]|<MPD[\s>])/i;
  * PR exists to stop — so anything that is not text at the head answers false
  * in microseconds and the buffer is never decoded whole.
  */
+/**
+ * Read a candidate response as subtitle text, BOUNDED.
+ *
+ * The head chunk decides (`looksLikeTextPrefix`, first 512 bytes): a binary
+ * answer is `cancel()`led at that point, so the rest of the stream is never
+ * pulled, never cloned and never decoded — this is the backstop for media
+ * that carries no range headers at all. A genuinely textual answer is
+ * accumulated up to `MAX_SUBTITLE_BYTES` (anything bigger is cancelled too:
+ * no subtitle is that big) and decoded exactly once.
+ */
+export async function readSubtitleTextBounded(response: Response): Promise<string | null> {
+  if (!response.body) {
+    // No stream (some polyfills): text() is safe only when the headers bound
+    // the size. Without a length there is no bound, so we do not read.
+    const length = Number.parseInt((response.headers?.get?.('content-length') ?? '').trim(), 10);
+    if (!Number.isFinite(length) || length > MAX_SUBTITLE_BYTES) return null;
+    return await response.text();
+  }
+  const reader = response.body.getReader();
+  try {
+    const parts: Uint8Array[] = [];
+    let total = 0;
+    let decided = false;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.length === 0) continue;
+      if (!decided) {
+        // The first chunk with data decides for the WHOLE stream.
+        if (!looksLikeTextPrefix(value)) {
+          await reader.cancel();
+          return null;
+        }
+        decided = true;
+      }
+      parts.push(value);
+      total += value.length;
+      if (total > MAX_SUBTITLE_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+    }
+    if (parts.length === 0) return null;
+    const whole = new Uint8Array(total);
+    let offset = 0;
+    for (const part of parts) {
+      whole.set(part, offset);
+      offset += part.length;
+    }
+    return new TextDecoder('utf-8', { fatal: false }).decode(whole);
+  } catch {
+    try {
+      await reader.cancel();
+    } catch {
+      /* the stream was already gone */
+    }
+    return null;
+  }
+}
+
 export function looksLikeTextPrefix(bytes: Uint8Array): boolean {
   if (!bytes || bytes.length === 0) return false;
   const prefix = bytes.subarray(0, Math.min(512, bytes.length));

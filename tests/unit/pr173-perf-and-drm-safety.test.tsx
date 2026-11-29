@@ -175,8 +175,10 @@ describe('PR #173 · patchedFetch never touches media', () => {
   it('the TTML fixture shape still publishes its cues', async () => {
     routes.set('https://ipv4-c001.nflxvideo.net/sub/es/seg.xml?o=12345', { body: TTML, contentType: 'application/xml' });
     await window.fetch('https://ipv4-c001.nflxvideo.net/sub/es/seg.xml?o=12345');
+    // PR #174: the read is now bounded (stream reads), so the publish lands a
+    // tick later than `.text()` did — poll for it.
+    await expect.poll(() => subtitlePosts().length, { timeout: 2_000 }).toBe(1);
     const posts = subtitlePosts();
-    expect(posts, 'the cue reached the bus').toHaveLength(1);
     const cues = posts[0].cues as Array<{ text: string }>;
     expect(cues.length).toBe(1);
     expect(cues[0].text).toContain('Hola desde el interceptador');
