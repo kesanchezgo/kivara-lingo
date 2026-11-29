@@ -126,6 +126,29 @@ useKivaraStore.subscribe((state, prev) => {
   }
 });
 
+// PR #176: the DOM attributes above are written with the store's DEFAULTS —
+// the persisted values arrive later, from chrome.storage. If the hydrated
+// target language differs from the initial one, the manifests already on the
+// bus (if any) were picked for the wrong language: re-sync the attribute and
+// re-publish both manifest flows once hydration lands.
+const initialTargetLang = (useKivaraStore.getState().translate.targetLanguage || 'es').trim().toLowerCase();
+function resyncTargetLangAfterHydration(): void {
+  const lang = (useKivaraStore.getState().translate.targetLanguage || 'es').trim().toLowerCase();
+  if (lang === initialTargetLang) return;
+  syncTargetLangToDOM();
+  reprocessLastNetflixManifest();
+  reprocessLastDashManifest();
+}
+const persistStore = useKivaraStore.persist as {
+  onFinishHydration?: (callback: () => void) => void;
+  hasHydrated?: () => boolean;
+} | undefined;
+if (persistStore?.hasHydrated?.()) {
+  resyncTargetLangAfterHydration();
+} else {
+  persistStore?.onFinishHydration?.(resyncTargetLangAfterHydration);
+}
+
 interface Mount {
   hostElement: HTMLElement;
   /** PR #170: the media, so the disable path can release the platform. */
@@ -157,6 +180,19 @@ let lastMediaId: string | null = null;
  * (`#t=`), autoplay and playlist params are ignored — the player rewrites them
  * while a video keeps running, and remounting on each write both loses the
  * panel state and spikes the CPU. */
+/**
+ * PR #176: only a REAL media change (A → B) may drop the bus. The first
+ * mount after `/browse → /watch/<id>` must NOT (Netflix downloads and
+ * JSON.parses the MSL manifest BEFORE the `<video>` exists — the episode's
+ * tracks are already on the bus when the mount decision runs), and re-enabling
+ * Kivara on the SAME video must not either (that was the "menu that did
+ * nothing" on hot re-enable). The off-route clear (watch → browse) keeps its
+ * own unconditional call.
+ */
+function shouldClearBusOnNavigation(lastMediaId: string | null, nextMediaId: string | null): boolean {
+  return lastMediaId !== null && lastMediaId !== nextMediaId;
+}
+
 function currentMediaId(): string {
   const url = new URL(window.location.href);
   // YouTube Shorts: /shorts/<id> — the id is in the path, and it must not be
@@ -529,6 +565,11 @@ function dispatchLocationChange(): void {
 
 async function handleNavigation() {
   const gen = bumpMountGen(); // invalidate every pending queued mount
+  // PR #176: the media we are heading to, read BEFORE any wait — the manifest
+  // lands on the bus DURING waitForVideo, so a real A → B change drops the old
+  // tracks HERE (before the wait), never after the video showed up.
+  const nextMediaId = currentMediaId();
+  if (shouldClearBusOnNavigation(lastMediaId, nextMediaId)) clearBus();
   // Wait for the <video> (the review's "SPA nav uses findVideoContainer
   // instead of waitForVideo"): a fetch/replace in the SPA can leave the
   // window briefly without a video element, and the old synchronous find
@@ -591,11 +632,9 @@ async function handleNavigation() {
       adapter?.destroy?.();
       return;
     }
-    // SPA navigated to a different video — drop any subtitle tracks the bus
-    // cached from the previous one. Without this, the dual-caption lookup
-    // would happily return cues from video A while we're watching video B
-    // (timestamps may overlap by coincidence).
-    clearBus();
+    // PR #176: the A → B bus clear happens at the TOP of handleNavigation
+    // (see shouldClearBusOnNavigation) — clearing here erased the tracks the
+    // new episode's manifest had already published during waitForVideo.
     await mountFor(video, container, adapter);
   });
 }

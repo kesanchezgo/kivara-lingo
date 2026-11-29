@@ -22,6 +22,7 @@
  */
 import { devLog } from '../../shared/logger';
 import {
+  extractTrackUrl,
   maybeInstallNetflixManifestHook,
   NETFLIX_MANIFEST_EVENT,
   pickNetflixManifestTrack,
@@ -728,6 +729,46 @@ declare global {
       // chose, or `null` for "Desactivados". This is NOT the language path
       // below: that one is the app choosing for the user, and it keeps handing
       // `setTimedTextTrack` the id STRING.
+      // PR #176: the loader's async import can resolve AFTER the page
+      // JSON.parsed its manifest, so the hook never saw it. The session still
+      // holds the track list: republish it as a manifest flow (the bus then
+      // fetches the native track exactly like a hook parse would).
+      if (data.action === 'syncManifest') {
+        type SessionTrack = Record<string, unknown> & { bcp47?: string };
+        const sessionTracks = (tracks as unknown as SessionTrack[])
+          // The none track (bcp47 '') travels too: the real manifest flow
+          // carries it, and `pickNetflixManifestTrack` skips it by name.
+          .filter((track) => track && typeof track === 'object' && typeof track.bcp47 === 'string')
+          .map((track) => ({ ...track, ttDownloadUrl: extractTrackUrl(track) ?? undefined }));
+        reply(true, undefined, { published: sessionTracks.length });
+        void (async () => {
+          let nativeBody: string | null = null;
+          let nativeUrl: string | null = null;
+          const targetLang = (document.documentElement.getAttribute('data-kivara-target-lang') || 'es')
+            .toLowerCase()
+            .split(/[-_]/)[0];
+          const picked = pickNetflixManifestTrack(sessionTracks as never, targetLang);
+          if (picked?.ttDownloadUrl) {
+            try {
+              // ORIG fetch, never patchedFetch: no ghost primary track.
+              const res = await origFetch(picked.ttDownloadUrl);
+              if (res.ok) {
+                nativeBody = await res.text();
+                nativeUrl = picked.ttDownloadUrl;
+              }
+            } catch {
+              nativeBody = null; // the bus keeps its machine-translation fallback
+            }
+          }
+          withNonce(() =>
+            window.postMessage(
+              { source: NETFLIX_MANIFEST_EVENT, tracks: sessionTracks, nativeBody, nativeUrl, nonce: currentNonce() },
+              '*',
+            ),
+          );
+        })();
+        return;
+      }
       if (data.action === 'selectTrack') {
         type TrackLike = { trackId?: string; bcp47?: string; isNoneTrack?: boolean };
         const list = tracks as unknown as TrackLike[];
@@ -1005,8 +1046,11 @@ declare global {
       if (picked?.ttDownloadUrl) {
         try {
           // No credentials: the CORS wildcard is refused with them, and the
-          // TTML download is not cookie-gated.
-          const res = await window.fetch(picked.ttDownloadUrl);
+          // TTML download is not cookie-gated. PR #176: ORIG fetch — running
+          // this auxiliary download through patchedFetch republished the
+          // native track as a GHOST PRIMARY (no `background: true`), and the
+          // dual caption's source line switched languages.
+          const res = await origFetch(picked.ttDownloadUrl);
           if (res.ok) {
             nativeBody = await res.text();
             nativeUrl = picked.ttDownloadUrl;

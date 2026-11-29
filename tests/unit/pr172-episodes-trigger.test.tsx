@@ -16,6 +16,7 @@ import { nativePopupOpen } from '../../src/content/ui/cleanup-css';
 const listEpisodesThroughMainWorld = vi.fn();
 
 vi.mock('../../src/content/platform-adapters/netflix-main-bridge', () => ({
+  syncNetflixManifestThroughMainWorld: vi.fn(async () => undefined),
   listEpisodesThroughMainWorld: () => listEpisodesThroughMainWorld(),
   listAudioTracks: async () => ({ tracks: [], current: null }),
   listSubtitleTracks: async () => ({ tracks: [], current: null }),

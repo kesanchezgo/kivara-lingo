@@ -193,3 +193,165 @@ test('the caption lifts clear of the tray, and the hidden chrome takes no clicks
     await page.close();
   }
 });
+
+/**
+ * PR #176 — the right column reserves its strip INSIDE fullscreen. The UA
+ * stylesheet owns the fullscreen element itself (`width: 100% !important`), so
+ * the reservation lands on its DIRECT children: the player container shrinks
+ * to viewport - 420 and the hosts our chrome is portaled into follow it.
+ *
+ * Element fullscreen needs a REAL window ("not granted" under headless), so
+ * this test launches its own headed browser — CI runs the e2e job under
+ * xvfb-run exactly for this kind of assertion.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { chromium } from '@playwright/test';
+import { BUILT_EXTENSION_PATH } from './fixtures';
+
+test('fullscreen columns: zero overlap while open, full width after close and exit', async () => {
+  test.setTimeout(120_000);
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kivara-fullscreen-'));
+  const context = await chromium.launchPersistentContext(userDataDir, {
+    channel: 'chromium',
+    headless: false,
+    locale: 'es-ES',
+    // viewport: null is REQUIRED for element fullscreen: with Playwright's
+    // emulated viewport the window cannot transition and every request is
+    // denied ("not granted").
+    viewport: null,
+    args: [
+      '--lang=es',
+      '--start-maximized',
+      `--disable-extensions-except=${BUILT_EXTENSION_PATH}`,
+      `--load-extension=${BUILT_EXTENSION_PATH}`,
+      '--autoplay-policy=no-user-gesture-required',
+      '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows',
+      '--disable-renderer-backgrounding',
+    ],
+  });
+  try {
+    const page = await context.newPage();
+    await page.route('*://*.nflxvideo.net/**', (route) => route.fulfill({
+      status: 200, contentType: 'application/xml',
+      headers: { 'access-control-allow-origin': '*' }, body: TTML,
+    }));
+    await page.route('*://*.netflix.com/**', (route) => route.fulfill({
+      status: 200, contentType: 'text/html', body: readFixture('player-netflix.html'),
+    }));
+    await page.goto('https://www.netflix.com/watch/80057281');
+    await page.bringToFront();
+    // The service worker may auto-open the onboarding tab once the extension
+    // wakes: an INACTIVE tab denies element fullscreen (DocumentNotFocused).
+    await expect.poll(async () => context.pages().length, { timeout: 10_000 }).toBeGreaterThan(0);
+    for (const extra of context.pages()) {
+      if (extra !== page && extra.url().startsWith('chrome-extension://')) await extra.close().catch(() => {});
+    }
+    await page.bringToFront();
+    await page.waitForFunction(
+      () => (window as Window & { __kivaraFixtureReady?: unknown }).__kivaraFixtureReady !== undefined,
+      undefined, { timeout: 30_000 },
+    );
+    await expect.poll(
+      () => page.evaluate(() => !!document.getElementById('kivara-lingo-video-host')),
+      { timeout: 15_000 },
+    ).toBe(true);
+
+    // Chromium denies element fullscreen when the tab is not the ACTIVE one —
+    // the service worker auto-opens the onboarding tab when it wakes, so the
+    // cleanup runs here, right before the gesture, and our tab takes the
+    // foreground again.
+    for (const extra of context.pages()) {
+      if (extra !== page && extra.url().startsWith('chrome-extension://')) await extra.close().catch(() => {});
+    }
+    await page.bringToFront();
+    console.log('TABS2', JSON.stringify(context.pages().map((p2) => p2.url().slice(0, 60))));
+    await page.click('#fs-page-button');
+    await expect.poll(
+      () => page.evaluate(() => (window as unknown as { __fsErr?: string }).__fsErr ?? ''),
+      { timeout: 8_000 },
+    ).not.toBe('');
+    let attempt = 0;
+    while (
+      (await page.evaluate(() => (window as unknown as { __fsErr?: string }).__fsErr ?? '')) !== 'ok'
+      && attempt < 3
+    ) {
+      attempt += 1;
+      await page.waitForTimeout(400);
+      await page.click('#fs-page-button');
+      await expect.poll(
+        () => page.evaluate(() => (window as unknown as { __fsErr?: string }).__fsErr ?? ''),
+        { timeout: 8_000 },
+      ).not.toBe('');
+    }
+    await page.waitForTimeout(800);
+    console.log('FSERR', await page.evaluate(() => (window as unknown as { __fsErr?: string }).__fsErr ?? 'pending'));
+    await page.waitForFunction(() => !!document.fullscreenElement, undefined, { timeout: 10_000 });
+
+    // The rail opens inside fullscreen (the product's own shortcut).
+    await page.keyboard.press('Alt+T');
+    await page.waitForFunction(
+      () => !!document.getElementById('kivara-columns-netflix'),
+      undefined, { timeout: 10_000 },
+    );
+
+    // The fullscreen element itself stays 100vw (the UA stylesheet owns it);
+    // what must shrink is its CONTENT: the <video> and the hosts our chrome is
+    // portaled into. The right column (#kivara-lingo-host, re-parented INTO the
+    // fullscreen element on entry) owns the strip from viewport-420 on.
+    const geometry = () => page.evaluate(() => {
+      const host = document.getElementById('kivara-lingo-video-host')?.getBoundingClientRect();
+      const video = document.querySelector('video')?.getBoundingClientRect();
+      const columnHost = document.getElementById('kivara-lingo-host');
+      return {
+        viewport: window.innerWidth,
+        hostWidth: host ? Math.round(host.width) : null,
+        hostRight: host ? Math.round(host.right) : null,
+        videoRight: video ? Math.round(video.right) : null,
+        columnInsideFullscreen: !!columnHost && !!document.fullscreenElement?.contains(columnHost),
+        fullscreen: !!document.fullscreenElement,
+        reserved: !!document.getElementById('kivara-columns-netflix'),
+      };
+    });
+
+    await expect.poll(async () => {
+      const state = await geometry();
+      return state.reserved && state.videoRight !== null && state.videoRight <= state.viewport - 419;
+    }, { timeout: 8_000 }).toBe(true);
+    const open = await geometry();
+    expect(open.fullscreen, 'we really are fullscreen').toBe(true);
+    expect(open.reserved, 'the reservation rule is in').toBe(true);
+    expect(open.hostWidth, 'our chrome rides the shrunk player, not the viewport')
+      .toBeLessThanOrEqual(open.viewport - 419);
+    expect(open.hostRight, 'and it ends where the column begins').toBeLessThanOrEqual(open.viewport - 419);
+    expect(open.columnInsideFullscreen, 'the column rides INSIDE the fullscreen element').toBe(true);
+
+    // Close the column INSIDE fullscreen: everything returns to 100%.
+    await page.keyboard.press('Alt+T');
+    await page.waitForFunction(
+      () => !document.getElementById('kivara-columns-netflix'),
+      undefined, { timeout: 10_000 },
+    );
+    const closed = await geometry();
+    expect(closed.reserved).toBe(false);
+    expect(closed.hostWidth, 'the host is full width again').toBe(closed.viewport);
+    expect(closed.videoRight, 'and the video covers the whole screen').toBe(closed.viewport);
+
+    // Leave fullscreen: the player returns to the layout the SITE draws (the
+    // fixture's container is its own width) with NO residual 420px subtraction.
+    await page.evaluate(() => document.exitFullscreen?.());
+    await page.waitForFunction(() => !document.fullscreenElement, undefined, { timeout: 5_000 });
+    const after = await geometry();
+    const container = await page.evaluate(() => {
+      const rect = document.querySelector('.watch-video')!.getBoundingClientRect();
+      return { width: Math.round(rect.width), right: Math.round(rect.right) };
+    });
+    expect(after.hostWidth, 'the host rides the site container again').toBe(container.width);
+    expect(after.videoRight, 'no 420px strip left over').toBeLessThanOrEqual(container.right + 1);
+  } finally {
+    await context.close().catch(() => {});
+    fs.rmSync(userDataDir, { recursive: true, force: true });
+  }
+});

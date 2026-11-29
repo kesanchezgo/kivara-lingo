@@ -27,9 +27,12 @@ export interface NetflixManifestTrack {
   ttDownloadUrl?: string;
 }
 
-/** @internal Pull the downloadable TTML URL out of one manifest track. The shape has
- * moved across player versions — try every known carrier. */
-function extractTrackUrl(track: unknown): string | null {
+/**
+ * Pull the downloadable TTML URL out of one manifest track. The shape has
+ * moved across player versions — try every known carrier. Exported so the
+ * session-sync backstop (main-world-interceptor) reuses ONE implementation.
+ */
+export function extractTrackUrl(track: unknown): string | null {
   if (!track || typeof track !== 'object') return null;
   const t = track as Record<string, unknown>;
   const ttDownload = t.ttDownload;
@@ -107,11 +110,31 @@ function extractTrackUrl(track: unknown): string | null {
  * array found, down to depth 2 (player-local = 0, MSL result = 1, an
  * envelope inside an array = 2). Deeper nesting is not a manifest.
  */
-function collectTimedTextTracks(value: unknown, depth: number, out: unknown[]): void {
-  if (depth > 2 || !value || typeof value !== 'object') return;
+/**
+ * PR #176: modern MSL envelopes nest deeper than two levels
+ * (`{ version: 2, result: [{ timedtexttracks }] }`,
+ * `{ result: { playManifests: [...] } }`,
+ * `{ value: { manifests: { [id]: { timedtexttracks } } } }`) — six levels,
+ * under a hard node budget, still bounded and total.
+ */
+const MAX_MANIFEST_WALK_DEPTH = 6;
+const MAX_MANIFEST_WALK_NODES = 600;
+
+interface ManifestWalkState {
+  budget: number;
+}
+
+function collectTimedTextTracks(
+  value: unknown,
+  depth: number,
+  out: unknown[],
+  state: ManifestWalkState,
+): void {
+  if (depth > MAX_MANIFEST_WALK_DEPTH || state.budget <= 0 || !value || typeof value !== 'object') return;
+  state.budget -= 1;
   if (Array.isArray(value)) {
     for (const item of value) {
-      collectTimedTextTracks(item, depth + 1, out);
+      collectTimedTextTracks(item, depth + 1, out, state);
     }
     return;
   }
@@ -122,14 +145,14 @@ function collectTimedTextTracks(value: unknown, depth: number, out: unknown[]): 
     return;
   }
   for (const child of Object.values(holder)) {
-    if (child && typeof child === 'object') collectTimedTextTracks(child, depth + 1, out);
+    if (child && typeof child === 'object') collectTimedTextTracks(child, depth + 1, out, state);
   }
 }
 
 /** Extract the subtitle-relevant tracks from a parsed manifest-shaped value. */
 export function extractManifestTracks(value: unknown): NetflixManifestTrack[] | null {
   const raw: unknown[] = [];
-  collectTimedTextTracks(value, 0, raw);
+  collectTimedTextTracks(value, 0, raw, { budget: MAX_MANIFEST_WALK_NODES });
   if (raw.length === 0) return null;
   const tracks: NetflixManifestTrack[] = [];
   for (const track of raw) {

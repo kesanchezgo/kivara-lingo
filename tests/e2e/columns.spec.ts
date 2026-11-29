@@ -94,7 +94,9 @@ test('the rail reserves its column on YouTube and nudges the player both ways', 
     const css = (await columnsStyle.textContent()) ?? '';
     expect(css).toContain(`width: calc(100% - ${RAIL_WIDTH_PX}px) !important;`);
     expect(css).toContain(`max-width: calc(100vw - ${RAIL_WIDTH_PX}px) !important;`);
-    expect(css).toContain(':fullscreen video');
+    // PR #176: the fullscreen rule lands on the fullscreen element's DIRECT
+    // children (the UA stylesheet owns the element itself).
+    expect(css).toContain(':fullscreen > *:not(#kivara-lingo-host):not(style):not(script)');
     // Max's app root is what #33 was about: it must never appear in this rule.
     expect(css).not.toContain('#root');
     await expect(page.locator('html')).toHaveAttribute('data-kvl-columns', '1');

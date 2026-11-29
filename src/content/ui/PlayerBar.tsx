@@ -11,7 +11,7 @@
  * volume rides the same path, and fullscreen is requested synchronously inside
  * the user's gesture so Chromium keeps its user activation.
  */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft, ChevronLeft, ChevronRight, Layers, Maximize, Pause, Play, Repeat,
   RotateCcw, SkipForward, Subtitles, Volume1, Volume2,
@@ -28,7 +28,7 @@ import { comboOf, withCombo } from './combo-hints';
 import { readPlaybackTimeMs, usePlaybackTimeMs } from './useStudyPlayback';
 import { onDomChanged } from './dom-observer';
 import { PlayerTrackPopover } from './PlayerTrackPopover';
-import { PlayerEpisodesPopover } from './PlayerEpisodesPopover';
+import { PlayerEpisodesPopover, episodeWatchUrl } from './PlayerEpisodesPopover';
 import { listEpisodesThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 import type { NetflixEpisodesCatalog } from '../platform-adapters/netflix-episodes';
 
@@ -82,6 +82,8 @@ interface PlayerBarProps {
   onManualSubtitleChoice?: () => void;
   /** Kivara's subtitles are on: the tray's CC dot mirrors the store. */
   subtitlesVisible?: boolean;
+  /** PR #176: the media reports a season/series — enough to offer Episodios. */
+  isSeries?: boolean;
 }
 
 /**
@@ -396,22 +398,28 @@ function popupOpenNow(): boolean {
 }
 
 /**
- * Whether the host currently exposes a native control. Netflix MOUNTS its
- * buttons on activity and removes them after a few idle seconds, so a plain
- * `document.querySelector` at render time would hide the button forever after
- * the first idle period. The observer keeps the answer live in both directions
- * — a dead button is never rendered on a movie, and the episodes button
- * appears as soon as the host mounts its control.
+ * PR #176: whether the host currently exposes a native control — STICKY for
+ * the current episode. Netflix MOUNTS its buttons on activity and removes
+ * them after a few idle seconds; a plain presence probe would hide
+ * `Siguiente episodio` and `Episodios` while the user watches a series. Once
+ * the node has been SEEN for the current episode (resetKey), the answer
+ * stays true until the episode changes. The observer keeps the answer live
+ * through the shared, coalesced sweep.
  */
-function useNativeControl(selector: string): boolean {
+function useStickyNativeControl(selector: string, resetKey: string): boolean {
   const [present, setPresent] = useState(() => typeof document !== 'undefined' && !!document.querySelector(selector));
+  const seen = useRef(false);
   useEffect(() => {
-    const check = () => setPresent(!!document.querySelector(selector));
+    seen.current = false;
+    setPresent(!!document.querySelector(selector));
+    const check = () => {
+      const found = !!document.querySelector(selector);
+      if (found) seen.current = true;
+      setPresent(found || seen.current);
+    };
     check();
-    // PR #173: the shared, coalesced observer — one sweep for every watcher
-    // instead of one private observer per selector.
     return onDomChanged(check);
-  }, [selector]);
+  }, [selector, resetKey]);
   return present;
 }
 
@@ -430,6 +438,7 @@ export function PlayerBar({
   onToggleAutoPause, onToggleLoop, onSpeed, onToggleRail, onTogglePanel,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
+  isSeries = false,
 }: PlayerBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(Infinity);
@@ -546,7 +555,12 @@ export function PlayerBar({
   // every menu toggle, so it reads the menu state through a ref.
   const openPopoverRef = useRef<'tracks' | 'episodes' | null>(null);
   openPopoverRef.current = openPopover;
-  const episodes = useNativeControl('[data-uia="control-episodes"]');
+  // PR #176: the combined selector covers both the modern and the legacy
+  // Netflix control names, and the sticky answer survives the native bar's
+  // idle teardown within one episode (resetKey = route + media source).
+  const EPISODES_SELECTOR = '[data-uia="control-episodes-selector"], [data-uia="control-episodes"]';
+  const stickyResetKey = `${window.location.pathname}#${video?.currentSrc ?? ''}`;
+  const episodes = useStickyNativeControl(EPISODES_SELECTOR, stickyResetKey);
   // How much room is there REALLY above the tray? The tray's own height (~86px)
   // said nothing about the player: every menu was clamped to its 180px floor on
   // any screen. Measured from the tray's top edge up to the box it is positioned
@@ -650,7 +664,31 @@ export function PlayerBar({
       window.removeEventListener('pointerdown', onPage, true);
     };
   }, [openPopover]);
-  const nextEpisode = useNativeControl('[data-uia="control-next"]');
+  const nextEpisode = useStickyNativeControl('[data-uia="control-next"]', stickyResetKey);
+  // PR #176: the next episode of the SAME season, or the first episode of the
+  // next one once the current season runs out. From the catalog the bus read —
+  // no guessing, no scraping.
+  const nextEpisodeId = useMemo(() => {
+    if (!catalog?.currentVideoId) return null;
+    const seasons = catalog.seasons;
+    for (let index = 0; index < seasons.length; index += 1) {
+      const list = seasons[index].episodes;
+      const at = list.findIndex((episode) => episode.id === catalog.currentVideoId);
+      if (at < 0) continue;
+      if (at < list.length - 1) return list[at + 1].id;
+      const following = seasons[index + 1]?.episodes;
+      return following && following.length > 0 ? following[0].id : null;
+    }
+    return null;
+  }, [catalog]);
+  // One silent wake per episode: if the native row is at rest, waking it once
+  // lets the sticky probes SEE the controls instead of hiding them forever.
+  const wokeFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (wokeFor.current === stickyResetKey) return;
+    wokeFor.current = stickyResetKey;
+    if (!episodes || !nextEpisode) onWakeNative();
+  }, [episodes, nextEpisode, stickyResetKey, onWakeNative]);
 
   const seekBy = (deltaMs: number) => {
     // PR #173: synchronous read, no subscription — the ROOT of the tray must
@@ -720,8 +758,20 @@ export function PlayerBar({
               </button>
             </>
           )}
-          {nextEpisode && (
-            <button type="button" onClick={() => nativeClick('[data-uia="control-next"]', onWakeNative)}
+          {(nextEpisode || nextEpisodeId !== null) && (
+            <button type="button"
+              onClick={() => {
+                nativeClick('[data-uia="control-next"]', onWakeNative);
+                // PR #176: when the native node is gone (or the click was
+                // swallowed by the idle teardown), the catalog knows the id:
+                // navigate after a beat unless the player already did it.
+                const target = nextEpisodeId ? episodeWatchUrl(nextEpisodeId) : null;
+                if (target) {
+                  window.setTimeout(() => {
+                    if (!window.location.pathname.includes(nextEpisodeId!)) window.location.assign(target);
+                  }, 180);
+                }
+              }}
               aria-label={t('player.nextEpisode')} title={t('player.nextEpisode')} className={SMALL}>
               <SkipForward size={16} fill="currentColor" />
             </button>
@@ -784,7 +834,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                 <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-2 h-2 bg-indigo-500 rounded-full pointer-events-none" />
               )}
             </button>
-            {(episodes || (catalog?.seasons.length ?? 0) > 0) && (
+            {(episodes || isSeries || (catalog?.seasons.length ?? 0) > 0) && (
               <button type="button"
                 data-kvl-trigger="episodes"
                 // Reaching for the button is the moment the graph is worth

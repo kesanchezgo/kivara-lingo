@@ -17,7 +17,7 @@ import { t } from '../../shared/i18n';
 import { NoSubtitlesNotice } from './no-cues-notice';
 import { LanguageMismatchNotice } from './language-mismatch';
 import { sendMessage } from 'webext-bridge/content-script';
-import { readTranslation } from './translation-cache';
+import { readTranslation, rememberTranslation } from './translation-cache';
 import { StudyBadges } from './StudyBadges';
 import { getShadowRoot } from '../shadow-host';
 import { toast } from 'sonner';
@@ -238,7 +238,9 @@ export function SubtitleOverlay({
   const nativeLanguage = useKivaraStore((s) => s.translate.targetLanguage || 'es');
 
   const targetSentence = cue?.text ?? '';
-  const cueLanguage = cue?.language ?? 'en';
+  // PR #176: `||`, not `??` — the intercepted adapter emits '' when the
+  // TTML declared no xml:lang, and '' must read as the default 'en'.
+  const cueLanguage = cue?.language || 'en';
   const reading = mode === 'reading';
   const cardTheme = subtitleStyles.cardTheme ?? 'dark';
 
@@ -710,6 +712,8 @@ export function SubtitleOverlay({
       : lineSpans.map((span) => span.text),
     [lineSpans, sourceText, subtitleStyles.keepNativeLineBreaks],
   );
+  // PR #176: the stable identity of the lines, for the translation effect.
+  const memberLinesKey = memberLines.join('\n');
   const [translatedLines, setTranslatedLines] = useState<string[] | null>(null);
   const translationVisible = translation !== 'hidden';
   useEffect(() => {
@@ -751,7 +755,12 @@ export function SubtitleOverlay({
           const r = res as TranslateResponse | null;
           const value = r?.ok ? (r.translatedText ?? '') : '';
           const normalized = normalizeCaptionText(value, keep);
-          return normalized.trim() && normalized.trim() !== missing[index] ? normalized : '';
+          const useful = normalized.trim() && normalized.trim() !== missing[index] ? normalized : '';
+          // PR #176: the answer belongs to THIS text for the session — a
+          // re-render (or the same line again next episode) reads the cache
+          // instead of paying another TRANSLATE round trip.
+          if (useful) rememberTranslation(missing[index], sourceLang, nativeLanguage, r);
+          return useful;
         });
         paint(lines.map((line) =>
           readTranslation(line, sourceLang, nativeLanguage) ?? fresh[missing.indexOf(line)] ?? ''));
@@ -762,7 +771,13 @@ export function SubtitleOverlay({
     return () => {
       cancelled = true;
     };
-  }, [targetSentence, memberLines, cueLanguage, nativeLanguage, nativeAltText, translationVisible, cue?.id, subtitleStyles.keepNativeLineBreaks]);
+    // PR #176: the dependency is the LINES' CONTENT, not the array identity —
+    // memberLines is rebuilt on every render, and a rebuild with the same text
+    // used to cancel the in-flight TRANSLATE requests (the second line then
+    // never painted). eslint-disable: memberLines is read from the same
+    // value the key was derived from.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetSentence, memberLinesKey, cueLanguage, nativeLanguage, Boolean(nativeAltText), translationVisible, cue?.id, subtitleStyles.keepNativeLineBreaks]);
 
   /** The native-language caption line(s): the platform's alt cue or the MT. */
   const dualCaptionLines = useMemo(() => {

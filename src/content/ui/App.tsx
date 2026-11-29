@@ -473,9 +473,21 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     const readViewport = () => setViewportWidth(window.innerWidth);
     window.addEventListener('resize', readViewport);
     document.addEventListener('fullscreenchange', readViewport);
+    document.addEventListener('webkitfullscreenchange', readViewport);
+    // PR #176: entering/leaving fullscreen settles innerWidth a beat AFTER the
+    // event — one deferred re-measure lets applyColumnsCss, the player and the
+    // ResizeObservers recompute with the definitive dimensions.
+    const reapplyAfterFullscreen = () => {
+      window.setTimeout(() => window.dispatchEvent(new Event('resize')), 0);
+    };
+    document.addEventListener('fullscreenchange', reapplyAfterFullscreen);
+    document.addEventListener('webkitfullscreenchange', reapplyAfterFullscreen);
     return () => {
       window.removeEventListener('resize', readViewport);
       document.removeEventListener('fullscreenchange', readViewport);
+      document.removeEventListener('webkitfullscreenchange', readViewport);
+      document.removeEventListener('fullscreenchange', reapplyAfterFullscreen);
+      document.removeEventListener('webkitfullscreenchange', reapplyAfterFullscreen);
     };
   }, []);
   // The two columns share ONE slot and ONE width. When the user alternates
@@ -2304,6 +2316,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               video={videoElement}
               onSeek={seekOwned}
               onWakeNative={wakeNativeControls}
+              isSeries={Boolean(episode.media?.season || episode.media?.series)}
               autoPauseCue={study.autoPauseCue}
               loopCue={studyPlayback.loop}
               speed={studyPlayback.speed}
