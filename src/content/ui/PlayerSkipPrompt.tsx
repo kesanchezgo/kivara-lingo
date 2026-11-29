@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from 'react';
 import { t } from '../../shared/i18n';
+import { onDomChanged } from './dom-observer';
 import { wakeNativeRow } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
 
@@ -59,9 +60,10 @@ export function PlayerSkipPrompt({
       setTarget(null);
     };
     resolve();
-    const observer = new MutationObserver(resolve);
-    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-    return () => observer.disconnect();
+    // PR #173: the shared coalesced observer replaces the private one, and it
+    // never watches text mutations — the label refreshes when Netflix
+    // (re)mounts the node, which is how these buttons actually swap.
+    return onDomChanged(resolve);
   }, []);
 
   // A capture takes a clean frame and a native popup deserves the pointer,
@@ -83,7 +85,7 @@ export function PlayerSkipPrompt({
           wakeNativeRow(resolvePlayerRoot('netflix', document.querySelector<HTMLVideoElement>('video')), null);
           document.querySelector<HTMLElement>(target.selector)?.click();
         }}
-        className="pointer-events-auto h-9 px-3.5 rounded-xl bg-zinc-950/90 hover:bg-indigo-600 text-white text-[13px] font-medium ring-1 ring-white/[0.14] shadow-xl backdrop-blur-xl flex items-center gap-2 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+        className="pointer-events-auto h-9 px-3.5 rounded-xl bg-zinc-950/92 hover:bg-indigo-600 text-white text-[13px] font-medium ring-1 ring-white/[0.14] shadow-xl flex items-center gap-2 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
       >
         {target.label}
       </button>

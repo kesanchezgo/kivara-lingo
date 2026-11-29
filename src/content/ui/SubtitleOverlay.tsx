@@ -1102,7 +1102,7 @@ export function SubtitleOverlay({
         data-kivara-hover-zone="true"
       >
         {showHint && (
-          <div className="absolute -top-14 z-20 flex items-center gap-2.5 bg-zinc-900/90 backdrop-blur-md ring-1 ring-white/[0.08] rounded-xl pl-1.5 pr-3 h-10 shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] pointer-events-none whitespace-nowrap opacity-0 animate-[kvl-rise_400ms_ease-out_900ms_forwards]">
+          <div className="absolute -top-14 z-20 flex items-center gap-2.5 bg-zinc-900/92 ring-1 ring-white/[0.08] rounded-xl pl-1.5 pr-3 h-10 shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] pointer-events-none whitespace-nowrap opacity-0 animate-[kvl-rise_400ms_ease-out_900ms_forwards]">
             <span className="w-7 h-7 rounded-lg bg-indigo-400/[0.14] text-indigo-300 flex items-center justify-center">
               <MousePointerClick size={14} />
             </span>
@@ -1117,7 +1117,7 @@ export function SubtitleOverlay({
         {/* Free-selection toolbar — replaces the sentence toolbar while a
             Shift+click range is active. */}
         {!reading && selectionText && (
-          <div className="absolute -top-12 z-20 flex items-center gap-1 bg-zinc-900/95 backdrop-blur-sm ring-1 ring-indigo-400/40 p-1 rounded-xl shadow-xl transition-all duration-200">
+          <div className="absolute -top-12 z-20 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-indigo-400/40 p-1 rounded-xl shadow-xl transition-all duration-200">
             <span className="text-[12px] font-medium text-zinc-400 px-2">{t('ovl.selectionLabel')}</span>
             <div className="w-px h-3.5 bg-indigo-400/40" />
             <span className="text-[12px] text-zinc-200 px-2 max-w-[280px] truncate" title={selectionText}>"{selectionText}"</span>
@@ -1147,7 +1147,7 @@ export function SubtitleOverlay({
 
         {/* Sentence toolbar — utilities only (saving a word lives in its card) */}
         <div
-          className={`absolute -top-12 z-10 flex items-center gap-1 bg-zinc-900/95 backdrop-blur-sm ring-1 ring-white/[0.08] p-1 rounded-xl shadow-xl transition-all duration-300 transform ${
+          className={`absolute -top-12 z-10 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-white/[0.08] p-1 rounded-xl shadow-xl transition-all duration-300 transform ${
             toolbarOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 pointer-events-none'
           }`}
         >
@@ -1235,8 +1235,8 @@ export function SubtitleOverlay({
             boxShadow: learning
               ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
               : 'none',
-            backdropFilter: learning && subtitleStyles.hoverBlur ? 'blur(2px)' : undefined,
-            WebkitBackdropFilter: learning && subtitleStyles.hoverBlur ? 'blur(2px)' : undefined,
+            // PR #173: cero backdrop-filter sobre el <video> DRM — la
+            // legibilidad la dan hoverBgOpacity + boxShadow.
           }}
         >
           {reading ? (

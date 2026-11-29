@@ -32,7 +32,7 @@ export function StudyBadges({
         <button
           type="button"
           onClick={onRejoinAll}
-          className="h-8 bg-zinc-900/80 backdrop-blur-md text-zinc-200 hover:text-white text-[12px] font-medium px-2.5 rounded-lg ring-1 ring-white/[0.08] shadow-lg flex items-center gap-1.5 hover:bg-zinc-800/90 kvl-press"
+          className="h-8 bg-zinc-900/90 text-zinc-200 hover:text-white text-[12px] font-medium px-2.5 rounded-lg ring-1 ring-white/[0.08] shadow-lg flex items-center gap-1.5 hover:bg-zinc-800/90 kvl-press"
           title={t('overlay.rejoinAllTitle')}
           aria-label={t('ovl.joinMwe')}
           {...(__E2E__ ? { 'data-kivara-badge': 'rejoin' } : {})}
@@ -44,7 +44,7 @@ export function StudyBadges({
         type="button"
         onClick={onToggleListenFirst}
         aria-pressed={listenFirst}
-        className={`w-8 h-8 rounded-lg backdrop-blur-md ring-1 flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+        className={`w-8 h-8 rounded-lg ring-1 flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
           listenFirst
             ? 'bg-indigo-500 ring-indigo-300/30 text-white shadow-[0_4px_14px_-4px_rgba(99,102,241,.6)]'
             : 'bg-zinc-900/80 hover:bg-zinc-800/90 ring-white/[0.08] text-zinc-400 hover:text-zinc-200'
@@ -58,14 +58,14 @@ export function StudyBadges({
       <button
         type="button"
         onClick={onToggleMode}
-        className="group/badge w-8 h-8 rounded-lg bg-zinc-900/80 hover:bg-zinc-800/90 backdrop-blur-md ring-1 ring-white/[0.08] flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
+        className="group/badge w-8 h-8 rounded-lg bg-zinc-900/90 hover:bg-zinc-800/90 ring-1 ring-white/[0.08] flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60"
         title={!reading ? t('subs.modeLearning') : t('subs.modeReading')}
         aria-label={!reading ? t('subs.modeLearning') : t('subs.modeReading')}
         {...(__E2E__ ? { 'data-kivara-badge': 'mode' } : {})}
       >
         {!reading ? (
           <span className="relative flex items-center justify-center">
-            <span className="absolute w-1.5 h-1.5 rounded-full bg-emerald-400/40 animate-ping [animation-duration:2.4s]" />
+            <span className="absolute w-1.5 h-1.5 rounded-full bg-emerald-400" />
             <GraduationCap size={16} className="text-indigo-300/90 group-hover/badge:text-indigo-200" strokeWidth={2} />
           </span>
         ) : (

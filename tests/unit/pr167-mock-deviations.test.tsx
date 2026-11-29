@@ -372,9 +372,12 @@ describe('4 — native Netflix popups stay visible and clickable', () => {
     await act(async () => { await Promise.resolve(); });
     expect(row.className).toContain('pointer-events-none');
 
+    // PR #173: the yield flows through the SHARED observer now, which
+    // coalesces notifications (rAF + 150 ms) — the transition is bounded, not
+    // immediate, so both flips are polled instead of flushed in one act.
+    await expect.poll(() => row.className.includes('pointer-events-none'), { timeout: 3_000 }).toBe(true);
     popup.remove();
-    await act(async () => { await Promise.resolve(); });
-    expect(row.className).toContain('pointer-events-auto');
+    await expect.poll(() => row.className.includes('pointer-events-auto'), { timeout: 3_000 }).toBe(true);
   });
 });
 

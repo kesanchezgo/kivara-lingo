@@ -35,7 +35,7 @@ export function NoticePill({ title, body, tone = 'indigo', children }: {
     ? 'bg-amber-400/[0.14] text-amber-300'
     : 'bg-indigo-400/[0.14] text-indigo-300';
   return (
-    <div className="flex items-center gap-2.5 bg-zinc-900/90 backdrop-blur-md ring-1 ring-white/[0.08] rounded-xl pl-1.5 pr-3 py-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] pointer-events-none max-w-full">
+    <div className="flex items-center gap-2.5 bg-zinc-900/92 ring-1 ring-white/[0.08] rounded-xl pl-1.5 pr-3 py-1.5 shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] pointer-events-none max-w-full">
       <span className={`w-7 h-7 shrink-0 rounded-lg flex items-center justify-center ${glyph}`}>
         {children ?? <Subtitles size={14} />}
       </span>

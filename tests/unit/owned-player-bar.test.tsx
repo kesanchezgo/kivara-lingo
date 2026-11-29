@@ -52,7 +52,10 @@ describe('owned Netflix player bar', () => {
     // PR #171: the chrome is the floating tray, and the study controls live in
     // their own capsule inside it.
     expect(bar!.className).toContain('rounded-2xl');
-    expect(bar!.className).toContain('backdrop-blur-xl');
+    // PR #173: no backdrop-filter over the DRM video — the tray reads through
+    // its own opaque-enough background instead.
+    expect(bar!.className).not.toContain('backdrop-blur');
+    expect(bar!.className).toContain('bg-zinc-950/92');
     expect(bar!.querySelector('[data-kvl-study-capsule]')).not.toBeNull();
     expect(bar!.querySelectorAll('[role="radio"]')).toHaveLength(3);
     expect(document.getElementById('kivara-lingo-bar-slot')).toBeNull();

@@ -55,6 +55,16 @@ export const test = base.extend<ExtensionFixtures>({
         `--load-extension=${EXTENSION_PATH}`,
         // Autoplay without a user gesture so the <video> can start in tests.
         '--autoplay-policy=no-user-gesture-required',
+        // PR #173: the owned chrome no longer carries perpetual animations
+        // (they were the readback storm that killed the GPU over DRM video),
+        // so a PAUSED video leaves the headless compositor fully idle — and
+        // new-headless then throttles the renderer's rAF AND the input-event
+        // dispatch to ~1 Hz even on a "visible, focused" page. A 240 ms
+        // pointer walk became ~14 s and the 80 ms hover bridge missed its
+        // window. The suite simulates a REAL, focused window: no throttling.
+        '--disable-background-timer-throttling',
+        '--disable-backgrounding-occluded-windows',
+        '--disable-renderer-backgrounding',
       ],
     });
 
