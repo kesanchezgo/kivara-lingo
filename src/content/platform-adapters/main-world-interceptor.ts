@@ -27,7 +27,12 @@ import {
   pickNetflixManifestTrack,
 } from './netflix-manifest-hook';
 import { parseAny, detectSubtitleKind, detectTrackLanguage } from './parsers';
-import { MAX_SUBTITLE_BYTES, isBinaryMediaRangeOrMime, looksLikeTextPrefix } from './binary-media-guard';
+import {
+  MAX_SUBTITLE_BYTES,
+  isBinaryMediaRangeOrMime,
+  looksLikeTextPrefix,
+  readSubtitleTextBounded,
+} from './binary-media-guard';
 import { pickTimedTextTrack } from './timed-text';
 import { extractNetflixEpisodesCatalog } from './netflix-episodes';
 
@@ -157,7 +162,14 @@ declare global {
     }
   }
 
+  // PR #174: DRM and player-internal endpoints. A license POST, a path
+  // evaluator call or a player-API request is never a subtitle, and reading
+  // one means reading Widevine traffic.
+  const SKIP_PATHS =
+    /\/(?:nq\/msl_|msl_v\d|playapi\/|api\/shakti\/|pathEvaluator|youtubei\/v\d\/(?:player|next|log_event)|graphql\b)/i;
+
   function shouldSniff(url: string): boolean {
+    if (SKIP_PATHS.test(url)) return false;
     if (SKIP_EXT.test(url)) return false;
     const host = hostOf(url);
     if (!host) return false;
@@ -281,16 +293,32 @@ declare global {
           ? args[0]
           : (args[0] as Request)?.url || (args[0] as URL)?.href || '';
       if (!url) return response;
+      // PR #174: DRM and player-internal endpoints are never intercepted —
+      // not by the sniff path (shouldSniff) and not by the fast path either:
+      // a text-shaped answer from a license or evaluator route is NOT a track.
+      if (SKIP_PATHS.test(url)) return response;
+      // PR #174: only GETs carry subtitle bodies. A POST is a license
+      // handshake (`/nq/msl_v1/`), a player command or a GraphQL call —
+      // cloning one means reading Widevine traffic.
+      const method = (typeof args[1]?.method === 'string' && args[1].method
+        ? args[1].method
+        : args[0] instanceof Request
+          ? args[0].method
+          : 'GET').toUpperCase();
+      if (method !== 'GET') return response;
       // PR #173: the binary guard runs BEFORE any clone. Netflix's video and
       // audio segments share the subtitle CDN and its `?o=` parameter; cloning
       // one read the whole encrypted stream back into memory on every chunk —
       // on Windows with Widevine DRM that is the readback storm that kills the
-      // decoder (TDR, green frames). Media answers here untouched.
+      // decoder (TDR, green frames). Media answers here untouched. The 206 /
+      // Content-Range pair is what Open Connect sends for `/?o=` segments.
       if (
         isBinaryMediaRangeOrMime(
           url,
           response.headers?.get?.('content-type'),
           response.headers?.get?.('content-length'),
+          response.status,
+          response.headers?.get?.('content-range'),
         )
       ) {
         return response;
@@ -298,10 +326,10 @@ declare global {
       const fast = isFastMatch(url);
       const sniff = !fast && shouldSniff(url);
       if (fast || sniff) {
-        response
-          .clone()
-          .text()
-          .then((body) => maybePostCues(url, body))
+        // PR #174: the read is BOUNDED — the head chunk decides, and a binary
+        // answer is cancelled before its second chunk is ever pulled.
+        readSubtitleTextBounded(response.clone())
+          .then((body) => { if (body) maybePostCues(url, body); })
           .catch(() => {});
       }
     } catch (err) {
@@ -351,6 +379,11 @@ declare global {
       password?: string | null,
     ) {
       try {
+        // PR #174: a non-GET XHR is a license handshake or a player command —
+        // it is never registered, never read.
+        if (String(method ?? 'GET').toUpperCase() !== 'GET') {
+          return origOpen.call(this, method, url as string, async_ ?? true, username ?? null, password ?? null);
+        }
         let u = typeof url === 'string' ? url : url.href;
         // Rewrite YouTube timedtext lang parameter
         if (/\/api\/timedtext\?/.test(u)) {
@@ -360,7 +393,7 @@ declare global {
             url = u;
           }
         }
-        if (isFastMatch(u) || shouldSniff(u)) {
+        if (!SKIP_PATHS.test(u) && (isFastMatch(u) || shouldSniff(u))) {
           interceptUrl = u;
         }
       } catch {
@@ -377,6 +410,8 @@ declare global {
           interceptUrl,
           xhr.getResponseHeader?.('content-type'),
           xhr.getResponseHeader?.('content-length'),
+          xhr.status,
+          xhr.getResponseHeader?.('content-range'),
         )
       ) {
         return;
@@ -398,6 +433,22 @@ declare global {
     return xhr;
   }
   PatchedXHR.prototype = OrigXHR.prototype;
+  // PR #174: static inheritance AND the ready-state constants. Replacing
+  // `window.XMLHttpRequest` with a bare function used to leave
+  // `XMLHttpRequest.DONE === undefined`, and page code comparing against it
+  // (Netflix's player does) broke in ways that were miserable to trace.
+  Object.setPrototypeOf(PatchedXHR, OrigXHR);
+  // defineProperty, never assignment: the real XMLHttpRequest constants are
+  // inherited NON-WRITABLE data properties after the setPrototypeOf above, so
+  // a plain assignment throws (strict mode) and would kill the whole script.
+  for (const [index, constant] of ['UNSENT', 'OPENED', 'HEADERS_RECEIVED', 'LOADING', 'DONE'].entries()) {
+    Object.defineProperty(PatchedXHR, constant, {
+      value: (OrigXHR as unknown as Record<string, unknown>)[constant] ?? index,
+      writable: false,
+      enumerable: true,
+      configurable: true,
+    });
+  }
 
   (window as any).XMLHttpRequest = PatchedXHR;
 

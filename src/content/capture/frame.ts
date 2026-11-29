@@ -140,6 +140,16 @@ function frameDimensions(
 }
 
 /**
+ * PR #174: does this element decrypt with EME right now? Its pixels are
+ * protected D3D11 textures — `drawImage`/`getImageData` over them is exactly
+ * the GPU readback the DRM crash is made of, and the answer is a black
+ * rectangle at best. The capture paths answer `null` instead of trying.
+ */
+export function hasEncryptedMediaKeys(video: HTMLVideoElement | null | undefined): boolean {
+  return Boolean(video && 'mediaKeys' in video && video.mediaKeys);
+}
+
+/**
  * Capture the current frame as a JPEG data URL. Single-shot, no seeking.
  * Kept for callers that just want "whatever is on screen right now"
  * (e.g. the Alt+V manual recapture, where the user has already lined up
@@ -149,6 +159,7 @@ export async function captureFrame(
   video: HTMLVideoElement,
   options: { quality?: number; maxWidth?: number } = {},
 ): Promise<string | null> {
+  if (hasEncryptedMediaKeys(video)) return null;
   const dims = frameDimensions(video, options.maxWidth ?? 1280);
   if (!dims) return null;
   const grab = await grabFrame(video, dims.width, dims.height, options.quality ?? 0.82);
@@ -237,6 +248,7 @@ export async function captureBestFrame(
   cue?: { start?: number; end?: number },
   options: { quality?: number; maxWidth?: number; seek?: FrameSeek } = {},
 ): Promise<string | null> {
+  if (hasEncryptedMediaKeys(video)) return null;
   const dims = frameDimensions(video, options.maxWidth ?? 1280);
   if (!dims) return null;
   const quality = options.quality ?? 0.82;

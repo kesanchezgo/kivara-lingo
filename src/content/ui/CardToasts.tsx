@@ -27,7 +27,7 @@ export function showNoticeToast(
   toastId?: string,
 ): void {
   toast.custom((id) => (
-    <div className="kvl-ui w-[340px] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,.35)] pl-3 pr-1.5 py-2.5">
+    <div className="kvl-ui w-[340px] bg-white/95 dark:bg-zinc-900/95 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,.35)] pl-3 pr-1.5 py-2.5">
       <div className="flex items-center gap-3">
         <div className="w-8 h-8 rounded-lg bg-indigo-500/10 dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">
           <CheckCircle2 size={16} />
@@ -85,7 +85,7 @@ export function showSavedToast(
   notes: string[] = [],
 ) {
   toast.custom((id) => (
-    <div className="kvl-ui w-[340px] bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,.35)] pl-3 pr-1.5 py-2.5">
+    <div className="kvl-ui w-[340px] bg-white/95 dark:bg-zinc-900/95 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,.35)] pl-3 pr-1.5 py-2.5">
       <div className="flex items-center gap-3">
         <div className="w-8 h-8 rounded-lg bg-emerald-500/10 dark:bg-emerald-400/[0.12] text-emerald-600 dark:text-emerald-300 flex items-center justify-center shrink-0">
           <CheckCircle2 size={16} />

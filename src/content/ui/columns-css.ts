@@ -332,28 +332,12 @@ export function applyColumnsCss(options: ColumnsCssOptions): void {
   const existing = document.getElementById(id) as HTMLStyleElement | null;
   const css = buildColumnsCss(options);
 
-  // The player's own resize is animated on platforms whose width we drive.
-  // A SEPARATE stylesheet keeps #kivara-columns-${platform} untouched when
-  // reserved === 0 (the existing no-columns contract).
-  const motionId = `kivara-col-motion-${platform}`;
-  const rules = RULES[platform] ?? RULES.generic;
-  const selectors = [...rules.shrink, ...rules.resize];
-  if (options.enabled && selectors.length > 0) {
-    let motion = document.getElementById(motionId) as HTMLStyleElement | null;
-    if (!motion) {
-      motion = document.createElement('style');
-      motion.id = motionId;
-      document.documentElement.appendChild(motion);
-    }
-    motion.textContent = `${selectors.join(', ')} {
-      transition: width 300ms cubic-bezier(.32, .72, 0, 1), max-width 300ms cubic-bezier(.32, .72, 0, 1), right 300ms cubic-bezier(.32, .72, 0, 1) !important;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      ${selectors.join(', ')} { transition: none !important; }
-    }`;
-  } else {
-    document.getElementById(motionId)?.remove();
-  }
+  // PR #174: the width transition is GONE. Animating the player container
+  // re-scaled the DirectComposition/MPO swapchain on every one of the ~300 ms
+  // layout passes — over DRM video that is GPU churn for a cosmetic ease, and
+  // the column now snaps to its width in ONE layout/frame. Any sheet left by
+  // an older session is removed (mount-teardown also sweeps style[id^="kivara-"]).
+  document.getElementById(`kivara-col-motion-${platform}`)?.remove();
 
   if (!css) {
     const removed = existing !== null;
