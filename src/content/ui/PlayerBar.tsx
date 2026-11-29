@@ -125,14 +125,16 @@ function fmtTime(ms: number): string {
   return `${hours > 0 ? `${hours}:` : ''}${mm}:${String(seconds).padStart(2, '0')}`;
 }
 
-function SeekBar({ duration, onSeek, interactive, video }: {
+function SeekBar({ duration, onSeek, interactive, video, visible }: {
   duration: number;
   onSeek: (ms: number) => void;
   /** The bar is on screen and no native popup owns the pointer. */
   interactive: boolean;
   video?: HTMLVideoElement | null;
+  /** PR #174: an auto-hidden bar renders nothing — its leaves unsubscribe. */
+  visible: boolean;
 }) {
-  const time = usePlaybackTimeMs();
+  const time = usePlaybackTimeMs(visible);
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragMs, setDragMs] = useState<number | null>(null);
   const [hoverMs, setHoverMs] = useState<number | null>(null);
@@ -263,8 +265,8 @@ function SeekBar({ duration, onSeek, interactive, video }: {
  * The clock, and the total/remaining switch Netflix has: one click flips
  * between "how long is this" and "how much is left".
  */
-function TimeReadout({ duration, compact = false }: { duration: number; compact?: boolean }) {
-  const time = usePlaybackTimeMs();
+function TimeReadout({ duration, compact = false, visible = true }: { duration: number; compact?: boolean; visible?: boolean }) {
+  const time = usePlaybackTimeMs(visible);
   const [remaining, setRemaining] = useState(false);
   const left = Math.max(0, duration - time);
   // WCAG 2.5.3: the accessible name CONTAINS the visible text, so dictation and
@@ -694,7 +696,7 @@ export function PlayerBar({
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} />
+      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} />
       <div
         data-kvl-player-row=""
         className={`grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
@@ -725,7 +727,7 @@ export function PlayerBar({
             </button>
           )}
           <VolumeControl video={video} onSetVolume={onSetVolume} onSetMuted={onSetMuted} />
-          {!tight && <TimeReadout duration={duration} />}
+          {!tight && <TimeReadout duration={duration} visible={reportedVisible} />}
         </div>
 
         {/* ── Centre: the Kivara study capsule ───────────────────────────── */}

@@ -200,6 +200,11 @@ export function installNetflixManifestHook(
   const originalParse = json.parse.bind(json);
   const patchedParse = function parse(this: unknown, text: string, reviver?: (this: unknown, key: string, value: unknown) => unknown) {
     const result = originalParse(text, reviver);
+    // PR #174: Netflix parses JSON hundreds of times per session and every
+    // single result used to be walked two levels deep. One `includes` on the
+    // TEXT decides: without `timedtexttracks` anywhere in it, this was never
+    // a manifest — return the parse untouched, O(1).
+    if (typeof text === 'string' && !text.includes('timedtexttracks')) return result;
     try {
       const tracks = extractManifestTracks(result);
       if (tracks) post(tracks);

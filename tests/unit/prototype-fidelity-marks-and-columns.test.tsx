@@ -59,9 +59,10 @@ describe('B1 — one coupled column at a time', () => {
     expect(layout.panelWidth).toBeGreaterThan(0);
   });
 
-  it('a distinct motion stylesheet exists while enabled on a shrink/resize platform', () => {
+  it('no motion stylesheet exists while enabled on a shrink/resize platform', () => {
+    // PR #174: the width transition over the player container is gone (MPO).
     applyColumnsCss({ platform: 'netflix', enabled: true, state: { rail: true, panel: false }, viewportWidth: 1600 });
-    expect(document.getElementById('kivara-col-motion-netflix')).not.toBeNull();
+    expect(document.getElementById('kivara-col-motion-netflix')).toBeNull();
     expect(document.getElementById('kivara-columns-netflix')).not.toBeNull();
   });
 });

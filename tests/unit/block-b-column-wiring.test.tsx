@@ -158,7 +158,10 @@ describe('B1 — real SlideColumn animation and coupled container', () => {
 });
 
 describe('B3 — player motion and E2E closing filter', () => {
-  it('mounts the motion stylesheet from App with width, max-width and right', async () => {
+  it('mounts NO motion stylesheet from App: the player resizes in one frame', async () => {
+    // PR #174: animating the player container re-scaled the DRM swapchain on
+    // every layout pass of the 300 ms ease. The columns sheet exists, the
+    // motion sheet never does.
     const netflix = {
       platform: 'netflix',
       hideNativeSubtitles: vi.fn(),
@@ -167,13 +170,8 @@ describe('B3 — player motion and E2E closing filter', () => {
       playback: null,
     } as unknown as Parameters<typeof App>[0]['adapter'];
     const { unmount } = await renderApp({ railOpen: true }, netflix);
-    const motion = document.getElementById('kivara-col-motion-netflix');
-    expect(motion).not.toBeNull();
-    const css = motion!.textContent ?? '';
-    for (const property of ['width', 'max-width', 'right']) {
-      expect(css, property).toContain(`${property} 300ms cubic-bezier(.32, .72, 0, 1)`);
-    }
-    expect(css).toContain('prefers-reduced-motion');
+    expect(document.getElementById('kivara-columns-netflix')).not.toBeNull();
+    expect(document.getElementById('kivara-col-motion-netflix')).toBeNull();
     unmount();
   });
 
