@@ -35,8 +35,15 @@ import { clampRate, createRateSync, PLAYBACK_SPEEDS, SLOW_REPLAY_RATE } from '..
 let clockMs = 0;
 const clockListeners = new Set<() => void>();
 
+let clockNotifications = 0;
+
 function publishTime(ms: number): void {
+  // PR #174: a PAUSED video re-publishes the same millisecond every 100 ms;
+  // notifying identical values re-rendered the subscribed leaves ten times a
+  // second while nothing moved.
+  if (ms === clockMs) return;
   clockMs = ms;
+  clockNotifications += 1;
   clockListeners.forEach((listener) => listener());
 }
 
@@ -45,9 +52,17 @@ function subscribeClock(listener: () => void): () => void {
   return () => clockListeners.delete(listener);
 }
 
-/** Live playhead, ms. Re-renders the caller on every tick: use it in leaves only. */
-export function usePlaybackTimeMs(): number {
-  return useSyncExternalStore(subscribeClock, () => clockMs, () => clockMs);
+/** The subscription that never subscribes: for surfaces that are OFF screen. */
+const subscribeClockIdle = (): (() => void) => () => {};
+
+/**
+ * Live playhead, ms. Re-renders the caller on every tick: use it in leaves
+ * only. `enabled === false` (PR #174) reads the clock WITHOUT subscribing —
+ * a hidden tray must hold zero render surfaces, because an idle headless
+ * compositor turns every needless 10 Hz render into GPU work.
+ */
+export function usePlaybackTimeMs(enabled = true): number {
+  return useSyncExternalStore(enabled ? subscribeClock : subscribeClockIdle, () => clockMs, () => clockMs);
 }
 
 /**
@@ -67,6 +82,11 @@ export function __publishPlaybackTimeForTests(ms: number): void {
 /** Test seam (pr173): how many surfaces subscribe to the clock right now. */
 export function __playbackClockListenerCount(): number {
   return clockListeners.size;
+}
+
+/** Test seam (pr174): how many times the clock actually notified anyone. */
+export function __playbackClockNotificationCount(): number {
+  return clockNotifications;
 }
 
 /** Playhead polling period, ms. */

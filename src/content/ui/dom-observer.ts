@@ -18,12 +18,10 @@ const watchers = new Set<DomWatcher>();
 const THROTTLE_MS = 150;
 
 let observer: MutationObserver | null = null;
-let frame: number | null = null;
 let timer: number | null = null;
 let lastRun = 0;
 
 function run(): void {
-  frame = null;
   if (timer !== null) {
     window.clearTimeout(timer);
     timer = null;
@@ -38,44 +36,25 @@ function run(): void {
   }
 }
 
-function frameOf(callback: () => void): number {
-  return typeof window.requestAnimationFrame === 'function'
-    ? window.requestAnimationFrame(callback)
-    : window.setTimeout(callback, 16);
-}
-
-function cancelFrameOf(handle: number): void {
-  if (typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(handle);
-  else window.clearTimeout(handle);
-}
-
 function schedule(): void {
-  if (frame !== null) return;
-  frame = frameOf(() => {
-    frame = null;
-    const elapsed = Date.now() - lastRun;
-    if (elapsed >= THROTTLE_MS) {
-      run();
-      return;
-    }
-    // Inside the throttle window: one trailing run, not one per mutation.
-    if (timer === null) {
-      timer = window.setTimeout(() => {
-        timer = null;
-        run();
-      }, THROTTLE_MS - elapsed);
-    }
-  });
+  if (timer !== null) return;
+  const elapsed = Date.now() - lastRun;
+  // PR #174: timers ONLY — never requestAnimationFrame. A paused DRM video
+  // leaves the compositor idle and headless throttles BeginMainFrame to ~1 Hz,
+  // which turned a coalesced sweep into a one-second stall. 0 ms groups the
+  // current turn's mutations synchronously; inside the throttle window one
+  // trailing run at the boundary.
+  const delay = elapsed >= THROTTLE_MS ? 0 : THROTTLE_MS - elapsed;
+  timer = window.setTimeout(() => {
+    timer = null;
+    run();
+  }, delay);
 }
 
 function stopWhenIdle(): void {
   if (watchers.size > 0 || !observer) return;
   observer.disconnect();
   observer = null;
-  if (frame !== null) {
-    cancelFrameOf(frame);
-    frame = null;
-  }
   if (timer !== null) {
     window.clearTimeout(timer);
     timer = null;

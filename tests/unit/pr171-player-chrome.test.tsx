@@ -195,9 +195,12 @@ describe('PR #171 · the skip prompt', () => {
 
     rerender(<PlayerSkipPrompt visible />);
     native.remove();
-    // The observer sees the removal on the next microtask, not synchronously.
-    await act(async () => { await Promise.resolve(); });
-    expect(container.querySelector('[data-kvl-skip-prompt]'), 'gone with the native node').toBeNull();
+    // PR #174: the shared observer coalesces on a TIMER, so the sweep lands
+    // on the next macrotask — poll instead of one act flush.
+    await expect.poll(
+      () => container.querySelector('[data-kvl-skip-prompt]'),
+      { timeout: 2_000 },
+    ).toBeNull();
   });
 });
 
