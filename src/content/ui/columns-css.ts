@@ -279,7 +279,7 @@ export function buildColumnsCss(options: ColumnsCssOptions): string {
   const exclusive = (selectors: readonly string[]): string => {
     const list = Array.from(new Set(selectors));
     return list
-      .map((sel) => `${sel}:not(:is(${list.join(', ')}) ${sel})`)
+      .map((sel) => `${sel}:not(:is(${list.join(', ')}) ${sel}):not(:fullscreen):not(:-webkit-full-screen)`)
       .join(',\n');
   };
 
@@ -297,10 +297,17 @@ export function buildColumnsCss(options: ColumnsCssOptions): string {
     }`);
   }
   if (blocks.length === 0) return '';
-  // Fullscreen: the overlay hosts live inside the fullscreen element, so the
-  // video gives up the same strip instead of being covered.
-  blocks.push(`:fullscreen video {
+  // PR #176 · fullscreen: the UA stylesheet applies
+  // `:not(:root):fullscreen { width: 100% !important; max-width: none !important; }`
+  // to the fullscreen element ITSELF, so fighting it there loses. The
+  // reservation instead lands on the fullscreen element's DIRECT children —
+  // the player container AND the hosts our chrome is portaled into — so the
+  // video area measures exactly calc(100% - width) with zero overlap over the
+  // right column, and both snap back the moment fullscreen ends.
+  blocks.push(`:fullscreen > *:not(#kivara-lingo-host):not(style):not(script) {
+    width: calc(100% - ${width}px) !important;
     max-width: calc(100% - ${width}px) !important;
+    right: ${width}px !important;
   }`);
   return blocks.join('\n\n');
 }
@@ -312,7 +319,10 @@ export function buildColumnsCss(options: ColumnsCssOptions): string {
  * not shrunk — until the player re-measures. A synthetic `resize` is the
  * site's own re-measure path.
  */
-const NEEDS_RESIZE_EVENT: ReadonlySet<Platform> = new Set<Platform>(['youtube']);
+// PR #176: every inline-sizing player needs the synthetic re-measure when the
+// reservation appears or disappears — Netflix re-measures its canvas only on a
+// real resize event.
+const NEEDS_RESIZE_EVENT: ReadonlySet<Platform> = new Set<Platform>(['youtube', 'netflix', 'hbo', 'disney', 'prime']);
 
 function notifyPlayerResize(platform: Platform): void {
   if (!NEEDS_RESIZE_EVENT.has(platform)) return;

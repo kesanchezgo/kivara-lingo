@@ -217,7 +217,10 @@ describe('buildColumnsCss', () => {
     expect(css).toContain('.html5-video-player');
     expect(css).toContain('#movie_player');
     expect(css).toContain('width: calc(100% - 840px) !important;');
-    expect(css).toContain(':fullscreen video');
+    // PR #176: the fullscreen reservation lands on the fullscreen element's
+    // CHILDREN (the UA owns the element itself).
+    expect(css).toContain(':fullscreen > *:not(#kivara-lingo-host):not(style):not(script)');
+    expect(css).not.toContain(':fullscreen video');
     expect(css).toContain('max-width: calc(100% - 840px) !important;');
     expect(css).not.toContain('#root');
   });
@@ -285,13 +288,16 @@ describe('applyColumnsCss', () => {
     expect(resizeEvents()).toHaveLength(2);
   });
 
-  it('does not dispatch a resize on the platforms that re-layout by themselves', () => {
+  it('dispatches the re-measure resize on every platform, open and close', () => {
+    // PR #176: the players re-measure their canvas on a real resize event, so
+    // the synthetic resize fires on open AND close for ALL of them.
     const resizeEvents = spyResize();
-    for (const platform of ['netflix', 'hbo', 'disney', 'prime'] as const) {
+    for (const platform of ['youtube', 'netflix', 'hbo', 'disney', 'prime'] as const) {
       applyColumnsCss({ platform, state: RAIL_ONLY, viewportWidth: 1920 });
+      const afterOpen = resizeEvents();
       applyColumnsCss({ platform, state: NONE, viewportWidth: 1920 });
+      expect(resizeEvents().length, platform).toBeGreaterThan(afterOpen.length);
     }
-    expect(resizeEvents()).toHaveLength(0);
   });
 
   it('is idempotent: re-applying rewrites the same node', () => {

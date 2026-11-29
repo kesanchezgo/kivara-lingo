@@ -15,6 +15,7 @@ import { listSubtitleTracks, mediaThroughMainWorld } from './netflix-main-bridge
 import { switchSubtitleToLanguage } from './subtitle-switch';
 import { createSubtitleTrackWatcher } from './subtitle-track-watcher';
 import { getTrackByLanguage, onTrack } from './intercepted-bus';
+import { syncNetflixManifestThroughMainWorld } from './netflix-main-bridge';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { devLog } from '../../shared/logger';
 import { getDomMediaInfo } from './media-info';
@@ -246,6 +247,19 @@ export function createNetflixAdapter(): SubtitleSource {
     getVideo: findNetflixVideo,
     getMediaInfo: readNetflixMedia,
   });
+  // PR #176: the MAIN-world loader's import is async — the page may have
+  // JSON.parsed its manifest BEFORE the hook was installed, so the bus can sit
+  // empty even though the session has tracks. Ask the session for them: once
+  // now, once more after the player settles, and never again while this
+  // adapter lives. The timer dies with the adapter (no cross-episode leaks).
+  const targetPrimary = (useKivaraStore.getState().translate.targetLanguage || 'es')
+    .trim().toLowerCase().split(/[-_]/)[0];
+  const requestNativeTrack = () => {
+    if (getTrackByLanguage(targetPrimary)) return;
+    void syncNetflixManifestThroughMainWorld().catch(() => {});
+  };
+  requestNativeTrack();
+  const manifestSyncTimer = window.setTimeout(requestNativeTrack, 1500);
   return {
     ...adapter,
     // PR #172: a track chosen in OUR menu must survive the automatic switch.
@@ -257,6 +271,7 @@ export function createNetflixAdapter(): SubtitleSource {
       trackWatcher.markManualChoice();
     },
     destroy() {
+      window.clearTimeout(manifestSyncTimer);
       trackWatcher.stop();
       adapter.destroy?.();
     },

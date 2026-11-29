@@ -55,7 +55,8 @@ export interface NativeAnchor {
 
 const NETFLIX_BUTTONS = [
   '[data-uia="control-next"]',
-  '[data-uia="control-episodes"]',
+  // PR #176: Netflix renombró el control de episodios en builds recientes.
+  '[data-uia="control-episodes-selector"], [data-uia="control-episodes"]',
   '[data-uia="control-audio-subtitle"]',
   '[data-uia="control-speed"]',
   '[data-uia^="control-fullscreen-"]',

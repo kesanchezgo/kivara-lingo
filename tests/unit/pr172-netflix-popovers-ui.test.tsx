@@ -21,6 +21,7 @@ const selectAudioTrackThroughMainWorld = vi.fn(async (_trackId: string) => ({ ap
 const selectSubtitleTrackByIdThroughMainWorld = vi.fn(async (_trackId: string | null) => ({ applied: true }));
 
 vi.mock('../../src/content/platform-adapters/netflix-main-bridge', () => ({
+  syncNetflixManifestThroughMainWorld: vi.fn(async () => undefined),
   listAudioTracks: () => listAudioTracks(),
   listSubtitleTracks: () => listSubtitleTracks(),
   selectAudioTrackThroughMainWorld: (trackId: string) => selectAudioTrackThroughMainWorld(trackId),

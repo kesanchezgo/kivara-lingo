@@ -20,6 +20,9 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const EXTENSION_PATH = path.resolve(here, '../../dist');
+/** Exported for specs that need their OWN browser (element fullscreen needs a
+ * real window; the shared context is headless). */
+export const BUILT_EXTENSION_PATH = EXTENSION_PATH;
 
 export interface ExtensionFixtures {
   context: BrowserContext;

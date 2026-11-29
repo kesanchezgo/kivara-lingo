@@ -20,6 +20,7 @@ const player = vi.hoisted(() => ({
 }));
 
 vi.mock('../../src/content/platform-adapters/netflix-main-bridge', () => ({
+  syncNetflixManifestThroughMainWorld: vi.fn(async () => undefined),
   listSubtitleTracks: async () => ({ tracks: player.tracks, current: player.current }),
   selectSubtitleTrackThroughMainWorld: async (lang: string) => {
     player.selects.push(lang);
