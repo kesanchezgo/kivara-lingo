@@ -297,6 +297,13 @@ export async function hoverToken(page: Page, text: string): Promise<void> {
   const token = await tokenOf(page, text);
   const at = centre(token);
   await page.mouse.move(at.x, at.y);
+  // PR #175: the pointer IS here now — a following humanMove must start its
+  // walk at the token, not at a remembered (or default 640x360) position.
+  // Starting below the caption put the first delivered steps OUTSIDE every
+  // Kivara zone, and one 350 ms watchdog tick landing between slow input
+  // deliveries (xvfb) resumed the video mid-lookup. A real hand does not
+  // teleport either.
+  humanMove.from = { x: at.x, y: at.y };
 }
 
 /**
