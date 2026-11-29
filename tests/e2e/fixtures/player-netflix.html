@@ -29,10 +29,25 @@
       URL so the MAIN-world interceptor sees a TTML and publishes it on the
       bus. The TTML body (and its xml:lang) comes from the spec's route.
     -->
+    <!-- PR #176: a REAL page-level button so tests can enter element
+         fullscreen with a trusted gesture (our own chrome lives in a closed
+         root, and headless refuses programmatic requests without one). -->
+    <button id="fs-page-button" style="position:fixed;top:4px;left:4px;z-index:50">FS</button>
     <div class="watch-video">
       <video id="player" muted playsinline crossorigin="anonymous"></video>
     </div>
 
+    <script>
+      // PR #176: the fullscreen entry the tests use. The promise is recorded
+      // (ok / rejected reason) so a spec can tell a DENIED request from a
+      // pending one.
+      document.getElementById('fs-page-button').addEventListener('click', () => {
+        const target = document.querySelector('.watch-video') || document.documentElement;
+        target.requestFullscreen()
+          .then(function () { window.__fsErr = 'ok'; })
+          .catch(function (error) { window.__fsErr = error.name + ': ' + error.message; });
+      });
+    </script>
     <script>
       // Minimal player API stub: the shape the MAIN-world interceptor reads.
       // It records the subtitle switch Kivara asks for, so the e2e can assert

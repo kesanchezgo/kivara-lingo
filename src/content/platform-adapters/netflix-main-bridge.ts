@@ -185,6 +185,16 @@ export function selectSubtitleTrackByIdThroughMainWorld(
 }
 
 /** The episode catalog of the current video, straight from the page's graph. */
+/**
+ * PR #176: ask the MAIN world to republish the session's timed-text tracks as
+ * a manifest flow — the backstop for a manifest whose JSON.parse happened
+ * before the loader's hook was installed. The bus then fetches the native
+ * track through the very same flow a hook parse would use.
+ */
+export function syncNetflixManifestThroughMainWorld(timeoutMs = DEFAULT_TIMEOUT_MS): Promise<void> {
+  return playbackCommand({ cmd: 'subtitles', action: 'syncManifest' }, timeoutMs).then(() => undefined);
+}
+
 export function listEpisodesThroughMainWorld(
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<import('./netflix-episodes').NetflixEpisodesCatalog | null> {

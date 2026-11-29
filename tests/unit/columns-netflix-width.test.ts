@@ -23,7 +23,10 @@ describe('buildColumnsCss: netflix uses the width mechanism', () => {
     const rail = computeColumnLayout(RAIL_ONLY, 1920);
     const css = buildColumnsCss({ platform: 'netflix', state: RAIL_ONLY, viewportWidth: 1920 });
     expect(css).toContain(`width: calc(100% - ${rail.reserved}px) !important;`);
-    expect(css).not.toContain('right:');
+    // PR #176: the WINDOWED rules carry no `right` for netflix (width only),
+    // but the FULLSCREEN children rule reserves with width + max-width + right.
+    expect(css).toContain(':fullscreen > *:not(#kivara-lingo-host):not(style):not(script)');
+    expect(css).toContain('right:');
   });
 
   it('still targets Netflix\'s real player containers', () => {

@@ -12,7 +12,10 @@ const CAPACITY = 512;
 const cache = new Map<string, string>();
 
 function language(lang: string): string {
-  return lang.split('-')[0]!.toLowerCase();
+  // PR #176: locale tags arrive as es_419, en_US, padded, or empty — the
+  // PRIMARY subtag is the bucket, and an empty one reads as the default 'en'.
+  const primary = (lang ?? '').trim().split(/[-_]/)[0]!.toLowerCase();
+  return primary || 'en';
 }
 
 export function translationCacheKey(
