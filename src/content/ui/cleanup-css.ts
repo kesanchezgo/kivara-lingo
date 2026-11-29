@@ -187,6 +187,7 @@ export const NATIVE_POPUP_SELECTORS: readonly string[] = [
   '[data-uia="selector-subtitle"]',
   '[data-uia="episodes-selector"]',
   '[data-uia="episode-selector"]',
+  '[data-uia="episodes-selector-container"]',
   '[data-uia="player-episodes"]',
   '[data-uia="player-menu"]',
 ];

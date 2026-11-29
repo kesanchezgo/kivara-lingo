@@ -127,6 +127,7 @@ describe('the adapter does not stamp the learning language on a track', () => {
 const bridgeCalls = vi.hoisted(() => ({ select: [] as string[], media: 0 }));
 
 vi.mock('../../src/content/platform-adapters/netflix-main-bridge', () => ({
+  syncNetflixManifestThroughMainWorld: vi.fn(async () => undefined),
   listSubtitleTracks: async () => ({
     tracks: [
       { trackId: 'T:es', bcp47: 'es', displayName: 'Español', isNoneTrack: false, isForcedNarrative: false },

@@ -199,9 +199,12 @@ describe('extractManifestTracks — real Cadmium shapes (round 10)', () => {
     expect(tracks?.map((t) => t.bcp47).sort()).toEqual(['en', 'es']);
   });
 
-  it('does not dig past depth 3', () => {
-    const deep = { a: { b: { c: { timedtexttracks: [{ bcp47: 'es' }] } } } };
-    expect(extractManifestTracks(deep)).toBeNull();
+  it('digs to depth 6 and not past it', () => {
+    // PR #176: modern MSL envelopes nest deeper than the old two levels.
+    const track = { bcp47: 'es' };
+    expect(extractManifestTracks({ a: { b: { c: { timedtexttracks: [track] } } } })).not.toBeNull();
+    expect(extractManifestTracks({ a: { b: { c: { d: { e: { timedtexttracks: [track] } } } } } })).not.toBeNull();
+    expect(extractManifestTracks({ a: { b: { c: { d: { e: { f: { g: { timedtexttracks: [track] } } } } } } } })).toBeNull();
   });
 
   it('ttDownloadables prefers XML/VTT profiles and skips image/cmisc profiles', () => {

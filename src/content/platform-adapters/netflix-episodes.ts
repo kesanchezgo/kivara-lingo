@@ -177,6 +177,152 @@ function videoNodes(cache: unknown, videos: unknown, state: WalkState): unknown[
   return out;
 }
 
+/* ── PR #176: the RELATIONAL graph ────────────────────────────────────────
+ *
+ * Real Netflix does not duplicate an episode's facts into its own summary:
+ * `videos[epId].summary` carries `{ type: 'episode', id }`, the season list
+ * hangs off `videos[showId].seasonList` ("0","1",… refs into `seasons`), and
+ * each `seasons[sId].episodes` indexes its episodes "0","1",… as refs back
+ * into `videos`. Titles, runtimes and synopses are node-level atoms. Every
+ * read below stays inside the same budgets as the flat walk and never throws.
+ */
+
+/** A season lists at most this many episodes; a 200-episode season is real. */
+const MAX_EPISODES_PER_SEASON = 200;
+
+/** The id a Falcor ref points at (its LAST path segment). */
+function refTargetId(node: unknown): string | null {
+  if (!node || typeof node !== 'object') return null;
+  if (safeRead(node, '$type') !== 'ref') return null;
+  const path = safeRead(node, 'value');
+  if (!Array.isArray(path) || path.length === 0) return null;
+  return String(path[path.length - 1]);
+}
+
+/** The keys of an index node ("0","1",…), safely. */
+function orderedKeys(node: unknown): string[] {
+  if (!node || typeof node !== 'object') return [];
+  try {
+    return Object.keys(node as Record<string, unknown>);
+  } catch {
+    return [];
+  }
+}
+
+function relationalSeason(cache: unknown, videos: unknown, seasonId: string, currentVideoId: string, state: WalkState): NetflixSeasonItem | null {
+  const seasonNode = safeRead(safeRead(cache, 'seasons'), seasonId);
+  if (!seasonNode) return null;
+  const label = readSeasonLabel(cache, seasonNode, state);
+  const episodesNode = safeRead(seasonNode, 'episodes');
+  const items: NetflixEpisodeItem[] = [];
+  const keys = orderedKeys(episodesNode).slice(0, MAX_EPISODES_PER_SEASON);
+  for (let index = 0; index < keys.length; index += 1) {
+    if (state.budget <= 0) break;
+    const epId = refTargetId(safeRead(episodesNode, keys[index]));
+    if (!epId) continue;
+    const epNode = safeRead(videos, epId);
+    if (!epNode) continue;
+    state.budget -= 1;
+    const epSummary = resolve(cache, safeRead(epNode, 'summary') ?? epNode, state);
+    const title = stringFrom(
+      resolve(cache, safeRead(epNode, 'title'), state),
+      safeRead(epSummary, 'title'),
+      safeRead(epSummary, 'name'),
+    ) ?? `E${index + 1}`;
+    const runtime = numberFrom(
+      resolve(cache, safeRead(epNode, 'runtime'), state),
+      safeRead(epSummary, 'runtime'),
+      safeRead(epSummary, 'duration'),
+    );
+    const synopsis = stringFrom(
+      safeRead(resolve(cache, safeRead(epNode, 'contextualSynopsis'), state), 'text'),
+      safeRead(epSummary, 'synopsis'),
+      safeRead(epSummary, 'shortSynopsis'),
+    );
+    const number = numberFrom(safeRead(epSummary, 'number'), safeRead(epSummary, 'episodeNumber')) ?? index + 1;
+    items.push({
+      id: epId,
+      number,
+      title,
+      durationSec: runtime === undefined ? undefined : (runtime > 36_000 ? Math.round(runtime / 1_000) : Math.round(runtime)),
+      synopsis,
+      current: epId === currentVideoId,
+    });
+  }
+  if (items.length === 0) return null;
+  return {
+    id: seasonId,
+    number: label.number ?? (Number.isFinite(Number(seasonId)) ? Number(seasonId) : 1),
+    title: label.title ?? '',
+    episodes: items.sort((a, b) => a.number - b.number),
+  };
+}
+
+/**
+ * The catalog through the relational walk, or `null`. The season list comes
+ * from the show's own `seasonList` when the episode names its `ancestor`;
+ * without one, the season that references the current video is found and only
+ * the seasons sharing its series/ancestor answer.
+ */
+function readRelationalCatalog(cache: unknown, videos: unknown, currentVideoId: string, state: WalkState): NetflixEpisodesCatalog | null {
+  if (state.budget <= 0) return null;
+  const own = safeRead(videos, currentVideoId);
+  if (!own) return null;
+
+  const seasonIds: string[] = [];
+  const ancestorId = refTargetId(safeRead(own, 'ancestor'));
+  if (ancestorId !== null) {
+    const showNode = safeRead(videos, ancestorId);
+    const seasonList = resolve(cache, safeRead(showNode, 'seasonList'), state);
+    for (const key of orderedKeys(seasonList)) {
+      if (state.budget <= 0) break;
+      const id = refTargetId(safeRead(seasonList, key));
+      if (id) seasonIds.push(id);
+    }
+  } else {
+    // No ancestor on the episode: find the season whose episode list
+    // references THIS video, then keep only the seasons sharing its series
+    // link (or that one season when no link exists).
+    const seasonsNode = safeRead(cache, 'seasons');
+    let groupKey: string | null = null;
+    for (const seasonId of orderedKeys(seasonsNode)) {
+      if (state.budget <= 0) break;
+      state.budget -= 1;
+      const seasonNode = safeRead(seasonsNode, seasonId);
+      const episodesNode = safeRead(seasonNode, 'episodes');
+      const referencesCurrent = orderedKeys(episodesNode)
+        .some((key) => refTargetId(safeRead(episodesNode, key)) === currentVideoId);
+      if (!referencesCurrent) continue;
+      const seasonSummary = resolve(cache, safeRead(seasonNode, 'summary') ?? seasonNode, state);
+      groupKey = stringFrom(safeRead(seasonSummary, 'seriesId'), safeRead(seasonSummary, 'ancestor'))
+        ?? refTargetId(safeRead(seasonNode, 'ancestor'))
+        ?? seasonId;
+      seasonIds.push(seasonId);
+    }
+    if (seasonIds.length > 0) {
+      for (const seasonId of orderedKeys(seasonsNode)) {
+        if (seasonIds.includes(seasonId)) continue;
+        const seasonNode = safeRead(seasonsNode, seasonId);
+        const seasonSummary = resolve(cache, safeRead(seasonNode, 'summary') ?? seasonNode, state);
+        const key = stringFrom(safeRead(seasonSummary, 'seriesId'), safeRead(seasonSummary, 'ancestor'))
+          ?? refTargetId(safeRead(seasonNode, 'ancestor'))
+          ?? seasonId;
+        if (key === groupKey) seasonIds.push(seasonId);
+      }
+    }
+  }
+
+  const seasons: NetflixSeasonItem[] = [];
+  for (const seasonId of seasonIds) {
+    if (state.budget <= 0) break;
+    const season = relationalSeason(cache, videos, seasonId, currentVideoId, state);
+    if (season) seasons.push(season);
+  }
+  if (seasons.length === 0) return null;
+  seasons.sort((a, b) => a.number - b.number);
+  return { currentVideoId, seasons };
+}
+
 /**
  * The catalog of the series the CURRENT video belongs to, or `null`.
  *
@@ -196,9 +342,16 @@ export function extractNetflixEpisodesCatalog(
     // PR #173: the current video's OWN node decides film-or-episode in ONE
     // read. A real cache lists thousands of videos; walking them all to learn
     // that this one is a film was time paid on the video's first frame.
+    // PR #176: the REAL Netflix graph keeps a relational episode's facts in
+    // the SEASON's episode list — `summary` carries only `{ type, id }`. A
+    // bare episode must fall through to the relational walk below, not abort.
     if (currentVideoId !== undefined) {
       const own = safeRead(videos, currentVideoId);
-      if (own !== undefined && readEpisodeFacts(cache, own, state) === null) return null;
+      if (own !== undefined) {
+        const ownSummary = resolve(cache, safeRead(own, 'summary') ?? own, state);
+        const ownType = stringFrom(safeRead(ownSummary, 'type'), safeRead(ownSummary, 'videoType'));
+        if (ownType === 'movie' || ownType === 'supplemental') return null;
+      }
     }
     const facts: EpisodeFacts[] = [];
     for (const node of videoNodes(cache, videos, state)) {
@@ -206,15 +359,17 @@ export function extractNetflixEpisodesCatalog(
       const episode = readEpisodeFacts(cache, node, state);
       if (episode) facts.push(episode);
     }
-    if (facts.length === 0) return null;
-
-    // The current video decides WHICH series: if we know it and it is an
-    // episode, its series is the catalog; without it we take the largest group.
     const current = currentVideoId ? facts.find((episode) => episode.id === currentVideoId) : undefined;
-    // The page TELLS us it is a film when its own node is in the graph with a
-    // non-episode shape: offering "Episodes" over a film would be a lie, and a
-    // sibling series' episodes would be a worse one.
-    if (currentVideoId !== undefined && safeRead(videos, currentVideoId) !== undefined && !current) return null;
+    if (currentVideoId !== undefined && safeRead(videos, currentVideoId) !== undefined && !current) {
+      // PR #176: a RELATIONAL episode — its facts live in the season's episode
+      // list, not in its own summary. The relational walk answers, or null.
+      return readRelationalCatalog(cache, videos, currentVideoId, state);
+    }
+    if (facts.length === 0) {
+      return currentVideoId !== undefined
+        ? readRelationalCatalog(cache, videos, currentVideoId, state)
+        : null;
+    }
     let seriesId = current?.seriesId;
     if (!seriesId) {
       const counts = new Map<string, number>();
