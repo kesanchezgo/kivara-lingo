@@ -70,17 +70,15 @@ describe('PlayerBar real controls', () => {
     const props = barProps();
     render(<PlayerBar {...props} />);
     const trigger = screen.getByRole('button', { name: t('player.netflixSubtitles') });
-    // PR #176: the ONE wake is the mount-time probe (the sticky controls need
-    // the native row remounted once per episode); the CC click itself forwards
-    // nothing to the site.
-    const wakesAtClick = props.onWakeNative.mock.calls.length;
+    // PR #177: ZERO synthetic activity at mount (the wake over .watch-video
+    // stalled the DRM player's boot); the CC click itself forwards nothing to
+    // the site either.
     await act(async () => {
       fireEvent.click(trigger);
       await Promise.resolve();
     });
     expect(document.querySelector('[data-kvl-track-popover]'), 'Kivara own menu is what opens').not.toBeNull();
-    expect(wakesAtClick, 'the silent mount probe, exactly once').toBe(1);
-    expect(props.onWakeNative.mock.calls.length, 'nothing forwarded to the site on this path').toBe(wakesAtClick);
+    expect(props.onWakeNative, 'nothing at mount, nothing on this path').not.toHaveBeenCalled();
   });
 
   it('hides after inactivity and wakes on pointer movement', async () => {

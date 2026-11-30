@@ -592,6 +592,12 @@ async function handleNavigation() {
     await enqueueMount(gen, async () => {
       unmount();
       clearBus();
+      // PR #177: leaving the playback route resets the mount identity — the
+      // NEXT /watch entry must count as a FIRST mount (the bus survives it,
+      // its manifest may already be on the bus).
+      lastMediaId = null;
+      lastVideoElement = null;
+      lastVideoContainer = null;
     });
     return;
   }

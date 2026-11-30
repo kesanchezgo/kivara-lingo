@@ -474,20 +474,26 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     window.addEventListener('resize', readViewport);
     document.addEventListener('fullscreenchange', readViewport);
     document.addEventListener('webkitfullscreenchange', readViewport);
-    // PR #176: entering/leaving fullscreen settles innerWidth a beat AFTER the
-    // event — one deferred re-measure lets applyColumnsCss, the player and the
-    // ResizeObservers recompute with the definitive dimensions.
-    const reapplyAfterFullscreen = () => {
-      window.setTimeout(() => window.dispatchEvent(new Event('resize')), 0);
+    // PR #177: entering/leaving fullscreen settles innerWidth a beat AFTER the
+    // event — re-read it here (and once deferred), but NEVER dispatch a
+    // synthetic `Event('resize')` at the page: on a DRM player that re-layout
+    // is swapchain churn on a protected surface. applyColumnsCss reacts to the
+    // viewportWidth state change on its own.
+    let deferredRead: number | null = null;
+    const syncAfterFullscreen = () => {
+      readViewport();
+      if (deferredRead !== null) window.clearTimeout(deferredRead);
+      deferredRead = window.setTimeout(readViewport, 50);
     };
-    document.addEventListener('fullscreenchange', reapplyAfterFullscreen);
-    document.addEventListener('webkitfullscreenchange', reapplyAfterFullscreen);
+    document.addEventListener('fullscreenchange', syncAfterFullscreen);
+    document.addEventListener('webkitfullscreenchange', syncAfterFullscreen);
     return () => {
       window.removeEventListener('resize', readViewport);
       document.removeEventListener('fullscreenchange', readViewport);
       document.removeEventListener('webkitfullscreenchange', readViewport);
-      document.removeEventListener('fullscreenchange', reapplyAfterFullscreen);
-      document.removeEventListener('webkitfullscreenchange', reapplyAfterFullscreen);
+      document.removeEventListener('fullscreenchange', syncAfterFullscreen);
+      document.removeEventListener('webkitfullscreenchange', syncAfterFullscreen);
+      if (deferredRead !== null) window.clearTimeout(deferredRead);
     };
   }, []);
   // The two columns share ONE slot and ONE width. When the user alternates
@@ -550,6 +556,15 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     },
     [episode.controller],
   );
+  // PR #177: NO cleanup on dependency changes. The old per-change cleanup
+  // (applyColumnsCss with everything closed) ran on EVERY viewportWidth tick:
+  // remove sheet → 100% + resize → re-create sheet → calc(100% - 420px) +
+  // resize — two re-styles per tick over a DRM swapchain, in the same tick the
+  // new CSS lands anyway. The idempotent apply updates the sheet in place;
+  // only the REAL unmount removes it (and on YouTube dispatches the re-measure
+  // the player needs to reclaim its width).
+  const platformRef = useRef(adapter?.platform);
+  platformRef.current = adapter?.platform;
   useEffect(() => {
     applyColumnsCss({
       platform: adapter?.platform,
@@ -557,19 +572,16 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       state: columnVisibility,
       viewportWidth,
     });
+  }, [columnVisibility, adapter?.platform, enabled, viewportWidth]);
+  useEffect(() => {
     return () => {
-      // Cleanup runs before every re-apply and on unmount. It closes both
-      // columns, which removes the stylesheet — and on YouTube dispatches the
-      // resize the player needs to go back to its own width. `enabled: false`
-      // also drops the motion stylesheet while the extension is off.
       applyColumnsCss({
-        platform: adapter?.platform,
+        platform: platformRef.current,
         enabled: false,
         state: { rail: false, panel: false },
-        viewportWidth,
       });
     };
-  }, [columnVisibility, adapter?.platform, enabled, viewportWidth]);
+  }, []);
 
   // Netflix gets the Kivara-owned bar from the prototype; the inline slot and
   // the small floating capsule stay for the other platforms.
