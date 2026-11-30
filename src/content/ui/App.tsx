@@ -11,6 +11,7 @@ import { usePointerIdleOverPlayer } from './pointer-idle';
 import { playSound } from '../../ui/sounds';
 import { Pause } from '../../ui/icons';
 import { useKivaraStore } from '../../shared/use-kivara-store';
+import { requestedPanelTab } from './panel-message';
 import { captureBestFrame, captureFrame, hasEncryptedMediaKeys } from '../capture/frame';
 import { comboFromEvent, normalizeCombo, readManifestCombos } from '../../shared/shortcuts';
 import { dbgOnce } from '../../shared/logger';
@@ -1516,6 +1517,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       if (msg?.type === 'TOGGLE_PANEL') {
         setPanelOpen(!useKivaraStore.getState().panelOpen);
       } else if (msg?.type === 'OPEN_PANEL') {
+        // The popup's gear names the tab it wants (the mock's gear opens the
+        // panel's Preferences); the toolbar button sends nothing and the panel
+        // keeps whatever tab it was on.
+        const requested = requestedPanelTab(msg);
+        if (requested) setPanelTab(requested);
         setPanelOpen(true);
       } else if (msg?.type === 'CLOSE_PANEL') {
         setPanelOpen(false);
