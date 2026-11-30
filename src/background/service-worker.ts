@@ -1,5 +1,8 @@
 /// <reference types="chrome" />
 
+// PR #179: BEFORE the bridge — ES modules evaluate in import order, and the
+// guard must wrap onConnect before webext-bridge registers its listener.
+import './bridge-connect-guard';
 import { onMessage } from 'webext-bridge/background';
 import type {
   AiEnrichRequest,
