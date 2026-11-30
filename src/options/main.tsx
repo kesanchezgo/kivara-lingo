@@ -1,3 +1,6 @@
+// PR #180: install BEFORE anything reaches webext-bridge — its content entry
+// connects at import time, and a dead context there kills the whole chunk.
+import '../shared/bridge-connect-guard';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { Options } from './Options';
