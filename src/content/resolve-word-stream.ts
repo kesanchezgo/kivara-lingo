@@ -20,6 +20,7 @@
  * a stream nobody is listening to.
  */
 import type { ResolveWordStreamMsg, ResolveWordStreamRequest } from '../shared/types';
+import { isInertPort } from '../shared/bridge-connect-guard';
 
 export interface ResolveWordStreamHandlers {
   onMessage: (msg: ResolveWordStreamMsg) => void;
@@ -52,7 +53,13 @@ export function openResolveWordStream(
     } catch {
       port = null;
     }
-    if (!port) {
+    // `isInertPort` is PR #180: after the extension is reloaded under an open
+    // tab, `bridge-connect-guard` answers with a stand-in port instead of
+    // throwing. Without this check the listeners would attach to something
+    // that never replies and the popover would stay "resolving" forever — the
+    // exact hang this fallback exists to prevent.
+    if (!port || isInertPort(port)) {
+      port = null;
       // Streaming unavailable (SW asleep on a cold start): the caller's
       // fallback handles it; report once so the caller can swap paths.
       handlers.onDisconnected();
