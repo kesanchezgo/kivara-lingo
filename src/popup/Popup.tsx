@@ -9,7 +9,10 @@ import { t } from '../shared/i18n';
 import { BrandGlyph } from '../ui/BrandGlyph';
 import { SyncWriteErrorBanner } from '../app/components/SyncWriteErrorBanner';
 import { Button, IconButton, IconTile, Toggle, surface } from '../ui/primitives/settings-primitives';
-import { isPending, useRecentCards } from '../app/components/tabs/RecentCards';
+// The store, not `RecentCards`: that component sends commands through the
+// content-script transport, whose port has no tab to belong to in a popup
+// (PR #179). See tests/unit/popup-import-graph.test.ts.
+import { isPending, useRecentCards } from '../app/components/tabs/recent-cards-store';
 import type { AnkiPingErrorCode, AnkiPingResponse, AudioCaptureStatus } from '../shared/types';
 import { usePingRetry } from './ping-retry';
 import { openSettingsOnPanel } from './open-settings';

@@ -204,6 +204,7 @@ describe('a production build', () => {
   let files: Array<{ rel: string; text: string }>;
   let contentChunks: Set<string>;
   let swChunks: Set<string>;
+  let popupChunks: Set<string>;
   let dictionaryChunks: string[];
 
   beforeAll(() => {
@@ -240,6 +241,10 @@ describe('a production build', () => {
     if (!contentLoader || !swLoader) throw new Error('manifest has no content script or worker');
     contentChunks = chunkClosure(loaderTarget(contentLoader));
     swChunks = chunkClosure(loaderTarget(swLoader));
+    // The popup has no manifest field beyond `action.default_popup`, so its
+    // HTML is the entry and the script it loads is the chunk to walk.
+    const popupEntry = /src="([^"]+\.js)"/.exec(relText('src/popup/index.html'))?.[1];
+    popupChunks = popupEntry ? chunkClosure(popupEntry.replace(/^\//, '')) : new Set<string>();
     dictionaryChunks = [...contentChunks].filter(
       (rel) => relBytes(rel) > DICTIONARY_CHUNK_MIN_BYTES,
     );
@@ -247,6 +252,25 @@ describe('a production build', () => {
 
   it('produced a dist at all', () => {
     expect(files.length).toBeGreaterThan(0);
+  });
+
+  it('ships no content-script transport in the chunks the popup loads', () => {
+    // The popup is the one surface with NO tab. webext-bridge's content-script
+    // entry connects with an EMPTY endpoint name (`createPersistentPort()`), and
+    // its background listener reads `incomingPort.sender.tab.id` exactly for
+    // that nameless case — which is the crash the owner saw ("Error in event
+    // handler ... reading 'id'", PR #179) and the one that also killed the
+    // content UI when the port came back undefined (PR #180).
+    //
+    // The library's extension-page entry connects as `createPersistentPort(
+    // 'popup')`, so the fallback never runs. This asserts the artifact: no chunk
+    // in the popup's closure may carry that port machinery.
+    expect(popupChunks.size, 'popup closure resolved').toBeGreaterThan(0);
+    const offenders = [...popupChunks].filter((rel) => relText(rel).includes('webext-port-offer'));
+    expect(
+      offenders,
+      'chunks the popup loads that carry the content-script bridge port',
+    ).toEqual([]);
   });
 
   it('contains no e2e bridge page, door or synthetic-stream switch', () => {
