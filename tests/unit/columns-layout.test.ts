@@ -288,16 +288,22 @@ describe('applyColumnsCss', () => {
     expect(resizeEvents()).toHaveLength(2);
   });
 
-  it('dispatches the re-measure resize on every platform, open and close', () => {
-    // PR #176: the players re-measure their canvas on a real resize event, so
-    // the synthetic resize fires on open AND close for ALL of them.
+  it('dispatches the re-measure resize ONLY on youtube, only on a real change', () => {
+    // PR #177: a synthetic resize on a DRM player re-layouts the page over the
+    // protected surface mid-playback — TDR territory. Only youtube keeps the
+    // nudge, and an unchanged apply is a no-op.
     const resizeEvents = spyResize();
-    for (const platform of ['youtube', 'netflix', 'hbo', 'disney', 'prime'] as const) {
+    for (const platform of ['netflix', 'hbo', 'disney', 'prime'] as const) {
       applyColumnsCss({ platform, state: RAIL_ONLY, viewportWidth: 1920 });
-      const afterOpen = resizeEvents();
       applyColumnsCss({ platform, state: NONE, viewportWidth: 1920 });
-      expect(resizeEvents().length, platform).toBeGreaterThan(afterOpen.length);
     }
+    const afterDrm = resizeEvents();
+    expect(afterDrm, 'DRM players are never nudged').toHaveLength(0);
+    applyColumnsCss({ platform: 'youtube', state: RAIL_ONLY, viewportWidth: 1920 });
+    const afterOpen = resizeEvents();
+    expect(afterOpen.length, 'youtube is nudged on open').toBeGreaterThan(afterDrm.length);
+    applyColumnsCss({ platform: 'youtube', state: RAIL_ONLY, viewportWidth: 1920 });
+    expect(resizeEvents().length, 'and NOT on an unchanged re-apply').toBe(afterOpen.length);
   });
 
   it('is idempotent: re-applying rewrites the same node', () => {

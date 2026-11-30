@@ -452,16 +452,16 @@ describe('PR #176 · fullscreen columns reserve on the container children', () =
     expect(css).toContain('right: 420px !important');
   });
 
-  it('Netflix is re-measured on open AND on close', () => {
+  it('Netflix is never nudged with a synthetic resize', () => {
+    // PR #177: the synthetic resize on a DRM player is TDR territory. The
+    // sheet updates in place; the player re-styles from the CSS change alone.
     const events: string[] = [];
     const listener = () => events.push('resize');
     window.addEventListener('resize', listener);
     try {
       applyColumnsCss({ platform: 'netflix', enabled: true, state: { rail: true, panel: false }, viewportWidth: 1600 });
-      const afterOpen = events.length;
-      expect(afterOpen, 'the player re-measures when the column opens').toBeGreaterThan(0);
       applyColumnsCss({ platform: 'netflix', enabled: false, state: { rail: false, panel: false }, viewportWidth: 1600 });
-      expect(events.length, 'and again when it closes').toBeGreaterThan(afterOpen);
+      expect(events, 'zero synthetic resizes on a DRM player').toEqual([]);
     } finally {
       window.removeEventListener('resize', listener);
       for (const style of Array.from(document.querySelectorAll('style[id^="kivara-"]'))) style.remove();
@@ -469,9 +469,12 @@ describe('PR #176 · fullscreen columns reserve on the container children', () =
     }
   });
 
-  it('App re-measures on webkit fullscreen changes too', () => {
+  it('App re-measures on webkit fullscreen changes WITHOUT dispatching a resize', () => {
     const source = readFileSync('src/content/ui/App.tsx', 'utf-8');
     expect(source).toContain("'webkitfullscreenchange'");
-    expect(source).toMatch(/setTimeout\([\s\S]{0,120}dispatchEvent\(new Event\('resize'\)\)/);
+    // PR #177: the re-measure is App's own innerWidth read — never a synthetic
+    // resize at the page.
+    expect(source).not.toContain("dispatchEvent(new Event('resize'))");
+    expect(source).toContain('syncAfterFullscreen');
   });
 });
