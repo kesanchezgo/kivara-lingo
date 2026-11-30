@@ -220,7 +220,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible }: {
         aria-valuenow={Math.round(shown)}
         aria-valuetext={fmtTime(shown)}
         tabIndex={interactive ? 0 : -1}
-        className="w-full h-1.5 group-hover/seek:h-2 transition-all bg-white/[0.16] rounded-full relative outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+        className="w-full h-1.5 group-hover/seek:h-2 transition-colors bg-white/[0.16] rounded-full relative outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
         onKeyDown={(e) => {
           if (!interactive) return;
           const delta = e.key === 'ArrowRight' ? 5_000 : e.key === 'ArrowLeft' ? -5_000
@@ -681,14 +681,11 @@ export function PlayerBar({
     }
     return null;
   }, [catalog]);
-  // One silent wake per episode: if the native row is at rest, waking it once
-  // lets the sticky probes SEE the controls instead of hiding them forever.
-  const wokeFor = useRef<string | null>(null);
-  useEffect(() => {
-    if (wokeFor.current === stickyResetKey) return;
-    wokeFor.current = stickyResetKey;
-    if (!episodes || !nextEpisode) onWakeNative();
-  }, [episodes, nextEpisode, stickyResetKey, onWakeNative]);
+  // PR #177: NO synthetic wake. The old mount-time `onWakeNative()` injected
+  // pointer activity over `.watch-video` while Netflix's player was still
+  // booting — the video-load stall on this machine. `isSeries` + the catalog +
+  // the sticky probes keep the controls visible; when the user moves the REAL
+  // mouse, the row remounts and the probes follow.
 
   const seekBy = (deltaMs: number) => {
     // PR #173: synchronous read, no subscription — the ROOT of the tray must
@@ -849,7 +846,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                   // handing the user to the site's own menu.
                   void refreshCatalog().then((next) => {
                     if ((next?.seasons.length ?? 0) > 0) setOpenPopover('episodes');
-                    else nativeClick('[data-uia="control-episodes"]', onWakeNative);
+                    else nativeClick(EPISODES_SELECTOR, onWakeNative);
                   });
                 }}
                 aria-label={t('player.episodes')} title={t('player.episodes')}

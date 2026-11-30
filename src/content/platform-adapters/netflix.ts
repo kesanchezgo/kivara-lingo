@@ -258,8 +258,32 @@ export function createNetflixAdapter(): SubtitleSource {
     if (getTrackByLanguage(targetPrimary)) return;
     void syncNetflixManifestThroughMainWorld().catch(() => {});
   };
-  requestNativeTrack();
-  const manifestSyncTimer = window.setTimeout(requestNativeTrack, 1500);
+  // PR #177: ZERO Cadmium traffic at t = 0. Netflix is still negotiating the
+  // stream (the <video> has no metadata yet); a bridge command here lands in
+  // the middle of the player's own boot and stalls the video load. Wait for
+  // the media to settle (`readyState >= 1` — or one `loadedmetadata`), THEN
+  // the 1500 ms grace, THEN one probe (the normal case: the manifest hook
+  // already delivered without touching Cadmium).
+  let manifestSyncTimer: number | null = null;
+  let settleListener: (() => void) | null = null;
+  const armDeferredNativeTrack = () => {
+    const video = findNetflixVideo();
+    const arm = () => {
+      manifestSyncTimer = window.setTimeout(requestNativeTrack, 1500);
+    };
+    if (!video) {
+      arm();
+      return;
+    }
+    if (video.readyState >= 1) {
+      arm();
+      return;
+    }
+    settleListener = arm;
+    video.addEventListener('loadedmetadata', arm, { once: true });
+    video.addEventListener('canplay', arm, { once: true });
+  };
+  armDeferredNativeTrack();
   return {
     ...adapter,
     // PR #172: a track chosen in OUR menu must survive the automatic switch.
@@ -271,7 +295,11 @@ export function createNetflixAdapter(): SubtitleSource {
       trackWatcher.markManualChoice();
     },
     destroy() {
-      window.clearTimeout(manifestSyncTimer);
+      if (manifestSyncTimer !== null) window.clearTimeout(manifestSyncTimer);
+      if (settleListener !== null) {
+        findNetflixVideo()?.removeEventListener('loadedmetadata', settleListener);
+        findNetflixVideo()?.removeEventListener('canplay', settleListener);
+      }
       trackWatcher.stop();
       adapter.destroy?.();
     },

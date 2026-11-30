@@ -544,8 +544,12 @@ export function SubtitleOverlay({
     // The plate re-wraps when the cue text changes WITHOUT a resize event the
     // layer can see (the layer spans the full width either way). Watching the
     // caption text keeps the lift in step with the line it is lifting.
+    // PR #177: watch ONLY the plate. The whole-root observer with
+    // characterData fired on every SeekBar/TimeReadout text tick and forced
+    // synchronous offsetHeight + getBoundingClientRect ten times a second —
+    // layout reads on a DRM surface at playback rate.
     const text = new MutationObserver(measureLift);
-    text.observe(root, { subtree: true, childList: true, characterData: true });
+    if (plate) text.observe(plate, { subtree: true, childList: true, characterData: true });
     return () => {
       observer.disconnect();
       text.disconnect();
@@ -1045,8 +1049,11 @@ export function SubtitleOverlay({
   const listenHide = listenFirst && playing && !isHovered && !capturing;
   // Animate into blur; reveal instantly (a half-applied filter would trap the
   // word card in its stacking context while it opens).
+  // PR #177: STATIC filter. The `filter 200ms` transition ran 12 D3D11 shader
+  // passes per frame over the protected plane while the blur settled; the
+  // reveal is instant instead (`e2e-hitmap` still reads the computed filter).
   const blurText = (on: boolean): React.CSSProperties =>
-    on ? { filter: 'blur(0.3em)', transition: 'filter 200ms ease', userSelect: 'none' } : {};
+    on ? { filter: 'blur(0.3em)', userSelect: 'none' } : {};
   const showHint = !hintSeen && !reading && !capturing && !isHovered;
   // The sentence toolbar is only usable while the plate is hovered with no
   // card open; when it is faded out its buttons must leave the tab order.
@@ -1059,7 +1066,7 @@ export function SubtitleOverlay({
       data-kvl-caption-layer=""
       data-kvl-lift={liftPx}
       // With a card open the layer rises above the player controls (z-20/30).
-      // `transition-all` would animate the lift's transform too, and a lift
+      // An all-properties transition would animate the lift's transform too, and a lift
       // recomputed while the bar is on screen never settles: the plate kept
       // its old position because the transition restarted every commit. The
       // lift is smooth on its own (the bar fades), so the transition stays
@@ -1132,7 +1139,7 @@ export function SubtitleOverlay({
         {/* Free-selection toolbar — replaces the sentence toolbar while a
             Shift+click range is active. */}
         {!reading && selectionText && (
-          <div className="absolute -top-12 z-20 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-indigo-400/40 p-1 rounded-xl shadow-xl transition-all duration-200">
+          <div className="absolute -top-12 z-20 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-indigo-400/40 p-1 rounded-xl shadow-xl transition-opacity duration-200">
             <span className="text-[12px] font-medium text-zinc-400 px-2">{t('ovl.selectionLabel')}</span>
             <div className="w-px h-3.5 bg-indigo-400/40" />
             <span className="text-[12px] text-zinc-200 px-2 max-w-[280px] truncate" title={selectionText}>"{selectionText}"</span>
@@ -1162,7 +1169,7 @@ export function SubtitleOverlay({
 
         {/* Sentence toolbar — utilities only (saving a word lives in its card) */}
         <div
-          className={`absolute -top-12 z-10 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-white/[0.08] p-1 rounded-xl shadow-xl transition-all duration-300 transform ${
+          className={`absolute -top-12 z-10 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-white/[0.08] p-1 rounded-xl shadow-xl transition-opacity duration-300 transform ${
             toolbarOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 pointer-events-none'
           }`}
         >
@@ -1230,7 +1237,7 @@ export function SubtitleOverlay({
             edge. The children take 100% of THAT intrinsic width so
             `text-align` aligns the shorter line against the longer one. */}
         <div
-          className="w-fit max-w-full rounded-md px-4 py-2 transition-all duration-300 cursor-pointer"
+          className="w-fit max-w-full rounded-md px-4 py-2 transition-transform duration-300 cursor-pointer"
           // Stable hook for the shared overlay geometry (`overlay-geometry.ts`):
           // StudyBar, these corner icons and the E2E map all measure THIS box
           // (the text plate). The hover zone above also wraps the toolbars, so
@@ -1379,7 +1386,7 @@ export function SubtitleOverlay({
                         }
                       }}
                       title={wheelable ? t('overlay.altScrollHint') : undefined}
-                      className={`kvl-tok rounded px-0.5 transition-all duration-150 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-indigo-300/80 ${stateCls}`}
+                      className={`kvl-tok rounded px-0.5 transition-colors duration-150 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-indigo-300/80 ${stateCls}`}
                     >
                       {tok.text}
                     </span>
@@ -1453,7 +1460,7 @@ export function SubtitleOverlay({
           {translationVisible && dualCaptionLines.length > 0 && (
             <div
               data-kivara-dual=""
-              className="mt-2 w-full text-[0.65em] transition-all duration-300 overflow-hidden max-h-20 opacity-100"
+              className="mt-2 w-full text-[0.65em] transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
               style={{
                 whiteSpace: subtitleStyles.keepNativeLineBreaks ? 'pre-line' : undefined,
                 textAlign: dualAlign,
