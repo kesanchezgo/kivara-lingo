@@ -42,6 +42,7 @@ import { AiByokSection } from './AiByokSection';
 import { playSound } from '../../../ui/sounds';
 import { searchSettings, searchOtherTabs, type SearchId, type OtherTab } from './settingsSearch';
 import { VOCAB_TAB_ENABLED } from './VocabTab';
+import { scrollSectionIntoView } from './deep-link-scroll';
 
 /**
  * Preferences — the prototype's layout over the repo's settings.
@@ -169,11 +170,14 @@ export function SettingsTab({
     const section = deepLinkSection;
     if (!section) return;
     setOpen((prev) => ({ ...prev, [section]: true }));
-    window.requestAnimationFrame(() => {
-      document
-        .getElementById(`kivara-section-${section}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+  }, [deepLinkSection, expandTick]);
+
+  // The target only enters the DOM once that accordion is open — the same
+  // commit — so the scroll retries until it exists (see `deep-link-scroll`).
+  useEffect(() => {
+    const section = deepLinkSection;
+    if (!section) return;
+    return scrollSectionIntoView(section);
   }, [deepLinkSection, expandTick]);
 
   /* ── Summaries ───────────────────────────────────────────────────────── */
