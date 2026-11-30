@@ -241,7 +241,9 @@ describe('PR #176 · the native-track download and the session sync', () => {
   it('the manifest callback downloads through origFetch, never patchedFetch', () => {
     const source = readFileSync('src/content/platform-adapters/main-world-interceptor.ts', 'utf-8');
     expect(source).not.toContain('window.fetch(picked.ttDownloadUrl)');
-    expect(source).toContain('origFetch(picked.ttDownloadUrl)');
+    // PR #178: the receiver is explicit (`.call(window)`) — WebIDL-strict builds
+    // reject a detached fetch call.
+    expect(source).toContain('origFetch.call(window, picked.ttDownloadUrl)');
   });
 
   it('a syncManifest command republishes the session tracks', async () => {
