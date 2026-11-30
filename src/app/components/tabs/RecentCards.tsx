@@ -13,6 +13,7 @@ import type {
   CardRetryResponse,
 } from '../../../shared/types';
 import { MAX_CARD_RETRIES, hasAudio, hasFrame, isPending, type CardStatus, type RecentCard } from '../../../shared/cards';
+import { useRecentCards } from './recent-cards-store';
 import { CARD_ERROR_LABEL_KEYS, classifyCardError } from '../../../shared/card-errors';
 import { CARD_UNDONE_EVENT } from '../../../content/ui/save-actions';
 import { originLabel, tagsOf } from '../../../shared/study/cardTags';
@@ -28,9 +29,9 @@ import {
  * reads the key, subscribes with `onChanged`, and sends commands
  * (ANKI_DELETE_NOTE, ANKI_BROWSE, CARD_RETRY, CARD_RETRY_ALL, CARD_DISMISS).
  */
-export const RECENT_CARDS_KEY = 'kvl:cards.recent';
-
-export { isPending };
+// The read half lives in `recent-cards-store.ts`: the popup needs it without
+// the transport this component sends commands through (see that file's header).
+export { RECENT_CARDS_KEY, isPending, useRecentCards } from './recent-cards-store';
 
 /** Newest-first page size; "Show all" reveals the rest. */
 const PAGE = 5;
@@ -38,56 +39,6 @@ const PAGE = 5;
 /** A card with the optional context count some builds attach to the registry
  * entry. The engine does not write it today; the row supports it when present. */
 type RecentRowCard = RecentCard & { contexts?: number };
-
-function readCards(value: unknown): RecentCard[] {
-  if (!Array.isArray(value)) return [];
-  return value.filter((row): row is RecentCard => {
-    if (!row || typeof row !== 'object') return false;
-    const r = row as Partial<RecentCard>;
-    return (
-      typeof r.id === 'string'
-      && typeof r.word === 'string'
-      && typeof r.status === 'string'
-    );
-  });
-}
-
-/** Subscribe to the SW-published registry. */
-export function useRecentCards(): RecentCard[] {
-  const [cards, setCards] = useState<RecentCard[]>([]);
-  useEffect(() => {
-    let alive = true;
-    try {
-      chrome.storage.local.get(RECENT_CARDS_KEY, (res) => {
-        if (!alive) return;
-        setCards(readCards(res?.[RECENT_CARDS_KEY]));
-      });
-    } catch {
-      // No chrome.storage (tests without a stub): stay empty.
-    }
-    const listener = (
-      changes: Record<string, { newValue?: unknown }>,
-      area: string,
-    ) => {
-      if (area !== 'local' || !(RECENT_CARDS_KEY in changes)) return;
-      setCards(readCards(changes[RECENT_CARDS_KEY]?.newValue));
-    };
-    try {
-      chrome.storage.onChanged.addListener(listener);
-    } catch {
-      // ignore
-    }
-    return () => {
-      alive = false;
-      try {
-        chrome.storage.onChanged.removeListener(listener);
-      } catch {
-        // ignore
-      }
-    };
-  }, []);
-  return cards;
-}
 
 const TILE: Record<CardStatus, string> = {
   saved: 'bg-emerald-500/[0.08] dark:bg-emerald-400/[0.1] text-emerald-600 dark:text-emerald-300',
