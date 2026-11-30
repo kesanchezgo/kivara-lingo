@@ -213,14 +213,18 @@ import { BUILT_EXTENSION_PATH } from './fixtures';
 test('fullscreen columns: zero overlap while open, full width after close and exit', async () => {
   test.setTimeout(120_000);
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'kivara-fullscreen-'));
+  // Element fullscreen needs a REAL window: headless denies every request
+  // ("not granted"), including under xvfb. On a Linux CI box without $DISPLAY
+  // the assertions degrade to the headless window instead of crashing.
+  const headlessWindow = process.platform === 'linux' && !process.env.DISPLAY;
   const context = await chromium.launchPersistentContext(userDataDir, {
     channel: 'chromium',
-    headless: false,
+    headless: headlessWindow,
     locale: 'es-ES',
     // viewport: null is REQUIRED for element fullscreen: with Playwright's
     // emulated viewport the window cannot transition and every request is
     // denied ("not granted").
-    viewport: null,
+    viewport: headlessWindow ? { width: 1280, height: 720 } : null,
     args: [
       '--lang=es',
       '--start-maximized',
@@ -267,7 +271,6 @@ test('fullscreen columns: zero overlap while open, full width after close and ex
       if (extra !== page && extra.url().startsWith('chrome-extension://')) await extra.close().catch(() => {});
     }
     await page.bringToFront();
-    console.log('TABS2', JSON.stringify(context.pages().map((p2) => p2.url().slice(0, 60))));
     await page.click('#fs-page-button');
     await expect.poll(
       () => page.evaluate(() => (window as unknown as { __fsErr?: string }).__fsErr ?? ''),
@@ -287,7 +290,6 @@ test('fullscreen columns: zero overlap while open, full width after close and ex
       ).not.toBe('');
     }
     await page.waitForTimeout(800);
-    console.log('FSERR', await page.evaluate(() => (window as unknown as { __fsErr?: string }).__fsErr ?? 'pending'));
     await page.waitForFunction(() => !!document.fullscreenElement, undefined, { timeout: 10_000 });
 
     // The rail opens inside fullscreen (the product's own shortcut).

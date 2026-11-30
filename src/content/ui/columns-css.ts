@@ -319,10 +319,12 @@ export function buildColumnsCss(options: ColumnsCssOptions): string {
  * not shrunk — until the player re-measures. A synthetic `resize` is the
  * site's own re-measure path.
  */
-// PR #176: every inline-sizing player needs the synthetic re-measure when the
-// reservation appears or disappears — Netflix re-measures its canvas only on a
-// real resize event.
-const NEEDS_RESIZE_EVENT: ReadonlySet<Platform> = new Set<Platform>(['youtube', 'netflix', 'hbo', 'disney', 'prime']);
+// PR #177: ONLY YouTube. On the DRM platforms (netflix/disney/hbo/prime) a
+// synthetic `Event('resize')` during playback forces the page to re-layout and
+// re-letters over a protected DirectComposition surface — the exact churn that
+// ends in a TDR. The reservation is CSS: the player re-styles on its own when
+// the rule changes; no event is ever fired at it.
+const NEEDS_RESIZE_EVENT: ReadonlySet<Platform> = new Set<Platform>(['youtube']);
 
 function notifyPlayerResize(platform: Platform): void {
   if (!NEEDS_RESIZE_EVENT.has(platform)) return;
@@ -356,6 +358,14 @@ export function applyColumnsCss(options: ColumnsCssOptions): void {
     // The player was shrunk and is back to its own layout: same nudge, so
     // YouTube re-measures instead of keeping the narrow box.
     if (removed) notifyPlayerResize(platform);
+    return;
+  }
+  // PR #177: real idempotency. Re-writing `textContent` invalidates the
+  // document's style sheets and forces a full re-style of the page — over DRM
+  // video that is a swapchain churn for the SAME css. When nothing changed,
+  // this apply is a no-op, resize nudge included.
+  if (existing !== null && existing.textContent === css) {
+    document.documentElement.setAttribute('data-kvl-columns', '1');
     return;
   }
   const style = existing ?? document.createElement('style');
