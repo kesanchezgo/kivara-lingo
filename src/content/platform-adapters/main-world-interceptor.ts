@@ -51,12 +51,70 @@ declare global {
   if (window.__KIVARA_MAIN_INSTALLED) return;
   window.__KIVARA_MAIN_INSTALLED = true;
 
+  /**
+   * PR #178: OFF the watch route Netflix is inert for us. `/browse` plays
+   * trailer previews over the SAME CDN (`nflxvideo.net?o=`) with progressive
+   * MSE segments; reading them cloned megabytes of protected-ish media and
+   * starved the page. `/title`, `/search`, everything: untouched.
+   */
+  function isNetflixNonWatchPage(): boolean {
+    const host = (window.location?.hostname ?? '').toLowerCase();
+    if (host !== 'netflix.com' && !host.endsWith('.netflix.com')) return false;
+    return !(window.location?.pathname ?? '').startsWith('/watch');
+  }
+
+  /**
+   * PR #178: the ONLY subtitle URLs the CDN is trusted to answer. Every
+   * `ttDownloadUrl` the manifest names is remembered here (bounded LRU), so
+   * the active track's `?o=` request matches by EXACT equality even when the
+   * URL carries no extension and the CDN exposes no useful headers.
+   */
+  const MAX_KNOWN_SUB_URLS = 300;
+  const knownNetflixSubtitleUrls = new Set<string>();
+  function rememberNetflixSubtitleUrls(urls: Array<string | undefined>): void {
+    for (const url of urls) {
+      if (!url) continue;
+      if (knownNetflixSubtitleUrls.has(url)) knownNetflixSubtitleUrls.delete(url);
+      knownNetflixSubtitleUrls.add(url);
+      if (knownNetflixSubtitleUrls.size > MAX_KNOWN_SUB_URLS) {
+        const oldest = knownNetflixSubtitleUrls.values().next().value;
+        if (oldest) knownNetflixSubtitleUrls.delete(oldest);
+      }
+    }
+  }
+
+  /** PR #178: a Netflix CDN answer may be read only when it is explicitly text. */
+  const SUBTITLE_MIME = /^(?:text\/(?:xml|vtt|ttml)|application\/(?:xml|ttml\+xml))/i;
+
+  function isNetflixCdnSubtitleMime(url: string, contentType: string | null | undefined): boolean {
+    if (!/nflxvideo\.net/i.test(url)) return false;
+    const mime = (contentType ?? '').split(';')[0]?.trim() ?? '';
+    return SUBTITLE_MIME.test(mime);
+  }
+
+  /**
+   * PR #178: is this a Netflix CDN stream that must NOT be read? True only on
+   * `nflxvideo.net` for a URL the manifest never named, with no track-shaped
+   * path and a MIME that is not explicitly textual.
+   */
+  function isNetflixCdnStream(url: string, contentType: string | null | undefined): boolean {
+    if (!/nflxvideo\.net/i.test(url)) return false;
+    if (knownNetflixSubtitleUrls.has(url)) return false;
+    if (/\.(?:dfxp|xml|ttml|vtt)(?:\?|$)/i.test(url)) return false;
+    if (/\/sub(?:s|titles?)?\//i.test(url)) return false;
+    return !isNetflixCdnSubtitleMime(url, contentType);
+  }
+
   // Fast-path URL matchers — these match in O(1) and skip the content sniff.
   const fastMatchers: Array<(url: string) => boolean> = [
-    // Netflix TTML/DFXP
+    // Netflix TTML/DFXP — PR #178: the BLIND `?o=` matcher is gone (it matched
+    // every video/audio segment). Only an explicit track URL qualifies: one
+    // the manifest named, a subtitle extension, or a /sub/ path.
     (url) =>
       /nflxvideo\.net/i.test(url) &&
-      (/[?&]o=\d/.test(url) || /\.dfxp(\?|$)/i.test(url) || /\.xml(\?|$)/i.test(url)),
+      (knownNetflixSubtitleUrls.has(url)
+        || /\.(?:dfxp|xml|ttml|vtt)(?:\?|$)/i.test(url)
+        || /\/sub(?:s|titles?)?\//i.test(url)),
     // Disney+ WebVTT
     (url) => /disneyplus\.com/i.test(url) && /\.vtt(\?|$)/i.test(url),
     (url) => /\.bamgrid\.com/i.test(url) && /\.vtt(\?|$)/i.test(url),
@@ -91,7 +149,9 @@ declare global {
     /(^|\.)max\.com$/i,
     /hbomaxsdash/i,
     /maxcdn/i,
-    /(^|\.)nflxvideo\.net$/i,
+    // PR #178: no blind sniffing of the Netflix CDN — its `?o=` endpoints are
+    // video/audio segments far more often than subtitles. The allowlist (and
+    // an explicit text MIME) are the only ways in.
     /(^|\.)disneyplus\.com$/i,
     /\.bamgrid\.com$/i,
     /(^|\.)primevideo\.com$/i,
@@ -175,6 +235,11 @@ declare global {
     const host = hostOf(url);
     if (!host) return false;
     if (SKIP_HOSTS.some((re) => re.test(host))) return false;
+    // PR #178: the PAGE's own origin is not a subtitle host. YouTube serves
+    // text from `/api/timedtext` (a fast match), Netflix from `nflxvideo.net`
+    // (the allowlist); sniffing every same-origin JSON/HTML answer was pure
+    // noise, and on Netflix it read player-API traffic.
+    if (/(?:^|\.)(?:netflix|youtube)\.com$/i.test(host)) return false;
     return SNIFF_HOSTS.some((re) => re.test(host)) || host === window.location.hostname;
   }
 
@@ -287,6 +352,9 @@ declare global {
       // Don't break fetch if rewrite fails
     }
 
+    // PR #178: off the watch route the interceptor is INERT — Netflix
+    // /browse trailers stream over the same CDN and must not be touched.
+    if (isNetflixNonWatchPage()) return origFetch.apply(this, args);
     const response = await origFetch.apply(this, args);
     try {
       const url =
@@ -313,19 +381,26 @@ declare global {
       // on Windows with Widevine DRM that is the readback storm that kills the
       // decoder (TDR, green frames). Media answers here untouched. The 206 /
       // Content-Range pair is what Open Connect sends for `/?o=` segments.
+      const responseType = response.headers?.get?.('content-type');
       if (
         isBinaryMediaRangeOrMime(
           url,
-          response.headers?.get?.('content-type'),
+          responseType,
           response.headers?.get?.('content-length'),
           response.status,
           response.headers?.get?.('content-range'),
         )
+        // PR #178: the strict CDN rule — anything on nflxvideo.net that is not
+        // a known track, a track-shaped path or an explicitly textual MIME is
+        // media, whatever the headers expose (often: nothing).
+        || isNetflixCdnStream(url, responseType)
       ) {
         return response;
       }
       const fast = isFastMatch(url);
-      const sniff = !fast && shouldSniff(url);
+      // A TTML whose MIME says so is readable even when the manifest had not
+      // named it yet (the track can arrive first).
+      const sniff = !fast && (shouldSniff(url) || isNetflixCdnSubtitleMime(url, responseType));
       if (fast || sniff) {
         // PR #174: the read is BOUNDED — the head chunk decides, and a binary
         // answer is cancelled before its second chunk is ever pulled.
@@ -379,10 +454,17 @@ declare global {
       username?: string | null,
       password?: string | null,
     ) {
+      // PR #178: an instance can be REUSED (GET subtitles, then a license
+      // POST). The previous target is forgotten on the very first line.
+      interceptUrl = null;
       try {
         // PR #174: a non-GET XHR is a license handshake or a player command —
         // it is never registered, never read.
         if (String(method ?? 'GET').toUpperCase() !== 'GET') {
+          return origOpen.call(this, method, url as string, async_ ?? true, username ?? null, password ?? null);
+        }
+        // PR #178: off the watch route nothing is registered (trailers).
+        if (isNetflixNonWatchPage()) {
           return origOpen.call(this, method, url as string, async_ ?? true, username ?? null, password ?? null);
         }
         let u = typeof url === 'string' ? url : url.href;
@@ -394,7 +476,10 @@ declare global {
             url = u;
           }
         }
-        if (!SKIP_PATHS.test(u) && (isFastMatch(u) || shouldSniff(u))) {
+        // PR #178: Netflix CDN requests ARE registered so the load handler can
+        // accept an explicitly textual MIME; the guard below keeps every other
+        // answer there (media, text/plain, nothing) unread.
+        if (!SKIP_PATHS.test(u) && (isFastMatch(u) || shouldSniff(u) || /nflxvideo\.net/i.test(u))) {
           interceptUrl = u;
         }
       } catch {
@@ -404,16 +489,16 @@ declare global {
     };
     xhr.addEventListener('load', () => {
       if (!interceptUrl) return;
-      // PR #173: media aborts in O(1) — the URL and the headers decide before
-      // a single byte of `xhr.response` is read.
+      // PR #178: `Content-Range`/`Content-Length` are NOT CORS-safelisted. On a
+      // cross-origin XHR the browser answers `Refused to get unsafe header` and
+      // returns null — reading them was pure console noise and a blind guard.
+      // `status` decides first, and `content-type` is the only header we ask
+      // for (safelisted, always readable).
+      if (xhr.status === 206) return;
+      const contentType = xhr.getResponseHeader?.('content-type') ?? null;
       if (
-        isBinaryMediaRangeOrMime(
-          interceptUrl,
-          xhr.getResponseHeader?.('content-type'),
-          xhr.getResponseHeader?.('content-length'),
-          xhr.status,
-          xhr.getResponseHeader?.('content-range'),
-        )
+        isBinaryMediaRangeOrMime(interceptUrl, contentType, null)
+        || isNetflixCdnStream(interceptUrl, contentType)
       ) {
         return;
       }
@@ -735,6 +820,11 @@ declare global {
       // fetches the native track exactly like a hook parse would).
       if (data.action === 'syncManifest') {
         type SessionTrack = Record<string, unknown> & { bcp47?: string };
+        // PR #178: the session's tracks feed the same allowlist the CDN
+        // requests are matched against.
+        rememberNetflixSubtitleUrls(
+          (tracks as Array<{ ttDownloadUrl?: string }>).map((track) => track?.ttDownloadUrl),
+        );
         const sessionTracks = (tracks as unknown as SessionTrack[])
           // The none track (bcp47 '') travels too: the real manifest flow
           // carries it, and `pickNetflixManifestTrack` skips it by name.
@@ -751,7 +841,8 @@ declare global {
           if (picked?.ttDownloadUrl) {
             try {
               // ORIG fetch, never patchedFetch: no ghost primary track.
-              const res = await origFetch(picked.ttDownloadUrl);
+              // `.call(window)` keeps the receiver WebIDL expects.
+              const res = await origFetch.call(window, picked.ttDownloadUrl);
               if (res.ok) {
                 nativeBody = await res.text();
                 nativeUrl = picked.ttDownloadUrl;
@@ -1037,6 +1128,12 @@ declare global {
   // nonce waiters' mechanics so a parse before the bus is ready is queued.
   const manifestUnhook = maybeInstallNetflixManifestHook(window, (tracks) => {
     void (async () => {
+      // PR #178: every text track's download URL is remembered — that is the
+      // allowlist the CDN's `?o=` requests are matched against, so the active
+      // track is recognised by EXACT equality.
+      rememberNetflixSubtitleUrls(tracks.map((track) => track.ttDownloadUrl));
+      // A /browse preview: nothing else happens (no download, no publish).
+      if (isNetflixNonWatchPage()) return;
       let nativeBody: string | null = null;
       let nativeUrl: string | null = null;
       const targetLang = (document.documentElement.getAttribute('data-kivara-target-lang') || 'es')
@@ -1050,7 +1147,7 @@ declare global {
           // this auxiliary download through patchedFetch republished the
           // native track as a GHOST PRIMARY (no `background: true`), and the
           // dual caption's source line switched languages.
-          const res = await origFetch(picked.ttDownloadUrl);
+          const res = await origFetch.call(window, picked.ttDownloadUrl);
           if (res.ok) {
             nativeBody = await res.text();
             nativeUrl = picked.ttDownloadUrl;
