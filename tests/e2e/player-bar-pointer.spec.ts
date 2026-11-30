@@ -15,6 +15,20 @@ const TTML = `<?xml version="1.0" encoding="utf-8"?>
 <p begin="0s" end="9s">RUN is hard work</p>
 </div></body></tt>`;
 
+/**
+ * The bar's auto-hide is a ~3 s timer, and the assertions about it used a fixed
+ * `waitForTimeout(3_400)` — 400 ms of slack. A loaded runner eats that: on a
+ * green tree this file produced "the bar hid itself again" on `main` (and twice
+ * in the branch runs of #180), always at this wait and never at the assertion
+ * itself. Poll for the state the test is about instead of guessing the clock;
+ * the poll is what the 3 400 ms was standing in for.
+ */
+async function waitForBarHidden(page: import('@playwright/test').Page): Promise<void> {
+  await expect
+    .poll(async () => (await boxesOf(page, VIDEO_HOST)).bar, { timeout: 20_000 })
+    .toBeNull();
+}
+
 async function openNetflix(context: import('@playwright/test').BrowserContext): Promise<import('@playwright/test').Page> {
   const page = await context.newPage();
   await page.route('*://*.nflxvideo.net/**', (route) => route.fulfill({
@@ -162,7 +176,7 @@ test('an auto-hidden bar yields every click to the video', async ({ context }) =
   try {
     // Play so the 3 s auto-hide timer runs.
     await page.evaluate(() => document.querySelector('video')!.play());
-    await page.waitForTimeout(3_400);
+    await waitForBarHidden(page);
 
     // The bar is hidden: it publishes no box, no seek surface and none of its
     // controls, so the suite can never click an invisible layer.
@@ -192,8 +206,7 @@ test('an auto-hidden bar yields every click to the video', async ({ context }) =
     // Re-hiding first is what makes the gesture honest — the pointer has to
     // travel to the point, and that travel legitimately wakes the bar.
     await page.mouse.move(rowHit!.x, rowHit!.y);
-    await page.waitForTimeout(3_400);
-    expect((await boxesOf(page, VIDEO_HOST)).bar, 'the bar hid itself again').toBeNull();
+    await waitForBarHidden(page);
     await countVideoClicks(page);
     await page.mouse.down();
     await page.waitForTimeout(60);
@@ -210,7 +223,8 @@ test('moving the mouse brings the bar back and it accepts clicks again', async (
   const page = await openNetflix(context);
   try {
     await page.evaluate(() => document.querySelector('video')!.play());
-    await page.waitForTimeout(3_400);
+    // The bar must be hidden before the move proves the move brings it back.
+    await waitForBarHidden(page);
     await page.mouse.move(300, 250);
     await page.mouse.move(340, 270);
     await page.waitForTimeout(400);
