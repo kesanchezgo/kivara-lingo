@@ -12,6 +12,7 @@ import { Button, IconButton, IconTile, Toggle, surface } from '../ui/primitives/
 import { isPending, useRecentCards } from '../app/components/tabs/RecentCards';
 import type { AnkiPingErrorCode, AnkiPingResponse, AudioCaptureStatus } from '../shared/types';
 import { usePingRetry } from './ping-retry';
+import { openSettingsOnPanel } from './open-settings';
 import type { PingStatus } from './ping-retry';
 
 interface PingState {
@@ -213,12 +214,16 @@ export function Popup() {
     }
   }
 
+  /**
+   * The gear goes where the mock sends it: the PANEL's Preferences tab
+   * (`setPanelTab('settings')` there). `openSettingsOnPanel` asks the active
+   * tab's panel and only falls back to the options page when that tab cannot
+   * host one — that page is the panel centred on an empty page, a surface no
+   * design ever drew, so nothing should land there while a panel can answer.
+   */
   function openOptions() {
-    // openOptionsPage rejects asynchronously (e.g. no options page in the
-    // manifest); surface it instead of letting the rejection vanish.
-    if (!chrome.runtime.openOptionsPage) return;
-    chrome.runtime.openOptionsPage().catch((err) => {
-      console.warn('[Kivara Lingo] could not open options page', err);
+    void openSettingsOnPanel().catch((err) => {
+      console.warn('[Kivara Lingo] could not open settings', err);
     });
   }
 
