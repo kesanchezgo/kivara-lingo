@@ -110,9 +110,13 @@ export function HostPermissionsRow({ showGrantAll = true }: { showGrantAll?: boo
     // `chrome.runtime.openOptionsPage` only exists in an EXTENSION page. This
     // panel also runs in a content script, so the click goes to the service
     // worker, the same door the card's "Open settings" link uses.
+    // PR #181: the section must be one `SettingsTab` really renders — the
+    // hash/slot is validated against `VALID_SETTINGS_SECTIONS`, which holds
+    // 'perm', not 'permissions'. With the wrong key the page opened but never
+    // expanded or scrolled, so the click moved the user for no visible reason.
     void sendMessage(
       'OPEN_SETTINGS' as const,
-      { section: 'permissions' },
+      { section: 'perm' },
       'background',
     ).catch(() => {
       // Nothing to show in a context that cannot reach the worker either.
@@ -120,10 +124,6 @@ export function HostPermissionsRow({ showGrantAll = true }: { showGrantAll?: boo
   };
 
   const run = async (providers: string[], revokeIt: boolean, id: string) => {
-    if (!canPrompt) {
-      openOptions();
-      return;
-    }
     setPending(id);
     try {
       if (revokeIt) await revokeHosts(originsFor(providers));
@@ -149,7 +149,7 @@ export function HostPermissionsRow({ showGrantAll = true }: { showGrantAll?: boo
             manifest's fixed content-script matches. */}
         <InfoHint text={`${t('perm.intro')} ${t('vipx.permDiffVip')} ${t('vipx.permDiffSites')}`} maxWidth={260} />
         <span className="ml-auto" />
-        {showGrantAll && missing.length > 0 && (
+        {canPrompt && showGrantAll && missing.length > 0 && (
           <Button
             size="sm"
             variant="soft"

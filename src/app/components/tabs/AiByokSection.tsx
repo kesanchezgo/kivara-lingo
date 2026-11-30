@@ -499,7 +499,11 @@ function CompatEndpoint({
       return;
     }
     if (!permissionsApiAvailable()) {
-      void sendMessage('OPEN_SETTINGS', { section: 'permissions' }, 'background').catch(() => {
+      // PR #181: 'perm' is the section `SettingsTab` renders and the one
+      // `VALID_SETTINGS_SECTIONS` accepts. With 'permissions' the options page
+      // opened but never expanded or scrolled to the row, so the click moved
+      // the user for no visible reason.
+      void sendMessage('OPEN_SETTINGS', { section: 'perm' }, 'background').catch(() => {
         // No worker reachable from this context either.
       });
       return;
