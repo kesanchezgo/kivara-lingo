@@ -45,13 +45,26 @@ export interface PermissionGateResult {
  * Sources with no network reach (bundled dictionaries, Yomitan packs, the
  * phonetics/audio built-ins) are absent on purpose: they must run even with
  * every optional origin revoked.
+ *
+ * `freeDictionary` (api.dictionaryapi.dev), `wiktionaryApi`
+ * (freedictionaryapi.com) and `openverse` (api.openverse.org) are absent for the
+ * same reason even though they DO reach the network: they are public JSON
+ * endpoints that answer the service worker with an open
+ * `Access-Control-Allow-Origin`, need no cookie and no DNR rule, so a request
+ * from here is exactly as reachable as one to `bundled`. Gating them made a
+ * fresh install look broken — definitions and translations sat empty until the
+ * user found the switches — for a restriction the endpoint never imposed.
+ *
+ * Everything else stays: `datamuse`, `wiktionary`, `wiktionaryHtml`, `wiktApi`,
+ * `tatoeba`, `wikimediaCommons` and the rest use endpoints whose `*` CORS is not
+ * guaranteed, or sub-routes that mix origins, so they keep their gate.
+ * `PROVIDER_HOSTS` and `manifest.json` are untouched: the popup's one-click
+ * grant still asks for the whole group (PR #186).
  */
 export const SOURCE_PERMISSION_GROUP: Record<string, string> = {
-  freeDictionary: 'dict:dictionaryapi',
   datamuse: 'dict:datamuse',
   wiktionary: 'dict:wiktionary',
   wiktionaryHtml: 'dict:wiktionary',
-  wiktionaryApi: 'dict:wiktionary',
   wiktApi: 'dict:wiktionary',
   mobyThesaurus: 'dict:moby',
   thesaurusCom: 'dict:thesauruscom',
@@ -88,7 +101,6 @@ export const SOURCE_PERMISSION_GROUP: Record<string, string> = {
   pixabay: 'vip:pixabay',
   bingImages: 'vip:bing',
   duckduckgoImages: 'vip:ddg',
-  openverse: 'vip:openverse',
   wikimediaCommons: 'vip:wikimedia',
   youglish: 'video:youglish',
 };
