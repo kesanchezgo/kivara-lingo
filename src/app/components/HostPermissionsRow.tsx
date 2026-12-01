@@ -5,7 +5,8 @@ import { KeyRound, ShieldCheck, Loader2 } from '../../ui/icons';
 import { subscribeHostPermissions, getGrantedOrigins, refreshHostPermissions, hasOrigin } from '../../shared/host-permissions-store';
 import { requestHosts, revokeHosts, permissionsApiAvailable } from '../../shared/host-permissions';
 import { providerHosts } from '../../shared/provider-hosts';
-import { Button, ListGroup, QuickRow, Toggle } from '../../ui/primitives/settings-primitives';
+import { CORE_DICT_PROVIDERS, CORE_TRANSLATE_PROVIDERS } from '../../shared/core-host-groups';
+import { Badge, Button, ListGroup, QuickRow, Toggle } from '../../ui/primitives/settings-primitives';
 import { InfoHint } from './InfoHint';
 
 /**
@@ -22,7 +23,7 @@ export interface PermissionGroup {
   id: string;
   label: string;
   hint: string;
-  providers: string[];
+  providers: readonly string[];
 }
 
 /** Translation, AI, TTS, media and packs each get their own switch: a user
@@ -32,22 +33,15 @@ export const HOST_GROUPS: PermissionGroup[] = [
     id: 'dict',
     label: t('perm.groupDict'),
     hint: t('perm.groupDictHint'),
-    providers: [
-      'dict:wiktionary', 'dict:datamuse', 'dict:dictionaryapi', 'dict:moby',
-      'dict:thesauruscom', 'dict:dictionarycom', 'dict:wordhippo', 'dict:theidioms',
-      'dict:cambridge', 'dict:oxford', 'dict:merriam', 'dict:britannica', 'dict:ozdic',
-      'dict:reverso', 'dict:pons', 'dict:babla', 'dict:dictcc', 'dict:linguee',
-      'dict:promt', 'dict:wordreference', 'dict:spanishdict', 'dict:tatoeba', 'dict:etymonline',
-    ],
+    // From the shared list: the popup grants this same set in one click, so the
+    // two sides cannot drift (see `shared/core-host-groups.ts`).
+    providers: CORE_DICT_PROVIDERS,
   },
   {
     id: 'translate',
     label: t('perm.groupTranslate'),
     hint: t('perm.groupTranslateHint'),
-    providers: [
-      'translate:deepl', 'translate:google', 'translate:mymemory',
-      'translate:lingva', 'translate:libretranslate',
-    ],
+    providers: CORE_TRANSLATE_PROVIDERS,
   },
   {
     id: 'ai',
@@ -123,7 +117,7 @@ export function HostPermissionsRow({ showGrantAll = true }: { showGrantAll?: boo
     });
   };
 
-  const run = async (providers: string[], revokeIt: boolean, id: string) => {
+  const run = async (providers: readonly string[], revokeIt: boolean, id: string) => {
     setPending(id);
     try {
       if (revokeIt) await revokeHosts(originsFor(providers));
@@ -160,6 +154,14 @@ export function HostPermissionsRow({ showGrantAll = true }: { showGrantAll?: boo
             {t('vipx.grantAll')}
           </Button>
         )}
+        {/* PR #186: in the player the prompt is impossible, so the way in lives
+            ONCE, here. It used to sit in all six rows, which read as six
+            different actions that all did the same thing. */}
+        {!canPrompt && missing.length > 0 && (
+          <Button size="sm" variant="secondary" onClick={openOptions}>
+            {t('perm.openOptions')}
+          </Button>
+        )}
       </div>
 
       <ListGroup>
@@ -185,9 +187,9 @@ export function HostPermissionsRow({ showGrantAll = true }: { showGrantAll?: boo
               <span className="flex items-center gap-2">
                 {busy && <Loader2 size={11} className="animate-spin text-zinc-400" />}
                 {!canPrompt ? (
-                  <Button size="sm" variant="secondary" onClick={openOptions}>
-                    {t('perm.openOptions')}
-                  </Button>
+                  <Badge tone={complete ? 'emerald' : 'neutral'}>
+                    {complete ? t('perm.groupOn') : t('perm.groupOff')}
+                  </Badge>
                 ) : (
                   <Toggle
                     on={complete}

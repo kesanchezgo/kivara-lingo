@@ -104,8 +104,15 @@ const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;
  * definition + the deck/model rescue paths, ~1.7 KB) and to +44 KB for PR
  * #179's onConnect guard (~0.9 KB: webext-bridge reads sender.tab.id unguarded
  * for the content-script entry's empty-name port, which the popup's import
- * chain opens from a tab-less sender). */
-const SERVICE_WORKER_GROWTH_BUDGET_BYTES = 44 * 1024;
+ * chain opens from a tab-less sender), and to +51 KB for PR #186, where the
+ * increase is ROLLUP'S BOOKKEEPING rather than new worker code: the popup's
+ * one-click grant makes it import the provider table and the granted-origins
+ * store, and the chunker moved ~6.6 KB OUT of the >1 MB dictionary chunk
+ * (excluded from this budget by `DICTIONARY_CHUNK_MIN_BYTES`) INTO the shared
+ * chunk counted here. Measured over the worker's whole closure, the totals are
+ * 2 541 467 bytes before and 2 541 477 after: the worker downloads ten bytes
+ * more, and this number moved 6.6 KB because of where those bytes sit. */
+const SERVICE_WORKER_GROWTH_BUDGET_BYTES = 51 * 1024;
 /** docs/REDESIGN-V2.md §8 — Iconos: ≤ 60 KB. */
 const ICON_BUDGET_BYTES = 60 * 1024;
 /** docs/REDESIGN-V2.md §8 — Fuente: ≤ 110 KB. */
@@ -375,7 +382,7 @@ describe('a production build', () => {
       'service worker entry + its chunks (dictionary chunk excluded)',
       sumChunks(payload),
       SERVICE_WORKER_BASELINE_BYTES + SERVICE_WORKER_GROWTH_BUDGET_BYTES,
-      '§8 SW (baseline + 44 KB)',
+      '§8 SW (baseline + 51 KB)',
     );
   });
 

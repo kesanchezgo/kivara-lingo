@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sendMessage } from 'webext-bridge/popup';
 import {
-  AlertTriangle, Clock, ExternalLink, Mic, MicOff, Power, RefreshCw, Settings,
+  AlertTriangle, Clock, ExternalLink, Globe, Mic, MicOff, Power, RefreshCw, Settings,
 } from '../ui/icons';
 import { useKivaraStore } from '../shared/use-kivara-store';
 import { broadcastEnabled } from '../shared/enable-broadcast';
@@ -14,6 +14,15 @@ import { Button, IconButton, IconTile, Toggle, surface } from '../ui/primitives/
 // (PR #179). See tests/unit/popup-import-graph.test.ts.
 import { isPending, useRecentCards } from '../app/components/tabs/recent-cards-store';
 import type { AnkiPingErrorCode, AnkiPingResponse, AudioCaptureStatus } from '../shared/types';
+import { useSyncExternalStore } from 'react';
+// PR #186: the popup is an extension page, so THIS is where a grant can be
+// raised without sending the user anywhere. The pieces below are React-free and
+// transport-free — importing `app/components/HostPermissionsRow` to reuse its
+// hook would drag the content-script bridge into the popup bundle, which is
+// exactly what PR #184 removed (tests/unit/popup-import-graph.test.ts).
+import { missingCoreOrigins } from '../shared/core-host-groups';
+import { permissionsApiAvailable, requestHosts } from '../shared/host-permissions';
+import { refreshHostPermissions, getGrantedOrigins, subscribeHostPermissions } from '../shared/host-permissions-store';
 import { usePingRetry } from './ping-retry';
 import { openSettingsOnPanel } from './open-settings';
 import type { PingStatus } from './ping-retry';
@@ -52,6 +61,37 @@ export function Popup() {
   const [ping, setPing] = useState<PingState>({ status: 'idle' });
   const [captureError, setCaptureError] = useState<string | null>(null);
   const pendingCards = useRecentCards().filter(isPending).length;
+
+  // The granted list, live. `refreshHostPermissions` on mount and on focus
+  // because a grant raised elsewhere (the settings page, onboarding) must show
+  // up in the popup without reopening it.
+  const granted = useSyncExternalStore(subscribeHostPermissions, getGrantedOrigins, () => []);
+  useEffect(() => {
+    void refreshHostPermissions();
+    const refresh = () => void refreshHostPermissions();
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, []);
+
+  /** Origins the essentials still need. Empty ⇒ nothing to offer. */
+  const missingCore = permissionsApiAvailable() ? missingCoreOrigins(granted) : [];
+
+  /**
+   * One click, one dialog: `requestHosts` fires `chrome.permissions.request`
+   * synchronously inside the gesture, and the popup only re-renders after the
+   * answer — so the browser cannot drop the click between an await and the
+   * prompt.
+   */
+  const grantCore = async () => {
+    // Gesture-first by construction: `requestHosts` fires the prompt
+    // synchronously inside this click before anything is awaited.
+    await requestHosts([...missingCore]);
+    await refreshHostPermissions();
+  };
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDarkMode);
@@ -263,6 +303,20 @@ export function Popup() {
 
         <div className="p-4 space-y-3 bg-zinc-50/80 dark:bg-transparent">
           <SyncWriteErrorBanner />
+
+          {/* PR #186: the one thing a fresh install is missing, offered where it
+              can actually be granted. Gone the moment nothing is missing. */}
+          {enabled && missingCore.length > 0 && (
+            <div className={`${surface.group} flex items-center gap-3 px-3.5 py-2.5`}>
+              <IconTile><Globe size={16} /></IconTile>
+              <span className="flex-1 min-w-0 text-[12px] leading-4 text-zinc-600 dark:text-zinc-300">
+                {t('perm.coreMissing')}
+              </span>
+              <Button size="sm" variant="soft" onClick={() => void grantCore()}>
+                {t('perm.coreAllow')}
+              </Button>
+            </div>
+          )}
 
           <div className={`${surface.group} overflow-hidden divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]`}>
             {/* Extension on/off */}
