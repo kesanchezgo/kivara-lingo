@@ -14,7 +14,7 @@ import { SHORTCUT_DEFS } from '../../../shared/shortcuts';
 export type SearchId =
   | 'q-reading' | 'q-translation' | 'q-pause' | 'q-autopause' | 'q-listen' | 'q-autotrack' | 'q-sounds'
   | 'lang' | 'translate' | 'translate-tokens' | 'dict' | 'vip' | 'ai' | 'tts'
-  | 'capture' | 'perm' | 'cleanup' | 'keys' | 'about';
+  | 'capture' | 'perm' | 'cleanup' | 'unlock' | 'keys' | 'about';
 
 interface Entry {
   keys: string[];
@@ -66,6 +66,10 @@ const INDEX: Record<SearchId, Entry> = {
   },
   perm: { keys: ['set.sectionHostAccess'], prefixes: ['perm.'], extra: ['permisos', 'permissions', 'Netflix', 'YouTube', 'Max', 'Disney+', 'Prime Video'] },
   cleanup: { keys: ['set.cleanupVisual', 'set.cleanupDesc', 'set.hidePlayerUiLabel', 'set.hideProgressDesc', 'set.noShadowsLabel', 'set.hideGradientsDesc'] },
+  unlock: {
+    keys: ['set.unlockTitle', 'set.unlockDesc', 'set.unlockToggle', 'set.unlockHint'],
+    extra: ['Netflix', 'hogar', 'household', 'desbloqueo', 'unlock', 'aviso', 'notice', 'dispositivo', 'device'],
+  },
   keys: {
     keys: ['set.keyboardShortcutsTitle', 'set.shortcutsDesc', 'set.splitExpression', ...SHORTCUT_DEFS.map((d) => d.label)],
     prefixes: ['sc.'],

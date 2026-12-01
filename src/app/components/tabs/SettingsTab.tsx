@@ -9,7 +9,7 @@ import { t, fmtDays } from '../../../shared/i18n';
 import {
   Keyboard, EyeOff, Wand2, BookOpen, Languages, Sparkles,
   Globe, Zap, KeyRound, Heart, Coffee, Github, Mic2, Search, X,
-  Subtitles, GraduationCap, LayoutGrid, ChevronRight,
+  Subtitles, GraduationCap, LayoutGrid, ChevronRight, Power,
 } from '../../../ui/icons';
 import { DEFAULT_STUDY } from '../../../shared/store';
 import { LANGUAGES } from '../../../shared/languages';
@@ -80,7 +80,7 @@ export function SettingsTab({
   onOpenTab?: (tab: OtherTab) => void;
 } = {}) {
   const {
-    capture, setCapture, cleanup, setCleanup, mode, setMode,
+    capture, setCapture, cleanup, setCleanup, netflix, setNetflix, mode, setMode,
     translate, setTranslate, study, setStudy, ai, tts, setTts, vip,
   } = useKivaraStore();
 
@@ -207,6 +207,10 @@ export function SettingsTab({
   const setHideUI = (v: boolean) => setCleanup({ ...cleanup, hideUI: v });
   const hideShadows = cleanup.hideShadows;
   const setHideShadows = (v: boolean) => setCleanup({ ...cleanup, hideShadows: v });
+  // A snapshot from before the slice existed (or a test store without it)
+  // reads as "off" and writes through the same setter.
+  const unlockHousehold = netflix?.unlockHousehold === true;
+  const setUnlockHousehold = (v: boolean) => setNetflix?.({ unlockHousehold: v });
 
   const langOption = (code: string, openFor: 'learn' | 'speak') => {
     const lang = LANGUAGES.find((l) => l.code === code);
@@ -722,7 +726,7 @@ export function SettingsTab({
           </Section>
         )}
 
-        {show('capture', 'perm', 'cleanup', 'keys') && (
+        {show('capture', 'perm', 'cleanup', 'unlock', 'keys') && (
           <Section title={t('set.groupAdvanced')}>
             {show('capture') && (
               <Accordion
@@ -786,6 +790,21 @@ export function SettingsTab({
                 </Row>
                 <Row label={t('set.noShadowsLabel')} hint={t('set.hideGradientsDesc')} inline>
                   <Toggle on={hideShadows} onChange={setHideShadows} ariaLabel={t('set.noShadowsLabel')} />
+                </Row>
+              </Accordion>
+            )}
+
+            {show('unlock') && (
+              <Accordion
+                id="kivara-section-unlock"
+                icon={<Power size={13} />}
+                title={t('set.unlockTitle')}
+                open={isOpen('unlock')}
+                onToggle={() => toggle('unlock')}
+                description={t('set.unlockDesc')}
+              >
+                <Row label={t('set.unlockToggle')} hint={t('set.unlockHint')} inline>
+                  <Toggle on={unlockHousehold} onChange={setUnlockHousehold} ariaLabel={t('set.unlockToggle')} />
                 </Row>
               </Accordion>
             )}
