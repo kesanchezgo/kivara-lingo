@@ -12,6 +12,7 @@ import type {
   Mode,
   CaptureSettings,
   CleanupSettings,
+  NetflixSettings,
   TranslateSettings,
   StudySettings,
   AiSettings,
@@ -68,6 +69,15 @@ export const DEFAULT_CAPTURE: CaptureSettings = {
 export const DEFAULT_CLEANUP: CleanupSettings = {
   hideUI: true,
   hideShadows: true,
+};
+
+/**
+ * Off by default: the household notice is Netflix's, and hiding it is a
+ * deliberate choice the owner makes per browser. Turning it on changes
+ * nothing else on the page.
+ */
+const DEFAULT_NETFLIX: NetflixSettings = {
+  unlockHousehold: false,
 };
 
 /**
@@ -267,6 +277,8 @@ export interface KivaraState {
   ankiMapping: AnkiMapping;
   capture: CaptureSettings;
   cleanup: CleanupSettings;
+  /** Netflix-specific behaviour (household notice). */
+  netflix: NetflixSettings;
   translate: TranslateSettings;
   /** Study-mode preferences (store v3). */
   study: StudySettings;
@@ -289,6 +301,7 @@ export interface KivaraState {
   setAnkiMapping: (m: AnkiMapping | ((prev: AnkiMapping) => AnkiMapping)) => void;
   setCapture: (c: CaptureSettings | ((prev: CaptureSettings) => CaptureSettings)) => void;
   setCleanup: (c: CleanupSettings | ((prev: CleanupSettings) => CleanupSettings)) => void;
+  setNetflix: (n: NetflixSettings | ((prev: NetflixSettings) => NetflixSettings)) => void;
   setTranslate: (t: TranslateSettings | ((prev: TranslateSettings) => TranslateSettings)) => void;
   setStudy: (s: StudySettings | ((prev: StudySettings) => StudySettings)) => void;
   setAi: (a: AiSettings | ((prev: AiSettings) => AiSettings)) => void;
@@ -948,6 +961,7 @@ function mergePersisted(persistedState: unknown, currentState: KivaraState): Kiv
     },
     capture: { ...DEFAULT_CAPTURE, ...(persisted.capture ?? {}) },
     cleanup: { ...DEFAULT_CLEANUP, ...(persisted.cleanup ?? {}) },
+    netflix: { ...DEFAULT_NETFLIX, ...(persisted.netflix ?? {}) },
     study: { ...DEFAULT_STUDY, ...(persisted.study ?? {}) },
     translate: {
       ...DEFAULT_TRANSLATE,
@@ -993,6 +1007,7 @@ export const kivaraStore = createStore<KivaraState>()(
       ankiMapping: DEFAULT_ANKI_MAPPING,
       capture: DEFAULT_CAPTURE,
       cleanup: DEFAULT_CLEANUP,
+      netflix: DEFAULT_NETFLIX,
       translate: DEFAULT_TRANSLATE,
       study: DEFAULT_STUDY,
       ai: DEFAULT_AI,
@@ -1025,6 +1040,10 @@ export const kivaraStore = createStore<KivaraState>()(
       setCleanup: (c) =>
         set((state) => ({
           cleanup: typeof c === 'function' ? c(state.cleanup) : c,
+        })),
+      setNetflix: (n) =>
+        set((state) => ({
+          netflix: typeof n === 'function' ? n(state.netflix) : n,
         })),
       setTranslate: (t) =>
         set((state) => ({
@@ -1077,6 +1096,7 @@ export const kivaraStore = createStore<KivaraState>()(
         ankiMapping: state.ankiMapping,
         capture: state.capture,
         cleanup: state.cleanup,
+        netflix: state.netflix,
         translate: state.translate,
         study: state.study,
         ai: state.ai,

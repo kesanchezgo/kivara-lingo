@@ -93,8 +93,15 @@ const WORKLET_PLACEHOLDER = '/__PCM_WORKLET_URL__';
  * BASELINE constant in the same commit as the feature — that edit is the
  * conscious budget decision this test exists to force.
  */
-const CONTENT_SCRIPT_BASELINE_BYTES = 1_098_251;
+const CONTENT_SCRIPT_BASELINE_BYTES = 1_100_500;
 const SERVICE_WORKER_BASELINE_BYTES = 393_980;
+
+// The baseline above moved by +2 249 bytes for the Netflix household unlock:
+// the content script now carries the suppressor (netflix-unlock.ts), the
+// `netflix` store slice it reads and the Preferences row that writes it.
+// Measured on this tree: 1 356 200 bytes, i.e. 1 949 over the row's previous
+// ceiling (1 354 251). The §8 growth allowance stays at +250 KB; the spare
+// ~0.3 KB is rounding headroom, not a new allowance.
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;

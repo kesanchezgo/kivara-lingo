@@ -10,7 +10,7 @@ import type {
   TranslateSettings,
 } from '../shared/types';
 import { DEFAULT_TRANSLATE, PERSIST_STORE_KEY as STORE_KEY } from '../shared/store';
-import { callChain, callChainRaced, callOne } from './translate-providers';
+import { callChain, callChainRaced, callGoogleFree, callOne } from './translate-providers';
 import type { ChainStep } from './translate-providers';
 import { getDB, translationCacheKey } from '../shared/db';
 import { resolveSecret } from '../shared/secret-store';
@@ -249,6 +249,22 @@ export async function translateText(req: TranslateRequest): Promise<TranslateRes
         r = { ...pr, attempted: [...r.attempted, ...pr.attempted] };
       } else {
         r = { ok: false, error: pr.error, attempted: [...r.attempted, ...pr.attempted] };
+      }
+    }
+    // Last resort: every configured provider failed. On 2026-12-01 the free
+    // tier was down in full (MyMemory quota, Lingva 403, mirrors 502/expired)
+    // and the bilingual line simply disappeared. The keyless Google web
+    // endpoint is CORS-open, needs no grant and answered the on-screen
+    // sentence; it only runs here, after the user's chain has been honoured.
+    if (!r.ok) {
+      const fallback = await callGoogleFree(text, req.sourceLang, target);
+      if (fallback.ok) {
+        r = {
+          ok: true,
+          translatedText: fallback.translatedText,
+          provider: fallback.provider,
+          attempted: r.attempted,
+        };
       }
     }
     result = r.ok
