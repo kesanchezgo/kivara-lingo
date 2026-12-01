@@ -199,6 +199,70 @@ async function callGoogle(
   }
 }
 
+/**
+ * Keyless Google web endpoint — the chain's LAST resort.
+ *
+ * Measured on 2026-12-01 with the owner's profile: MyMemory 429 (quota),
+ * lingva.ml 403, translate.plausibility.cloud 502, lingva.lunar.icu an expired
+ * certificate, anonymous LibreTranslate failing too. The bilingual line then
+ * vanished with no error the user could act on. This endpoint answered the
+ * exact on-screen sentence — `Access-Control-Allow-Origin: *`, so the worker
+ * reaches it with no host grant — and it needs no key.
+ *
+ * It is called ONLY after every configured provider failed (see translate.ts),
+ * never ahead of them and never in single mode, where the user chose a
+ * provider on purpose. `client=gtx` is the public web client the Lingva
+ * proxies themselves use; the response is a nested array of segments which
+ * must be concatenated, not a `{data:{translations}}` object.
+ */
+export async function callGoogleFree(
+  text: string,
+  source: string,
+  target: string,
+): Promise<ProviderResult | ProviderError> {
+  try {
+    const body = new URLSearchParams();
+    body.set('client', 'gtx');
+    body.set('sl', toTwoLetter(source));
+    body.set('tl', toTwoLetter(target));
+    body.set('dt', 't');
+    body.set('q', text);
+    const res = await withTimeout('https://translate.googleapis.com/translate_a/single', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body.toString(),
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        error: `Google web ${res.status}`,
+        provider: 'google',
+        transient: res.status >= 500 || res.status === 429,
+      };
+    }
+    const json = await readBounded(res, (t) => JSON.parse(t) as unknown);
+    const translated = readGoogleWebSegments(json);
+    if (!translated) return { ok: false, error: 'Google web empty response', provider: 'google' };
+    return { ok: true, translatedText: translated, provider: 'google' };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Google web error',
+      provider: 'google',
+      transient: true,
+    };
+  }
+}
+
+/** `[[["translated","source",…],[…]],null,"en",…]` → the translated segments. */
+function readGoogleWebSegments(json: unknown): string {
+  if (!Array.isArray(json) || !Array.isArray(json[0])) return '';
+  return (json[0] as unknown[])
+    .map((segment) => (Array.isArray(segment) && typeof segment[0] === 'string' ? segment[0] : ''))
+    .join('')
+    .trim();
+}
+
 async function callLibreTranslate(
   text: string,
   source: string,

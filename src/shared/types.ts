@@ -240,6 +240,16 @@ export interface CleanupSettings {
   hideShadows: boolean;
 }
 
+export interface NetflixSettings {
+  /**
+   * Hide the "device isn't part of the Netflix Household" screen Netflix
+   * renders over /browse and over the player. Measured against the live
+   * account: the screen is a client-rendered modal and the media behind it
+   * keeps playing, so hiding the modal is enough.
+   */
+  unlockHousehold: boolean;
+}
+
 /**
  * Concrete translation providers (in roughly the same order they're tried
  * inside a chain): the bundled offline dictionary, two zero-config FREE

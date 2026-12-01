@@ -28,7 +28,7 @@ export const OPEN_SETTINGS_SECTION_KEY = 'kivara:open-settings-section';
  */
 export const VALID_SETTINGS_SECTIONS: ReadonlySet<string> = new Set([
   'q-reading', 'q-translation', 'q-pause', 'q-autopause', 'q-autotrack',
-  'q-listen', 'q-sounds', 'capture', 'perm', 'cleanup', 'keys',
+  'q-listen', 'q-sounds', 'capture', 'perm', 'cleanup', 'unlock', 'keys',
   'translate', 'translation', 'dict', 'tts', 'ai', 'ia', 'vip', 'about',
 ]);
 

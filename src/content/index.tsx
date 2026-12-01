@@ -19,6 +19,7 @@ import { setYomitanHeadwords } from './nlp/yomitan-headwords';
 import { clearTranslationCache } from './ui/translation-cache';
 import { updateOverlayParent, type RestoreState } from './fullscreen-overlay-core';
 import { installEnableSync } from './enable-sync';
+import { installNetflixUnlock } from './netflix-unlock';
 import { teardownMount } from './mount-teardown';
 
 /**
@@ -92,6 +93,13 @@ function syncAutoSourceAudioToDOM() {
   );
 }
 syncAutoSourceAudioToDOM();
+
+// Netflix hides playback behind a client-rendered household modal. The
+// suppressor lives in this (ISOLATED) context because that is where the
+// setting lives; the module no-ops on every other host and stays inactive
+// until the owner turns it on in Preferences.
+installNetflixUnlock();
+
 useKivaraStore.subscribe((state, prev) => {
   if (state.translate.sourceLang !== prev.translate.sourceLang) {
     syncSourceLangToDOM();
