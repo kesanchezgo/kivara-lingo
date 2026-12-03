@@ -11,7 +11,7 @@
  *     is still growing, so `scrollHeight === clientHeight` and the call moves
  *     nothing. The panel only becomes scrollable ~40 ms later.
  *
- * The page therefore called `scrollIntoView` at 171 ms — on the right element,
+ * The page therefore asked for a scroll at 171 ms — on the right element,
  * with the right options — and `scrollTop` stayed 0, leaving the row expanded
  * 1261 px below the fold.
  *
@@ -22,8 +22,11 @@
  *
  * The loop keeps re-asking until the target is inside the container, staying
  * quiet while its own smooth scroll is moving the element (so the animation is
- * not restarted every frame), and gives up inside a budget.
+ * not restarted every frame), and gives up inside a budget. The move itself is
+ * `scrollInsidePanel`: bounded to `.kvl-scroll`, never the host page.
  */
+import { scrollInsidePanel } from './scroll-inside-panel';
+
 export interface ScrollDeps {
   /** `document.getElementById`, injectable so the retry can be unit tested. */
   find: (id: string) => Element | null;
@@ -36,6 +39,8 @@ export interface ScrollDeps {
   /** Give up this long after the first attempt. */
   budgetMs: number;
   now: () => number;
+  /** Scroll the target inside the panel's own scroller (test seam). */
+  scroll: (target: Element, block: 'start') => void;
 }
 
 /** Top edge within this many px above the box counts as landed. */
@@ -69,6 +74,7 @@ export function scrollSectionIntoView(
     cancel: (id) => window.cancelAnimationFrame(id),
     budgetMs: 1200,
     now: () => performance.now(),
+    scroll: (target, block) => scrollInsidePanel(target as HTMLElement, block),
     ...overrides,
   };
 
@@ -88,7 +94,7 @@ export function scrollSectionIntoView(
       if (landed) return;
       // Only re-ask when the previous request changed nothing: a smooth scroll
       // in flight is already moving it, and re-asking restarts the animation.
-      if (top === lastTop) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (top === lastTop) deps.scroll(target, 'start');
       lastTop = top;
     }
     if (deps.now() - startedAt > deps.budgetMs) return;

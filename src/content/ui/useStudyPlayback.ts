@@ -287,6 +287,18 @@ export function useStudyPlayback({
         && endedCue !== null
         && previous < endedCue.end
         && time >= endedCue.end;
+      // Condense silences: while playing through a gap, jump to just before
+      // the next line. `time > previous + 50` keeps a paused video from being
+      // seeked forever; the 800 ms threshold leaves short beats intact.
+      if (!crossed && useKivaraStore.getState().study.condenseSilences && time > previous + 50) {
+        const nextCue = list.find((c) => c.start > time + 200);
+        if (nextCue && nextCue.start - time > 800) {
+          const targetMs = Math.max(0, nextCue.start - 150);
+          anchorAt(targetMs);
+          void controller.seek(targetMs).catch(() => {});
+          return;
+        }
+      }
       if (!crossed) return;
       const endedSlow = slowOnceRef.current;
       slowOnceRef.current = false;

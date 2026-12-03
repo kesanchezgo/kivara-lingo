@@ -905,7 +905,7 @@ const CueRow = memo(function CueRow({
         <p
           data-kvl-native={index}
           tabIndex={nativeBlurred ? 0 : undefined}
-          className={`mt-1 pl-[3.25rem] pr-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400 whitespace-pre-line rounded outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 transition-[filter] duration-200 ${
+          className={`mt-1 pl-[3.25rem] pr-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400 whitespace-pre-line rounded outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
             nativeBlurred
               ? 'blur-[3px] select-none group-hover/cue:blur-none group-focus-within/cue:blur-none'
               : ''

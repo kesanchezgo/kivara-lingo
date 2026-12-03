@@ -73,6 +73,7 @@ export function Onboarding() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDarkMode);
+    document.documentElement.classList.toggle('light', !isDarkMode);
   }, [isDarkMode]);
 
   const url = ankiMapping.ankiUrl;
@@ -275,7 +276,7 @@ export function Onboarding() {
 
   return (
     <div
-      className={`kvl-ui fixed inset-0 z-[100] flex flex-col ${isDarkMode ? 'dark bg-zinc-950 text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}
+      className={`kvl-ui fixed inset-0 z-[100] flex flex-col ${isDarkMode ? 'dark bg-zinc-950 text-zinc-100' : 'light bg-zinc-50 text-zinc-900'}`}
       style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
     >
       {/* Header — icon-only badge, no separate logo text */}

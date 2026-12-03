@@ -549,19 +549,22 @@ export function Toggle({
 /* ─── IconButton ─────────────────────────────────────────────────────────
  * Single-icon button (headers, row actions): 28px, 14–16px icon.
  */
-export function IconButton({ className = '', active, size = 'md', children, ...rest }: React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean; size?: 'sm' | 'md' }) {
-  return (
-    <button
-      type="button"
-      {...rest}
-      className={`${size === 'sm' ? 'w-6 h-6 rounded-md' : 'w-7 h-7 rounded-lg'} shrink-0 inline-flex items-center justify-center kvl-press ${FOCUS} disabled:opacity-40 disabled:cursor-not-allowed ${
-        active ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12]' : 'text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07]'
-      } ${className}`}
-    >
-      {children}
-    </button>
-  );
-}
+export const IconButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttributes<HTMLButtonElement> & { active?: boolean; size?: 'sm' | 'md' }>(
+  function IconButton({ className = '', active, size = 'md', children, ...rest }, ref) {
+    return (
+      <button
+        ref={ref}
+        type="button"
+        {...rest}
+        className={`${size === 'sm' ? 'w-6 h-6 rounded-md' : 'w-7 h-7 rounded-lg'} shrink-0 inline-flex items-center justify-center kvl-press ${FOCUS} disabled:opacity-40 disabled:cursor-not-allowed ${
+          active ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12]' : 'text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07]'
+        } ${className}`}
+      >
+        {children}
+      </button>
+    );
+  },
+);
 
 /* ─── Kbd ────────────────────────────────────────────────────────────── */
 export const kbdCls = 'inline-flex items-center h-5 px-1.5 rounded-md font-sans text-[11px] font-medium leading-none text-zinc-600 dark:text-zinc-300 bg-white dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] shadow-[0_1px_0_rgba(0,0,0,.04)] whitespace-nowrap';
@@ -602,7 +605,7 @@ export function PaypalIcon() {
 type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'danger' | 'dangerSolid' | 'ghost';
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-indigo-500 text-white hover:bg-indigo-600 dark:hover:bg-indigo-400 shadow-[0_1px_2px_rgba(79,70,229,.25),inset_0_1px_0_rgba(255,255,255,.12)]',
+  primary: 'bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold dark:ring-1 dark:ring-inset dark:ring-indigo-400/25 shadow-[0_1px_2px_rgba(15,23,42,.14)] dark:shadow-[0_1px_2px_rgba(0,0,0,.38)]',
   secondary: 'bg-white dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.1] dark:ring-white/[0.08] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.09] shadow-[0_1px_1px_rgba(0,0,0,.03)]',
   soft: 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.13] dark:hover:bg-indigo-400/[0.18]',
   danger: 'text-rose-600 dark:text-rose-400 bg-white dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.1] dark:ring-white/[0.08] hover:bg-rose-500/[0.06] dark:hover:bg-rose-400/[0.1]',
@@ -611,9 +614,9 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 };
 
 const BUTTON_SIZES = {
-  sm: 'gap-1.5 h-7 px-2.5 text-[12px] [&>svg]:size-3.5',
-  md: 'gap-1.5 h-8 px-3 text-[13px] [&>svg]:size-3.5',
-  lg: 'gap-2 h-8 px-4 text-[13px] [&>svg]:size-3.5',
+  sm: 'gap-1.5 h-7 px-2.5 text-[12px] [&>svg]:size-3.5 [&>svg]:shrink-0',
+  md: 'gap-1.5 h-8 px-3 text-[13px] [&>svg]:size-3.5 [&>svg]:shrink-0',
+  lg: 'gap-2 h-8 px-4 text-[13px] [&>svg]:size-3.5 [&>svg]:shrink-0',
 } as const;
 
 export function buttonCls(variant: ButtonVariant = 'secondary', size: 'sm' | 'md' | 'lg' = 'md') {

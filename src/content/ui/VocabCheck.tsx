@@ -383,7 +383,7 @@ function CheckQuestion({ bank, word, index, total, avoid, value, onAnswer }: {
         {Array.from({ length: total }, (_, i) => (
           <span
             key={i}
-            className={`h-1.5 rounded-full transition-all duration-300 ${i === index ? 'w-6 bg-indigo-500 dark:bg-indigo-400' : i < index ? 'w-1.5 bg-indigo-500/50 dark:bg-indigo-400/50' : 'w-1.5 bg-zinc-900/[0.12] dark:bg-white/[0.14]'}`}
+            className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${i === index ? 'w-6 bg-indigo-500 dark:bg-indigo-400' : i < index ? 'w-1.5 bg-indigo-500/50 dark:bg-indigo-400/50' : 'w-1.5 bg-zinc-900/[0.12] dark:bg-white/[0.14]'}`}
           />
         ))}
       </div>

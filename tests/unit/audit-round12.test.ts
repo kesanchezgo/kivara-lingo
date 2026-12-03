@@ -160,7 +160,7 @@ describe('P4 — manifest lifecycle across nav vs language change', () => {
 describe('P5 — full-bleed button geometry inside the padded body', () => {
   it('the three bottom buttons use the calc width, not w-full', () => {
     const src = popoverSrc();
-    expect((src.match(/-mx-3\.5 w-\[calc\(100%\+1\.75rem\)\]/g) ?? []).length).toBe(3);
-    expect(src).not.toMatch(/-mx-3\.5 w-full/);
+    expect((src.match(/-mx-4 w-\[calc\(100%\+2rem\)\]/g) ?? []).length).toBe(3);
+    expect(src).not.toMatch(/-mx-4 w-full/);
   });
 });

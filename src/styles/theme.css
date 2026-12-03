@@ -457,6 +457,26 @@
   to   { opacity: 1; transform: translateY(0)   scale(1); }
 }
 
+@keyframes kvl-fade-only {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@keyframes kvl-cue-in {
+  from { opacity: 0.42; }
+  to   { opacity: 1; }
+}
+
+@keyframes kvl-toolbar-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes kvl-icon-swap {
+  from { opacity: 0; transform: rotate(-32deg) scale(0.82); }
+  to   { opacity: 1; transform: rotate(0deg) scale(1); }
+}
+
 @layer utilities {
   /**
    * Popover entrance. This is NOT tailwindcss-animate (`animate-in fade-in
@@ -506,6 +526,37 @@
   .sl-animate-info-tip-up {
     animation: sl-info-tip-up-in 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
     transform-origin: bottom left;
+  }
+  /* Entrada de vistas persistentes (hidden → visible): sólo opacidad (0 reflujo de scrollTop ni escala en rects) */
+  .kvl-view-enter {
+    animation: kvl-fade-only 180ms var(--kvl-ease) both;
+  }
+  .kvl-list-fade {
+    animation: kvl-fade-only 165ms var(--kvl-ease) both;
+  }
+  .kvl-cue-fade {
+    animation: kvl-cue-in 140ms var(--kvl-ease) both;
+  }
+  .kvl-toolbar-swap {
+    animation: kvl-toolbar-in 165ms var(--kvl-ease) both;
+  }
+  .kvl-icon-spin {
+    animation: kvl-icon-swap 220ms var(--kvl-spring) both;
+  }
+  .kvl-icon-morph {
+    animation: kvl-morph-in 165ms var(--kvl-spring) both;
+  }
+  .kvl-check-pop {
+    animation: sl-badge-pop 220ms var(--kvl-spring) both;
+  }
+  .kvl-card-pop {
+    animation: kvl-card-in 240ms var(--kvl-ease) both;
+  }
+  .kvl-stage-swap {
+    animation: kvl-stage-in 170ms var(--kvl-ease) both;
+  }
+  .kvl-row-enter {
+    animation: kvl-row-in 220ms var(--kvl-ease) both;
   }
 }
 
@@ -562,12 +613,56 @@
 [data-state="open"] > .kvl-chevron { transform: rotate(180deg); }
 .kvl-chevron { transition: transform 220ms var(--kvl-ease); }
 
+/* Icon morph de los toggles del reproductor (Play/Pausa, Mute/Volumen) y del
+ * micrófono (Mic/MicOff): el mock envuelve cada icono en un span con
+ * key={estado}, así que el remontaje dispara esta entrada. */
+@keyframes kvl-morph-in {
+  from { opacity: 0; transform: scale(0.78); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes kvl-card-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.975); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes kvl-stage-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes kvl-row-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes kvl-toast-countdown {
+  from { transform: scaleX(1); }
+  to   { transform: scaleX(0); }
+}
+/* Barra de cuenta atrás del toast. La duración sale de --kvl-toast-duration
+ * (o de un animation-duration inline, que gana por especificidad) para que
+ * cada toast use el mismo tiempo que su auto-dismiss; se pausa con el ratón
+ * encima o con el foco dentro de cualquier control del toast. */
+.kvl-toast-bar {
+  transform-origin: left center;
+  animation-name: kvl-toast-countdown;
+  animation-duration: var(--kvl-toast-duration, 5000ms);
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.kvl-toast-bar:hover,
+.kvl-toast-bar:focus-within,
+.group\/toast:hover .kvl-toast-bar,
+.group\/toast:focus-within .kvl-toast-bar {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kvl-press, .kvl-lift, .kvl-seg-pill, .kvl-chevron, .kvl-hint { transition: none !important; }
   .kvl-lift:hover { transform: none !important; }
   .kvl-press:not(:disabled):not([aria-disabled="true"]):active,
   .kvl-lift:not(:disabled):active { transform: none !important; }
   .kvl-stagger > *, .kvl-pop-in, .kvl-shutter, .animate-ping,
+  .kvl-view-enter, .kvl-list-fade, .kvl-cue-fade, .kvl-toolbar-swap,
+  .kvl-icon-spin, .kvl-icon-morph, .kvl-check-pop, .kvl-card-pop,
+  .kvl-stage-swap, .kvl-row-enter, .kvl-toast-bar,
   .sl-animate-fade-up, .sl-animate-step-fwd, .sl-animate-step-back,
   .sl-animate-celebrate, .sl-animate-badge-pop, .sl-animate-info-tip, .sl-animate-info-tip-up { animation: none !important; }
   .kvl-stagger > * { animation-delay: 0ms !important; }

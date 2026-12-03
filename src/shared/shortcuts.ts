@@ -50,6 +50,9 @@ export const SHORTCUT_DEFS: ShortcutDef[] = [
   { id: 'slower',     label: t('shortcut.slower'),       defaultCombo: 'Alt+,' },
   { id: 'faster',     label: t('shortcut.faster'),       defaultCombo: 'Alt+.' },
   { id: 'listenFirst', label: t('shortcut.listenFirst'), defaultCombo: 'Alt+H' },
+  { id: 'translation', label: t('shortcut.translation'), defaultCombo: 'Alt+B' },
+  { id: 'peek',       label: t('shortcut.peek'),         defaultCombo: 'Alt+W' },
+  { id: 'condense',   label: t('shortcut.condense'),     defaultCombo: 'Alt+G' },
   { id: 'rail',       label: t('shortcut.rail'),         defaultCombo: 'Alt+T' },
 ];
 

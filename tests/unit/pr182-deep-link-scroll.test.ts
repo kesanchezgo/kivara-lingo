@@ -17,8 +17,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { scrollSectionIntoView, type ScrollDeps } from '../../src/app/components/tabs/deep-link-scroll';
 
-type ScrollOpts = { behavior?: string; block?: string };
-
 /**
  * A frame-clock harness. `tops` is the scripted top position per frame: the
  * element's real geometry, including the window where scrolling does nothing
@@ -37,7 +35,7 @@ function harness(opts: {
 }) {
   const { appearsAt, tops, deadFrames = 0, viewportHeight = 751, budgetMs = 2000 } = opts;
   const queue: (() => void)[] = [];
-  const calls: ScrollOpts[] = [];
+  const calls: string[] = [];
   let frame = 0;
   let clock = 0;
   let step = 0;
@@ -46,14 +44,6 @@ function harness(opts: {
 
   const target = {
     getBoundingClientRect: () => ({ top: tops[Math.min(step, tops.length - 1)] }),
-    scrollIntoView: (o?: ScrollOpts) => {
-      calls.push(o ?? {});
-      if (deadLeft > 0) {
-        deadLeft -= 1;
-        return; // not scrollable yet: the call changes nothing
-      }
-      if (step < tops.length - 1) step += 1;
-    },
   } as unknown as Element;
 
   const deps: Partial<ScrollDeps> = {
@@ -62,6 +52,16 @@ function harness(opts: {
     // would call the row 'in view' while the card still clips it.
     windowBox: () => ({ top: 0, height: 2000 }),
     find: () => (frame >= appearsAt ? target : null),
+    // The panel-scoped move is injected here: `scrollIntoView` is gone from
+    // the production path, so the harness owns the "did it stick?" simulation.
+    scroll: (_target, block) => {
+      calls.push(block);
+      if (deadLeft > 0) {
+        deadLeft -= 1;
+        return; // not scrollable yet: the call changes nothing
+      }
+      if (step < tops.length - 1) step += 1;
+    },
     raf: (cb) => {
       queue.push(cb);
       return queue.length;
@@ -99,7 +99,7 @@ describe('PR #182 · scrollSectionIntoView', () => {
       h.calls.length,
       'one request per dead frame, plus the one that finally stuck',
     ).toBeGreaterThanOrEqual(6);
-    expect(h.calls[0], 'same call shape as before').toEqual({ behavior: 'smooth', block: 'start' });
+    expect(h.calls[0], 'same call shape as before').toBe('start');
 
     // It landed: no further requests, and no frame callback left behind.
     const settled = h.calls.length;

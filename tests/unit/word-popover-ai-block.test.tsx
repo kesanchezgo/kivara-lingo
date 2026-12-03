@@ -44,8 +44,8 @@ describe('the AI block is full-bleed', () => {
       const block = document.querySelector('[data-kvl-ai-block]');
       expect(block).not.toBeNull();
       const cls = (block as HTMLElement).className;
-      expect(cls).toContain('-mx-3.5');
-      expect(cls).toContain('px-3.5');
+      expect(cls).toContain('-mx-4');
+      expect(cls).toContain('px-4');
     });
   });
 });
