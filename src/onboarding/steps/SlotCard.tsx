@@ -27,7 +27,7 @@ export function SlotCard({
       <span className="mt-3 text-[34px] leading-none select-none" aria-hidden>{lang.flag}</span>
       <span className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white leading-tight">{lang.name}</span>
       <span className="mt-0.5 text-[12px] text-zinc-500 dark:text-zinc-400">{lang.native}</span>
-      <span aria-hidden className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-[3px] rounded-t-full transition-all duration-300 ${active ? `w-12 ${tone.bar}` : 'w-0 bg-transparent'}`} />
+      <span aria-hidden className={`absolute bottom-0 left-1/2 -translate-x-1/2 h-[3px] rounded-t-full transition-[width,background-color] duration-300 ${active ? `w-12 ${tone.bar}` : 'w-0 bg-transparent'}`} />
     </button>
   );
 }

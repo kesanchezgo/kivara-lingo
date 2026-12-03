@@ -50,6 +50,7 @@ export function PlayerTrackPopover({
   const [loaded, setLoaded] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const translation = useKivaraStore((state) => state.study.translation);
+  const condenseSilences = useKivaraStore((state) => state.study.condenseSilences);
   const setStudy = useKivaraStore((state) => state.setStudy);
   const setSubtitlesVisible = useKivaraStore((state) => state.setSubtitlesVisible);
 
@@ -219,6 +220,24 @@ export function PlayerTrackPopover({
             </button>
           ))}
         </div>
+      </div>
+      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <span className="min-w-0 flex flex-col">
+          <span className="text-[11px] font-medium text-zinc-300">{t('condense.title')}</span>
+          <span className="text-[10px] leading-snug text-zinc-500">{t('condense.desc')}</span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={condenseSilences}
+          aria-label={t('condense.title')}
+          onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: !prev.condenseSilences }))}
+          className={`h-6 px-2.5 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 shrink-0 ${
+            condenseSilences ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
+          }`}
+        >
+          {t('condense.short')}
+        </button>
       </div>
     </div>
   );

@@ -352,9 +352,23 @@ function useResolveWord(
  *   indigo     -> interaction                     fuchsia -> enriched (AI/VIP)
  * Metadata (CEFR, type, frequency, synonyms...) stays neutral.
  */
+const SECTION_LABEL =
+  'text-[11px] leading-4 font-semibold uppercase tracking-[0.09em] text-zinc-500 dark:text-zinc-400';
 const META_BADGE =
-  'text-[11px] font-medium text-zinc-600 dark:text-zinc-300 bg-zinc-900/[0.05] dark:bg-white/[0.07] h-5 inline-flex items-center px-1.5 rounded-md shrink-0';
-const META_CHIP = 'text-zinc-600 dark:text-zinc-300 bg-zinc-900/[0.05] dark:bg-white/[0.07]';
+  'text-[11px] font-medium text-zinc-600 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] h-5 inline-flex items-center px-2 rounded-full shrink-0 normal-case';
+const META_CHIP =
+  'text-zinc-600 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08] h-5 px-2 rounded-full inline-flex items-center text-[11px] leading-none font-medium normal-case transition-colors';
+const IPA_PILL =
+  'font-mono text-[11px] leading-none text-zinc-600 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08] h-5 px-2 rounded-full inline-flex items-center shrink-0 normal-case';
+const RECESSED =
+  'rounded-xl bg-black/[0.03] dark:bg-white/[0.035] ring-1 ring-inset ring-black/[0.065] dark:ring-white/[0.07]';
+
+/** Quick-key map for the status shortcuts (same values the selector sends). */
+const STATUS_BY_KEY: Record<string, WordStatus | undefined> = {
+  '1': 'new',
+  '2': 'learning',
+  '3': 'known',
+};
 
 const SOURCE_LABEL: Record<string, string> = {
   mymemory: 'MyMemory', lingva: 'Lingva', libretranslate: 'LibreTranslate', deepl: 'DeepL',
@@ -413,24 +427,24 @@ function renderSentenceWithHighlight(sentence: string, word: string): React.Reac
 }
 
 function SkeletonLine({ width }: { width: string }) {
-  return <div className="h-3 rounded bg-zinc-200 dark:bg-zinc-700/60 animate-pulse" style={{ width }} />;
+  return <div className="h-3 rounded bg-zinc-900/[0.06] dark:bg-white/[0.07] animate-pulse" style={{ width }} />;
 }
 
 function LoadingCard({ hasSentence }: { hasSentence?: boolean }) {
   return (
-    <div className="space-y-2 py-0.5" aria-label={t('wp.loading')} role="status">
+    <div className="space-y-2.5 py-0.5" aria-label={t('wp.loading')} role="status">
       <SkeletonLine width="60%" />
       <SkeletonLine width="42%" />
       {hasSentence && (
-        <div className="mt-2 border-l-2 border-indigo-500/30 pl-2 py-1 space-y-1.5">
+        <div className={`${RECESSED} px-3 py-2.5 space-y-1.5`}>
           <SkeletonLine width="92%" />
           <SkeletonLine width="78%" />
         </div>
       )}
-      <div className="flex gap-1 pt-1">
-        <div className="h-4 w-12 rounded bg-zinc-200 dark:bg-zinc-700/50 animate-pulse" />
-        <div className="h-4 w-16 rounded bg-zinc-200 dark:bg-zinc-700/50 animate-pulse" />
-        <div className="h-4 w-10 rounded bg-zinc-200 dark:bg-zinc-700/50 animate-pulse" />
+      <div className="flex gap-1.5 pt-0.5">
+        <div className="h-5 w-12 rounded-full bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />
+        <div className="h-5 w-16 rounded-full bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />
+        <div className="h-5 w-11 rounded-full bg-black/[0.05] dark:bg-white/[0.06] animate-pulse" />
       </div>
     </div>
   );
@@ -438,11 +452,13 @@ function LoadingCard({ hasSentence }: { hasSentence?: boolean }) {
 
 function ChipRow({ label, items }: { label: string; items: string[] }) {
   return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-1">
-      <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 mr-1">{label}</span>
-      {items.map((s) => (
-        <span key={s} className={`inline-flex items-center h-5 text-[11px] font-medium px-1.5 rounded-md normal-case ${META_CHIP}`}>{s}</span>
-      ))}
+    <div className="grid grid-cols-[88px_1fr] items-start gap-x-2">
+      <span className={`${SECTION_LABEL} pt-0.5 truncate`} title={label}>{label}</span>
+      <div className="flex flex-wrap gap-1 min-w-0">
+        {items.map((s) => (
+          <span key={s} className={META_CHIP}>{s}</span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -467,7 +483,7 @@ function PopoverAction({ icon, label, title, href, iconOnly }: { icon: React.Rea
       }}
       title={title}
       aria-label={label}
-      className={`${iconOnly ? 'w-8 shrink-0' : 'flex-1 min-w-0'} h-10 flex items-center justify-center ${iconOnly ? '' : 'gap-1.5 px-2 whitespace-nowrap'} text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/[0.04] dark:hover:bg-white/[0.04] transition-colors`}
+      className={`${iconOnly ? 'w-8 shrink-0' : 'flex-1 min-w-0'} h-10 flex items-center justify-center ${iconOnly ? '' : 'gap-1.5 px-2 whitespace-nowrap'} text-[12px] font-semibold text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-black/[0.04] dark:hover:bg-white/[0.05] transition-colors normal-case outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45`}
     >
       {icon}{!iconOnly && label}
     </button>
@@ -475,7 +491,7 @@ function PopoverAction({ icon, label, title, href, iconOnly }: { icon: React.Rea
 }
 
 function PopoverDivider() {
-  return <div className="w-px my-2.5 bg-zinc-900/[0.08] dark:bg-white/[0.08]" />;
+  return <div className="w-px my-2.5 bg-black/[0.07] dark:bg-white/[0.08]" />;
 }
 
 /* ── Pronunciation chain (repo logic) ───────────────────────────────────── */
@@ -678,7 +694,7 @@ export function WordPopover({
           offsetHeight: parent.offsetHeight,
         },
         boundary: { top: b.top, bottom: b.bottom, left: b.left, right: b.right },
-        cardWidth: el.offsetWidth || 340,
+        cardWidth: el.offsetWidth || 352,
         chrome: geometryRef.current.chrome,
         scale,
         pad,
@@ -811,8 +827,6 @@ export function WordPopover({
     };
   }, [visible, onClose, onMouseLeave, pointerOverCard]);
 
-  if (!visible) return null;
-
   const meta: DictionaryEntry = resolved.entry
     ? { ...resolved.entry, token }
     : {
@@ -836,6 +850,10 @@ export function WordPopover({
 
   const cleanHeadword = (resolved.entry?.token || canonicalToken).replace(/["'‘’“”...]/g, '').trim();
   const headword = token.trim();
+  // The contextual sense the card can actually show: the AI's definition
+  // tailored to this cue. It only exists when the AI wave ran and answered —
+  // the card never fabricates one for the sentence quote to lean on.
+  const sceneSense = (resolved.ai?.contextualDefinition ?? '').trim();
   const defineUrl =
     sourceLang.startsWith('en')
       ? `https://dictionary.cambridge.org/dictionary/english-spanish/${encodeURIComponent(cleanHeadword)}`
@@ -843,11 +861,7 @@ export function WordPopover({
   const searchQuery = sentence ? `${headword} "${sentence.slice(0, 60)}"` : headword;
   const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(searchQuery)}`;
 
-  const handleSpeak = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-    // PR #170: no blur here either — with the pointer parked away from the
-    // word, Enter on this button used to send the focus to <body>, and the
-    // card closed (resuming the video) mid-listen.
+  const pronounce = useCallback(() => {
     const audioSources = meta.audio ?? [];
     if (audioSources.length > 0) {
       const ordered = [
@@ -858,6 +872,41 @@ export function WordPopover({
       return;
     }
     speakSynthesized(cleanHeadword, sourceLang);
+  }, [meta, cleanHeadword, sourceLang]);
+
+  // Quick keys while the card is open and visible: 1/2/3 set the word status,
+  // P pronounces. Text fields, modal dialogs and modified keys keep their own
+  // meaning — the card never steals a keystroke the page is using.
+  useEffect(() => {
+    if (!visible) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      if (el && typeof el.closest === 'function' && el.closest('[aria-modal="true"]')) return;
+      const status = STATUS_BY_KEY[e.key];
+      if (status && onStatusChange) {
+        e.preventDefault();
+        onStatusChange(status);
+        return;
+      }
+      if (e.key === 'p' || e.key === 'P') {
+        e.preventDefault();
+        pronounce();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [visible, onStatusChange, pronounce]);
+
+  if (!visible) return null;
+
+  const handleSpeak = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    // PR #170: no blur here either — with the pointer parked away from the
+    // word, Enter on this button used to send the focus to <body>, and the
+    // card closed (resuming the video) mid-listen.
+    pronounce();
   };
 
   const card = (
@@ -906,7 +955,7 @@ export function WordPopover({
       onAnimationEnd={(e) => { if (e.target === e.currentTarget) setEntryAnim(false); }}
       aria-modal="false"
       aria-label={`${t('popover.dictionaryLabel')} — ${token}`}
-      className={`kvl-ui ${entryAnim ? 'kvl-fade-in ' : ''}${cardTheme === 'auto' ? '' : cardTheme + ' '}pointer-events-auto absolute left-1/2 -translate-x-1/2 w-[340px] z-[40] ${
+      className={`kvl-ui ${entryAnim ? 'kvl-fade-in ' : ''}${cardTheme === 'auto' ? '' : cardTheme + ' '}pointer-events-auto absolute left-1/2 -translate-x-1/2 w-[min(352px,calc(100vw-24px))] z-[40] ${
         // Only the OUTER placement mirrors. The 7px word↔card gap is pinned
         // imperatively by place() (measured against the token, bridged), so
         // the mock's mt-3/mb-3 margin would double it.
@@ -922,59 +971,57 @@ export function WordPopover({
         whiteSpace: 'normal',
       }}
     >
-      <div className="flex flex-col bg-white/95 dark:bg-zinc-900/95 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] overflow-hidden text-left text-zinc-900 dark:text-white">
+      <div className="flex flex-col bg-white dark:bg-[#14141b] ring-1 ring-black/[0.09] dark:ring-white/[0.10] rounded-2xl shadow-[0_22px_52px_-12px_rgba(0,0,0,.42)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,.055),0_26px_60px_-14px_rgba(0,0,0,.88)] overflow-hidden text-left text-zinc-900 dark:text-white">
         {/* Header — text only. Every clickable control lives in the pinned
             edge action bar below/above so nothing here drifts as content lands. */}
-        <div className="flex items-start justify-between gap-3 px-3.5 pt-3 pb-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={handleSpeak}
-              title={t('popover.playPronunciation')}
-              aria-label={t('popover.playPronunciation')}
-              className="w-7 h-7 rounded-lg bg-indigo-400/[0.12] hover:bg-indigo-400/[0.2] text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
-            >
-              <Volume2 size={14} />
-            </button>
-          <div className="flex items-baseline gap-1.5 min-w-0 flex-wrap">
-              <span className="text-zinc-900 dark:text-white font-semibold text-[15px] tracking-[-0.01em] leading-tight normal-case">{headword}</span>
-              {isPhrasal && <span className={META_BADGE}>{t('popover.phrasal')}</span>}
-              {isMWE && !isPhrasal && <span className={META_BADGE}>{t('popover.mwe')}</span>}
-              {noDict && <span className={META_BADGE}>{t('popover.noDict')}</span>}
-              {showLemma && (
-                <span
-                  className="text-[11px] text-zinc-500 dark:text-zinc-400 normal-case"
-                  title={t('popover.lemmaTitle', { lemma: resolvedLemma })}
-                >
-                  → {resolvedLemma}
-                </span>
-              )}
-              {meta.level && (
-                <span className={META_BADGE} title={t('wp.cefrLevel', { level: meta.level })}>
-                  {meta.level.toUpperCase()}
-                </span>
-              )}
-              {isSaved && (
-                <span className="flex items-center gap-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 h-5 inline-flex items-center px-1.5 rounded-md shrink-0">
-                  <Check size={9} weight="bold" /> {t('wp.inYourDeck')}
-                </span>
-              )}
-              {isQueued && (
-                <span className="flex items-center gap-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300 bg-amber-500/10 h-5 inline-flex items-center px-1.5 rounded-md shrink-0">
-                  <Clock size={9} weight="bold" /> {t('queue.inQueue')}
-                </span>
-              )}
-          </div>
+        <div className="flex items-start justify-between gap-2.5 px-4 py-3 border-b border-black/[0.06] dark:border-white/[0.065]">
+          <button
+            type="button"
+            onClick={handleSpeak}
+            title={t('popover.playPronunciation')}
+            aria-label={t('popover.playPronunciation')}
+            className="w-7.5 h-7.5 rounded-full bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] hover:bg-indigo-500/[0.18] dark:hover:bg-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+          >
+            <Volume2 size={14} className="shrink-0" />
+          </button>
+          <div className="min-h-[30px] flex-1 min-w-0 flex items-center gap-1.5 flex-wrap">
+            <span className="kvl-display text-zinc-900 dark:text-white font-bold text-[17px] leading-5 normal-case">{headword}</span>
+            {showLemma && (
+              <span
+                className="text-[11.5px] leading-4 font-medium text-zinc-500 dark:text-zinc-400 normal-case"
+                title={t('popover.lemmaTitle', { lemma: resolvedLemma })}
+              >
+                → {resolvedLemma}
+              </span>
+            )}
+            {meta.level && (
+              <span className={`${META_BADGE} font-semibold`} title={t('wp.cefrLevel', { level: meta.level })}>
+                {meta.level.toUpperCase()}
+              </span>
+            )}
+            {isPhrasal && <span className={META_BADGE}>{t('popover.phrasal')}</span>}
+            {isMWE && !isPhrasal && <span className={META_BADGE}>{t('popover.mwe')}</span>}
+            {noDict && <span className={META_BADGE}>{t('popover.noDict')}</span>}
+            {isSaved && (
+              <span className="flex items-center gap-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 h-5 px-2 rounded-full shrink-0 normal-case">
+                <Check size={9} weight="bold" /> {t('wp.inYourDeck')}
+              </span>
+            )}
+            {isQueued && (
+              <span className="flex items-center gap-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 h-5 px-2 rounded-full shrink-0 normal-case">
+                <Clock size={9} weight="bold" /> {t('queue.inQueue')}
+              </span>
+            )}
           </div>
           {meta.phonetic && (
-            <span className="font-mono text-[11px] text-zinc-600 dark:text-zinc-300 bg-zinc-900/[0.06] dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] h-5 inline-flex items-center px-1.5 rounded-md shrink-0 leading-tight normal-case">
-              {meta.phonetic}
+            <span className="h-[30px] shrink-0 inline-flex items-center">
+              <span className={IPA_PILL}>{meta.phonetic}</span>
             </span>
           )}
         </div>
 
         {/* Body */}
-        <div ref={bodyRef} data-kvl-card-body className="flex-1 min-h-0 px-3.5 py-2.5 space-y-1.5 overflow-y-auto kvl-scroll max-h-[420px]">
+        <div ref={bodyRef} data-kvl-card-body className="flex-1 min-h-0 px-4 py-3 space-y-3 overflow-y-auto kvl-scroll max-h-[420px]">
           {languageMismatch ? (
             <LanguageMismatchNotice
               track={languageMismatch.track}
@@ -985,28 +1032,45 @@ export function WordPopover({
             <LoadingCard hasSentence={showSentence} />
           ) : (
             <>
-              <div className="text-[13px] text-zinc-900 dark:text-white leading-snug normal-case">{meta.translation || '—'}</div>
-              {meta.bilingual && meta.bilingual !== meta.translation && (
-                <div className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-snug normal-case">{meta.bilingual}</div>
-              )}
-              {meta.monolingual && (
-                <div className="text-[11px] text-zinc-500 dark:text-zinc-400 italic leading-snug border-l-2 border-zinc-200 dark:border-zinc-700 pl-2 mt-1.5 normal-case">
-                  {meta.monolingual}
-                </div>
-              )}
+              <div className="space-y-1 normal-case">
+                <div className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50 leading-snug">{meta.translation || '—'}</div>
+                {meta.bilingual && meta.bilingual !== meta.translation && (
+                  <div className="text-[12px] leading-[17px] text-zinc-600 dark:text-zinc-300">{meta.bilingual}</div>
+                )}
+                {meta.monolingual && (
+                  <div className="text-[12px] leading-[17px] text-zinc-500 dark:text-zinc-400 italic">{meta.monolingual}</div>
+                )}
+              </div>
 
-              {showSentence && (
-                <div className="mt-2 text-[11px] text-zinc-700 dark:text-zinc-200 border-l-2 border-indigo-500/50 pl-2 bg-indigo-500/5 py-1 rounded-r normal-case">
-                  {renderSentenceWithHighlight(sentence, headword)}
+              {/* One recessed block for the scene: the contextual sense when the
+                  resolver has one, then the quote this word was looked up in. */}
+              {(sceneSense || showSentence) && (
+                <div className={`${RECESSED} px-3 py-2.5 normal-case`}>
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-1.5">
+                      <Sparkles size={11.5} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                      <span className={SECTION_LABEL}>{t('popover.inThisScene')}</span>
+                    </div>
+                    {sceneSense && (
+                      <div className="text-[13px] leading-[18px] font-semibold text-zinc-900 dark:text-zinc-50">
+                        {sceneSense}
+                      </div>
+                    )}
+                  </div>
+                  {showSentence && (
+                    <div className={`${sceneSense ? 'mt-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.065]' : ''} text-[12.5px] leading-[18px] text-zinc-700 dark:text-zinc-200`}>
+                      “{renderSentenceWithHighlight(sentence, headword)}”
+                    </div>
+                  )}
                 </div>
               )}
 
               {meta.examples && meta.examples.length > 0 && (
-                <div className="mt-1.5">
-                  <div className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 mb-1">{t('wp.examples')}</div>
-                  <div className="space-y-1">
+                <div>
+                  <div className={`${SECTION_LABEL} mb-1.5`}>{t('wp.examples')}</div>
+                  <div className="space-y-1.5">
                     {meta.examples.slice(0, 2).map((ex, i) => (
-                      <div key={i} className="text-[11px] text-zinc-600 dark:text-zinc-300/90 leading-snug border-l-2 border-zinc-900/[0.12] dark:border-white/[0.14] pl-2 normal-case">
+                      <div key={i} className="text-[12px] leading-[17px] text-zinc-600 dark:text-zinc-300 border-l-2 border-zinc-900/[0.10] dark:border-white/[0.12] pl-2.5 normal-case">
                         {renderSentenceWithHighlight(ex, headword)}
                       </div>
                     ))}
@@ -1014,44 +1078,59 @@ export function WordPopover({
                 </div>
               )}
 
-              {meta.synonyms && meta.synonyms.length > 0 && (
-                <ChipRow label={t('cards.synonyms')} items={meta.synonyms.slice(0, 8)} />
+              {((meta.synonyms && meta.synonyms.length > 0)
+                || (meta.antonyms && meta.antonyms.length > 0)
+                || (meta.collocations && meta.collocations.length > 0)
+                || rank !== null || !!freqWinner) && (
+                <div className="space-y-1.5 pt-0.5">
+                  {meta.synonyms && meta.synonyms.length > 0 && (
+                    <ChipRow label={t('cards.synonyms')} items={meta.synonyms.slice(0, 8)} />
+                  )}
+                  {meta.antonyms && meta.antonyms.length > 0 && (
+                    <ChipRow label={t('cards.antonyms')} items={meta.antonyms.slice(0, 6)} />
+                  )}
+                  {meta.collocations && meta.collocations.length > 0 && (
+                    <ChipRow label={t('popover.combinations')} items={meta.collocations.slice(0, 8)} />
+                  )}
+                  <FrequencyBadge
+                    rank={rank}
+                    fallback={freqWinner}
+                    fallbackTitle={freqWinner ? `${formatSource(freqWinner.source)} · ${freqWinner.corpus ?? freqWinner.scale}` : undefined}
+                  />
+                </div>
               )}
-              {meta.antonyms && meta.antonyms.length > 0 && (
-                <ChipRow label={t('cards.antonyms')} items={meta.antonyms.slice(0, 6)} />
-              )}
-              {meta.collocations && meta.collocations.length > 0 && (
-                <ChipRow label={t('popover.combinations')} items={meta.collocations.slice(0, 8)} />
-              )}
-
-              <FrequencyBadge
-                rank={rank}
-                fallback={freqWinner}
-                fallbackTitle={freqWinner ? `${formatSource(freqWinner.source)} · ${freqWinner.corpus ?? freqWinner.scale}` : undefined}
-              />
 
               {meta.vip?.examples && meta.vip.examples.length > 0 && (
-                <div className="mt-1.5">
-                  <div className="text-[12px] font-medium text-fuchsia-700 dark:text-fuchsia-300/90 mb-1">{t('wp.vipExamples')}</div>
-                  <div className="space-y-1">
+                <div className="pt-0.5">
+                  <div className="flex items-center gap-1.5 mb-1.5">
+                    <Sparkles size={11} className="text-fuchsia-500 dark:text-fuchsia-400 shrink-0" />
+                    <span className={SECTION_LABEL}>{t('wp.vipExamples')}</span>
+                  </div>
+                  <div className="space-y-1.5">
                     {meta.vip.examples.slice(0, 3).map((ex, i) => (
-                      <div key={i} className="border-l-2 border-fuchsia-300/50 dark:border-fuchsia-700/50 pl-2 normal-case">
-                        <div className="text-[11px] text-zinc-700 dark:text-zinc-200">{renderSentenceWithHighlight(ex.text, headword)}</div>
-                        {ex.translation && <div className="text-[11px] text-zinc-500 dark:text-zinc-400 italic">{ex.translation}</div>}
-                        <div className="text-[11px] text-zinc-500 mt-0.5">{formatSource(ex.source)}</div>
+                      <div key={i} className="border-l-2 border-fuchsia-400/45 dark:border-fuchsia-500/45 pl-2.5 space-y-0.5 normal-case">
+                        <div className="text-[12px] leading-[17px] text-zinc-700 dark:text-zinc-200">{renderSentenceWithHighlight(ex.text, headword)}</div>
+                        {ex.translation && <div className="text-[11.5px] leading-4 text-zinc-500 dark:text-zinc-400 italic">{ex.translation}</div>}
+                        <div className="text-[11px] leading-4 text-zinc-400 dark:text-zinc-500">{formatSource(ex.source)}</div>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
-              {meta.vip?.etymology && (
-                <div className="mt-1.5 text-[11px] text-zinc-600 dark:text-zinc-300 italic border-l-2 border-zinc-900/[0.12] dark:border-white/[0.14] pl-2 normal-case">
-                  <span className="text-[12px] font-medium not-italic text-zinc-500 dark:text-zinc-400 mr-1">{t('cards.etymology')}</span>{meta.vip.etymology}
-                </div>
-              )}
-              {meta.vip?.mnemonic && (
-                <div className="mt-1.5 text-[11px] text-zinc-600 dark:text-zinc-300 italic border-l-2 border-zinc-900/[0.12] dark:border-white/[0.14] pl-2 normal-case">
-                  <span className="text-[12px] font-medium not-italic text-zinc-500 dark:text-zinc-400 mr-1">{t('cards.mnemonic')}</span>{meta.vip.mnemonic}
+              {(meta.vip?.etymology || meta.vip?.mnemonic) && (
+                <div className="space-y-2 pt-0.5">
+                  {meta.vip?.etymology && (
+                    <div className="space-y-1 normal-case">
+                      <div className={SECTION_LABEL}>{t('cards.etymology')}</div>
+                      <div className="text-[12px] leading-[17px] text-zinc-600 dark:text-zinc-300 border-l-2 border-zinc-900/[0.10] dark:border-white/[0.12] pl-2.5">{meta.vip.etymology}</div>
+                    </div>
+                  )}
+                  {meta.vip?.mnemonic && (
+                    <div className="space-y-1 normal-case">
+                      <div className={SECTION_LABEL}>{t('cards.mnemonic')}</div>
+                      <div className="text-[12px] leading-[17px] text-zinc-600 dark:text-zinc-300 border-l-2 border-zinc-900/[0.10] dark:border-white/[0.12] pl-2.5">{meta.vip.mnemonic}</div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1059,7 +1138,7 @@ export function WordPopover({
                 <img
                   src={meta.vip.imageUrl}
                   alt={headword}
-                  className="mt-2 w-full h-24 object-cover rounded-md ring-1 ring-zinc-200 dark:ring-zinc-700/40"
+                  className="w-full h-24 object-cover rounded-xl ring-1 ring-black/[0.08] dark:ring-white/[0.10]"
                   onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }}
                 />
               )}
@@ -1096,7 +1175,7 @@ export function WordPopover({
             body's padding so the border-t reaches the card edges while the
             content stays aligned with the rest of the body. */}
         {!isResolving && includeAi && (resolved.aiLoading || ai || resolved.aiError) && (
-          <div data-kvl-ai-block className="-mx-3.5 px-3.5 pb-2.5 pt-2 border-t border-zinc-900/[0.06] dark:border-white/[0.06] space-y-1">
+          <div data-kvl-ai-block className="-mx-4 px-4 pb-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.065] space-y-1">
             <div className="flex items-center gap-1.5 text-[12px] font-medium text-fuchsia-700 dark:text-fuchsia-300/90">
               <Sparkles size={9} /> {t('popover.ai')}
               {ai?.cached && <span className="normal-case tracking-normal font-normal text-zinc-500">{t('popover.cacheTag')}</span>}
@@ -1148,7 +1227,7 @@ export function WordPopover({
               void sendMessage('OPEN_SETTINGS', { section: 'perm' }, 'background').catch(() => {});
             }}
             title={resolved.needsAccess.map((n) => n.source).join(', ')}
-            className="-mx-3.5 w-[calc(100%+1.75rem)] flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-200 bg-amber-500/15 hover:bg-amber-500/20 border-t border-amber-500/25 transition-colors normal-case"
+            className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-center gap-1.5 px-4 py-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-200 bg-amber-500/15 hover:bg-amber-500/20 border-t border-amber-500/25 transition-colors normal-case"
           >
             <KeyRound size={10} />
             {t('popover.needsAccess')} ({resolved.needsAccess.length})
@@ -1161,7 +1240,7 @@ export function WordPopover({
             type="button"
             onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
             aria-label={isExpanded ? t('popover.joinPhrase') : t('popover.splitWords')}
-            className="-mx-3.5 w-[calc(100%+1.75rem)] flex items-center justify-between gap-2 px-3 py-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-indigo-700 dark:hover:text-indigo-300 bg-white/60 dark:bg-zinc-900/60 border-t border-zinc-900/[0.06] dark:border-white/[0.06] transition-colors"
+            className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-between gap-2 px-4 py-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-indigo-700 dark:hover:text-indigo-300 bg-white/60 dark:bg-zinc-900/60 border-t border-black/[0.06] dark:border-white/[0.065] transition-colors"
           >
             <span className="flex items-center gap-1.5">
               <ChevronsLeftRight size={10} />
@@ -1179,7 +1258,7 @@ export function WordPopover({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onRejoinParent(parentMWE); }}
-            className="-mx-3.5 w-[calc(100%+1.75rem)] flex items-center justify-center gap-1.5 px-3 py-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-indigo-700 dark:hover:text-indigo-300 bg-white/60 dark:bg-zinc-900/60 border-t border-zinc-900/[0.06] dark:border-white/[0.06] transition-colors"
+            className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-center gap-1.5 px-4 py-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-indigo-700 dark:hover:text-indigo-300 bg-white/60 dark:bg-zinc-900/60 border-t border-black/[0.06] dark:border-white/[0.065] transition-colors"
           >
             <Link2 size={10} />
             <span className="normal-case">{t('popover.joinWith', { phrase: parentMWE })}</span>
@@ -1199,7 +1278,7 @@ export function WordPopover({
             arrow and the hover bridge mirror when the card opens downward. */}
         <div
           data-kvl-card-actions
-          className="flex flex-col overflow-hidden border-t border-zinc-900/[0.06] dark:border-white/[0.06] bg-white/40 dark:bg-zinc-900/40"
+          className="flex flex-col overflow-hidden border-t border-black/[0.06] dark:border-white/[0.065]"
         >
           {status && onStatusChange && (
             <WordStatusSelector
@@ -1214,7 +1293,7 @@ export function WordPopover({
                 : undefined}
             />
           )}
-          <div className="flex items-stretch border-t border-zinc-900/[0.06] dark:border-white/[0.06]">
+          <div className="flex items-stretch h-10 border-t border-black/[0.06] dark:border-white/[0.065]">
             <PopoverAction
               icon={<BookOpen size={13} />}
               label={t('wp.define')}
@@ -1228,7 +1307,7 @@ export function WordPopover({
               title={t('popover.searchGoogleTitle')}
               href={searchUrl}
             />
-            <PopoverDivider />
+            {(isSaved || isQueued) && <PopoverDivider />}
             {isSaved ? (
               <button
                 type="button"
@@ -1253,7 +1332,7 @@ export function WordPopover({
                 type="button"
                 aria-label={t('wp.save')}
                 onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation))}
-                className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap text-white bg-indigo-500 hover:bg-indigo-400 transition-colors normal-case"
+                className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
                 <Plus size={12} /> {t('wp.save')}
               </button>
@@ -1267,7 +1346,7 @@ export function WordPopover({
         ref={arrowRef}
         data-kivara-hover-zone="true"
         aria-hidden="true"
-        className={`absolute left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 bg-white dark:bg-zinc-900 border-zinc-900/[0.08] dark:border-white/[0.08] ${
+        className={`absolute left-1/2 -translate-x-1/2 w-3 h-3 rotate-45 bg-white dark:bg-[#14141b] border-black/[0.09] dark:border-white/[0.10] ${
           placement === 'top' ? '-bottom-1.5 border-r border-b' : '-top-1.5 border-l border-t'
         }`}
       />

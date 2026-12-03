@@ -87,6 +87,8 @@ export interface SubtitleOverlayProps {
     align?: CueAlign;
   } | null;
   mode: Mode;
+  /** Hold-to-peek: reveals a hidden/blurred translation while pressed. */
+  peek?: boolean;
   saveRequestKey?: number | null;
   /** Save the given token + sentence as an Anki note. Resolves with the real
    * envelope so the saved highlight only lands on a confirmed note.
@@ -164,6 +166,7 @@ export function SubtitleOverlay({
   cue,
   altCue,
   mode,
+  peek = false,
   saveRequestKey,
   onSaveCard,
   onSeeInAnki,
@@ -236,13 +239,15 @@ export function SubtitleOverlay({
   // whenever the AI is configured (F7), even with enrichOnHover off.
   const explainReady = useKivaraStore((s) => aiConfigured(s.ai));
   const nativeLanguage = useKivaraStore((s) => s.translate.targetLanguage || 'es');
+  const isDarkMode = useKivaraStore((s) => s.isDarkMode);
 
   const targetSentence = cue?.text ?? '';
   // PR #176: `||`, not `??` — the intercepted adapter emits '' when the
   // TTML declared no xml:lang, and '' must read as the default 'en'.
   const cueLanguage = cue?.language || 'en';
   const reading = mode === 'reading';
-  const cardTheme = subtitleStyles.cardTheme ?? 'dark';
+  const cardThemeSetting = subtitleStyles.cardTheme ?? 'auto';
+  const cardTheme = cardThemeSetting === 'auto' ? (isDarkMode ? 'dark' : 'light') : cardThemeSetting;
 
   // First-run hint: once per browser, never a permanent banner.
   const [hintSeen, setHintSeen] = useState(() => {
@@ -719,7 +724,7 @@ export function SubtitleOverlay({
   // PR #176: the stable identity of the lines, for the translation effect.
   const memberLinesKey = memberLines.join('\n');
   const [translatedLines, setTranslatedLines] = useState<string[] | null>(null);
-  const translationVisible = translation !== 'hidden';
+  const translationVisible = translation !== 'hidden' || peek;
   useEffect(() => {
     const src = targetSentence.trim();
     const sameLanguage = (cueLanguage || 'en').slice(0, 2) === nativeLanguage.slice(0, 2);
@@ -1046,7 +1051,7 @@ export function SubtitleOverlay({
 
   const learning = !reading && isHovered;
   // Listen-first: while the line plays the text blurs; pausing or hovering reveals it.
-  const listenHide = listenFirst && playing && !isHovered && !capturing;
+  const listenHide = listenFirst && playing && !isHovered && !capturing && !peek;
   // Animate into blur; reveal instantly (a half-applied filter would trap the
   // word card in its stacking context while it opens).
   // PR #177: STATIC filter. The `filter 200ms` transition ran 12 D3D11 shader
@@ -1464,7 +1469,7 @@ export function SubtitleOverlay({
               style={{
                 whiteSpace: subtitleStyles.keepNativeLineBreaks ? 'pre-line' : undefined,
                 textAlign: dualAlign,
-                ...blurText(listenHide || (translation === 'blur' && !isHovered)),
+                ...blurText(listenHide || (translation === 'blur' && !isHovered && !peek)),
               }}
             >
               {dualCaptionLines.map((line, index) => (
