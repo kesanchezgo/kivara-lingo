@@ -37,6 +37,7 @@ import { NEXT_TRANSLATION, type TranslationMode } from '../../shared/study/study
 import { comboOf, withCombo } from './combo-hints';
 import { tokenizeSentence, type Token } from '../nlp/tokenize';
 import { findRanges, foldForSearch, splitByRanges, type TextRange } from '../../shared/study/textSearch';
+import { normalizeIdentityKey } from '../../shared/word-identity';
 import { markContainerAttrs, markOf, markAttrs, MARK_INK, StatusGlyph, isLearnableToken } from './wordMarks';
 import {
   FilterChips,
@@ -401,6 +402,28 @@ export function TranscriptRail(props: TranscriptRailProps) {
     setExplainLine((current) => (current === index ? null : index));
   }, []);
 
+  /**
+   * Saving one AI-detected expression: the rail's existing save path is the
+   * line's own word handler (App routes any 2+ word token to an expression
+   * card). Absent handler, the explanation stays read-only.
+   */
+  const saveExpression = useCallback(
+    (index: number, text: string) => {
+      const cue = cues[index];
+      if (cue) onSaveWord?.(text, cue.text);
+    },
+    [cues, onSaveWord],
+  );
+  /** Same truth the rows' saved mark uses: the deck set or the F5 cache. */
+  const isExpressionSaved = useCallback(
+    (exprText: string) => {
+      const key = normalizeIdentityKey(exprText);
+      return savedWords.has(key)
+        || (typeof study.inAnki === 'function' && study.inAnki(key));
+    },
+    [savedWords, study],
+  );
+
   const closeExplain = useCallback((index: number) => {
     setExplainLine(null);
     requestAnimationFrame(() =>
@@ -710,6 +733,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 }
                 saveWord={oneNewWord.get(index)}
                 onSaveWord={onSaveWord}
+                onSaveExpr={onSaveWord ? saveExpression : undefined}
+                isExprSaved={isExpressionSaved}
+                listenBlurred={listenFirst && playing && index >= activeIndex}
                 replayCombo={combo('replay')}
                 replaySlowCombo={combo('replaySlow')}
               />
@@ -807,6 +833,12 @@ interface CueRowProps {
   /** The only new word of this line, when there is exactly one. */
   saveWord: string | undefined;
   onSaveWord?(word: string, sentence: string): void;
+  /** Save one expression the explanation detected, through the rail's save path. */
+  onSaveExpr?(index: number, text: string): void;
+  /** Whether an expression already has a card (deck set + F5 cache). */
+  isExprSaved?(exprText: string): boolean;
+  /** Listen-first: this line's source text is hidden while the video plays. */
+  listenBlurred: boolean;
   /** The user's replay combo, resolved once by the parent (rows stay memoised). */
   replayCombo: string | undefined;
   /** Same, for the slow replay the hold triggers. */
@@ -832,9 +864,15 @@ const CueRow = memo(function CueRow({
   statusOf, prevText, nextText, lang, uiLang, nativeLang, ai, registerRow,
   onSelect, onToggleExplain, onCloseExplain, onRevealExplain, onReplay, onReplaySlow,
   nativeText, nativeHits, nativeHidden, nativeBlurred, saveWord, onSaveWord,
-  replayCombo, replaySlowCombo,
+  onSaveExpr, isExprSaved,
+  replayCombo, replaySlowCombo, listenBlurred,
 }: CueRowProps) {
   const jump = t('rail.jumpTitle', { time: fmtTime(cue.start) });
+  // Stable per row: the explanation's save button must not defeat `memo`.
+  const saveExpression = useCallback(
+    (text: string) => onSaveExpr?.(index, text),
+    [onSaveExpr, index],
+  );
   return (
     <div
       ref={(element) => registerRow(index, element)}
@@ -876,6 +914,8 @@ const CueRow = memo(function CueRow({
           <p
             {...markContainerAttrs(newMarks)}
             className={`min-w-0 flex-1 text-[13px] leading-relaxed whitespace-pre-line transition-colors duration-200 ${
+              listenBlurred ? 'blur-[3px] select-none' : ''
+            } ${
               active
                 ? 'text-zinc-900 dark:text-white'
                 : past
@@ -905,7 +945,7 @@ const CueRow = memo(function CueRow({
         <p
           data-kvl-native={index}
           tabIndex={nativeBlurred ? 0 : undefined}
-          className={`mt-1 pl-[3.25rem] pr-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400 whitespace-pre-line rounded outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 transition-[filter] duration-200 ${
+          className={`mt-1 pl-[3.25rem] pr-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400 whitespace-pre-line rounded outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
             nativeBlurred
               ? 'blur-[3px] select-none group-hover/cue:blur-none group-focus-within/cue:blur-none'
               : ''
@@ -966,6 +1006,10 @@ const CueRow = memo(function CueRow({
           ai={ai}
           onClose={() => onCloseExplain(index)}
           onReady={() => onRevealExplain(index)}
+          onPlayCue={onReplay}
+          onPlayCueSlow={onReplaySlow}
+          onSaveExpr={onSaveExpr ? saveExpression : undefined}
+          isExprSaved={isExprSaved}
         />
       )}
     </div>

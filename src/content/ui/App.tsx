@@ -16,7 +16,8 @@ import { captureBestFrame, captureFrame, hasEncryptedMediaKeys } from '../captur
 import { comboFromEvent, normalizeCombo, readManifestCombos } from '../../shared/shortcuts';
 import { dbgOnce } from '../../shared/logger';
 import { focusInsideKivaraZone, getShadowRoot, overKivaraZone } from '../shadow-host';
-import { PortalContainerProvider } from '../../ui/portal';
+import { PortalContainerProvider, usePortalContainer } from '../../ui/portal';
+import { TooltipHost } from './TooltipHost';
 import { eventPathIsEditable } from '../utils/keyboard';
 import type {
   AnkiBrowseResponse,
@@ -248,6 +249,26 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     setStudy,
   } = useKivaraStore();
 
+  // `auto` is resolved here, once, for the surfaces App owns. The overlays
+  // receive a concrete dark/light class and never have to guess.
+  const resolvedCardTheme: 'dark' | 'light' = (() => {
+    const choice = subtitleStyles.cardTheme ?? 'auto';
+    return choice === 'auto' ? (isDarkMode ? 'dark' : 'light') : choice;
+  })();
+  // ── Tooltips: one host, both shadow roots (TooltipHost.tsx) ──────────────
+  // The panel tree lives in this host's closed root; the overlay subtrees are
+  // portalled into the video host's root. A document-level listener cannot
+  // see inside a closed root (the event target retargets to the host), so the
+  // host needs both roots: an element entry is resolved to the ShadowRoot
+  // that owns it, and the tooltip renders into that root's portal container so
+  // the shadow stylesheet applies and the tip rides with its host into
+  // fullscreen. Passing `document.body` (the no-provider fallback) is ignored
+  // by the host — the page itself is never observed.
+  const mainPortalContainer = usePortalContainer();
+  const tooltipRoots = useMemo(
+    () => [mainPortalContainer, videoPortalContainer].filter((root): root is HTMLElement => !!root),
+    [mainPortalContainer, videoPortalContainer],
+  );
   const [activeCue, setActiveCue] = useState<ActiveCue | null>(null);
   const [panelTab, setPanelTab] = useState<PanelTab>('cards');
   // Expressions split by hand (Alt+wheel or the card) — the overlay renders
@@ -255,6 +276,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   const [expandedMWEs, setExpandedMWEs] = useState<Set<string>>(new Set());
   // Real playback state, for Listen-first (blur while the line sounds).
   const [playing, setPlaying] = useState(false);
+  // Hold-to-peek (Alt+W): transient, in-memory, never persisted.
+  const [peekActive, setPeekActive] = useState(false);
+  const peekKeyRef = useRef<string | null>(null);
   // The capture layer's view, driven by the real save path below.
   const [captureView, setCaptureView] = useState<CaptureView | null>(null);
   const captureBusyRef = useRef(false);
@@ -739,9 +763,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     elementsToUpdate.forEach((el) => {
       if (isDarkMode) {
         el.classList.add('dark');
+        el.classList.remove('light');
         if (el.style) el.style.colorScheme = 'dark';
       } else {
         el.classList.remove('dark');
+        el.classList.add('light');
         if (el.style) el.style.colorScheme = 'light';
       }
     });
@@ -1372,6 +1398,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       const normSlower = map.slower ? normalizeCombo(map.slower) : null;
       const normFaster = map.faster ? normalizeCombo(map.faster) : null;
       const normListenFirst = map.listenFirst ? normalizeCombo(map.listenFirst) : null;
+      const normTranslation = map.translation ? normalizeCombo(map.translation) : null;
+      const normPeek = map.peek ? normalizeCombo(map.peek) : null;
+      const normCondense = map.condense ? normalizeCombo(map.condense) : null;
       const normRail = map.rail ? normalizeCombo(map.rail) : null;
       const studyControl = studyPlaybackRef.current;
       if (normRecap && combo === normRecap) {
@@ -1435,6 +1464,26 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         e.stopPropagation();
         const state = useKivaraStore.getState();
         state.setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }));
+      } else if (normTranslation && combo === normTranslation) {
+        e.preventDefault();
+        e.stopPropagation();
+        const state = useKivaraStore.getState();
+        const order = ['visible', 'blur', 'hidden'] as const;
+        const next = order[(order.indexOf(state.study.translation) + 1) % order.length];
+        state.setStudy((prev) => ({ ...prev, translation: next }));
+        toast(t(`tr.${next}`), { duration: 1100 });
+      } else if (normPeek && combo === normPeek) {
+        e.preventDefault();
+        e.stopPropagation();
+        peekKeyRef.current = e.key.toLowerCase();
+        setPeekActive(true);
+      } else if (normCondense && combo === normCondense) {
+        e.preventDefault();
+        e.stopPropagation();
+        const state = useKivaraStore.getState();
+        const next = !state.study.condenseSilences;
+        state.setStudy((prev) => ({ ...prev, condenseSilences: next }));
+        toast.message(next ? t('condense.title') : t('condense.short'), { duration: 1100 });
       } else if (normRail && combo === normRail) {
         e.preventDefault();
         e.stopPropagation();
@@ -1448,8 +1497,22 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       }
     };
     window.addEventListener('keydown', onKeyDown, true);
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (peekKeyRef.current && e.key.toLowerCase() === peekKeyRef.current) {
+        peekKeyRef.current = null;
+        setPeekActive(false);
+      }
+    };
+    const clearPeek = () => {
+      peekKeyRef.current = null;
+      setPeekActive(false);
+    };
+    window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('blur', clearPeek);
     return () => {
       window.removeEventListener('keydown', onKeyDown, true);
+      window.removeEventListener('keyup', onKeyUp, true);
+      window.removeEventListener('blur', clearPeek);
     };
   }, [setPanelOpen, setSubtitlesVisible, toggleRail]);
 
@@ -2175,7 +2238,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       <PortalContainerProvider container={videoPortalContainer ?? null}>
         <div
           data-popover-boundary
-          className={`absolute inset-0 pointer-events-none ${isDarkMode ? 'dark' : ''}`}
+          className={`absolute inset-0 pointer-events-none ${isDarkMode ? 'dark' : 'light'}`}
           style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
         >
           <SubtitleOverlay
@@ -2186,6 +2249,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             cue={activeCue}
             altCue={altCue}
             mode={mode}
+            peek={peekActive}
             saveRequestKey={saveTick}
             onSaveCard={handleSaveCard}
             onSeeInAnki={handleSeeInAnki}
@@ -2207,7 +2271,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             // gate.
             onExplain={aiOn ? requestExplain : undefined}
           />
-          <CaptureOverlay view={captureView} cardTheme={subtitleStyles.cardTheme ?? 'dark'} />
+          <CaptureOverlay view={captureView} cardTheme={resolvedCardTheme} />
           {/* A capture is its own state: no pause pill over the shutter. */}
           {captureView === null && (
             <StudyPausedPill
@@ -2299,7 +2363,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
 
   return (
     <div
-      className={`font-sans text-zinc-900 dark:text-zinc-100 pointer-events-none ${isDarkMode ? 'dark' : ''}`}
+      className={`font-sans text-zinc-900 dark:text-zinc-100 pointer-events-none ${isDarkMode ? 'dark' : 'light'}`}
       // The panel host is `height: 0` on purpose (it must not swallow page
       // clicks) and `contain: layout` makes it the containing block for this
       // fixed layer — so `inset: 0` resolved to a 0 px-tall box and the rail's
@@ -2319,6 +2383,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       <div className="pointer-events-auto">
         <Toaster position="top-center" theme={isDarkMode ? 'dark' : 'light'} />
       </div>
+
+      {/* Every `title` inside either closed root becomes the Kivara tooltip
+          (see TooltipHost.tsx). Renders nothing until a tip is active. */}
+      <TooltipHost roots={tooltipRoots} />
 
       {overlayPortal}
 
@@ -2401,7 +2469,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           // the StudyBar must land in the VIDEO host's root, which stays inside
           // the fullscreened player.
           <PortalContainerProvider container={videoPortalContainer ?? null}>
-            <div className={`absolute inset-0 pointer-events-none ${isDarkMode ? 'dark' : ''}`}>
+            <div className={`absolute inset-0 pointer-events-none ${isDarkMode ? 'dark' : 'light'}`}>
               <StudyBar
                 variant="floating"
                 platform={adapter?.platform}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  AlertCircle, Check, ChevronDown, Clock, Eye, FilmSlate, History, Loader2, RefreshCw, Undo2, Volume2, X,
+  AlertCircle, AlignLeft, Check, ChevronDown, Clock, Eye, FilmSlate, History, Loader2, RefreshCw, Undo2, Volume2, X,
 } from '../../../ui/icons';
 import { sendMessage } from 'webext-bridge/content-script';
 import { t } from '../../../shared/i18n';
@@ -11,6 +11,7 @@ import type {
   CardDismissResponse,
   CardRetryAllResponse,
   CardRetryResponse,
+  CardUpdateDetailsResponse,
 } from '../../../shared/types';
 import { MAX_CARD_RETRIES, hasAudio, hasFrame, isPending, type CardStatus, type RecentCard } from '../../../shared/cards';
 import { useRecentCards } from './recent-cards-store';
@@ -18,8 +19,9 @@ import { CARD_ERROR_LABEL_KEYS, classifyCardError } from '../../../shared/card-e
 import { CARD_UNDONE_EVENT } from '../../../content/ui/save-actions';
 import { originLabel, tagsOf } from '../../../shared/study/cardTags';
 import {
-  Badge, Button, FilterChips, IconButton, IconTile, SectionLabel, ui, FOCUS,
+  Badge, Button, Field, FilterChips, IconButton, IconTile, SectionLabel, ui, FOCUS,
 } from '../../../ui/primitives/settings-primitives';
+import { inputCls } from '../../../ui/primitives/controls';
 
 /**
  * Recent cards + retry queue (docs/REDESIGN-V2.md §3 H10, §7 F4).
@@ -116,16 +118,38 @@ function RecentRow({
   now,
   emphasize,
   showLang,
+  editing,
+  onStartEdit,
+  onCloseEdit,
+  onSaved,
   onChanged,
 }: {
   card: RecentRowCard;
   now: number;
   emphasize: boolean;
   showLang: boolean;
+  editing: boolean;
+  onStartEdit: () => void;
+  onCloseEdit: () => void;
+  onSaved: (id: string, patch: Partial<RecentCard>) => void;
   onChanged: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [draftNote, setDraftNote] = useState('');
+  const [draftSentence, setDraftSentence] = useState(card.sentence);
   const reusedToast = useRef(false);
+  const editBtnRef = useRef<HTMLButtonElement>(null);
+  const noteInputRef = useRef<HTMLInputElement>(null);
+
+  // A fresh draft every time the editor opens: the note starts from the
+  // personal note, or from the sense the card was saved with.
+  useEffect(() => {
+    if (!editing) return;
+    setDraftNote(card.note ?? card.contextGloss ?? '');
+    setDraftSentence(card.sentence);
+    const id = window.setTimeout(() => noteInputRef.current?.focus(), 40);
+    return () => window.clearTimeout(id);
+  }, [editing, card.id, card.note, card.sentence, card.contextGloss]);
   const run = useCallback(async (
     action: () => Promise<boolean>,
     success: string | (() => string),
@@ -189,6 +213,43 @@ function RecentRow({
     return !!res?.ok;
   }, t('queue.discarded'), t('queue.undoFailed'));
 
+  // ── Inline editor: note/sense + context sentence ────────────────────────
+  const noteFieldId = `recent-note-${card.id}`;
+  const sentenceFieldId = `recent-sentence-${card.id}`;
+  const cleanDraftNote = draftNote.trim();
+  const cleanDraftSentence = draftSentence.trim();
+  // The draft starts from the personal note or the saved sense; comparing
+  // against that same baseline keeps "save" disabled until something moved.
+  const initialNote = (card.note ?? card.contextGloss ?? '').trim();
+  const isDirty = cleanDraftNote !== initialNote || cleanDraftSentence !== card.sentence.trim();
+  const canSaveEdit = cleanDraftSentence.length > 0 && isDirty;
+
+  const closeAndReturnFocus = () => {
+    onCloseEdit();
+    requestAnimationFrame(() => editBtnRef.current?.focus());
+  };
+
+  const saveEdit = () => {
+    if (!cleanDraftSentence) return;
+    if (!isDirty) { closeAndReturnFocus(); return; }
+    void run(async () => {
+      // The worker owns the write: a saved row patches the mapped Anki
+      // fields; a pending one only updates the registry so the row keeps
+      // the edit. The row echoes the change locally either way.
+      const res = (await sendMessage('CARD_UPDATE_DETAILS', {
+        cardId: card.id,
+        noteId: card.noteId,
+        note: cleanDraftNote,
+        sentence: cleanDraftSentence,
+      }, 'background')) as CardUpdateDetailsResponse;
+      if (res?.ok) {
+        onSaved(card.id, { note: cleanDraftNote || undefined, sentence: cleanDraftSentence });
+      }
+      return !!res?.ok;
+    }, t('recent.updatedToast'), t('recent.failed'));
+    closeAndReturnFocus();
+  };
+
   const nCtx = card.contexts ?? 0;
   const origin = [
     originLabel(card.source) ?? card.deck,
@@ -225,110 +286,184 @@ function RecentRow({
     : [originLabel(card.source), card.deck, t(`lang.${card.lang}`), tagsOf(card).join(' ')].filter(Boolean).join(' · ');
 
   return (
-    <li className="group/r flex items-center gap-3 pl-3.5 pr-2 min-h-[52px] py-2">
-      <StatusTile status={busy && card.status === 'saved' ? 'sending' : card.status} />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-baseline gap-1.5 min-w-0">
-          <span
-            className="text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 truncate shrink-0 max-w-[60%]"
-            title={card.word}
+    <li className="group/r pl-3.5 pr-2">
+      <div className="flex items-center gap-3 min-h-[52px] py-2">
+        <StatusTile status={busy && card.status === 'saved' ? 'sending' : card.status} />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-baseline gap-1.5 min-w-0">
+            <span
+              className="text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 truncate shrink-0 max-w-[60%]"
+              title={card.word}
+            >
+              {card.word}
+            </span>
+            {kindLabel && (
+              <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 shrink-0">
+                {kindLabel}
+              </span>
+            )}
+            {missing && (
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400/90 truncate min-w-0" title={missing}>
+                · {missing}
+              </span>
+            )}
+            {showLang && (
+              <Badge className="!h-4 !px-1 uppercase tracking-wide self-center" title={t(`lang.${card.lang}`)}>
+                {card.lang}
+              </Badge>
+            )}
+          </div>
+          {card.note && !editing && (
+            <div
+              className="text-[12px] leading-4 text-zinc-600 dark:text-zinc-300 truncate mt-0.5"
+              title={card.note}
+            >
+              {card.note}
+            </div>
+          )}
+          <div
+            className={`text-[12px] leading-4 truncate tabular-nums ${card.status === 'failed'
+              ? 'text-rose-600 dark:text-rose-400'
+              : card.status === 'queued'
+                ? 'text-amber-700 dark:text-amber-400/90'
+                : 'text-zinc-500 dark:text-zinc-400'}`}
+            title={title}
+            data-card-tags={tagsOf(card).join(' ')}
           >
-            {card.word}
-          </span>
-          {kindLabel && (
-            <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 shrink-0">
-              {kindLabel}
-            </span>
-          )}
-          {missing && (
-            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400/90 truncate min-w-0" title={missing}>
-              · {missing}
-            </span>
-          )}
-          {showLang && (
-            <Badge className="!h-4 !px-1 uppercase tracking-wide self-center" title={t(`lang.${card.lang}`)}>
-              {card.lang}
-            </Badge>
-          )}
+            {meta}
+          </div>
         </div>
-        <div
-          className={`text-[12px] leading-4 truncate tabular-nums ${card.status === 'failed'
-            ? 'text-rose-600 dark:text-rose-400'
-            : card.status === 'queued'
-              ? 'text-amber-700 dark:text-amber-400/90'
-              : 'text-zinc-500 dark:text-zinc-400'}`}
-          title={title}
-          data-card-tags={tagsOf(card).join(' ')}
+        <IconButton
+          ref={editBtnRef}
+          size="sm"
+          aria-label={t('recent.edit')}
+          title={t('recent.editTitle')}
+          aria-expanded={editing}
+          active={editing}
+          onClick={() => (editing ? closeAndReturnFocus() : onStartEdit())}
         >
-          {meta}
-        </div>
-      </div>
-      {card.status === 'saved' && (
-        <span className="flex items-center gap-0.5 shrink-0">
-          <span className="flex items-center gap-1 text-zinc-400 dark:text-zinc-500">
-            {hasFrame(card) && (
-              <span role="img" aria-label={t('recent.mFrame')} title={t('recent.mFrame')}>
-                <FilmSlate size={13} />
-              </span>
-            )}
-            {hasAudio(card) && (
-              <span role="img" aria-label={t('recent.mAudioAll')} title={t('recent.mAudioAll')}>
-                <Volume2 size={13} />
-              </span>
-            )}
+          <AlignLeft size={14} />
+        </IconButton>
+        {card.status === 'saved' && (
+          <span className="flex items-center gap-0.5 shrink-0">
+            <span className="flex items-center gap-1 text-zinc-400 dark:text-zinc-500">
+              {hasFrame(card) && (
+                <span role="img" aria-label={t('recent.mFrame')} title={t('recent.mFrame')}>
+                  <FilmSlate size={13} />
+                </span>
+              )}
+              {hasAudio(card) && (
+                <span role="img" aria-label={t('recent.mAudioAll')} title={t('recent.mAudioAll')}>
+                  <Volume2 size={13} />
+                </span>
+              )}
+            </span>
+            <IconButton
+              size="sm"
+              aria-label={t('wp.seeInAnki')}
+              title={t('wp.seeInAnki')}
+              disabled={busy}
+              onClick={() => void seeInAnki()}
+            >
+              <Eye size={13} />
+            </IconButton>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Undo2 size={14} />}
+              disabled={busy}
+              onClick={() => void undo()}
+              title={t('recent.undoTitle')}
+              className={undoHidden}
+            >
+              {t('recent.undo')}
+            </Button>
           </span>
-          <IconButton
-            size="sm"
-            aria-label={t('wp.seeInAnki')}
-            title={t('wp.seeInAnki')}
-            disabled={busy}
-            onClick={() => void seeInAnki()}
-          >
-            <Eye size={13} />
-          </IconButton>
-          <Button
-            size="sm"
-            variant="ghost"
-            icon={<Undo2 size={14} />}
-            disabled={busy}
-            onClick={() => void undo()}
-            title={t('recent.undoTitle')}
-            className={undoHidden}
-          >
-            {t('recent.undo')}
-          </Button>
-        </span>
-      )}
-      {(card.status === 'queued' || card.status === 'failed') && (
-        <span className="flex items-center gap-0.5 shrink-0">
-          <IconButton
-            aria-label={t('recent.retry')}
-            title={t('recent.retry')}
-            disabled={busy}
-            onClick={() => void retry()}
-          >
-            <RefreshCw size={14} />
-          </IconButton>
-          <IconButton
-            aria-label={t('recent.discard')}
-            title={t('recent.discard')}
-            disabled={busy}
-            onClick={() => void dismiss()}
-          >
-            <X size={14} />
-          </IconButton>
-        </span>
+        )}
+        {(card.status === 'queued' || card.status === 'failed') && (
+          <span className="flex items-center gap-0.5 shrink-0">
+            <IconButton
+              aria-label={t('recent.retry')}
+              title={t('recent.retry')}
+              disabled={busy}
+              onClick={() => void retry()}
+            >
+              <RefreshCw size={14} />
+            </IconButton>
+            <IconButton
+              aria-label={t('recent.discard')}
+              title={t('recent.discard')}
+              disabled={busy}
+              onClick={() => void dismiss()}
+            >
+              <X size={14} />
+            </IconButton>
+          </span>
+        )}
+      </div>
+
+      {editing && (
+        <div
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.stopPropagation();
+              closeAndReturnFocus();
+            }
+          }}
+          className="mb-2.5 ml-10 rounded-xl bg-zinc-900/[0.03] dark:bg-white/[0.035] p-3 ring-1 ring-inset ring-zinc-900/[0.06] dark:ring-white/[0.07] space-y-2.5"
+        >
+          <Field label={t('recent.noteLabel')} htmlFor={noteFieldId}>
+            <input
+              ref={noteInputRef}
+              id={noteFieldId}
+              type="text"
+              value={draftNote}
+              onChange={(e) => setDraftNote(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveEdit(); } }}
+              placeholder={t('recent.notePlaceholder')}
+              className={inputCls}
+            />
+          </Field>
+          <Field label={t('recent.sentenceLabel')} htmlFor={sentenceFieldId}>
+            <input
+              id={sentenceFieldId}
+              type="text"
+              value={draftSentence}
+              onChange={(e) => setDraftSentence(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveEdit(); } }}
+              className={inputCls}
+            />
+          </Field>
+          <div className="flex items-center justify-end gap-1.5 pt-0.5">
+            <Button size="sm" variant="ghost" type="button" disabled={busy} onClick={closeAndReturnFocus}>
+              {t('recent.cancelEdit')}
+            </Button>
+            <Button size="sm" variant="primary" type="button" disabled={!canSaveEdit || busy} onClick={saveEdit}>
+              {t('recent.saveChanges')}
+            </Button>
+          </div>
+        </div>
       )}
     </li>
   );
 }
 
 export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
-  const cards = useRecentCards();
-  const pending = cards.filter(isPending);
+  const stored = useRecentCards();
   const [filter, setFilter] = useState<'all' | 'queue'>('all');
   const [expanded, setExpanded] = useState(false);
   const [busyAll, setBusyAll] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  /**
+   * Local echo of a quick edit until the SW's storage event lands. The worker
+   * still owns `kvl:cards.recent`; this only keeps the row honest in the
+   * render that follows the save.
+   */
+  const [edited, setEdited] = useState<Record<string, Partial<RecentCard>>>({});
+  const cards = stored.map((card) => (
+    edited[card.id] ? { ...card, ...edited[card.id] } : card
+  ));
+  const pending = cards.filter(isPending);
   const hasQueued = pending.some((card) => card.status === 'queued');
   const now = useNow(hasQueued ? 1000 : 30_000);
 
@@ -336,6 +471,10 @@ export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
   useEffect(() => {
     if (!pending.length && filter === 'queue') setFilter('all');
   }, [pending.length, filter]);
+
+  const onSaved = (id: string, patch: Partial<RecentCard>) => {
+    setEdited((prev) => ({ ...prev, [id]: { ...prev[id], ...patch } }));
+  };
 
   const retryAll = async () => {
     setBusyAll(true);
@@ -410,6 +549,10 @@ export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
                   now={now}
                   emphasize={fresh(card)}
                   showLang={multiLang}
+                  editing={editingId === card.id}
+                  onStartEdit={() => setEditingId(card.id)}
+                  onCloseEdit={() => setEditingId(null)}
+                  onSaved={onSaved}
                   onChanged={() => onChanged?.()}
                 />
               ))}

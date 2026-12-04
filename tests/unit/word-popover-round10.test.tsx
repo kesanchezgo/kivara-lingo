@@ -79,7 +79,7 @@ describe('the bottom strips and the AI block reach the card edges', () => {
     });
     render(<WordPopover {...BASE_PROPS} />);
     const cta = await screen.findByTestId('kivara-needs-access');
-    expect(cta.className).toContain('-mx-3.5');
+    expect(cta.className).toContain('-mx-4');
     expect(cta.className).toContain('border-t');
   });
 

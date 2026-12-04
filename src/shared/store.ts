@@ -43,6 +43,9 @@ export const DEFAULT_SUBTITLE_STYLES: SubtitleStyles = {
   // busy scenes.
   hoverOpacity: 80,
   hoverBlur: true,
+  // The word card follows the interface theme by default; an explicit
+  // dark/light choice in Subtitles still wins.
+  cardTheme: 'auto',
 };
 
 export const DEFAULT_ANKI_MAPPING: AnkiMapping = {
@@ -91,6 +94,7 @@ export const DEFAULT_STUDY: StudySettings = {
   translation: 'visible',
   listenFirst: false,
   autoPauseCue: false,
+  condenseSilences: false,
   pauseOnLookup: true,
   autoSubtitleTrack: true,
   sounds: true,
@@ -884,6 +888,7 @@ export function migrateStoreState(
       translation: state.translate?.showDualSubtitle === false ? 'hidden' : 'visible',
       listenFirst: false,
       autoPauseCue: false,
+      condenseSilences: false,
       pauseOnLookup: true,
       // The track auto-switch arrived later; a v2 snapshot predates it, and
       // the default is what the user gets today.

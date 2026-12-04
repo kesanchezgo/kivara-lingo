@@ -79,7 +79,7 @@ describe('1 — word card two-row footer', () => {
     expect(footer.textContent).toContain(t('wp.define'));
     expect(footer.textContent).toContain(t('wp.search'));
     expect(footer.textContent).toContain(t('wp.save'));
-    expect(footer.querySelectorAll('.w-px.my-2\\.5')).toHaveLength(2);
+    expect(footer.querySelectorAll('.w-px.my-2\\.5')).toHaveLength(1);
     expect(footer.querySelector('[role="radio"]')).toBeNull();
     expect(footer.innerHTML).not.toContain('min-w-[84px]');
     expect(footer.innerHTML).not.toContain('shrink-0 min-w-');

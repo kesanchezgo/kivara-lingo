@@ -12,7 +12,7 @@ import { tAll, keysWithPrefix } from '../../../shared/i18n';
 import { SHORTCUT_DEFS } from '../../../shared/shortcuts';
 
 export type SearchId =
-  | 'q-reading' | 'q-translation' | 'q-pause' | 'q-autopause' | 'q-listen' | 'q-autotrack' | 'q-sounds'
+  | 'q-theme' | 'q-reading' | 'q-translation' | 'q-pause' | 'q-autopause' | 'q-listen' | 'q-autotrack' | 'q-sounds'
   | 'lang' | 'translate' | 'translate-tokens' | 'dict' | 'vip' | 'ai' | 'tts'
   | 'capture' | 'perm' | 'cleanup' | 'unlock' | 'keys' | 'about';
 
@@ -23,6 +23,10 @@ interface Entry {
 }
 
 const INDEX: Record<SearchId, Entry> = {
+  'q-theme': {
+    keys: ['set.themeLabel', 'set.themeDesc', 'set.themeLight', 'set.themeDark'],
+    extra: ['tema', 'theme', 'apariencia', 'appearance', 'claro', 'oscuro', 'light', 'dark'],
+  },
   'q-reading': { keys: ['set.quickAccess', 'set.readingMode', 'set.hideHoverDesc', 'set.noPopovers', 'set.learningHint'] },
   'q-translation': { keys: ['set.quickAccess', 'tr.title', 'tr.desc', 'tr.visible', 'tr.blur', 'tr.hidden'], extra: ['bilingüe', 'bilingual', 'subtítulo doble', 'dual'] },
   'q-pause': { keys: ['set.quickAccess', 'ovl.pauseOnHover', 'set.pauseOnLookupDesc'] },

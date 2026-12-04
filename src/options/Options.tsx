@@ -15,6 +15,7 @@ export function Options() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDarkMode);
+    document.documentElement.classList.toggle('light', !isDarkMode);
   }, [isDarkMode]);
 
   // Single source of preview data (no local copy of the placeholder):
@@ -23,7 +24,7 @@ export function Options() {
 
   return (
     <div
-      className={`min-h-screen ${isDarkMode ? 'dark bg-zinc-950' : 'bg-zinc-50'} flex items-center justify-center p-8`}
+      className={`min-h-screen ${isDarkMode ? 'dark bg-zinc-950' : 'light bg-zinc-50'} flex items-center justify-center p-8`}
       style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
     >
       <div className="w-[460px] h-[860px] shadow-2xl overflow-hidden rounded-xl">

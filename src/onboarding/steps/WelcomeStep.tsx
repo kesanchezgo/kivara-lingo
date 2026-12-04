@@ -3,8 +3,15 @@ import { Subtitles, LayoutGrid, Sparkles, BookText, Rocket } from '../../ui/icon
 import { BrandGlyph } from '../../ui/BrandGlyph';
 import { t } from '../../shared/i18n';
 import { richText } from '../../shared/i18n/rich';
+import { useKivaraStore } from '../../shared/use-kivara-store';
 
 export function WelcomeStep({ steps }: { steps: number }) {
+  // The preview bubble is the word card: it follows the same auto/dark/light
+  // choice as the real one instead of always painting the dark palette.
+  const subtitleStyles = useKivaraStore((s) => s.subtitleStyles);
+  const isDarkMode = useKivaraStore((s) => s.isDarkMode);
+  const themeChoice = subtitleStyles.cardTheme ?? 'auto';
+  const cardThemeClass = themeChoice === 'auto' ? (isDarkMode ? 'dark' : 'light') : themeChoice;
   const features = [
     { icon: <Subtitles size={16} />, title: t('onb.interactiveSubs'), desc: t('onb.interactiveSubsDesc') },
     { icon: <LayoutGrid size={16} />, title: t('onb.instantCards'), desc: t('onb.saveDirectDesc') },
@@ -39,11 +46,11 @@ export function WelcomeStep({ steps }: { steps: number }) {
           <div aria-hidden className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
           <div className="absolute inset-x-0 bottom-[14%] flex flex-col items-center gap-1">
             <div className="relative">
-              <div data-new-marks="dotted" className="rounded-lg bg-black/55 backdrop-blur-sm px-3 pt-1.5 pb-2 text-[17px] sm:text-[19px] font-semibold text-white tracking-[-0.01em]">
+              <div data-new-marks="dotted" className="rounded-lg bg-black/65 px-3 pt-1.5 pb-2 text-[17px] sm:text-[19px] font-semibold text-white tracking-[-0.01em]">
                 <span>I</span>{' '}
                 <span className="relative inline-block px-1 rounded-md bg-indigo-500/90">don&apos;t
                   {/* Bubble */}
-                  <span className="block absolute left-1/2 bottom-full mb-3 -translate-x-1/2 w-44 rounded-xl bg-white dark:bg-zinc-900/95 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] p-3 text-left text-[13px] font-normal tracking-normal sl-animate-badge-pop" style={{ animationDelay: '420ms' }}>
+                  <span className={`block absolute left-1/2 bottom-full mb-3 -translate-x-1/2 w-44 rounded-xl bg-white dark:bg-zinc-900/95 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] p-3 text-left text-[13px] font-normal tracking-normal sl-animate-badge-pop ${cardThemeClass}`} style={{ animationDelay: '420ms' }}>
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="text-[13px] font-semibold text-zinc-900 dark:text-white">don&apos;t</span>
                       <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-300">aux.</span>

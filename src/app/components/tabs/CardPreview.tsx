@@ -91,15 +91,15 @@ function fieldValue(
   }
 }
 
-const tplLabel = 'text-[11px] font-semibold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400';
-const tplBlock = 'rounded-xl bg-slate-50 dark:bg-white/[0.035] ring-1 ring-slate-200 dark:ring-white/[0.07]';
+const tplLabel = 'text-[11px] font-semibold uppercase tracking-[0.09em] text-zinc-500 dark:text-zinc-400';
+const tplBlock = 'rounded-xl bg-zinc-50 dark:bg-white/[0.035] ring-1 ring-zinc-200 dark:ring-white/[0.07]';
 // `blur-none`, not `blur-0`: in Tailwind v4 `blur-0` does not exist and the
 // text stayed blurred on hover.
-const peek = 'blur-[5px] opacity-30 select-none transition-[filter,opacity] duration-200 group-hover/peek:blur-none group-hover/peek:opacity-100';
+const peek = 'blur-[5px] opacity-30 select-none transition-opacity duration-200 group-hover/peek:blur-none group-hover/peek:opacity-100';
 
 function EyebrowTag({ children, dot }: { children: React.ReactNode; dot?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 dark:bg-blue-400/[0.12] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-blue-600 dark:text-blue-400 select-none">
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 dark:bg-indigo-400/[0.12] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-indigo-600 dark:text-indigo-400 select-none">
       {dot && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
       {children}
     </span>
@@ -112,7 +112,7 @@ function AudioDot({ what }: { what: 'sentence' | 'word' }) {
   return (
     <span
       title={what === 'sentence' ? t('cards.tabAudioTitle') : t('cards.wordAudioTitle')}
-      className={`${small ? 'w-7 h-7' : 'w-8 h-8'} shrink-0 rounded-full inline-flex items-center justify-center bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-white/10 text-blue-600 dark:text-blue-400 shadow-sm`}
+      className={`${small ? 'w-7 h-7' : 'w-8 h-8'} shrink-0 rounded-full inline-flex items-center justify-center bg-white dark:bg-zinc-900 ring-1 ring-zinc-200 dark:ring-white/10 text-indigo-600 dark:text-indigo-400 shadow-sm`}
     >
       <Volume2 size={small ? 13 : 15} />
     </span>
@@ -121,7 +121,7 @@ function AudioDot({ what }: { what: 'sentence' | 'word' }) {
 
 function SceneImage() {
   return (
-    <div className="relative rounded-xl overflow-hidden ring-1 ring-slate-200 dark:ring-white/[0.07] h-[84px] bg-gradient-to-br from-slate-200 to-slate-100 dark:from-zinc-800 dark:to-zinc-900">
+    <div className="relative rounded-xl overflow-hidden ring-1 ring-zinc-200 dark:ring-white/[0.07] h-[84px] bg-gradient-to-br from-zinc-200 to-zinc-100 dark:from-zinc-800 dark:to-zinc-900">
       <img
         src="https://images.unsplash.com/photo-1574923930958-9b653a0e5148?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400&q=80"
         alt={t('cards.sceneImage')}
@@ -143,8 +143,8 @@ function ClozeSentence({ card, reveal }: { card: CardPreviewData; reveal: boolea
           <span
             key={i}
             className={`rounded-md px-1 py-px font-bold ${reveal
-              ? 'bg-blue-500/10 dark:bg-blue-400/15 text-blue-600 dark:text-blue-300'
-              : 'bg-blue-500/10 dark:bg-blue-400/15 tracking-[0.05em] text-blue-600 dark:text-blue-300'}`}
+              ? 'bg-indigo-500/10 dark:bg-indigo-400/15 text-indigo-600 dark:text-indigo-300'
+              : 'bg-indigo-500/10 dark:bg-indigo-400/15 tracking-[0.05em] text-indigo-600 dark:text-indigo-300'}`}
           >
             {reveal ? p : '[ ... ]'}
           </span>
@@ -194,7 +194,7 @@ function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
       </div>
       <div className="flex-1 flex flex-col items-center justify-center text-center py-4">
         {isEmpty(word) && isEmpty(sentence) ? <EmptyFront /> : (
-          <div className="text-[30px] font-extrabold tracking-[-0.035em] leading-[1.1] text-slate-900 dark:text-slate-50 break-words max-w-full">
+          <div className="text-[30px] font-extrabold tracking-[-0.035em] leading-[1.1] text-zinc-900 dark:text-zinc-50 break-words max-w-full">
             <FieldNode value={word} card={card} side="front" />
           </div>
         )}
@@ -209,7 +209,7 @@ function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
       {!isEmpty(sentence) && (
         <div className={`${tplBlock} px-3.5 py-3`}>
           <div className={`${tplLabel} mb-1.5`}>{t('cards.tplCloze')}</div>
-          <p className="text-[13px] leading-relaxed text-slate-700 dark:text-slate-300">
+          <p className="text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-300">
             {isTargetSentence(sentence, card)
               ? <ClozeSentence card={card} reveal={false} />
               : <FieldNode value={sentence} card={card} side="front" />}
@@ -230,7 +230,7 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <EyebrowTag>{t('cards.tplVocab')}</EyebrowTag>
-          <div className="mt-2 text-[22px] font-bold tracking-[-0.025em] leading-[1.15] text-slate-900 dark:text-slate-50 truncate">
+          <div className="mt-2 text-[22px] font-bold tracking-[-0.025em] leading-[1.15] text-zinc-900 dark:text-zinc-50 truncate">
             <FieldNode value={v('word')} card={card} side="back" />
           </div>
           {v('phonetic').kind === 'text' && (
@@ -242,23 +242,23 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
         {v('word audio').kind === 'audio' && <AudioDot what="word" />}
       </div>
 
-      <div className="h-px bg-slate-100 dark:bg-white/[0.06]" />
+      <div className="h-px bg-zinc-100 dark:bg-white/[0.06]" />
 
       {!isEmpty(v('bilingual')) && (
         <div>
           <div className={`${tplLabel} mb-1`}>{t('cards.tplMeaning')}</div>
-          <div className="text-[15px] font-medium leading-snug text-slate-700 dark:text-slate-300">
+          <div className="text-[15px] font-medium leading-snug text-zinc-700 dark:text-zinc-300">
             <FieldNode value={v('bilingual')} card={card} side="back" />
           </div>
         </div>
       )}
 
       {!isEmpty(v('monolingual')) && (
-        <div className="group/peek rounded-xl bg-slate-50 dark:bg-white/[0.035] border border-dashed border-slate-200 dark:border-white/10 px-3 py-2.5 cursor-help">
-          <div className={`${tplLabel} flex items-center gap-1.5 mb-1 transition-colors group-hover/peek:text-blue-600 dark:group-hover/peek:text-blue-400`}>
+        <div className="group/peek rounded-xl bg-zinc-50 dark:bg-white/[0.035] border border-dashed border-zinc-200 dark:border-white/10 px-3 py-2.5 cursor-help">
+          <div className={`${tplLabel} flex items-center gap-1.5 mb-1 transition-colors group-hover/peek:text-indigo-600 dark:group-hover/peek:text-indigo-400`}>
             <Info size={12} /> {t('cards.tplMono')}
           </div>
-          <div className={`text-[13px] leading-snug text-slate-700 dark:text-slate-300 ${peek}`}>
+          <div className={`text-[13px] leading-snug text-zinc-700 dark:text-zinc-300 ${peek}`}>
             <FieldNode value={v('monolingual')} card={card} side="back" />
           </div>
         </div>
@@ -273,18 +273,18 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
             {sentenceAudio.kind === 'audio' && <AudioDot what="sentence" />}
           </div>
           {!isEmpty(sentence) && (
-            <div className="text-[14px] italic leading-snug text-slate-900 dark:text-slate-100">
+            <div className="text-[14px] italic leading-snug text-zinc-900 dark:text-zinc-100">
               “{isTargetSentence(sentence, card)
                 ? <ClozeSentence card={card} reveal />
                 : <FieldNode value={sentence} card={card} side="back" />}”
             </div>
           )}
           {!isEmpty(translation) && (
-            <div className="group/peek mt-2.5 pt-2 border-t border-dashed border-slate-200 dark:border-white/10 cursor-help">
-              <div className={`${tplLabel} flex items-center gap-1.5 mb-0.5 transition-colors group-hover/peek:text-blue-600 dark:group-hover/peek:text-blue-400`}>
+            <div className="group/peek mt-2.5 pt-2 border-t border-dashed border-zinc-200 dark:border-white/10 cursor-help">
+              <div className={`${tplLabel} flex items-center gap-1.5 mb-0.5 transition-colors group-hover/peek:text-indigo-600 dark:group-hover/peek:text-indigo-400`}>
                 <Eye size={12} /> {t('cards.tplTranslation')}
               </div>
-              <div className={`text-[13px] leading-snug text-slate-600 dark:text-slate-300 ${peek}`}>
+              <div className={`text-[13px] leading-snug text-zinc-600 dark:text-zinc-300 ${peek}`}>
                 <FieldNode value={translation} card={card} side="back" />
               </div>
             </div>
@@ -293,7 +293,7 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
       )}
 
       {source.kind === 'text' && (
-        <div className="flex items-start gap-1.5 text-[12px] leading-4 text-slate-500 dark:text-slate-400">
+        <div className="flex items-start gap-1.5 text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">
           <FilmSlate size={13} className="shrink-0 mt-px" />
           <span className="min-w-0 break-words">{source.text}</span>
         </div>
@@ -323,7 +323,7 @@ function TemplateSide({
     <>
       {tpl.split(TOKEN_RE).map((piece, i) => {
         if (!piece) return null;
-        if (piece.startsWith('<hr')) return <hr key={i} className="my-3 border-slate-200 dark:border-white/10" />;
+        if (piece.startsWith('<hr')) return <hr key={i} className="my-3 border-zinc-200 dark:border-white/10" />;
         if (piece.startsWith('<br')) return <br key={i} />;
         const m = /^\{\{(.+)\}\}$/.exec(piece);
         if (!m) return <React.Fragment key={i}>{piece.replace(/<[^>]+>/g, '')}</React.Fragment>;
@@ -351,7 +351,7 @@ function GenericSide({
   };
   const frontEmpty = templateFields(tpl.front).every((f) => isEmpty(v(f)));
   return (
-    <div className="font-sans min-h-[160px] flex flex-col items-center justify-center text-center text-[16px] leading-relaxed text-slate-800 dark:text-slate-100 break-words">
+    <div className="font-sans min-h-[160px] flex flex-col items-center justify-center text-center text-[16px] leading-relaxed text-zinc-800 dark:text-zinc-100 break-words">
       {side === 'front' && frontEmpty
         ? <EmptyFront />
         : (

@@ -14,6 +14,8 @@ import type {
   AnkiDeleteNoteResponse,
   AnkiWordIntervalsResponse,
   AnkiMapping,
+  CardUpdateDetailsRequest,
+  CardUpdateDetailsResponse,
 } from '../shared/types';
 import { buildIdentityNoteQuery, escapeAnkiSearchTerm } from '../shared/anki-search';
 import { htmlToPlain } from '../shared/anki-text';
@@ -197,6 +199,50 @@ export async function addContextToNote(
     }
   }
   return wroteNothing ? { ok: true, noteId, already: true } : { ok: true, noteId };
+}
+
+/**
+ * Quick-edit a card's personal note/sense and context sentence.
+ *
+ * A saved card (`noteId`) replaces the two mapped fields in place:
+ *   - note/sense → the field mapped to `bilingual` (the same field the sense
+ *     engine reads back), cleared when the user empties the note;
+ *   - sentence   → the field mapped to `cue`.
+ * The write is a straight field replacement — no sentence merge, no dedupe
+ * lookup: the editor shows exactly what the note holds and saves exactly that.
+ *
+ * A pending row has no `noteId`: the caller patches the registry row alone so
+ * the row keeps the edit, and this returns `ok` without touching Anki.
+ */
+export async function updateCardDetails(
+  request: CardUpdateDetailsRequest,
+  mapping: AnkiMapping,
+): Promise<CardUpdateDetailsResponse> {
+  const noteId = request.noteId;
+  if (noteId == null) return { ok: true };
+
+  const fields: Record<string, string> = {};
+  const sentenceField = mappedField(mapping, 'cue');
+  const sentence = (request.sentence ?? '').trim();
+  if (sentenceField && sentence) fields[sentenceField] = escapeHtml(sentence);
+  const noteField = mappedField(mapping, 'bilingual');
+  if (noteField && request.note !== undefined) {
+    fields[noteField] = escapeHtml((request.note ?? '').trim());
+  }
+  // No mapped field to patch (a model without sentence/sense fields): the
+  // registry row is still the caller's to update, so this is not an error.
+  if (Object.keys(fields).length === 0) return { ok: true, noteId };
+
+  try {
+    await ankiConnect.updateNoteFields(noteId, fields, mapping.ankiUrl, mapping.apiKey);
+    return { ok: true, noteId };
+  } catch (err) {
+    return {
+      ok: false,
+      noteId,
+      error: err instanceof Error ? err.message : 'updateNoteFields failed',
+    };
+  }
 }
 
 /** See in Anki: open the browser on `nid:<id>` or on the caller's query. */

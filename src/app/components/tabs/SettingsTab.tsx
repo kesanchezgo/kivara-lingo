@@ -9,7 +9,7 @@ import { t, fmtDays } from '../../../shared/i18n';
 import {
   Keyboard, EyeOff, Wand2, BookOpen, Languages, Sparkles,
   Globe, Zap, KeyRound, Heart, Coffee, Github, Mic2, Search, X,
-  Subtitles, GraduationCap, LayoutGrid, ChevronRight, Power,
+  Subtitles, GraduationCap, LayoutGrid, ChevronRight, Power, Sun, Moon,
 } from '../../../ui/icons';
 import { DEFAULT_STUDY } from '../../../shared/store';
 import { LANGUAGES } from '../../../shared/languages';
@@ -82,6 +82,7 @@ export function SettingsTab({
   const {
     capture, setCapture, cleanup, setCleanup, netflix, setNetflix, mode, setMode,
     translate, setTranslate, study, setStudy, ai, tts, setTts, vip,
+    isDarkMode, setIsDarkMode,
   } = useKivaraStore();
 
   /* ── Open sections ───────────────────────────────────────────────────── */
@@ -262,7 +263,7 @@ export function SettingsTab({
   return (
     <div className="flex flex-col h-full min-h-0 text-zinc-900 dark:text-zinc-100 overflow-y-auto kvl-scroll">
       {/* Search — pinned at the top */}
-      <div role="search" className="sticky top-0 z-20 px-4 pt-3 pb-2.5 bg-zinc-50/90 dark:bg-zinc-950/90 backdrop-blur-md border-b border-zinc-900/[0.04] dark:border-white/[0.04]">
+      <div role="search" className="sticky top-0 z-20 px-4 pt-3 pb-2.5 bg-zinc-50/95 dark:bg-zinc-950/95 border-b border-zinc-900/[0.04] dark:border-white/[0.04]">
         <div className="relative">
           <Search size={14} aria-hidden="true" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-400 pointer-events-none" />
           <input
@@ -354,10 +355,27 @@ export function SettingsTab({
         )}
 
         {/* ── Quick access ─────────────────────────────────────────────── */}
-        {show('q-reading', 'q-translation', 'q-pause', 'q-autopause', 'q-listen', 'q-sounds') && (
+        {show('q-theme', 'q-reading', 'q-translation', 'q-pause', 'q-autopause', 'q-listen', 'q-sounds') && (
           <section>
             <SectionLabel icon={<Zap size={13} />}>{t('set.quickAccess')}</SectionLabel>
             <div className={ui.card}><div className={ui.divide}>
+              {show('q-theme') && (
+                <div className="py-3">
+                  <Row label={t('set.themeLabel')} hint={t('set.themeDesc')}>
+                    <SegmentedControl<'light' | 'dark'>
+                      size="sm"
+                      className="w-full"
+                      ariaLabel={t('set.themeLabel')}
+                      value={isDarkMode ? 'dark' : 'light'}
+                      onChange={(v) => setIsDarkMode(v === 'dark')}
+                      options={[
+                        { v: 'light', l: t('set.themeLight'), icon: <Sun size={12.5} /> },
+                        { v: 'dark', l: t('set.themeDark'), icon: <Moon size={12.5} /> },
+                      ]}
+                    />
+                  </Row>
+                </div>
+              )}
               {show('q-reading') && (
                 <QuickRow
                   label={t('set.readingMode')}

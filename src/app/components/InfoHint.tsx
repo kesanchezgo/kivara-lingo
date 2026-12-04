@@ -143,7 +143,7 @@ export function InfoHint({ text, size = 13, maxWidth = 240, className = '' }: In
         </span>
       </span>
       {open && createPortal(
-        <div className={isDark ? 'dark' : ''}>
+        <div className={isDark ? 'dark' : 'light'}>
           <span
             ref={tipRef}
             role="tooltip"

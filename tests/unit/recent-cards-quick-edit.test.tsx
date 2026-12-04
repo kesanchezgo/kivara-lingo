@@ -1,0 +1,150 @@
+/**
+ * Quick edit from the recent list: the row opens an inline (non-modal) editor
+ * for the personal note/sense and the context sentence. Saving a SAVED row
+ * sends ONE background message carrying the registry `noteId` and both values;
+ * a pending row has no note to patch, so the same message only updates the
+ * registry and the row still reflects the edit locally.
+ *
+ * The re-capture label is pinned here as well: the editor ships WITHOUT a
+ * re-capture button (that action needs the live video element the content UI
+ * owns), but the copy is part of the card dictionary contract.
+ */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { toast } from 'sonner';
+import { sendMessage } from 'webext-bridge/content-script';
+import { t } from '../../src/shared/i18n';
+import type { RecentCard } from '../../src/shared/cards';
+import { RecentCards, RECENT_CARDS_KEY } from '../../src/app/components/tabs/RecentCards';
+
+vi.mock('sonner', () => {
+  const toast = vi.fn();
+  Object.assign(toast, {
+    custom: vi.fn(),
+    error: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+    message: vi.fn(),
+    dismiss: vi.fn(),
+    loading: vi.fn(),
+  });
+  return { toast, Toaster: () => null };
+});
+
+function card(overrides: Partial<RecentCard> = {}): RecentCard {
+  return {
+    id: 'card-1',
+    word: 'sane',
+    sentence: 'That is sane.',
+    note: 'reasonable',
+    status: 'saved',
+    kind: 'word',
+    deck: 'Default',
+    lang: 'en',
+    createdAt: Date.now(),
+    attempts: 0,
+    tags: [],
+    noteId: 4242,
+    ...overrides,
+  };
+}
+
+function installRegistry(cards: RecentCard[]) {
+  const chromeMock = (globalThis as unknown as { chrome: Record<string, unknown> }).chrome;
+  chromeMock.storage = {
+    local: {
+      get: vi.fn((_keys: string, callback: (res: Record<string, unknown>) => void) => {
+        callback({ [RECENT_CARDS_KEY]: cards });
+      }),
+      set: vi.fn(),
+      remove: vi.fn(),
+    },
+    onChanged: { addListener: vi.fn(), removeListener: vi.fn() },
+  };
+}
+
+type UpdateCall = [
+  channel: string,
+  payload: { cardId: string; noteId?: number; note?: string; sentence?: string },
+  endpoint: string,
+];
+
+beforeEach(() => {
+  cleanup();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+describe('RecentCards · inline quick edit', () => {
+  it('edits note + sentence, sends ONE message with the noteId, and updates the row', async () => {
+    installRegistry([card()]);
+    vi.mocked(sendMessage).mockResolvedValue({ ok: true } as never);
+    render(<RecentCards />);
+
+    fireEvent.click(screen.getByRole('button', { name: t('recent.edit') }));
+
+    const note = screen.getByLabelText(t('recent.noteLabel')) as HTMLInputElement;
+    const sentence = screen.getByLabelText(t('recent.sentenceLabel')) as HTMLInputElement;
+    expect(note.value).toBe('reasonable');
+    expect(sentence.value).toBe('That is sane.');
+
+    fireEvent.change(note, { target: { value: 'of sound mind' } });
+    fireEvent.change(sentence, { target: { value: 'Nobody is sane here.' } });
+    fireEvent.click(screen.getByRole('button', { name: t('recent.saveChanges') }));
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+    const [channel, payload, endpoint] = vi.mocked(sendMessage).mock.calls[0] as unknown as UpdateCall;
+    expect(channel).toBe('CARD_UPDATE_DETAILS');
+    expect(endpoint).toBe('background');
+    expect(payload).toEqual({
+      cardId: 'card-1',
+      noteId: 4242,
+      note: 'of sound mind',
+      sentence: 'Nobody is sane here.',
+    });
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(t('recent.updatedToast')));
+    // The note line appears on the row; the sentence lives in the editor, so
+    // reopening proves the row itself carries both edits.
+    await waitFor(() => expect(screen.getByText('of sound mind')).toBeTruthy());
+    fireEvent.click(screen.getByRole('button', { name: t('recent.edit') }));
+    expect((screen.getByLabelText(t('recent.noteLabel')) as HTMLInputElement).value).toBe('of sound mind');
+    expect((screen.getByLabelText(t('recent.sentenceLabel')) as HTMLInputElement).value).toBe('Nobody is sane here.');
+  });
+
+  it('a pending row saves without a noteId and updates locally', async () => {
+    installRegistry([card({
+      id: 'card-q',
+      status: 'queued',
+      noteId: undefined,
+      attempts: 1,
+      nextRetryAt: Date.now() + 60_000,
+    })]);
+    vi.mocked(sendMessage).mockResolvedValue({ ok: true } as never);
+    render(<RecentCards />);
+
+    fireEvent.click(screen.getByRole('button', { name: t('recent.edit') }));
+    fireEvent.change(screen.getByLabelText(t('recent.noteLabel')), {
+      target: { value: 'queued sense' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: t('recent.saveChanges') }));
+
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
+    const [, payload] = vi.mocked(sendMessage).mock.calls[0] as unknown as UpdateCall;
+    expect(payload).toEqual({
+      cardId: 'card-q',
+      noteId: undefined,
+      note: 'queued sense',
+      sentence: 'That is sane.',
+    });
+    await waitFor(() => expect(screen.getByText('queued sense')).toBeTruthy());
+  });
+
+  it('ships the re-capture label for the surfaces that own a live video', () => {
+    expect(t('recent.recaptureBtn')).toBe('Recapturar escena');
+  });
+});
