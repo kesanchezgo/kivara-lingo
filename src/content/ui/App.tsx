@@ -264,7 +264,7 @@ const TOAST_FALLBACK_TOP_PX = 58;
  * that clears a site's top chrome — except in native fullscreen, where 18 px
  * is the whole margin available.
  */
-export function computeToastAnchor(input: {
+function computeToastAnchor(input: {
   viewportWidth: number;
   stage: OverlayBox | null;
   reservedRight?: number;
@@ -590,6 +590,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // With a track in another language there ARE cues: telling the user "no
   // subtitles are active" would be false, and the mismatch notice answers.
   const noCuesNotice = enabled && noCueNoticeRaw && !languageMismatch;
+  // Multi-line A–B loop (cue indices), set from the rail with Shift+click on
+  // two lines. Owned here because both the tick and the owned player bar read
+  // it: the hook loops end → start, the bar paints the band.
+  const [studyLoopRange, setStudyLoopRange] = useState<{ start: number; end: number } | null>(null);
   const studyPlayback = useStudyPlayback({
     controller: episode.controller,
     cues: episode.cues,
@@ -599,6 +603,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     // rate — so switching the extension off leaves the video exactly as the
     // platform had it.
     suspended: !enabled || captureView !== null,
+    loopRange: studyLoopRange,
   });
   const railOpen = useChromeLocal(railOpenStore);
   const railView = useChromeLocal(railViewStore);
@@ -625,6 +630,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     }
     return videoElement?.currentSrc ?? '';
   }, [episode.media, videoElement]);
+  // A different episode is a different set of cue indices: the A–B range of
+  // the previous one means nothing here.
+  useEffect(() => {
+    setStudyLoopRange(null);
+  }, [episodeIdentity]);
+  // The band the owned player bar paints: cue indices → video milliseconds.
+  const loopRangeMs = useMemo(() => {
+    if (!studyLoopRange) return null;
+    const startCue = episode.cues[studyLoopRange.start];
+    const endCue = episode.cues[studyLoopRange.end];
+    return startCue && endCue ? { start: startCue.start, end: endCue.end } : null;
+  }, [studyLoopRange, episode.cues]);
   const lastCue = episode.cues.length > 0 ? episode.cues[episode.cues.length - 1] : null;
   useEffect(() => {
     // A different episode gets its own harvest, even when the previous one was
@@ -2659,6 +2676,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               isSeries={Boolean(episode.media?.season || episode.media?.series)}
               autoPauseCue={study.autoPauseCue}
               loopCue={studyPlayback.loop}
+              loopRangeMs={loopRangeMs}
               speed={studyPlayback.speed}
               railOpen={railVisible}
               panelOpen={panelOpen}
@@ -2833,6 +2851,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               }}
               loop={studyPlayback.loop}
               onToggleLoop={() => studyPlayback.setLoop(!studyPlayback.loop)}
+              loopRange={studyLoopRange}
+              onLoopRangeChange={setStudyLoopRange}
               speed={studyPlayback.speed}
               onSpeed={studyPlayback.setSpeed}
               playing={playing}

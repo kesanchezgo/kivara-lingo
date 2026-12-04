@@ -84,6 +84,11 @@ interface PlayerBarProps {
   subtitlesVisible?: boolean;
   /** PR #176: the media reports a season/series — enough to offer Episodios. */
   isSeries?: boolean;
+  /**
+   * The multi-line A–B loop, already mapped to VIDEO milliseconds by `App`
+   * (it owns the cues). Drawn as a band over the progress surface.
+   */
+  loopRangeMs?: { start: number; end: number } | null;
 }
 
 /**
@@ -127,7 +132,7 @@ function fmtTime(ms: number): string {
   return `${hours > 0 ? `${hours}:` : ''}${mm}:${String(seconds).padStart(2, '0')}`;
 }
 
-function SeekBar({ duration, onSeek, interactive, video, visible }: {
+function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null }: {
   duration: number;
   onSeek: (ms: number) => void;
   /** The bar is on screen and no native popup owns the pointer. */
@@ -135,6 +140,8 @@ function SeekBar({ duration, onSeek, interactive, video, visible }: {
   video?: HTMLVideoElement | null;
   /** PR #174: an auto-hidden bar renders nothing — its leaves unsubscribe. */
   visible: boolean;
+  /** Multi-line A–B loop bounds, in ms. */
+  loopRangeMs?: { start: number; end: number } | null;
 }) {
   const time = usePlaybackTimeMs(visible);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -244,6 +251,18 @@ function SeekBar({ duration, onSeek, interactive, video, visible }: {
           className="absolute top-0 left-0 h-full bg-indigo-500 rounded-full pointer-events-none"
           style={{ width: `${pct}%` }}
         />
+        {loopRangeMs && duration > 0 && loopRangeMs.end > loopRangeMs.start && (() => {
+          const left = Math.max(0, Math.min(100, (loopRangeMs.start / duration) * 100));
+          const width = Math.max(0.4, Math.min(100 - left, ((loopRangeMs.end - loopRangeMs.start) / duration) * 100));
+          return (
+            <span
+              data-kvl-loop-range=""
+              aria-hidden="true"
+              className="absolute -top-0.5 -bottom-0.5 rounded-full bg-indigo-400/40 ring-1 ring-inset ring-indigo-300/60 pointer-events-none"
+              style={{ left: `${left}%`, width: `${width}%` }}
+            />
+          );
+        })()}
         <div
           className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow ring-2 ring-indigo-500/40 transition-transform pointer-events-none ${
             dragMs !== null ? 'scale-100' : 'scale-0 group-hover/seek:scale-100 group-focus-within/seek:scale-100'
@@ -438,7 +457,7 @@ export function PlayerBar({
   onToggleAutoPause, onToggleLoop, onSpeed, onToggleRail, onTogglePanel,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
-  isSeries = false,
+  isSeries = false, loopRangeMs = null,
 }: PlayerBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(Infinity);
@@ -731,7 +750,7 @@ export function PlayerBar({
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} />
+      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} />
       <div
         data-kvl-player-row=""
         className={`grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}

@@ -93,7 +93,7 @@ const WORKLET_PLACEHOLDER = '/__PCM_WORKLET_URL__';
  * BASELINE constant in the same commit as the feature — that edit is the
  * conscious budget decision this test exists to force.
  */
-const CONTENT_SCRIPT_BASELINE_BYTES = 1_172_000;
+const CONTENT_SCRIPT_BASELINE_BYTES = 1_183_500;
 const SERVICE_WORKER_BASELINE_BYTES = 393_980;
 
 // The baseline above moved by +2 249 bytes for the Netflix household unlock:
@@ -119,6 +119,9 @@ const SERVICE_WORKER_BASELINE_BYTES = 393_980;
 //
 // Fourth tranche: the stage-centred Toaster and the listen-first witness chip.
 // Measured: 1 427 503 bytes; baseline 1 172 000 (ceiling 1 428 000, ~0.5 KB).
+//
+// Fifth tranche: the rail word popover and the A-B loop (rail + tick + band).
+// Measured: 1 438 909 bytes; baseline 1 183 500 (ceiling 1 439 500, ~0.6 KB).
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;

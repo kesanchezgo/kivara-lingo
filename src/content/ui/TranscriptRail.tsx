@@ -12,6 +12,7 @@
  * The "follow" button brings it back.
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlignLeft,
   BookText,
@@ -37,6 +38,7 @@ import { NEXT_TRANSLATION, type TranslationMode } from '../../shared/study/study
 import { comboOf, withCombo } from './combo-hints';
 import { tokenizeSentence, type Token } from '../nlp/tokenize';
 import { findRanges, foldForSearch, splitByRanges, type TextRange } from '../../shared/study/textSearch';
+import { contextSentence } from '../../shared/study/sentence';
 import { normalizeIdentityKey } from '../../shared/word-identity';
 import { markContainerAttrs, markOf, markAttrs, MARK_INK, StatusGlyph, isLearnableToken } from './wordMarks';
 import {
@@ -53,6 +55,7 @@ import {
 import { inputCls } from '../../ui/primitives/controls';
 import { useLongPress } from '../../ui/hooks/useLongPress';
 import { EpisodeWords, buildEpisodeVocabulary } from './EpisodeWords';
+import { WordPopover } from './WordPopover';
 import { NoSubtitlesNotice } from './no-cues-notice';
 import { BrandGlyph } from '../../ui/BrandGlyph';
 import { LanguageMismatchNotice } from './language-mismatch';
@@ -66,6 +69,24 @@ import type { StudyBinding } from './study';
 
 export type RailView = 'lines' | 'words';
 export type LineFilter = 'all' | 'oneNew' | 'saved';
+
+/** The consultable token whose card is open in the rail. */
+interface RailWordLookup {
+  line: number;
+  tokIdx: number;
+  key: string;
+  text: string;
+  kind: Token['kind'];
+  lemma?: string;
+  /** Character offset of the token inside its line: picks the right sentence. */
+  offset: number;
+}
+
+/**
+ * Stable `data-tok-idx` for a rail token. WordPopover locates its anchor by
+ * that attribute, so the pair (line, token) has to be unique inside the rail.
+ */
+const railTokId = (line: number, tokIdx: number): number => line * 10_000 + tokIdx;
 
 /** A line of the platform's own translated track, aligned by time. */
 export interface NativeLineCue {
@@ -122,6 +143,9 @@ export interface TranscriptRailProps {
   onToggleAutoPause(): void;
   loop: boolean;
   onToggleLoop(): void;
+  /** Multi-line A–B loop range (cue indices), set with Shift+click over two lines. */
+  loopRange?: { start: number; end: number } | null;
+  onLoopRangeChange?(range: { start: number; end: number } | null): void;
   speed: number;
   onSpeed(value: number): void;
   playing: boolean;
@@ -147,7 +171,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const {
     cues, noCuesNotice = false, noticePlatform, languageMismatch = null, activeIndex, lang, study, newMarks, savedWords, media, view, onViewChange,
     onSeek, onReplay, onReplaySlow, capturing = false, autoPause, onToggleAutoPause,
-    loop, onToggleLoop, speed, onSpeed, playing, pauseOnExplain, onStudyPause,
+    loop, onToggleLoop, loopRange = null, onLoopRangeChange, speed, onSpeed, playing, pauseOnExplain, onStudyPause,
     onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel,
     isDarkMode, onToggleDarkMode, onClose,
     nativeCues = null, translation, onTranslationChange, listenFirst,
@@ -158,25 +182,70 @@ export function TranscriptRail(props: TranscriptRailProps) {
 
   const [explainLine, setExplainLine] = useState<number | null>(null);
   const [explainPaused, setExplainPaused] = useState(false);
+  // The token card opened by clicking a consultable word: click-to-open, not
+  // hover. Escape / an outside click / closing the rail dismiss it.
+  const asideRef = useRef<HTMLElement>(null);
+  const [openWord, setOpenWord] = useState<RailWordLookup | null>(null);
 
-  // Reading an explanation wants the video still: pause on open and resume on
-  // close, but ONLY if the pause was ours (the same contract as word lookup).
-  // Never while a capture is running: it would cut the line's recording.
+  // Reading an explanation or a word card wants the video still: pause on open
+  // and resume on close, but ONLY if the pause was ours (the same contract as
+  // word lookup on the subtitle). Never while a capture is running: it would
+  // cut the line's recording.
+  const consulting = explainLine !== null || openWord !== null;
   useEffect(() => {
-    if (explainLine !== null && playing && pauseOnExplain && !capturing) {
+    if (consulting && playing && pauseOnExplain && !capturing) {
       onStudyPause();
       setExplainPaused(true);
-    } else if (explainLine === null && explainPaused) {
+    } else if (!consulting && explainPaused) {
       onStudyResume();
       setExplainPaused(false);
     }
-    // Deliberately keyed on the open line only; `playing` changes below reset it.
+    // Keyed on "is something open" only; `playing` changes below reset it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [explainLine]);
+  }, [consulting]);
   // Resumed from outside (play, shortcut, a line click): the pause is not ours any more.
   useEffect(() => {
     if (playing) setExplainPaused(false);
   }, [playing]);
+
+  // The word card is click-to-open: Escape and a click outside dismiss it. The
+  // page-level listener is needed because the rail lives in a closed shadow
+  // root — a click on the video retargets to the host before it reaches it.
+  useEffect(() => {
+    if (!openWord) return;
+    const aside = asideRef.current;
+    const scope = (aside?.getRootNode() as (ParentNode & EventTarget) | undefined) ?? document;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setOpenWord(null);
+    };
+    const onInside = (event: Event) => {
+      const target = event.target as Element | null;
+      if (target?.closest?.('[role="dialog"]')) return;
+      if (target?.closest?.('[data-rail-tok]')) return;
+      setOpenWord(null);
+    };
+    const onPage = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      // Retargeted to our host means the click was inside our own chrome: the
+      // scope listener above already decided.
+      if (target?.id?.startsWith('kivara-lingo')) return;
+      setOpenWord(null);
+    };
+    window.addEventListener('keydown', onKey, true);
+    scope.addEventListener('pointerdown', onInside, true);
+    window.addEventListener('pointerdown', onPage, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      scope.removeEventListener('pointerdown', onInside, true);
+      window.removeEventListener('pointerdown', onPage, true);
+    };
+  }, [openWord]);
+  // The Words tab has no line tokens: the card closes with its line list.
+  useEffect(() => {
+    if (view !== 'lines') setOpenWord(null);
+  }, [view]);
 
   // The overlay's ✦ asks for the active line's explanation: the same open
   // action as pressing that row's sparkle, so pausing and the toggle match.
@@ -392,11 +461,67 @@ export function TranscriptRail(props: TranscriptRailProps) {
     itemRefs.current[index] = element;
   }, []);
   const selectRow = useCallback(
-    (index: number) => {
+    (index: number, extendRange: boolean) => {
+      setOpenWord(null);
+      if (extendRange && onLoopRangeChange) {
+        // Shift+click over two lines: A–B. The anchor is the range's own start
+        // once it exists, so a third Shift+click re-frames from there; without
+        // one it is the line under the playhead (same rule as the prototype).
+        const anchor = loopRange ? loopRange.start : activeIndex >= 0 ? activeIndex : index;
+        const start = Math.min(anchor, index);
+        const end = Math.max(anchor, index);
+        if (loopRange && loopRange.start === start && loopRange.end === end) {
+          onLoopRangeChange(null);
+        } else {
+          onLoopRangeChange({ start, end });
+          onSeek(start);
+        }
+        return;
+      }
+      // A plain click selects one line: the multi-line range is over.
+      if (loopRange && onLoopRangeChange) onLoopRangeChange(null);
       onSeek(index);
       setFollow(true);
     },
-    [onSeek],
+    [onSeek, onLoopRangeChange, loopRange, activeIndex],
+  );
+  /**
+   * Open (or toggle) the word card of one consultable token. Stored as
+   * `{line, token, offset}`: the sentence shown — and the one the save sends —
+   * is the sentence that CONTAINS the token, not the whole line.
+   */
+  const toggleWord = useCallback(
+    (index: number, tokenIndex: number, token: Token, offset: number) => {
+      setOpenWord((current) =>
+        current && current.line === index && current.tokIdx === tokenIndex
+          ? null
+          : {
+            line: index,
+            tokIdx: tokenIndex,
+            key: token.key,
+            text: token.text,
+            kind: token.kind,
+            lemma: token.lemma,
+            offset,
+          },
+      );
+    },
+    [],
+  );
+  const contextCues = useMemo(
+    () => cues.map((cue) => ({ start: cue.start, end: cue.end, target: cue.text })),
+    [cues],
+  );
+  const sentenceFor = useCallback(
+    (req: RailWordLookup): string =>
+      contextSentence(contextCues, req.line, req.offset, lang).text || cues[req.line]?.text || '',
+    [contextCues, cues, lang],
+  );
+  const isWordSaved = useCallback(
+    (key: string) => savedWords.has(key)
+      || savedWords.has(key.toLowerCase())
+      || (typeof study.inAnki === 'function' && study.inAnki(key)),
+    [savedWords, study],
   );
   const toggleExplain = useCallback((index: number) => {
     setExplainLine((current) => (current === index ? null : index));
@@ -452,13 +577,59 @@ export function TranscriptRail(props: TranscriptRailProps) {
     oneNew: oneNewLines.size,
     saved: savedLines.size,
   };
+  /** Closing the rail closes what is open on top of it, card included. */
+  const closeRail = useCallback(() => {
+    setOpenWord(null);
+    setExplainLine(null);
+    onClose();
+  }, [onClose]);
   const words = useMemo(() => (view === 'words' ? buildEpisodeVocabulary(cues, lang) : []), [view, cues, lang]);
 
   return (
     <aside
+      ref={asideRef}
+      data-popover-boundary
       aria-label={t('rail.title')}
-      className={`w-full shrink-0 h-full flex flex-col ${surface.panel} border-l border-zinc-900/[0.06] dark:border-white/[0.06] text-zinc-700 dark:text-zinc-200 kvl-ui`}
+      className={`relative w-full shrink-0 h-full flex flex-col ${surface.panel} border-l border-zinc-900/[0.06] dark:border-white/[0.06] text-zinc-700 dark:text-zinc-200 kvl-ui`}
     >
+      {/* Word card of a clicked token. Portaled into the rail itself so its
+          placement shares the rail's coordinate space and it paints ABOVE the
+          line list (z-40). */}
+      {openWord && view === 'lines' && asideRef.current && createPortal(
+        <WordPopover
+          cardTheme={isDarkMode ? 'dark' : 'light'}
+          visible
+          anchorIndex={railTokId(openWord.line, openWord.tokIdx)}
+          portalContainer={asideRef.current}
+          onMouseEnter={() => {}}
+          onMouseLeave={() => {}}
+          onClose={() => setOpenWord(null)}
+          token={openWord.text}
+          lookupToken={openWord.key}
+          sentence={sentenceFor(openWord)}
+          sourceLang={lang}
+          languageMismatch={languageMismatch ?? undefined}
+          includeAi={ai !== null}
+          kind={openWord.kind}
+          lemma={openWord.lemma}
+          isExpanded={false}
+          isSaved={isWordSaved(openWord.lemma ?? openWord.key)}
+          parentMWE={null}
+          onToggleExpand={() => {}}
+          onRejoinParent={() => {}}
+          onSave={(event, value) => {
+            event.stopPropagation();
+            const req = openWord;
+            setOpenWord(null);
+            onSaveWord?.(value, sentenceFor(req));
+          }}
+          status={study.statusOf(openWord.lemma ?? openWord.key)}
+          statusDetail={study.detailOf(openWord.lemma ?? openWord.key)}
+          onStatusChange={(status) => study.setStatus(openWord.lemma ?? openWord.key, status)}
+          onStatusClear={() => study.setStatus(openWord.lemma ?? openWord.key, null)}
+        />,
+        asideRef.current,
+      )}
       <div className="h-16 shrink-0 flex items-center gap-3 pl-4 pr-3">
         <IconTile className="!w-8 !h-8">
           <Subtitles size={16} />
@@ -507,7 +678,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
           >
             {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
           </IconButton>
-          <IconButton title={withCombo(t('rail.close'), combo('rail'))} onClick={onClose}>
+          <IconButton title={withCombo(t('rail.close'), combo('rail'))} onClick={closeRail}>
             <X size={16} />
           </IconButton>
         </div>
@@ -708,6 +879,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 active={index === activeIndex}
                 past={index < activeIndex}
                 saved={savedLines.has(index)}
+                inLoop={!!loopRange && index >= loopRange.start && index <= loopRange.end}
+                openTokIdx={openWord?.line === index ? openWord.tokIdx : null}
+                onOpenWord={toggleWord}
                 explaining={explainLine === index && ai !== null}
                 newMarks={newMarks}
                 statusOf={study.statusOf}
@@ -766,12 +940,25 @@ export function TranscriptRail(props: TranscriptRailProps) {
           </button>
           <button
             type="button"
-            aria-pressed={loop}
-            title={withCombo(t('rail.loopHint'), combo('loop'))}
-            onClick={onToggleLoop}
-            className={`${segItem(loop)} h-7 text-[12px] whitespace-nowrap`}
+            aria-pressed={loop || Boolean(loopRange)}
+            title={loopRange
+              ? t('rail.loopRangeClear', { a: loopRange.start + 1, b: loopRange.end + 1 })
+              : `${withCombo(t('rail.loopHint'), combo('loop'))}\n${t('rail.shiftLoopHint')}`}
+            onClick={() => {
+              // An A–B range is its own loop: the first click clears it, the
+              // second one (if any) toggles the single-cue loop as before.
+              if (loopRange && onLoopRangeChange) {
+                onLoopRangeChange(null);
+                return;
+              }
+              onToggleLoop();
+            }}
+            className={`${segItem(loop || Boolean(loopRange))} h-7 text-[12px] whitespace-nowrap`}
           >
-            <Repeat size={12} weight="bold" /> {t('rail.loop')}
+            <Repeat size={12} weight="bold" />
+            {loopRange
+              ? <span className="tabular-nums">{t('rail.loopRange', { a: loopRange.start + 1, b: loopRange.end + 1 })}</span>
+              : t('rail.loop')}
           </button>
         </div>
         <div
@@ -809,6 +996,10 @@ interface CueRowProps {
   active: boolean;
   past: boolean;
   saved: boolean;
+  /** This line belongs to the A–B loop range (Shift+click). */
+  inLoop: boolean;
+  /** Index of the line's token whose card is open, if any. */
+  openTokIdx: number | null;
   explaining: boolean;
   newMarks: 'dotted' | 'none';
   statusOf: StudyBinding['statusOf'];
@@ -819,7 +1010,8 @@ interface CueRowProps {
   nativeLang: string;
   ai: AiPort | null;
   registerRow(index: number, element: HTMLDivElement | null): void;
-  onSelect(index: number): void;
+  onSelect(index: number, extendRange: boolean): void;
+  onOpenWord(index: number, tokenIndex: number, token: Token, offset: number): void;
   onToggleExplain(index: number): void;
   onCloseExplain(index: number): void;
   onRevealExplain(index: number): void;
@@ -860,9 +1052,9 @@ interface CueRowProps {
  * stable while they are skipped.
  */
 const CueRow = memo(function CueRow({
-  cue, index, tokens, starts, hits, active, past, saved, explaining, newMarks,
+  cue, index, tokens, starts, hits, active, past, saved, inLoop, openTokIdx, explaining, newMarks,
   statusOf, prevText, nextText, lang, uiLang, nativeLang, ai, registerRow,
-  onSelect, onToggleExplain, onCloseExplain, onRevealExplain, onReplay, onReplaySlow,
+  onSelect, onOpenWord, onToggleExplain, onCloseExplain, onRevealExplain, onReplay, onReplaySlow,
   nativeText, nativeHits, nativeHidden, nativeBlurred, saveWord, onSaveWord,
   onSaveExpr, isExprSaved,
   replayCombo, replaySlowCombo, listenBlurred,
@@ -881,6 +1073,7 @@ const CueRow = memo(function CueRow({
       // seek has to be checked against the real cue boundary, not a rounded
       // label (QA: the ±0.5 s rule was unmeasurable without it).
       data-kvl-start={cue.start}
+      data-in-loop={inLoop ? '' : undefined}
       className="group/cue relative mx-3 [content-visibility:auto] [contain-intrinsic-size:auto_56px]"
     >
       <div
@@ -888,19 +1081,27 @@ const CueRow = memo(function CueRow({
         tabIndex={0}
         aria-current={active ? 'true' : undefined}
         title={jump}
-        onClick={() => onSelect(index)}
+        onClick={(event) => onSelect(index, event.shiftKey)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
           event.preventDefault();
-          onSelect(index);
+          onSelect(index, event.shiftKey);
         }}
         className={`relative pl-3.5 pr-3 py-2.5 rounded-xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 transition-[background-color,box-shadow] duration-[220ms] ${
           active
             ? 'bg-white dark:bg-white/[0.04] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06]'
-            : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03]'
+            : inLoop
+              ? 'bg-indigo-500/[0.06] dark:bg-indigo-400/[0.08] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.22]'
+              : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03]'
         }`}
       >
         {active && <CueProgress start={cue.start} end={cue.end} />}
+        {!active && inLoop && (
+          <span
+            aria-hidden="true"
+            className="absolute left-1.5 top-2.5 bottom-2.5 w-0.5 rounded-full bg-indigo-500/55 dark:bg-indigo-400/65"
+          />
+        )}
         <div className="flex items-baseline gap-3">
           <span
             className={`w-9 text-[12px] tabular-nums shrink-0 ${
@@ -927,14 +1128,35 @@ const CueRow = memo(function CueRow({
               const text = hits
                 ? highlight(token.text, starts[tokenIndex], hits)
                 : token.text;
-              if (!isLearnableToken(token) || token.text === '') return <span key={tokenIndex}>{text}</span>;
+              // Listen-first blurs the line: a blurred word is not consultable
+              // (opening its card would reveal what the mode hides).
+              if (!isLearnableToken(token) || token.text === '' || listenBlurred) {
+                return <span key={tokenIndex}>{text}</span>;
+              }
               const mark = markOf(token, statusOf);
-              return mark.status ? (
-                <span key={tokenIndex} className="kvl-tok" {...markAttrs(mark)}>
+              const wordOpen = openTokIdx === tokenIndex;
+              return (
+                <span
+                  key={tokenIndex}
+                  data-rail-tok={`${index}-${tokenIndex}`}
+                  data-tok-idx={railTokId(index, tokenIndex)}
+                  data-active={wordOpen || undefined}
+                  title={t('rail.wordLookupHint')}
+                  // Shift+click is the A–B range gesture: let it reach the row.
+                  onClick={(event) => {
+                    if (event.shiftKey) return;
+                    event.stopPropagation();
+                    onOpenWord(index, tokenIndex, token, starts[tokenIndex]);
+                  }}
+                  {...(mark.status ? markAttrs(mark) : {})}
+                  className={`kvl-tok rounded px-0.5 -mx-0.5 cursor-pointer transition-colors ${
+                    wordOpen
+                      ? '!text-white bg-indigo-600'
+                      : 'hover:bg-indigo-500/[0.12] dark:hover:bg-indigo-400/[0.14]'
+                  }`}
+                >
                   {text}
                 </span>
-              ) : (
-                <span key={tokenIndex}>{text}</span>
               );
             })}
           </p>
