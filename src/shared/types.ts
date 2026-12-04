@@ -1305,6 +1305,26 @@ export interface CardDismissRequest { id: string; }
 export interface CardDismissResponse { ok: boolean; }
 
 /**
+ * Quick-edit of a recent card from the list: personal note/sense and context
+ * sentence.
+ *
+ * `noteId` present → the note already exists in Anki and both values replace
+ * the mapped fields (`bilingual`, `cue`); absent (pending/failed row) → only
+ * the registry row is patched.
+ */
+export interface CardUpdateDetailsRequest {
+  cardId: string;
+  noteId?: number;
+  note?: string;
+  sentence?: string;
+}
+export interface CardUpdateDetailsResponse {
+  ok: boolean;
+  noteId?: number;
+  error?: string;
+}
+
+/**
  * Re-capture / update the frame of an existing Anki note.
  * Used by the `recapture_frame` hotkey (Alt+V).
  */

@@ -23,6 +23,8 @@ import type {
   CardRetryAllResponse,
   CardRetryRequest,
   CardRetryResponse,
+  CardUpdateDetailsRequest,
+  CardUpdateDetailsResponse,
   CreateCardRequest,
   UpdateNoteFrameRequest,
   UpdateNoteFrameResponse,
@@ -47,7 +49,7 @@ import { ensureKivaraModel } from './anki-model';
 import { KIVARA_MODEL_FIELDS, normalizeAnkiMapping } from '../shared/anki-model';
 import { createCardFromRequest, retryPendingNotes } from './capture-orchestrator';
 import { handleCreateCard } from './create-card-handler';
-import { addContextToNote, browseNote, wordIntervals } from './card-actions';
+import { addContextToNote, browseNote, updateCardDetails, wordIntervals } from './card-actions';
 import { dismissCard, retryAllCards, retryCard, undoDeleteNote } from './card-lifecycle';
 import { cardRegistry } from './card-registry';
 import { DEFAULT_ANKI_MAPPING, DEFAULT_CAPTURE, PERSIST_STORE_KEY as STORE_KEY } from '../shared/store';
@@ -472,6 +474,44 @@ onMessage('CARD_DISMISS', async ({ data }) => {
   const request = data as unknown as CardDismissRequest;
   if (!request?.id) return asJson({ ok: false } satisfies CardDismissResponse);
   const result = await dismissCard(request.id);
+  return asJson(result);
+});
+
+/**
+ * CARD_UPDATE_DETAILS: quick-edit of a recent card from the list (personal
+ * note/sense and context sentence). The registry row decides whether the note
+ * exists — a SAVED row passes its own `noteId` and patches the mapped Anki
+ * fields in place; a pending row has none, so only the registry is patched and
+ * the row keeps the edit. The row is always patched on success: it is the one
+ * record the panel reads.
+ */
+onMessage('CARD_UPDATE_DETAILS', async ({ data }) => {
+  const request = data as unknown as CardUpdateDetailsRequest;
+  if (!request?.cardId) {
+    return asJson({ ok: false, error: 'cardId missing' } satisfies CardUpdateDetailsResponse);
+  }
+  const card = await cardRegistry.get(request.cardId);
+  if (!card) {
+    return asJson({ ok: false, error: 'card not found' } satisfies CardUpdateDetailsResponse);
+  }
+  const note = (request.note ?? '').trim();
+  const sentence = (request.sentence ?? '').trim();
+  if (!sentence) {
+    return asJson({ ok: false, error: 'sentence missing' } satisfies CardUpdateDetailsResponse);
+  }
+  const mapping = await loadMapping();
+  await refreshAnkiOriginRules(mapping.ankiUrl);
+  // The ROW's noteId wins, never the caller's: a pending row must not be able
+  // to target a note the registry does not own.
+  const result = await updateCardDetails(
+    { cardId: card.id, noteId: card.noteId, note, sentence },
+    mapping,
+  );
+  if (result.ok) {
+    // Trimmed like the mock's `updateCardDetails`: an empty note clears the
+    // field instead of storing whitespace.
+    await cardRegistry.patch(card.id, { note: note || undefined, sentence });
+  }
   return asJson(result);
 });
 

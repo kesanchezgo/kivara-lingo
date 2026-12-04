@@ -6,6 +6,13 @@
  * marks (for example after marking a run of words as known). What is already
  * in Anki says so; the list never creates a second card.
  *
+ * Four things beyond the plain list, all ported from the prototype:
+ *  - search over label, gloss and surface forms (case/accent-insensitive);
+ *  - the episode's comprehensibility bar, computed with `episodeCoverage`;
+ *  - the «+» action hands the word to the capture flow (`onSaveWord`), and
+ *    falls back to the status write when the host did not wire it;
+ *  - «×N» walks every cue of the word instead of always seeking the first.
+ *
  * Real size: a 45-minute episode has ~5,000–7,000 running words and ~1,000–
  * 1,500 distinct lemmas, so the list is a full-height column with a fixed
  * filter on top and pages of 40 (the next page loads on scroll or with the
@@ -20,13 +27,17 @@
  */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check } from '../../ui/icons';
+import { Check, Plus, Search, X } from '../../ui/icons';
 import { t, useLocale } from '../../shared/i18n';
+import { foldForSearch } from '../../shared/study/textSearch';
 import { tokenizeSentence } from '../nlp/tokenize';
 import { lookupDictionary } from '../nlp/dictionary';
 import { normalizeStatusKey, type WordStatus } from '../../shared/study/wordStatus';
 import { StatusGlyph, MARK_INK, isLearnableToken } from './wordMarks';
 import { FilterChips, FOCUS, buttonCls } from '../../ui/primitives/settings-primitives';
+import { inputCls } from '../../ui/primitives/controls';
+import { coverageVerdictKey, episodeCoverage } from '../../app/components/tabs/episodeCoverage';
+import type { CreateCardKind } from '../../shared/types';
 import type { StudyBinding } from './study';
 
 const PAGE_SIZE = 40;
@@ -36,10 +47,18 @@ export interface EpisodeWord {
   /** Status key of the first appearance (the lemma). */
   key: string;
   label: string;
+  /** Learner-language gloss of the lemma (search; the row does not paint it). */
+  gloss?: string;
   level?: string;
   count: number;
   /** Index of the cue of the first appearance. */
   firstCue: number;
+  /** Every cue where the lemma appears, in order (`cues[0] === firstCue`). */
+  cues?: number[];
+  /** Start of each occurrence cue, in ms (aligned with `cues`). */
+  cueStarts?: number[];
+  /** Text of each occurrence cue (aligned with `cues`), for the i+1 pick. */
+  cueTexts?: string[];
   /** Start of that cue, in ms (the jump title). */
   start: number;
   expr: boolean;
@@ -50,9 +69,18 @@ export interface EpisodeWord {
 /** A cue as the adapter hands it over (only what the vocabulary needs). */
 export interface EpisodeCue { text: string; start: number }
 
+/** What the row's «+» hands to the capture flow (the prototype's shape). */
+export interface EpisodeSaveWord {
+  text: string;
+  kind: CreateCardKind;
+  key?: string;
+  offset: number;
+  note?: string;
+}
+
 /** Distinct vocabulary of a track, per lemma. Pure: same cues, same list. */
 export function buildEpisodeVocabulary(cues: readonly EpisodeCue[], lang = 'en'): EpisodeWord[] {
-  const byLemma = new Map<string, EpisodeWord & { formSet: Set<string> }>();
+  const byLemma = new Map<string, EpisodeWord & { formSet: Set<string>; cueSet: Set<number> }>();
   cues.forEach((cue, i) => {
     for (const tok of tokenizeSentence(cue.text, new Set(), lang)) {
       const expr = tok.kind === 'mwe';
@@ -65,12 +93,14 @@ export function buildEpisodeVocabulary(cues: readonly EpisodeCue[], lang = 'en')
       if (seen) {
         seen.count += 1;
         seen.formSet.add(tok.text);
+        seen.cueSet.add(i);
         continue;
       }
       const entry = lookupDictionary(lemma, lang);
       byLemma.set(lemma, {
         key: lemma,
         label: entry && !entry.lemmaOf ? entry.token : lemma,
+        gloss: entry?.translation,
         level: entry?.level,
         count: 1,
         firstCue: i,
@@ -78,13 +108,22 @@ export function buildEpisodeVocabulary(cues: readonly EpisodeCue[], lang = 'en')
         expr,
         forms: [],
         formSet: new Set([tok.text]),
+        cueSet: new Set([i]),
       });
     }
   });
-  return [...byLemma.values()].map(({ formSet, ...word }) => ({
-    ...word,
-    forms: [...formSet].filter((form) => form.toLowerCase() !== word.label.toLowerCase()),
-  }));
+  return [...byLemma.values()].map(({ formSet, cueSet, ...word }) => {
+    // Sorted so `cues[0]` really is `firstCue` and the occurrence cursor has
+    // a stable order across renders.
+    const occurrences = [...cueSet].sort((a, b) => a - b);
+    return {
+      ...word,
+      cues: occurrences,
+      cueStarts: occurrences.map((cueIndex) => cues[cueIndex].start),
+      cueTexts: occurrences.map((cueIndex) => cues[cueIndex].text),
+      forms: [...formSet].filter((form) => form.toLowerCase() !== word.label.toLowerCase()),
+    };
+  });
 }
 
 /** mm:ss of a cue start. */
@@ -100,6 +139,17 @@ const FILTER_LABEL: Record<WordStatus, string> = {
 const EMPTY_LABEL: Record<WordStatus, string> = {
   new: 'ws.ep.emptyNew', learning: 'ws.ep.emptyLearning', known: 'ws.ep.emptyKnown',
 };
+/** Coverage segments, same palette as the Vocabulary tab's episode group. */
+const COVERAGE_FILL: Record<WordStatus, string> = {
+  known: 'bg-zinc-400 dark:bg-zinc-500',
+  learning: 'bg-[var(--kvl-ink-learning)]',
+  new: 'bg-[var(--kvl-ink-new)]',
+};
+const VERDICT_TONE: Record<string, string> = {
+  'ws.coverageEasy': 'text-emerald-600 dark:text-emerald-400',
+  'ws.coverageOk': 'text-indigo-600 dark:text-indigo-400',
+  'ws.coverageHard': 'text-amber-600 dark:text-amber-400',
+};
 const META_BADGE = 'text-[11px] font-medium text-zinc-600 dark:text-zinc-300 bg-zinc-900/[0.05] dark:bg-white/[0.07] h-5 inline-flex items-center px-1.5 rounded-md shrink-0 tabular-nums';
 /** Row action: appears on hover or focus (always on touch screens), like «Undo» in Recent. */
 const ROW_ACTION = 'opacity-0 group-hover/w:opacity-100 group-focus-within/w:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity';
@@ -111,12 +161,25 @@ export interface EpisodeWordsProps {
   study: StudyBinding;
   /** Seek to a cue: F6 routes it through the platform PlaybackController. */
   onSeek?: (cueIndex: number) => void;
+  /**
+   * Hand a word to the capture flow. Without it, the row's «+» falls back to
+   * the existing status write (mark the word known).
+   */
+  onSaveWord?: (cueIndex: number, word: EpisodeSaveWord) => void;
+  /** A capture is running: «+» waits. */
+  capturing?: boolean;
+  /** Episode language, for the i+1 check (the builder's value). */
+  lang?: string;
 }
 
-function EpisodeWordsView({ words, study, onSeek }: EpisodeWordsProps) {
+function EpisodeWordsView({
+  words, study, onSeek, onSaveWord, capturing = false, lang = 'en',
+}: EpisodeWordsProps) {
   const locale = useLocale();
   const [filter, setFilter] = useState<WordStatus>('new');
   const [shown, setShown] = useState(PAGE_SIZE);
+  const [query, setQuery] = useState('');
+  const [occStep, setOccStep] = useState<Record<string, number>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
@@ -137,7 +200,25 @@ function EpisodeWordsView({ words, study, onSeek }: EpisodeWordsProps) {
     return { groups: grouped, counts: { new: grouped.new.length, learning: grouped.learning.length, known: grouped.known.length } };
   }, [words, statusOf, locale]);
 
-  const list = groups[filter];
+  // Same math as the Vocabulary tab: every running word counts, verdict by share.
+  const coverage = useMemo(() => episodeCoverage(words, statusOf), [words, statusOf]);
+  const coverageVerdict = coverageVerdictKey(coverage.knownPct);
+  const share = (status: WordStatus) => (coverage.total ? (coverage.occ[status] / coverage.total) * 100 : 0);
+
+  // Search ignores the status filter (like the prototype) and folds case and
+  // accents, so «cancion» finds «canción» and «RAN» finds «ran».
+  const trimmedQuery = query.trim();
+  const foldedQuery = foldForSearch(trimmedQuery);
+  const searching = foldedQuery.length > 0;
+  const searchResults = useMemo(() => {
+    if (!searching) return null;
+    const collator = new Intl.Collator(locale, { sensitivity: 'base' });
+    return [...groups.new, ...groups.learning, ...groups.known]
+      .filter((word) => foldForSearch([word.label, word.gloss ?? '', ...word.forms].join(' ')).includes(foldedQuery))
+      .sort((a, b) => b.count - a.count || collator.compare(a.label, b.label));
+  }, [searching, foldedQuery, groups, locale]);
+
+  const list = searchResults ?? groups[filter];
   const visible = list.slice(0, shown);
   const remaining = list.length - visible.length;
   const hasMore = remaining > 0;
@@ -145,6 +226,12 @@ function EpisodeWordsView({ words, study, onSeek }: EpisodeWordsProps) {
   // Changing filter goes back to the top and to the first page.
   const changeFilter = (next: WordStatus) => {
     setFilter(next);
+    setShown(PAGE_SIZE);
+    scrollRef.current?.scrollTo({ top: 0 });
+  };
+
+  const changeQuery = (next: string) => {
+    setQuery(next);
     setShown(PAGE_SIZE);
     scrollRef.current?.scrollTo({ top: 0 });
   };
@@ -159,7 +246,7 @@ function EpisodeWordsView({ words, study, onSeek }: EpisodeWordsProps) {
     }, { root, rootMargin: '0px 0px 160px 0px' });
     io.observe(el);
     return () => io.disconnect();
-  }, [filter, shown, hasMore]);
+  }, [filter, shown, hasMore, searching, foldedQuery]);
 
   useLayoutEffect(() => {
     const index = pendingFocus.current;
@@ -180,10 +267,109 @@ function EpisodeWordsView({ words, study, onSeek }: EpisodeWordsProps) {
     });
   };
 
+  /**
+   * «×N» walks the word's cues: every click seeks the next occurrence and
+   * wraps around. Returns the cue list so the row can title the next stop.
+   */
+  const jumpOccurrence = (word: EpisodeWord) => {
+    const occurrences = word.cues && word.cues.length > 0 ? word.cues : [word.firstCue];
+    const step = occStep[word.key] ?? 0;
+    const at = step % occurrences.length;
+    const target = occurrences[at];
+    onSeek?.(target);
+    if (occurrences.length > 1) {
+      setOccStep((previous) => ({ ...previous, [word.key]: step + 1 }));
+      toast(t('ws.ep.occStep', {
+        i: at + 1,
+        n: occurrences.length,
+        time: fmtTime(word.cueStarts?.[at] ?? word.start),
+      }), { duration: 1600 });
+    }
+  };
+
+  /**
+   * Save through the capture flow. Prefers an occurrence where the word is
+   * the only new lemma of the cue (the i+1 criterion, like the transcript's
+   * save button); without that, the first occurrence. With no `onSaveWord`
+   * the action degrades to the status write this view already owns.
+   */
+  const saveEpisodeWord = (word: EpisodeWord, index: number) => {
+    if (!onSaveWord) {
+      mark(word, index, 'known');
+      return;
+    }
+    if (capturing) return;
+    const occurrences = word.cues && word.cues.length > 0 ? word.cues : [word.firstCue];
+    let bestPos = 0;
+    for (let pos = 0; pos < occurrences.length; pos += 1) {
+      const text = word.cueTexts?.[pos];
+      if (!text) continue;
+      const fresh = new Set<string>();
+      for (const tok of tokenizeSentence(text, new Set(), lang)) {
+        if (!isLearnableToken(tok)) continue;
+        const lemma = normalizeStatusKey(tok.lemma ?? tok.key);
+        if (lemma && statusOf(lemma) === 'new') fresh.add(lemma);
+      }
+      if (fresh.size === 1 && fresh.has(word.key)) {
+        bestPos = pos;
+        break;
+      }
+    }
+    const cueIndex = occurrences[bestPos];
+    const cueText = word.cueTexts?.[bestPos] ?? '';
+    let offset = 0;
+    let surface = word.forms[0] ?? word.label;
+    let at = 0;
+    for (const tok of tokenizeSentence(cueText, new Set(), lang)) {
+      if (isLearnableToken(tok) && normalizeStatusKey(tok.lemma ?? tok.key) === word.key) {
+        offset = at;
+        surface = tok.text;
+        break;
+      }
+      at += tok.text.length;
+    }
+    onSaveWord(cueIndex, {
+      text: surface,
+      kind: word.expr ? 'expression' : 'word',
+      key: word.key,
+      offset,
+      note: word.gloss,
+    });
+  };
+
   return (
     <div data-episode-words className={`${MARK_INK} flex-1 min-h-0 flex flex-col @container`}>
       {/* Fixed filter: the list may have hundreds of rows. */}
       <div className="shrink-0 px-4 pt-3 pb-3 space-y-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
+        <div className="relative">
+          <Search
+            size={14}
+            aria-hidden="true"
+            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500 pointer-events-none"
+          />
+          <input
+            type="search"
+            data-ep-search
+            value={query}
+            onChange={(event) => changeQuery(event.target.value)}
+            placeholder={t('ws.ep.search')}
+            aria-label={t('ws.ep.search')}
+            spellCheck={false}
+            autoComplete="off"
+            className={`${inputCls} !pl-8 ${query ? '!pr-8' : ''} [&::-webkit-search-cancel-button]:appearance-none`}
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => changeQuery('')}
+              title={t('rail.searchClose')}
+              aria-label={t('rail.searchClose')}
+              className={`absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 inline-flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.06] dark:hover:bg-white/[0.08] ${FOCUS}`}
+            >
+              <X size={12} weight="bold" />
+            </button>
+          )}
+        </div>
         <div ref={filterRef}>
           <FilterChips
             ariaLabel={t('ws.ep.filterAria')}
@@ -199,16 +385,70 @@ function EpisodeWordsView({ words, study, onSeek }: EpisodeWordsProps) {
           />
         </div>
         <p className="text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">{t('ws.ep.caption')}</p>
+        {/* Comprehension bar: same shares and verdict buckets as the episode group. */}
+        {coverage.total > 0 && (
+          <div className="space-y-1 pt-0.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('ws.coverage')}</span>
+              <span data-coverage-pct className="text-[11.5px] font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
+                {coverage.knownPct}%
+              </span>
+            </div>
+            <div
+              data-coverage-bar
+              role="img"
+              aria-label={t('ws.coverageAria', {
+                known: coverage.pct('known'),
+                learning: coverage.pct('learning'),
+                fresh: coverage.pct('new'),
+              })}
+              title={t('ws.coverageHint')}
+              className="h-1.5 w-full rounded-full overflow-hidden flex bg-zinc-900/[0.07] dark:bg-white/[0.08]"
+            >
+              {FILTERS.map((status) => (
+                <span
+                  key={status}
+                  data-coverage-segment={status}
+                  className={`h-full ${COVERAGE_FILL[status]}`}
+                  style={{ width: `${share(status)}%` }}
+                />
+              ))}
+            </div>
+            <p data-coverage-verdict className={`text-[11.5px] leading-4 ${VERDICT_TONE[coverageVerdict]}`}>
+              {t(coverageVerdict)}
+            </p>
+          </div>
+        )}
       </div>
 
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2 bg-zinc-50/80 dark:bg-transparent">
         {list.length === 0 ? (
-          <p className="px-6 py-10 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400">{t(EMPTY_LABEL[filter])}</p>
+          <p className="px-6 py-10 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400">
+            {searching ? t('ws.ep.searchEmpty', { q: trimmedQuery }) : t(EMPTY_LABEL[filter])}
+          </p>
         ) : (
-          <ul ref={listRef} role="list" aria-label={t('ws.ep.listAria', { status: t(FILTER_LABEL[filter]), n: list.length })} className="px-3">
+          <ul
+            ref={listRef}
+            role="list"
+            aria-label={t('ws.ep.listAria', {
+              status: searching ? t('ws.ep.search') : t(FILTER_LABEL[filter]),
+              n: list.length,
+            })}
+            className="px-3"
+          >
             {visible.map((word, i) => {
-              const jump = t('ws.ep.jumpTitle', { time: fmtTime(word.start) });
-              const occurrences = t(word.count === 1 ? 'ws.ep.countOne' : 'ws.ep.count', { n: word.count });
+              const occurrences = word.cues && word.cues.length > 0 ? word.cues : [word.firstCue];
+              const cycle = occurrences.length > 1;
+              const at = (occStep[word.key] ?? 0) % occurrences.length;
+              const jump = cycle
+                ? t('ws.ep.cycleTitle', {
+                  i: at + 1,
+                  n: occurrences.length,
+                  time: fmtTime(word.cueStarts?.[at] ?? word.start),
+                })
+                : t('ws.ep.jumpTitle', { time: fmtTime(word.start) });
+              const occurrenceText = t(word.count === 1 ? 'ws.ep.countOne' : 'ws.ep.count', { n: word.count });
+              const saveLabel = t('ws.ep.saveWord', { word: word.label });
               return (
                 <li
                   key={word.key}
@@ -235,10 +475,37 @@ function EpisodeWordsView({ words, study, onSeek }: EpisodeWordsProps) {
                     </span>
                   )}
                   {word.level && <span className={META_BADGE} title={t('wp.cefrLevel', { level: word.level })}>{word.level}</span>}
-                  <span className="ml-auto shrink-0 text-[12px] tabular-nums text-zinc-400 dark:text-zinc-400" title={occurrences}>
-                    <span aria-hidden="true">×{word.count}</span>
-                    <span className="sr-only">{occurrences}</span>
-                  </span>
+                  {cycle ? (
+                    <button
+                      type="button"
+                      data-ep-occ
+                      onClick={() => jumpOccurrence(word)}
+                      title={jump}
+                      className={`ml-auto shrink-0 h-5 px-1.5 rounded-full text-[11.5px] tabular-nums text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.08] dark:bg-indigo-400/[0.13] hover:bg-indigo-500/[0.16] dark:hover:bg-indigo-400/[0.20] ${FOCUS}`}
+                    >
+                      <span aria-hidden="true">×{word.count}</span>
+                      <span className="sr-only">{`${occurrenceText} — ${jump}`}</span>
+                    </button>
+                  ) : (
+                    <span className="ml-auto shrink-0 text-[12px] tabular-nums text-zinc-400 dark:text-zinc-400" title={occurrenceText}>
+                      <span aria-hidden="true">×{word.count}</span>
+                      <span className="sr-only">{occurrenceText}</span>
+                    </span>
+                  )}
+                  {/* Capture-flow save: without a handler it marks the word known. */}
+                  {word.status !== 'known' && !study.inAnki(word.key) && (
+                    <button
+                      type="button"
+                      data-ep-save
+                      disabled={Boolean(onSaveWord) && capturing}
+                      onClick={() => saveEpisodeWord(word, i)}
+                      title={saveLabel}
+                      aria-label={saveLabel}
+                      className={`w-6 h-6 shrink-0 rounded-full inline-flex items-center justify-center text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.10] dark:bg-indigo-400/[0.14] hover:bg-indigo-500/[0.20] dark:hover:bg-indigo-400/[0.24] disabled:opacity-40 ${ROW_ACTION} ${FOCUS}`}
+                    >
+                      <Plus size={11.5} weight="bold" />
+                    </button>
+                  )}
                   {/* Learning can also become known (the card stays in Anki). */}
                   <button
                     type="button"
