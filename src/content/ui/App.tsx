@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { t, currentLocale } from '../../shared/i18n';
 import { createPortal } from 'react-dom';
 import { Toaster, toast } from 'sonner';
@@ -42,7 +42,7 @@ import { resolvePlayerRoot, shouldRenderFloatingStudyBar, shouldUseOwnedPlayerBa
 import { OWNED_BAR_BOTTOM_OFFSET_PX, PlayerBar } from './PlayerBar';
 import { PlayerTopBar } from './PlayerTopBar';
 import { PlayerSkipPrompt } from './PlayerSkipPrompt';
-import { combineControlsVisibility } from './overlay-geometry';
+import { combineControlsVisibility, toBox, type OverlayBox } from './overlay-geometry';
 import { SlideColumn } from './SlideColumn';
 import { requestSwitchFocus } from './column-switch-focus';
 import { lemmaCandidates } from '../nlp/lemma';
@@ -57,11 +57,13 @@ import {
 import { useEpisode } from './useEpisode';
 import { useNoCueNotice } from './no-cues-notice';
 import { detectTrackLanguage, isLanguageMismatch } from './cue-language';
-import { cueIndexAt, useStudyPlayback } from './useStudyPlayback';
+import { cueIndexAt, readPlaybackTimeMs, useStudyPlayback } from './useStudyPlayback';
 import { buildCueRequestFields } from './save-request';
 import { SLOW_REPLAY_RATE } from '../platform-adapters/playback';
 import { TranscriptRail, type NativeLineCue } from './TranscriptRail';
 import { StudyBar } from './StudyBar';
+import { SessionHarvestCard } from './SessionHarvestCard';
+import { buildEpisodeVocabulary } from './EpisodeWords';
 import {
   applyColumnsCss, computeColumnLayout, computeColumnVisibility, RAIL_WIDTH_PX, PANEL_WIDTH_PX,
 } from './columns-css';
@@ -221,6 +223,153 @@ function StudyPausedPill({
     );
   }
   return null;
+}
+
+/* ── Toasts over the VISIBLE video stage ──────────────────────────────────
+ *
+ * Sonner pins a top-center toaster to the viewport. Over a player that is not
+ * the viewport (a letterboxed frame, a video shrunk by the study column,
+ * YouTube theater mode, native fullscreen) that lands on the wrong half of the
+ * screen. The anchor is derived from the video element's LIVE box, so every
+ * layout the player can be in resolves without a per-platform case.
+ *
+ * `reservedRight` covers the platforms whose player the column CSS cannot
+ * shrink (the columns then float OVER the video): the visible stage ends where
+ * the docked column begins, not where the video does. When the platform did
+ * accept the shrink the video's right edge already coincides with that line
+ * and the min() is a no-op. The floating (popup) panel is not a column — it is
+ * draggable and reserves nothing (columns-css.ts contract).
+ */
+export interface ToastAnchor {
+  x: number;
+  top: number;
+}
+
+/** Sonner's Toaster width (372 px) split in half — the clamp keeps it on screen. */
+const TOAST_HALF_WIDTH_PX = 186;
+const TOAST_EDGE_PX = 12;
+/** Clearance from the player's top edge, below the site's own top chrome. */
+const TOAST_STAGE_TOP_PX = 14;
+const TOAST_MIN_TOP_PX = 56;
+/** Native fullscreen has no page chrome left to clear. */
+const TOAST_FULLSCREEN_TOP_PX = 18;
+const TOAST_FALLBACK_TOP_PX = 58;
+
+/**
+ * Pure: the toaster's viewport anchor from the stage's box.
+ *
+ * Horizontal: the stage's centre, clamped so the toast never leaves the
+ * viewport; a docked column that floats over the stage shortens its right
+ * edge first. Vertical: 14 px below the picture's top, with the 56 px floor
+ * that clears a site's top chrome — except in native fullscreen, where 18 px
+ * is the whole margin available.
+ */
+export function computeToastAnchor(input: {
+  viewportWidth: number;
+  stage: OverlayBox | null;
+  reservedRight?: number;
+  fullscreen?: boolean;
+}): ToastAnchor {
+  const { stage, reservedRight = 0, fullscreen = false } = input;
+  const vw = Number.isFinite(input.viewportWidth) && input.viewportWidth > 0 ? input.viewportWidth : 0;
+  const fallbackX = vw > 0 ? Math.round(vw / 2) : 640;
+  if (!stage || !(stage.width > 0) || !(stage.height > 0)) {
+    return { x: fallbackX, top: fullscreen ? TOAST_FULLSCREEN_TOP_PX : TOAST_FALLBACK_TOP_PX };
+  }
+  const rightEdge = reservedRight > 0 && vw > 0
+    ? Math.min(stage.x + stage.width, vw - reservedRight)
+    : stage.x + stage.width;
+  const rawX = rightEdge > stage.x ? stage.x + (rightEdge - stage.x) / 2 : fallbackX;
+  const halfToast = Math.min(TOAST_HALF_WIDTH_PX, Math.floor(Math.max(0, vw - 24) / 2));
+  const minX = halfToast + TOAST_EDGE_PX;
+  const maxX = vw - halfToast - TOAST_EDGE_PX;
+  const x = vw > 0 && minX <= maxX
+    ? Math.round(Math.max(minX, Math.min(maxX, rawX)))
+    : Math.round(rawX);
+  const top = fullscreen
+    ? TOAST_FULLSCREEN_TOP_PX
+    : Math.max(TOAST_MIN_TOP_PX, Math.round(stage.y + TOAST_STAGE_TOP_PX));
+  return { x, top };
+}
+
+function nativeFullscreenActive(doc: Document | null): boolean {
+  if (!doc) return false;
+  return Boolean(doc.fullscreenElement
+    ?? (doc as Document & { webkitFullscreenElement?: Element | null }).webkitFullscreenElement
+    ?? null);
+}
+
+export interface StageToasterProps {
+  /** The page's `<video>`; its live box is the visible stage. */
+  video: HTMLVideoElement | null;
+  theme: 'light' | 'dark';
+  /** Width the open docked column (rail or panel) covers on the right, px. */
+  reservedRight?: number;
+}
+
+/**
+ * The one Toaster. Writes the stage anchor into `--kvl-toast-x` /
+ * `--kvl-toast-top`; theme.css consumes them in `.kvl-stage-toaster`.
+ */
+export function StageToaster({ video, theme, reservedRight = 0 }: StageToasterProps) {
+  const [anchor, setAnchor] = useState<ToastAnchor>(() => ({
+    x: typeof window === 'undefined' ? 640 : Math.round(window.innerWidth / 2),
+    top: TOAST_FALLBACK_TOP_PX,
+  }));
+
+  useLayoutEffect(() => {
+    const doc = video?.ownerDocument ?? (typeof document === 'undefined' ? null : document);
+    let frame: number | null = null;
+    const compute = () => {
+      frame = null;
+      const rect = video?.getBoundingClientRect();
+      const next = computeToastAnchor({
+        viewportWidth: typeof window === 'undefined' ? 0 : window.innerWidth,
+        stage: rect && rect.width > 0 && rect.height > 0 ? toBox(rect) : null,
+        reservedRight,
+        fullscreen: nativeFullscreenActive(doc),
+      });
+      setAnchor((prev) => (prev.x === next.x && prev.top === next.top ? prev : next));
+    };
+    // One recompute per frame: resize/scroll can fire in bursts and a setState
+    // per event would re-render the whole App tree on every scroll tick.
+    const schedule = () => {
+      if (frame !== null) return;
+      frame = requestAnimationFrame(compute);
+    };
+
+    // First paint reads the box synchronously; RO/resize/scroll only refine it.
+    compute();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    if (observer && video) observer.observe(video);
+    window.addEventListener('resize', schedule);
+    // Capture: an inner scroller can move the video without a window scroll
+    // event reaching the bubble phase.
+    window.addEventListener('scroll', schedule, true);
+    doc?.addEventListener('fullscreenchange', schedule);
+    doc?.addEventListener('webkitfullscreenchange', schedule);
+    return () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      observer?.disconnect();
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule, true);
+      doc?.removeEventListener('fullscreenchange', schedule);
+      doc?.removeEventListener('webkitfullscreenchange', schedule);
+    };
+  }, [video, reservedRight]);
+
+  return (
+    <Toaster
+      position="top-center"
+      theme={theme}
+      className={`${theme} kvl-stage-toaster`}
+      style={{
+        '--width': '372px',
+        '--kvl-toast-x': `${anchor.x}px`,
+        '--kvl-toast-top': `${anchor.top}px`,
+      } as CSSProperties}
+    />
+  );
 }
 
 /** Owned here so a docked ⇄ floating switch never resets the open tab. */
@@ -456,6 +605,60 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // Latest study playback for the long-lived watchdog and key listeners.
   const studyPlaybackRef = useRef(studyPlayback);
   studyPlaybackRef.current = studyPlayback;
+
+  // ── Session harvest: the end of the last cue ─────────────────────────────
+  // The card is offered once the playhead crosses the last cue's end and stays
+  // dismissed for that media identity. The clock is the one `useStudyPlayback`
+  // already publishes — no second time source, no per-frame reads.
+  const [harvestOpen, setHarvestOpen] = useState(false);
+  const [harvestDismissedFor, setHarvestDismissedFor] = useState<string | null>(null);
+  const episodeIdentity = useMemo(() => {
+    const media = episode.media;
+    if (media) {
+      return [
+        media.platform,
+        media.series ?? media.title,
+        media.season ?? '',
+        media.episode ?? '',
+        media.url,
+      ].join('|');
+    }
+    return videoElement?.currentSrc ?? '';
+  }, [episode.media, videoElement]);
+  const lastCue = episode.cues.length > 0 ? episode.cues[episode.cues.length - 1] : null;
+  useEffect(() => {
+    // A different episode gets its own harvest, even when the previous one was
+    // dismissed at the end.
+    setHarvestOpen(false);
+  }, [episodeIdentity]);
+  useEffect(() => {
+    if (!enabled || !lastCue || !episodeIdentity) return;
+    if (harvestDismissedFor === episodeIdentity) return;
+    const endMs = lastCue.end;
+    const reached = () => readPlaybackTimeMs() >= endMs;
+    if (reached()) {
+      setHarvestOpen(true);
+      return;
+    }
+    const handle = window.setInterval(() => {
+      if (!reached()) return;
+      window.clearInterval(handle);
+      setHarvestOpen(true);
+    }, 400);
+    return () => window.clearInterval(handle);
+  }, [enabled, lastCue, episodeIdentity, harvestDismissedFor]);
+  const closeHarvest = useCallback(() => {
+    setHarvestOpen(false);
+    if (episodeIdentity) setHarvestDismissedFor(episodeIdentity);
+  }, [episodeIdentity]);
+  const replayHarvestEpisode = useCallback(() => {
+    setHarvestOpen(false);
+    studyPlaybackRef.current.seekCue(0);
+  }, []);
+  const harvestVocabulary = useMemo(
+    () => (harvestOpen ? buildEpisodeVocabulary(episode.cues, cueLanguage) : []),
+    [harvestOpen, episode.cues, cueLanguage],
+  );
   // AI is wired to the F7 port: the explain action only appears when the user
   // configured a provider + key.
   const aiOn = aiConfigured(ai);
@@ -536,6 +739,15 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     () => computeColumnLayout(columnVisibility, viewportWidth),
     [columnVisibility, viewportWidth],
   );
+  // Toast anchor: subtract the open docked column from the stage only when it
+  // floats OVER the video (overlay mode). When the platform's player accepted
+  // the shrink, the video's right edge already stops where the column begins
+  // and the subtraction is a no-op. The floating popup panel is not a column.
+  const toastReservedRight = railVisible
+    ? columnLayout.railWidth || RAIL_WIDTH_PX
+    : panelDocked
+      ? columnLayout.panelWidth || PANEL_WIDTH_PX
+      : 0;
   // The two columns are separate subtrees: a button in one hands the keyboard
   // to the other instead of leaving focus on the player.
   const railHostRef = useRef<HTMLDivElement | null>(null);
@@ -694,6 +906,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     const platform = adapter?.platform ?? undefined;
     wakeNativeRow(resolvePlayerRoot(platform ?? 'generic', videoElement), videoElement);
   }, [adapter?.platform, videoElement]);
+
+  /**
+   * Next episode is the platform's own affordance: wake its row and click the
+   * native control. The harvest card only shows the action when this callback
+   * exists, so a platform without the control gets no dead button.
+   */
+  const goNextEpisode = useCallback(() => {
+    wakeNativeControls();
+    document
+      .querySelector<HTMLElement>('[data-uia="control-next"], [data-uia="next-episode-seamless-button"]')
+      ?.click();
+  }, [wakeNativeControls]);
 
   // Apply the "Limpieza visual" CSS whenever the toggles change. The CSS is
   // platform-aware (the matching selectors live in cleanup-css.ts) so the
@@ -2244,6 +2468,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           <SubtitleOverlay
             noCuesNotice={noCuesNotice}
             noticePlatform={adapter?.platform}
+            playback={adapter?.playback ?? null}
             languageMismatch={languageMismatch}
             subtitleStyles={subtitleStyles}
             cue={activeCue}
@@ -2381,7 +2606,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       }}
     >
       <div className="pointer-events-auto">
-        <Toaster position="top-center" theme={isDarkMode ? 'dark' : 'light'} />
+        <StageToaster
+          video={videoElement}
+          theme={isDarkMode ? 'dark' : 'light'}
+          reservedRight={toastReservedRight}
+        />
       </div>
 
       {/* Every `title` inside either closed root becomes the Kivara tooltip
@@ -2389,6 +2618,31 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       <TooltipHost roots={tooltipRoots} />
 
       {overlayPortal}
+
+      {/* End of the dialogue: the harvest card rides the video host so it
+          stays inside the player in fullscreen. Its own wrapper opts back
+          into pointer events (the overlay portal is pointer-events-none). */}
+      {enabled && harvestOpen && captureView === null && videoOverlayRoot &&
+        createPortal(
+          <PortalContainerProvider container={videoPortalContainer ?? null}>
+            <div
+              className={`absolute inset-0 pointer-events-none ${isDarkMode ? 'dark' : 'light'}`}
+              style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
+            >
+              <SessionHarvestCard
+                open
+                words={harvestVocabulary}
+                study={studyBinding}
+                cardTheme={subtitleStyles.cardTheme}
+                isDarkMode={isDarkMode}
+                onClose={closeHarvest}
+                onReplayEpisode={replayHarvestEpisode}
+                onNextEpisode={ownedBar ? goNextEpisode : undefined}
+              />
+            </div>
+          </PortalContainerProvider>,
+          videoOverlayRoot!,
+        )}
 
       {/* Netflix: own the whole bottom bar so it follows the mock design.
           Playback still delegates to the adapter/controller; the host's real

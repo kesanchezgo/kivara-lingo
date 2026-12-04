@@ -19,11 +19,13 @@ import { LanguageMismatchNotice } from './language-mismatch';
 import { sendMessage } from 'webext-bridge/content-script';
 import { readTranslation, rememberTranslation } from './translation-cache';
 import { StudyBadges } from './StudyBadges';
+import { ShadowingBar } from './ShadowingBar';
 import { getShadowRoot } from '../shadow-host';
 import { toast } from 'sonner';
 import {
-  Volume1, Copy, Check, Quote, MousePointerClick, BookOpenCheck, ListChecks,
+  Volume1, Mic, Copy, Check, Quote, MousePointerClick, BookOpenCheck, ListChecks,
 } from '../../ui/icons';
+import type { PlaybackController } from '../platform-adapters/types';
 import type {
   SubtitleStyles,
   Mode,
@@ -149,6 +151,12 @@ export interface SubtitleOverlayProps {
    * an Anki card. Absent, the overlay draws only the expression bracket (F3).
    */
   study?: StudyBinding;
+  /**
+   * The platform playback controller, when the caller owns one. The shadowing
+   * bar uses it to listen to the REAL scene between `cue.start` and `cue.end`;
+   * absent, the scene falls back to the overlay's speech-synthesis path.
+   */
+  playback?: PlaybackController | null;
 }
 
 const hexToRgb = (hex: string) => {
@@ -185,9 +193,12 @@ export function SubtitleOverlay({
   onNothingToSave,
   study,
   barHeightPx = 0,
+  playback = null,
 }: SubtitleOverlayProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Shadowing practice replaces the sentence toolbar while it is open.
+  const [shadowingOpen, setShadowingOpen] = useState(false);
   // Word hover: a repeated word in the line opens ONE card, keyed by index.
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -279,8 +290,11 @@ export function SubtitleOverlay({
   };
 
   // A new cue unmounts the hovered token without a mouseleave — drop the card.
+  // The shadowing take belongs to the line it was recorded against, so a cue
+  // change closes the bar (its own cleanup stops mic, timers and audio).
   useEffect(() => {
     clearLookup();
+    setShadowingOpen(false);
     setAltExpandedKey(null);
     setRovingIdx(-1);
     focusOpenRef.current = null;
@@ -288,7 +302,10 @@ export function SubtitleOverlay({
 
   // Reading mode has no cards or selection: nothing invisible stays open.
   useEffect(() => {
-    if (reading) clearLookup();
+    if (reading) {
+      clearLookup();
+      setShadowingOpen(false);
+    }
   }, [reading]);
 
   // Escape closes the card and the free selection (hover never focuses it).
@@ -838,8 +855,8 @@ export function SubtitleOverlay({
   };
 
   useEffect(() => {
-    onTokenHoverChange?.(hoveredKey !== null);
-  }, [hoveredKey, onTokenHoverChange]);
+    onTokenHoverChange?.(hoveredKey !== null || shadowingOpen);
+  }, [hoveredKey, shadowingOpen, onTokenHoverChange]);
 
   const toggleExpandMWE = (key: string) => {
     setExpandedMWEs((prev) => {
@@ -1062,7 +1079,7 @@ export function SubtitleOverlay({
   const showHint = !hintSeen && !reading && !capturing && !isHovered;
   // The sentence toolbar is only usable while the plate is hovered with no
   // card open; when it is faded out its buttons must leave the tab order.
-  const toolbarOpen = isHovered && hoveredKey === null && !reading && !selectionText;
+  const toolbarOpen = isHovered && hoveredKey === null && !reading && !selectionText && !shadowingOpen;
   const fontSize = subtitleStyles.fontSize ?? 24;
 
   return (
@@ -1141,9 +1158,20 @@ export function SubtitleOverlay({
         {/* Invisible bridge: crossing the gap never fires mouseleave */}
         <div className="absolute -top-14 w-full h-14 bg-transparent z-0" />
 
+        {/* Shadowing practice — replaces the phrase toolbar while it is open. */}
+        {!reading && shadowingOpen && !selectionText && (
+          <ShadowingBar
+            sentence={targetSentence}
+            startMs={cue?.start}
+            endMs={cue?.end}
+            playback={playback}
+            onClose={() => setShadowingOpen(false)}
+          />
+        )}
+
         {/* Free-selection toolbar — replaces the sentence toolbar while a
             Shift+click range is active. */}
-        {!reading && selectionText && (
+        {!reading && selectionText && !shadowingOpen && (
           <div className="absolute -top-12 z-20 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-indigo-400/40 p-1 rounded-xl shadow-xl transition-opacity duration-200">
             <span className="text-[12px] font-medium text-zinc-400 px-2">{t('ovl.selectionLabel')}</span>
             <div className="w-px h-3.5 bg-indigo-400/40" />
@@ -1189,6 +1217,16 @@ export function SubtitleOverlay({
             aria-label={t('overlay.playSentenceTitle')}
           >
             <Volume1 size={14} />
+          </button>
+          <button
+            type="button"
+            tabIndex={toolbarOpen ? 0 : -1}
+            onClick={(e) => { e.stopPropagation(); setShadowingOpen(true); }}
+            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-300/80"
+            title={t('shadow.btnTitle')}
+            aria-label={t('shadow.btnTitle')}
+          >
+            <Mic size={14} />
           </button>
           <button
             type="button"

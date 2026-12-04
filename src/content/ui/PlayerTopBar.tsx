@@ -4,13 +4,14 @@
  * Netflix's own top chrome (the ← back arrow and the ⚑ flag) is hidden by the
  * owned bar's sheet, so the two things that live up there are re-rendered here
  * in the same glass language as the bottom tray: a way back, the title of what
- * is playing, and the three study badges.
+ * is playing, and the three study badges. The listen-first witness chip rides
+ * the same line and is the one piece that survives the chrome auto-hiding.
  *
  * It follows the bottom tray's visibility so the pair behaves like one piece of
  * chrome: resting pointer and no focus means both fade out together.
  */
 import { useCallback, useEffect, useRef } from 'react';
-import { ChevronLeft } from '../../ui/icons';
+import { ChevronLeft, Ear } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { wakeNativeRow } from './cleanup-css';
@@ -34,13 +35,18 @@ export interface PlayerTopBarProps {
    */
   expandedMWEs: Set<string>;
   onRejoinAll: () => void;
+  /**
+   * The Kivara side panel is the only study surface on screen: there is no
+   * player chrome left for the listen-first witness to belong to.
+   */
+  panelOnly?: boolean;
 }
 
 const NATIVE_BACK = '[data-uia="control-nav-back"]';
 /** How long the site gets to react before we fall back to history. */
 const BACK_FALLBACK_MS = 180;
 
-export function PlayerTopBar({ visible, capturing = false, popupOpen = false, title, subtitle, expandedMWEs, onRejoinAll }: PlayerTopBarProps) {
+export function PlayerTopBar({ visible, capturing = false, popupOpen = false, title, subtitle, expandedMWEs, onRejoinAll, panelOnly = false }: PlayerTopBarProps) {
   // One flag for "the user can touch this bar". The ROOT stays
   // `pointer-events-none` on purpose: it spans the whole top band, and the
   // empty middle of that band must let clicks through to the video (the
@@ -80,17 +86,28 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
   }, []);
 
   const shown = visible && !capturing;
+  /**
+   * The witness: while listen-first hides the line, the mode must never look
+   * like a broken player. This text chip stays on the top line even when the
+   * rest of the chrome auto-hides, so the user always has one click back to
+   * subtitles. It stands down in Reading (no cards to listen for), during a
+   * clean capture, under a native popup, and when the panel is the only
+   * surface left.
+   */
+  const witness = listenFirst && !reading && !panelOnly && !capturing && !popupOpen;
+  const keepWitnessVisible = shown || witness;
+  const turnOffListenTitle = t('player.modeTurnOffTitle', { mode: t('player.modeListenChip') });
 
   return (
     <div
       data-kvl-player-top=""
       data-kvl-top-hidden={shown ? undefined : ''}
       className={`absolute top-4 left-4 right-4 z-20 flex items-start justify-between gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 ${
-        shown ? 'opacity-100' : 'opacity-0'
+        keepWitnessVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
       {/* ── Left: back + what is playing ───────────────────────────────── */}
-      <div className="flex min-w-0 items-center gap-2">
+      <div className={`flex min-w-0 items-center gap-2 transition-opacity duration-300 ${shown ? 'opacity-100' : 'opacity-0'} focus-within:opacity-100`}>
         <div className={`h-9 ${title ? 'pl-1.5 pr-3' : 'px-1'} flex items-center gap-2 rounded-xl bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)] ${capsulePointer}`}>
           <button
             type="button"
@@ -116,16 +133,32 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
         </div>
       </div>
 
-      {/* ── Right: the study badges, on the same top line ──────────────── */}
+      {/* ── Right: the listen-first witness + the study badges ─────────── */}
       <div className={`flex items-center gap-1.5 shrink-0 ${capsulePointer}`}>
-        <StudyBadges
-          expandedMWEs={expandedMWEs}
-          onRejoinAll={onRejoinAll}
-          listenFirst={listenFirst}
-          onToggleListenFirst={() => setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }))}
-          reading={reading}
-          onToggleMode={() => setMode(reading ? 'learning' : 'reading')}
-        />
+        {witness && (
+          <button
+            type="button"
+            onClick={() => setStudy((prev) => ({ ...prev, listenFirst: false }))}
+            aria-pressed={true}
+            aria-label={turnOffListenTitle}
+            title={turnOffListenTitle}
+            data-kvl-listen-witness=""
+            className="pointer-events-auto kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
+          >
+            <Ear size={13} className="text-indigo-300" />
+            <span>{t('player.modeListenChip')}</span>
+          </button>
+        )}
+        <div className={`flex items-center gap-1.5 transition-opacity duration-300 focus-within:opacity-100 ${capsulePointer} ${shown ? 'opacity-100' : 'opacity-0'}`}>
+          <StudyBadges
+            expandedMWEs={expandedMWEs}
+            onRejoinAll={onRejoinAll}
+            listenFirst={listenFirst}
+            onToggleListenFirst={() => setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }))}
+            reading={reading}
+            onToggleMode={() => setMode(reading ? 'learning' : 'reading')}
+          />
+        </div>
       </div>
     </div>
   );
