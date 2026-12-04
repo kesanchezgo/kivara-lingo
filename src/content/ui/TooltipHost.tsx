@@ -371,6 +371,7 @@ export function TooltipHost({ roots }: TooltipHostProps) {
       if (!(this instanceof HTMLElement)) return;
       if (trackedTips.delete(this)) origRemoveAttribute.call(this, 'data-kvl-tip');
     }
+    
     Element.prototype.removeAttribute = patchedRemoveAttribute;
 
     const findOpenPopovers = (): HTMLElement[] => {
@@ -495,6 +496,11 @@ export function TooltipHost({ roots }: TooltipHostProps) {
         let dialogMounted = false;
         for (const m of mutations) {
           if (m.type === 'attributes' && m.target instanceof HTMLElement) {
+            // Subtitle tokens toggle aria-expanded on hover. React commits the
+            // selection update through them; mutating the plate from this
+            // observer broke Shift+click selection (E2E behaviour.spec). They
+            // never carry a managed tip.
+            if (m.target.closest('.kvl-tok')) continue;
             if (m.target.hasAttribute('title')) {
               absorbElementTitle(m.target);
             }
@@ -537,6 +543,7 @@ export function TooltipHost({ roots }: TooltipHostProps) {
           closeNow(false);
         }
       });
+
       domObserver.observe(managed.scope, {
         subtree: true,
         childList: true,
@@ -565,7 +572,7 @@ export function TooltipHost({ roots }: TooltipHostProps) {
           // The pointer crossed into another Kivara root: one tip at a time.
           closeNow(true);
         }
-        if (target.closest('.kvl-hint')) {
+        if (target.closest('.kvl-hint, .kvl-tok')) {
           closeNow(false);
           return;
         }
@@ -605,7 +612,7 @@ export function TooltipHost({ roots }: TooltipHostProps) {
       const onFocusIn = (e: FocusEvent) => {
         const target = e.target instanceof HTMLElement ? e.target : null;
         if (!target || !isFocusVisible(target)) return;
-        if (target.closest('.kvl-hint')) return;
+        if (target.closest('.kvl-hint, .kvl-tok')) return;
         const tipEl = target.closest<HTMLElement>('[data-kvl-tip]');
         if (!tipEl) return;
         hoveredElRef.current = tipEl;
