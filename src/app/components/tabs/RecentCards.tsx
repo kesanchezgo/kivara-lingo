@@ -281,9 +281,6 @@ function RecentRow({
   const undoHidden = emphasize || busy
     ? ''
     : 'opacity-0 group-hover/r:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
-  const title = card.error
-    ? card.error
-    : [originLabel(card.source), card.deck, t(`lang.${card.lang}`), tagsOf(card).join(' ')].filter(Boolean).join(' · ');
 
   return (
     <li className="group/r pl-3.5 pr-2">
@@ -293,7 +290,6 @@ function RecentRow({
           <div className="flex items-baseline gap-1.5 min-w-0">
             <span
               className="text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 truncate shrink-0 max-w-[60%]"
-              title={card.word}
             >
               {card.word}
             </span>
@@ -303,12 +299,12 @@ function RecentRow({
               </span>
             )}
             {missing && (
-              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400/90 truncate min-w-0" title={missing}>
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400/90 truncate min-w-0">
                 · {missing}
               </span>
             )}
             {showLang && (
-              <Badge className="!h-4 !px-1 uppercase tracking-wide self-center" title={t(`lang.${card.lang}`)}>
+              <Badge className="!h-4 !px-1 uppercase tracking-wide self-center">
                 {card.lang}
               </Badge>
             )}
@@ -316,7 +312,6 @@ function RecentRow({
           {card.note && !editing && (
             <div
               className="text-[12px] leading-4 text-zinc-600 dark:text-zinc-300 truncate mt-0.5"
-              title={card.note}
             >
               {card.note}
             </div>
@@ -327,7 +322,7 @@ function RecentRow({
               : card.status === 'queued'
                 ? 'text-amber-700 dark:text-amber-400/90'
                 : 'text-zinc-500 dark:text-zinc-400'}`}
-            title={title}
+            title={card.error || undefined}
             data-card-tags={tagsOf(card).join(' ')}
           >
             {meta}

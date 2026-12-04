@@ -15,7 +15,7 @@
  * The word-status selector is F5. `statusSlot` is the hook point: F5 passes
  * the selector there and nothing in this file changes.
  */
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../../shared/i18n';
 import { sendMessage } from 'webext-bridge/content-script';
@@ -827,13 +827,16 @@ export function WordPopover({
     };
   }, [visible, onClose, onMouseLeave, pointerOverCard]);
 
-  const meta: DictionaryEntry = resolved.entry
-    ? { ...resolved.entry, token }
-    : {
-        token,
-        type: token.includes(' ') ? 'phrase' : 'word',
-        translation: resolved.remoteLoading ? '' : '—',
-      };
+  const meta: DictionaryEntry = useMemo(
+    () => (resolved.entry
+      ? { ...resolved.entry, token }
+      : {
+          token,
+          type: token.includes(' ') ? 'phrase' : 'word',
+          translation: resolved.remoteLoading ? '' : '—',
+        }),
+    [resolved.entry, resolved.remoteLoading, token],
+  );
   const isMWE = kind === 'mwe';
   const isPhrasal = isMWE && mweKind === 'phrasal';
   const hasEntry = !!resolved.entry;

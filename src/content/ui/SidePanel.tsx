@@ -330,11 +330,12 @@ export function SidePanel({
           isPopupMode ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
         }`}
         onMouseDown={handleDragStart}
-        title={isPopupMode ? t('panel.dragHint') : undefined}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           {isPopupMode && (
-            <GripVertical size={14} className="text-zinc-400 dark:text-zinc-600 shrink-0 -ml-1" aria-hidden="true" />
+            <span title={t('panel.dragHint')} className="shrink-0 -ml-1">
+              <GripVertical size={14} className="text-zinc-400 dark:text-zinc-600" aria-hidden="true" />
+            </span>
           )}
           <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0">
             <BrandGlyph size={16} className="text-white" />
