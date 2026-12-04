@@ -1080,7 +1080,6 @@ const CueRow = memo(function CueRow({
         role="button"
         tabIndex={0}
         aria-current={active ? 'true' : undefined}
-        title={jump}
         onClick={(event) => onSelect(index, event.shiftKey)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -1104,6 +1103,7 @@ const CueRow = memo(function CueRow({
         )}
         <div className="flex items-baseline gap-3">
           <span
+            title={jump}
             className={`w-9 text-[12px] tabular-nums shrink-0 ${
               active
                 ? 'text-indigo-500 dark:text-indigo-400 font-medium'
@@ -1111,6 +1111,7 @@ const CueRow = memo(function CueRow({
             }`}
           >
             {fmtTime(cue.start)}
+            <span className="sr-only">{jump}</span>
           </span>
           <p
             {...markContainerAttrs(newMarks)}

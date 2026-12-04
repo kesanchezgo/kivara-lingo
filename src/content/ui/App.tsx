@@ -14,6 +14,7 @@ import { useKivaraStore } from '../../shared/use-kivara-store';
 import { requestedPanelTab } from './panel-message';
 import { captureBestFrame, captureFrame, hasEncryptedMediaKeys } from '../capture/frame';
 import { comboFromEvent, normalizeCombo, readManifestCombos } from '../../shared/shortcuts';
+import { resolveCardTheme } from '../../shared/card-theme';
 import { dbgOnce } from '../../shared/logger';
 import { focusInsideKivaraZone, getShadowRoot, overKivaraZone } from '../shadow-host';
 import { PortalContainerProvider, usePortalContainer } from '../../ui/portal';
@@ -400,10 +401,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
 
   // `auto` is resolved here, once, for the surfaces App owns. The overlays
   // receive a concrete dark/light class and never have to guess.
-  const resolvedCardTheme: 'dark' | 'light' = (() => {
-    const choice = subtitleStyles.cardTheme ?? 'auto';
-    return choice === 'auto' ? (isDarkMode ? 'dark' : 'light') : choice;
-  })();
+  const resolvedCardTheme = resolveCardTheme(subtitleStyles.cardTheme, isDarkMode);
   // ── Tooltips: one host, both shadow roots (TooltipHost.tsx) ──────────────
   // The panel tree lives in this host's closed root; the overlay subtrees are
   // portalled into the video host's root. A document-level listener cannot
@@ -2580,6 +2578,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     lookupPaused,
     studyPlayback.autoPaused,
     studyPlayback.resume,
+    peekActive,
+    resolvedCardTheme,
   ]);
 
   // One props object for both panel surfaces. `panelTab` lives in App, so the

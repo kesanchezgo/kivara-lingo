@@ -38,6 +38,7 @@ import { tokenizeSentence } from '../nlp/tokenize';
 import { lookupDictionary } from '../nlp/dictionary';
 import { resolveContextGloss } from '../resolve-context-gloss';
 import { isPhraseLevelSave, type PhraseSavePath } from '../../shared/word-identity';
+import { resolveCardTheme } from '../../shared/card-theme';
 import { eventPathIsEditable } from '../utils/keyboard';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { aiConfigured } from '../../shared/ai-configured';
@@ -257,8 +258,7 @@ export function SubtitleOverlay({
   // TTML declared no xml:lang, and '' must read as the default 'en'.
   const cueLanguage = cue?.language || 'en';
   const reading = mode === 'reading';
-  const cardThemeSetting = subtitleStyles.cardTheme ?? 'auto';
-  const cardTheme = cardThemeSetting === 'auto' ? (isDarkMode ? 'dark' : 'light') : cardThemeSetting;
+  const cardTheme = resolveCardTheme(subtitleStyles.cardTheme, isDarkMode);
 
   // First-run hint: once per browser, never a permanent banner.
   const [hintSeen, setHintSeen] = useState(() => {
@@ -1428,7 +1428,6 @@ export function SubtitleOverlay({
                           setSelection(null);
                         }
                       }}
-                      title={wheelable ? t('overlay.altScrollHint') : undefined}
                       className={`kvl-tok rounded px-0.5 transition-colors duration-150 cursor-help outline-none focus-visible:ring-2 focus-visible:ring-indigo-300/80 ${stateCls}`}
                     >
                       {tok.text}

@@ -4,6 +4,7 @@ import { BrandGlyph } from '../../ui/BrandGlyph';
 import { t } from '../../shared/i18n';
 import { richText } from '../../shared/i18n/rich';
 import { useKivaraStore } from '../../shared/use-kivara-store';
+import { resolveCardTheme } from '../../shared/card-theme';
 
 export function WelcomeStep({ steps }: { steps: number }) {
   // The preview bubble is the word card: it follows the same auto/dark/light
@@ -11,7 +12,7 @@ export function WelcomeStep({ steps }: { steps: number }) {
   const subtitleStyles = useKivaraStore((s) => s.subtitleStyles);
   const isDarkMode = useKivaraStore((s) => s.isDarkMode);
   const themeChoice = subtitleStyles.cardTheme ?? 'auto';
-  const cardThemeClass = themeChoice === 'auto' ? (isDarkMode ? 'dark' : 'light') : themeChoice;
+  const cardThemeClass = resolveCardTheme(themeChoice, isDarkMode);
   const features = [
     { icon: <Subtitles size={16} />, title: t('onb.interactiveSubs'), desc: t('onb.interactiveSubsDesc') },
     { icon: <LayoutGrid size={16} />, title: t('onb.instantCards'), desc: t('onb.saveDirectDesc') },

@@ -73,6 +73,8 @@ function renderCard(options: {
   onClose?: () => void;
   onReplayEpisode?: () => void;
   onNextEpisode?: () => void;
+  cardTheme?: 'dark' | 'light' | 'auto';
+  isDarkMode?: boolean;
 } = { study: binding({}).study }) {
   const onClose = options.onClose ?? vi.fn();
   const onReplayEpisode = options.onReplayEpisode ?? vi.fn();
@@ -81,6 +83,8 @@ function renderCard(options: {
       open
       words={options.words ?? VOCABULARY}
       study={options.study}
+      cardTheme={options.cardTheme}
+      isDarkMode={options.isDarkMode}
       onClose={onClose}
       onReplayEpisode={onReplayEpisode}
       onNextEpisode={options.onNextEpisode}
@@ -211,5 +215,26 @@ describe('SessionHarvestCard — footer callbacks', () => {
     fireEvent.click(container.querySelector('[data-harvest-next]')!);
     expect(onNextEpisode).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('cardTheme', () => {
+  it('resolves auto to the PAGE theme instead of staying dark', () => {
+    const { unmount } = renderCard({ study: binding({}).study, cardTheme: 'auto', isDarkMode: false });
+    const light = screen.getByRole('dialog', { name: t('harvest.title') }).className.split(/\s+/);
+    expect(light).toContain('light');
+    expect(light).not.toContain('dark');
+    unmount();
+
+    renderCard({ study: binding({}).study, cardTheme: 'auto', isDarkMode: true });
+    const dark = screen.getByRole('dialog', { name: t('harvest.title') }).className.split(/\s+/);
+    expect(dark).toContain('dark');
+  });
+
+  it('honours an explicit light choice even on a dark page', () => {
+    renderCard({ study: binding({}).study, cardTheme: 'light', isDarkMode: true });
+    const classes = screen.getByRole('dialog', { name: t('harvest.title') }).className.split(/\s+/);
+    expect(classes).toContain('light');
+    expect(classes).not.toContain('dark');
   });
 });

@@ -326,6 +326,50 @@ function renderTipLine(line: string, secondary: boolean): ReactNode {
 
 /* ── Host ──────────────────────────────────────────────────────────────── */
 
+/* One removeAttribute patch for every mounted host. Two hosts can be alive at
+ * once (panel + overlay in different roots); each contributes its own tracked
+ * WeakSet, the patch consults all of them, and the original is restored only
+ * when the LAST host releases it. A per-instance restore would leave the other
+ * host's patch on the prototype or strip it while still in use. */
+const patchTrackedTips = new Set<WeakSet<HTMLElement>>();
+let realRemoveAttribute: typeof Element.prototype.removeAttribute | null = null;
+
+function patchedRemoveAttribute(this: Element, qualifiedName: string): void {
+  realRemoveAttribute!.call(this, qualifiedName);
+  if (qualifiedName.toLowerCase() !== 'title') return;
+  if (!(this instanceof HTMLElement)) return;
+  for (const tracked of patchTrackedTips) {
+    if (tracked.delete(this)) {
+      realRemoveAttribute!.call(this, 'data-kvl-tip');
+      break;
+    }
+  }
+}
+
+/** Ref-counted acquire; returns the matching release. */
+export function acquireRemoveAttributePatch(tracked: WeakSet<HTMLElement>): () => void {
+  if (patchTrackedTips.size === 0) {
+    realRemoveAttribute = Element.prototype.removeAttribute;
+    Element.prototype.removeAttribute = patchedRemoveAttribute;
+  }
+  patchTrackedTips.add(tracked);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    patchTrackedTips.delete(tracked);
+    if (patchTrackedTips.size === 0 && realRemoveAttribute) {
+      Element.prototype.removeAttribute = realRemoveAttribute;
+      realRemoveAttribute = null;
+    }
+  };
+}
+
+/** The ORIGINAL removeAttribute — never the patch, which would recurse. */
+function directRemoveAttribute(el: Element, name: string): void {
+  (realRemoveAttribute ?? Element.prototype.removeAttribute).call(el, name);
+}
+
 export function TooltipHost({ roots }: TooltipHostProps) {
   const [active, setActive] = useState<ActiveTip | null>(null);
   const [pos, setPos] = useState<TipPos | null>(null);
@@ -353,26 +397,8 @@ export function TooltipHost({ roots }: TooltipHostProps) {
     const scopes = resolveScopes(rootsRef.current);
     if (!scopes.length) return;
 
-    const origRemoveAttribute = Element.prototype.removeAttribute;
-    // Elements whose `data-kvl-tip` this host owns. The patch below only
-    // touches these — an unrelated node outside the managed roots keeps its
-    // attributes (and its native title) exactly as it was.
     const trackedTips = new WeakSet<HTMLElement>();
-
-    /**
-     * React sets `title={undefined}` with `removeAttribute('title')`. The
-     * attribute is already gone (the sweep absorbed it), so no mutation fires
-     * and a MutationObserver alone cannot clear the stale tip. The patch
-     * observes the CALL. It restores in the effect cleanup.
-     */
-    function patchedRemoveAttribute(this: Element, qualifiedName: string): void {
-      origRemoveAttribute.call(this, qualifiedName);
-      if (qualifiedName.toLowerCase() !== 'title') return;
-      if (!(this instanceof HTMLElement)) return;
-      if (trackedTips.delete(this)) origRemoveAttribute.call(this, 'data-kvl-tip');
-    }
-    
-    Element.prototype.removeAttribute = patchedRemoveAttribute;
+    const releasePatch = acquireRemoveAttributePatch(trackedTips);
 
     const findOpenPopovers = (): HTMLElement[] => {
       const found: HTMLElement[] = [];
@@ -386,9 +412,9 @@ export function TooltipHost({ roots }: TooltipHostProps) {
     const absorbElementTitle = (el: HTMLElement) => {
       if (!el.hasAttribute('title')) return;
       const raw = el.getAttribute('title') ?? '';
-      // `origRemoveAttribute`: removing `title` through the patched method
+      // `directRemoveAttribute`: removing `title` through the patched method
       // would erase the `data-kvl-tip` stored two lines below.
-      origRemoveAttribute.call(el, 'title');
+      directRemoveAttribute(el, 'title');
       if (raw.trim()) {
         el.setAttribute('data-kvl-tip', raw);
         trackedTips.add(el);
@@ -402,7 +428,7 @@ export function TooltipHost({ roots }: TooltipHostProps) {
         }
       } else {
         trackedTips.delete(el);
-        origRemoveAttribute.call(el, 'data-kvl-tip');
+        directRemoveAttribute(el, 'data-kvl-tip');
       }
     };
 
@@ -480,6 +506,15 @@ export function TooltipHost({ roots }: TooltipHostProps) {
         if (!immediate && pt) {
           const topHit = hitTest(managed.scope, pt.x, pt.y);
           if (topHit && !el.contains(topHit) && !topHit.contains(el)) return;
+          // The owning root answered for itself; a page-level layer can still
+          // cover the WHOLE Kivara host (consent wall, site modal). At document
+          // level a closed root answers with its host, so anything that is not
+          // the host and not inside it is a foreign top layer.
+          if (managed.scope instanceof ShadowRoot) {
+            const host = managed.scope.host;
+            const docHit = host.ownerDocument.elementFromPoint(pt.x, pt.y);
+            if (docHit && docHit !== host && !host.contains(docHit)) return;
+          }
         }
         const latest = el.getAttribute('data-kvl-tip') ?? '';
         if (shouldSuppressTip(el, latest)) return;
@@ -663,7 +698,7 @@ export function TooltipHost({ roots }: TooltipHostProps) {
       clearTimer();
       for (const observer of observers) observer.disconnect();
       for (const cleanup of cleanups) cleanup();
-      Element.prototype.removeAttribute = origRemoveAttribute;
+      releasePatch();
       document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('wheel', onViewportShift, true);
       window.removeEventListener('scroll', onViewportShift, true);

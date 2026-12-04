@@ -20,6 +20,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Check, GraduationCap, ListChecks, RotateCcw, SkipForward, X } from '../../ui/icons';
 import { t } from '../../shared/i18n';
+import { resolveCardTheme } from '../../shared/card-theme';
 import {
   Button, FOCUS, IconButton, IconTile, surface, tx,
 } from '../../ui/primitives/settings-primitives';
@@ -74,9 +75,7 @@ export function SessionHarvestCard({
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  const resolvedTheme: 'dark' | 'light' = cardTheme === 'dark' || cardTheme === 'light'
-    ? cardTheme
-    : (isDarkMode ? 'dark' : 'light');
+  const resolvedTheme = resolveCardTheme(cardTheme, isDarkMode);
 
   useEffect(() => {
     if (!open) return;
