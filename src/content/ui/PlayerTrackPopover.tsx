@@ -200,34 +200,37 @@ export function PlayerTrackPopover({
         </div>
       )}
 
-      {/* ── Fixed footer: what Kivara does with the subtitles it reads ──── */}
-      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
+      {/* ── Settings footer: scrolls so the track columns keep real room ── */}
+      <div className="shrink-0 max-h-[45%] overflow-y-auto kvl-scroll">
+      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-1.5 flex items-center justify-between gap-3">
         <span className="text-[11px] font-medium text-zinc-300">{t('player.fontSize')}</span>
         <span className="flex items-center gap-1">
           <button
             type="button"
-            aria-label={t('player.fontSmaller')}
+            title={t('player.fontSmaller')}
             onClick={() => setSubtitleStyles((prev) => ({
               ...prev, fontSize: Math.max(20, prev.fontSize - 2),
             }))}
             className="w-7 h-6 rounded-md text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
-            A−
+            <span>A−</span>{' '}
+            <span className="sr-only">{t('player.fontSmaller')}</span>
           </button>
           <span className="kvl-num w-9 text-center text-[11px] text-zinc-400">{subtitleStyles.fontSize}px</span>
           <button
             type="button"
-            aria-label={t('player.fontLarger')}
+            title={t('player.fontLarger')}
             onClick={() => setSubtitleStyles((prev) => ({
               ...prev, fontSize: Math.min(52, prev.fontSize + 2),
             }))}
             className="w-7 h-6 rounded-md text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
-            A+
+            <span>A+</span>{' '}
+            <span className="sr-only">{t('player.fontLarger')}</span>
           </button>
         </span>
       </div>
-      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
+      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-1.5 flex items-center justify-between gap-3">
         <span className="text-[11px] font-medium text-zinc-400">{t('tr.title')}</span>
         <div
           role="radiogroup"
@@ -252,53 +255,41 @@ export function PlayerTrackPopover({
           ))}
         </div>
       </div>
-      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
-        <span className="min-w-0 flex flex-col">
-          <span className="text-[11px] font-medium text-zinc-300">{t('condense.title')}</span>
-          <span className="text-[10px] leading-snug text-zinc-500">{t('condense.desc')}</span>
-        </span>
+      <div className="shrink-0 border-t border-white/[0.06] px-2.5 py-1.5 flex items-center gap-1">
         <button
           type="button"
           role="switch"
           aria-checked={condenseSilences}
-          aria-label={t('condense.title')}
           onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: !prev.condenseSilences }))}
-          className={`h-6 px-2.5 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 shrink-0 ${
+          className={`h-7 min-w-0 flex-1 rounded-md px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
             condenseSilences ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
           }`}
         >
           {t('condense.short')}
         </button>
-      </div>
-      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
-        <span className="text-[11px] font-medium text-zinc-300">{t('listen.title')}</span>
         <button
           type="button"
           role="switch"
           aria-checked={listenFirst}
-          aria-label={t('listen.title')}
           onClick={() => setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }))}
-          className={`h-6 px-2.5 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 shrink-0 ${
+          className={`h-7 min-w-0 flex-1 rounded-md px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
             listenFirst ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
           }`}
         >
-          {listenFirst ? t('listen.title') : t('set.summaryOffM')}
+          {t('listen.title')}
         </button>
-      </div>
-      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
-        <span className="text-[11px] font-medium text-zinc-300">{t('set.readingMode')}</span>
         <button
           type="button"
           role="switch"
           aria-checked={mode === 'reading'}
-          aria-label={t('set.readingMode')}
           onClick={() => setMode(mode === 'reading' ? 'learning' : 'reading')}
-          className={`h-6 px-2.5 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 shrink-0 ${
+          className={`h-7 min-w-0 flex-1 rounded-md px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
             mode === 'reading' ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
           }`}
         >
-          {mode === 'reading' ? t('set.readingMode') : t('set.summaryOffM')}
+          {t('set.readingMode')}
         </button>
+      </div>
       </div>
     </div>
   );
