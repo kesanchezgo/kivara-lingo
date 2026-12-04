@@ -83,9 +83,10 @@ function props(overrides: Partial<TranscriptRailProps> = {}): TranscriptRailProp
   };
 }
 
-/** The three line rows: `role="button"` with a title, inside the scroll list. */
+/** The three line rows: `role="button"` inside each cue container. The jump
+ *  title moved to the timestamp span (Block D2), so it is no longer the hook. */
 function lineRows(container: HTMLElement): HTMLElement[] {
-  return Array.from(container.querySelectorAll<HTMLElement>('[role="button"][title]'));
+  return Array.from(container.querySelectorAll<HTMLElement>('[data-kvl-cue] > [role="button"]'));
 }
 
 describe('TranscriptRail', () => {
@@ -232,7 +233,7 @@ describe('TranscriptRail', () => {
   it('saves the only new word through the overlay capture callback', () => {
     const onSaveWord = vi.fn();
     render(<TranscriptRail {...props({ study: oneNewStudy, onSaveWord })} />);
-    const save = screen.getByTitle(/única palabra nueva/);
+    const save = screen.getByTitle(/Guardar «rat» en Anki/);
     fireEvent.click(save);
     expect(onSaveWord).toHaveBeenCalledWith('rat', 'The rat ships frames.');
   });

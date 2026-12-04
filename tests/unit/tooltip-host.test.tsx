@@ -18,7 +18,7 @@
 import React, { useState } from 'react';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, fireEvent, cleanup, waitFor } from '@testing-library/react';
-import { TooltipHost } from '../../src/content/ui/TooltipHost';
+import { TooltipHost, acquireRemoveAttributePatch } from '../../src/content/ui/TooltipHost';
 
 interface MountedRoot {
   host: HTMLElement;
@@ -170,5 +170,47 @@ describe('TooltipHost inside a closed shadow root', () => {
     // page's body (where Kivara's shadow stylesheet cannot reach it).
     expect(tip.getRootNode()).toBe(m.root);
     expect(document.body.contains(tip)).toBe(false);
+  });
+});
+
+describe('removeAttribute patch', () => {
+  it('stays installed until the LAST host releases it', () => {
+    const original = Element.prototype.removeAttribute;
+    const first = new WeakSet<HTMLElement>();
+    const second = new WeakSet<HTMLElement>();
+    const releaseFirst = acquireRemoveAttributePatch(first);
+    const releaseSecond = acquireRemoveAttributePatch(second);
+
+    expect(Element.prototype.removeAttribute).not.toBe(original);
+    releaseFirst();
+    expect(
+      Element.prototype.removeAttribute,
+      'the second host still owns the patch',
+    ).not.toBe(original);
+    releaseSecond();
+    expect(Element.prototype.removeAttribute).toBe(original);
+  });
+
+  it('clears the stored tip only for the host that tracked the element', () => {
+    const tracked = new WeakSet<HTMLElement>();
+    const other = new WeakSet<HTMLElement>();
+    const releaseTracked = acquireRemoveAttributePatch(tracked);
+    const releaseOther = acquireRemoveAttributePatch(other);
+    try {
+      const el = document.createElement('button');
+      el.setAttribute('data-kvl-tip', 'Guardar');
+      tracked.add(el);
+      el.removeAttribute('title');
+      expect(el.hasAttribute('data-kvl-tip')).toBe(false);
+
+      const foreign = document.createElement('button');
+      foreign.setAttribute('data-kvl-tip', 'Ajeno');
+      // Not tracked by either host: the patch must leave it alone.
+      foreign.removeAttribute('title');
+      expect(foreign.getAttribute('data-kvl-tip')).toBe('Ajeno');
+    } finally {
+      releaseTracked();
+      releaseOther();
+    }
   });
 });

@@ -549,3 +549,60 @@ test.describe('regressions', () => {
     await page.close();
   });
 });
+
+test.describe('tooltips in the closed root', () => {
+  test('hover paints the styled tooltip and no native title survives', async ({ context }) => {
+    test.setTimeout(90_000);
+    const page = await openDual(context);
+    await parkAt(page, 1);
+    await armBar(page);
+
+    // The play control carries its hint only as a `title`; TooltipHost must
+    // absorb it and paint the styled tip instead of the browser's.
+    const target = (await hitsOf(page, VIDEO_HOST)).find((hit) =>
+      /^(Reproducir|Pausar|Play|Pause)$/.test(hit.label),
+    );
+    expect(target, 'a titled play control in the bar').toBeTruthy();
+    await page.mouse.move(target!.cx, target!.cy);
+    await page.waitForTimeout(450);
+
+    // Closed shadow roots are invisible to the page's document; ask Chromium
+    // for the pierced tree. This is the check jsdom cannot make.
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('DOM.enable');
+    const evaluated = await cdp.send('Runtime.evaluate', {
+      expression: 'document.getElementById("kivara-lingo-video-host")',
+    });
+    const described = await cdp.send('DOM.describeNode', {
+      objectId: evaluated.result.objectId,
+      depth: -1,
+      pierce: true,
+    });
+
+    let tooltips = 0;
+    let nativeTitles = 0;
+    type PiercedNode = {
+      nodeType: number;
+      nodeName?: string;
+      attributes?: string[];
+      children?: PiercedNode[];
+      shadowRoots?: PiercedNode[];
+    };
+    const walk = (node: PiercedNode): void => {
+      if (node.nodeType === 1 && node.attributes) {
+        const attrs = node.attributes;
+        for (let i = 0; i < attrs.length; i += 2) {
+          if (attrs[i] === 'title') nativeTitles += 1;
+          if (attrs[i] === 'role' && attrs[i + 1] === 'tooltip') tooltips += 1;
+        }
+      }
+      for (const child of node.children ?? []) walk(child);
+      for (const shadow of node.shadowRoots ?? []) walk(shadow);
+    };
+    walk(described.node);
+
+    expect(tooltips, 'the styled tooltip is painted inside the closed root').toBeGreaterThan(0);
+    expect(nativeTitles, 'no native title attribute survives inside the root').toBe(0);
+    await page.close();
+  });
+});
