@@ -374,7 +374,10 @@ export async function clickRow(page: Page, index: number): Promise<void> {
   await page.mouse.move(at.x, at.y);
   await page.waitForTimeout(150);
   const row = await rowOf(page, index);
-  const target = centre(row);
+  // Click the row's right padding, not its centre: since the mock sync a click
+  // on a WORD opens the word card, and the centre of a line is usually a word.
+  // The padding still bubbles to the row's seek handler.
+  const target = { x: row.x + row.width - 8, y: row.y + row.height / 2 };
   await page.mouse.click(target.x, target.y);
 }
 

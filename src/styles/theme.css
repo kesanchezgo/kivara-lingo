@@ -632,6 +632,26 @@
   from { opacity: 0; transform: translateY(-5px); }
   to   { opacity: 1; transform: translateY(0); }
 }
+/* ── Toasts over the VISIBLE video stage ────────────────────────────────
+ * App measures the <video>'s live box (plus a docked column still floating
+ * over it) and writes --kvl-toast-x / --kvl-toast-top. Sonner's own rule pins
+ * the toaster to 50 % of the VIEWPORT; this one moves it over the picture, in
+ * normal layout and in native fullscreen alike. z-index 200: above the
+ * overlay columns, below the panel's dialogs/popovers. The selector outranks
+ * sonner's `[data-sonner-toaster][data-x-position=center]` (0,2,0), so no
+ * `!important` is needed for the position. */
+[data-sonner-toaster].kvl-stage-toaster[data-x-position="center"] {
+  z-index: 200;
+  left: var(--kvl-toast-x, 50%);
+  top: var(--kvl-toast-top, 18px);
+  right: auto;
+  transform: translateX(-50%);
+  transition: left 300ms cubic-bezier(.32, .72, 0, 1), top 220ms var(--kvl-ease);
+}
+[data-sonner-toaster].kvl-stage-toaster [data-sonner-toast][data-styled="true"] {
+  margin-inline: auto;
+}
+
 @keyframes kvl-toast-countdown {
   from { transform: scaleX(1); }
   to   { transform: scaleX(0); }
@@ -656,6 +676,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .kvl-press, .kvl-lift, .kvl-seg-pill, .kvl-chevron, .kvl-hint { transition: none !important; }
+  [data-sonner-toaster].kvl-stage-toaster { transition: none !important; }
   .kvl-lift:hover { transform: none !important; }
   .kvl-press:not(:disabled):not([aria-disabled="true"]):active,
   .kvl-lift:not(:disabled):active { transform: none !important; }

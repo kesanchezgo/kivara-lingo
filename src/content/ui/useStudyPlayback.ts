@@ -112,6 +112,12 @@ export interface StudyPlaybackOptions {
   pausedByKivara: MutableRefObject<boolean>;
   /** True while a capture is recording: no loop, no auto-pause, speed 1×. */
   suspended?: boolean;
+  /**
+   * Multi-line A–B loop, as cue indices. When set, crossing the END of the
+   * range's last cue jumps back to its first one; the single-cue loop is
+   * ignored for as long as the range exists.
+   */
+  loopRange?: { start: number; end: number } | null;
 }
 
 export interface StudyPlayback {
@@ -160,6 +166,7 @@ export function useStudyPlayback({
   video = null,
   pausedByKivara,
   suspended = false,
+  loopRange = null,
 }: StudyPlaybackOptions): StudyPlayback {
   const autoPause = useKivaraStore((state) => state.study.autoPauseCue);
   const loop = useChromeLocal(loopStore);
@@ -178,6 +185,8 @@ export function useStudyPlayback({
   cuesRef.current = cues;
   const loopRef = useRef(loop);
   loopRef.current = loop;
+  const loopRangeRef = useRef(loopRange);
+  loopRangeRef.current = loopRange;
   const speedRef = useRef(speed);
   speedRef.current = speed;
 
@@ -308,6 +317,27 @@ export function useStudyPlayback({
         controller.pause();
         markAutoPaused(true);
         return;
+      }
+      // Multi-line A–B loop: the cue whose end was crossed is the range's
+      // LAST line, so the playhead goes back to the FIRST one. The range owns
+      // the loop while it exists — the single-cue flag is not consulted.
+      const range = loopRangeRef.current;
+      if (range && range.start >= 0 && range.end >= range.start && list[range.start] && list[range.end]) {
+        const endCue = list[range.end];
+        if (endedCue === endCue) {
+          const startMs = Math.max(0, list[range.start].start + 10);
+          anchorAt(startMs);
+          void controller
+            .seek(startMs)
+            .then(() => {
+              anchorAt(startMs);
+              void controller.play().catch(() => {});
+            })
+            .catch(() => {
+              /* unseekable platform: the range simply does not loop */
+            });
+          return;
+        }
       }
       if (loopRef.current) {
         const start = endedCue.start;
