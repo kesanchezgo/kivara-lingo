@@ -93,7 +93,7 @@ const WORKLET_PLACEHOLDER = '/__PCM_WORKLET_URL__';
  * BASELINE constant in the same commit as the feature — that edit is the
  * conscious budget decision this test exists to force.
  */
-const CONTENT_SCRIPT_BASELINE_BYTES = 1_209_500;
+const CONTENT_SCRIPT_BASELINE_BYTES = 1_213_500;
 const SERVICE_WORKER_BASELINE_BYTES = 396_000;
 
 // The baseline above moved by +2 249 bytes for the Netflix household unlock:
@@ -136,6 +136,9 @@ const SERVICE_WORKER_BASELINE_BYTES = 396_000;
 // normalization. Measured: 1 462 350 bytes; baseline 1 207 000 (ceiling
 // 1 463 000, ~0.6 KB cushion). Final measured tree after the timeline dots and
 // the preview image: 1 464 901; baseline 1 209 500 (ceiling 1 465 500).
+//
+// Timeline parity: the shared lemma i+1 helper, dialogue bands and the hover
+// pill. Measured: 1 468 914 bytes; baseline 1 213 500 (ceiling 1 469 500).
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;

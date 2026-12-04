@@ -23,8 +23,9 @@ import { ShadowingBar } from './ShadowingBar';
 import { getShadowRoot } from '../shadow-host';
 import { toast } from 'sonner';
 import {
-  Volume1, Mic, Copy, Check, Quote, MousePointerClick, BookOpenCheck, ListChecks,
+  Volume1, Mic, Copy, Check, Quote, MousePointerClick, BookOpenCheck, ListChecks, Timer,
 } from '../../ui/icons';
+import { SLOW_REPLAY_RATE } from '../platform-adapters/playback';
 import type { PlaybackController } from '../platform-adapters/types';
 import type {
   SubtitleStyles,
@@ -100,6 +101,8 @@ export interface SubtitleOverlayProps {
    * holds the token; omitted means "save the whole set" — a selection or the
    * full plate. */
   onSaveCard: (token: string | undefined, sentence: string, lineIndex?: number, contextGloss?: string, phraseLevel?: boolean) => Promise<CreateCardResponse>;
+  /** Replay the current cue at the slow rate (App owns the controller). */
+  onReplaySlow?: () => void;
   /** "See in Anki" for a saved token (F4). */
   onSeeInAnki?: (token: string) => void;
   /** "Add this scene" to the note a saved token already has (F4). `kind` is
@@ -178,6 +181,7 @@ export function SubtitleOverlay({
   peek = false,
   saveRequestKey,
   onSaveCard,
+  onReplaySlow,
   onSeeInAnki,
   onAddContext,
   onTokenHoverChange,
@@ -1228,6 +1232,33 @@ export function SubtitleOverlay({
           >
             <Volume1 size={14} />
           </button>
+          {onReplaySlow && cue?.start != null && (
+            <button
+              type="button"
+              tabIndex={toolbarOpen ? 0 : -1}
+              onClick={(e) => { e.stopPropagation(); onReplaySlow(); }}
+              className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              title={t('player.slowBtnTitle', { speed: `${SLOW_REPLAY_RATE}×` })}
+              aria-label={t('player.slowBtnTitle', { speed: `${SLOW_REPLAY_RATE}×` })}
+            >
+              <Timer size={14} />
+            </button>
+          )}
+          {!reading && targetSentence.trim() && (
+            <button
+              type="button"
+              tabIndex={toolbarOpen ? 0 : -1}
+              onClick={(e) => {
+                e.stopPropagation();
+                void onSaveCard(undefined, targetSentence, undefined, undefined, true);
+              }}
+              className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              title={t('player.saveLineTitle')}
+              aria-label={t('player.saveLine')}
+            >
+              <Quote size={14} />
+            </button>
+          )}
           <button
             type="button"
             tabIndex={toolbarOpen ? 0 : -1}

@@ -21,6 +21,7 @@ import { t } from '../../shared/i18n';
 import { useLongPress } from '../../ui/hooks/useLongPress';
 import { onRadioKeyDown, radioTabIndex } from '../../ui/primitives/settings-primitives';
 import { PLAYBACK_SPEEDS } from '../platform-adapters/playback';
+import { cueIndexAt, mergeDialogueBands, type TimelineCue } from './timeline-model';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { nativePopupOpen } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
@@ -91,10 +92,12 @@ interface PlayerBarProps {
    * (it owns the cues). Drawn as a band over the progress surface.
    */
   loopRangeMs?: { start: number; end: number } | null;
-  /** Saved-card lines on the timeline (video ms). */
-  savedMarksMs?: number[];
-  /** Lines with exactly one new word, i+1 focus (video ms). */
-  iPlusOneMarksMs?: number[];
+  /** The episode cues the timeline paints (density bands, hover pill). */
+  timelineCues?: TimelineCue[];
+  /** Cue indices with exactly one new lemma (i+1). */
+  iPlusOneCueIndices?: number[];
+  /** Cue indices with a saved card. */
+  savedCueIndices?: number[];
 }
 
 /**
@@ -138,7 +141,7 @@ function fmtTime(ms: number): string {
   return `${hours > 0 ? `${hours}:` : ''}${mm}:${String(seconds).padStart(2, '0')}`;
 }
 
-function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null, savedMarksMs = [], iPlusOneMarksMs = [] }: {
+function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [] }: {
   duration: number;
   onSeek: (ms: number) => void;
   /** The bar is on screen and no native popup owns the pointer. */
@@ -148,10 +151,14 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   visible: boolean;
   /** Multi-line A–B loop bounds, in ms. */
   loopRangeMs?: { start: number; end: number } | null;
-  savedMarksMs?: number[];
-  iPlusOneMarksMs?: number[];
+  timelineCues?: TimelineCue[];
+  iPlusOneCueIndices?: number[];
+  savedCueIndices?: number[];
 }) {
   const time = usePlaybackTimeMs(visible);
+  const densityBands = useMemo(() => mergeDialogueBands(timelineCues), [timelineCues]);
+  const iPlusOneSet = useMemo(() => new Set(iPlusOneCueIndices), [iPlusOneCueIndices]);
+  const savedSet = useMemo(() => new Set(savedCueIndices), [savedCueIndices]);
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragMs, setDragMs] = useState<number | null>(null);
   const [hoverMs, setHoverMs] = useState<number | null>(null);
@@ -271,39 +278,84 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })()}
-        {/* Saved-card lines and i+1 focus lines, like the mock's timeline. */}
-        {duration > 0 && savedMarksMs.map((ms) => (
-          <span
-            key={`saved-${ms}`}
-            data-kvl-saved-dot=""
-            aria-hidden="true"
-            className="absolute -top-[3px] w-[3px] h-[3px] rounded-full bg-emerald-400/90 pointer-events-none"
-            style={{ left: `calc(${Math.max(0, Math.min(100, (ms / duration) * 100))}% - 1.5px)` }}
-          />
-        ))}
-        {duration > 0 && iPlusOneMarksMs.map((ms) => (
-          <span
-            key={`i1-${ms}`}
-            data-kvl-i1-dot=""
-            aria-hidden="true"
-            className="absolute -top-[3px] w-[3px] h-[3px] rounded-full bg-indigo-400/90 pointer-events-none"
-            style={{ left: `calc(${Math.max(0, Math.min(100, (ms / duration) * 100))}% - 1.5px)` }}
-          />
-        ))}
+        {/* Dialogue density: cues closer than 2.5 s read as one spoken block. */}
+        {duration > 0 && densityBands.map((band) => {
+          const left = Math.max(0, Math.min(100, (band.start / duration) * 100));
+          const width = Math.max(0.3, Math.min(100 - left, ((band.end - band.start) / duration) * 100));
+          return (
+            <span
+              key={`density-${band.start}`}
+              data-kvl-density-band=""
+              aria-hidden="true"
+              className="absolute inset-y-0 bg-indigo-300/[0.26] pointer-events-none"
+              style={{ left: `${left}%`, width: `${width}%` }}
+            />
+          );
+        })}
+        {/* Saved-card cues and i+1 cues, by CUE INDEX (same lemma rule as the rail). */}
+        {duration > 0 && savedCueIndices.map((index) => {
+          const cue = timelineCues[index];
+          if (!cue) return null;
+          return (
+            <span
+              key={`saved-${index}`}
+              data-kvl-saved-dot=""
+              aria-hidden="true"
+              className="absolute -top-[3px] w-[3px] h-[3px] rounded-full bg-emerald-400/90 pointer-events-none"
+              style={{ left: `calc(${Math.max(0, Math.min(100, (cue.start / duration) * 100))}% - 1.5px)` }}
+            />
+          );
+        })}
+        {duration > 0 && iPlusOneCueIndices.map((index) => {
+          const cue = timelineCues[index];
+          if (!cue) return null;
+          return (
+            <span
+              key={`i1-${index}`}
+              data-kvl-i1-dot=""
+              aria-hidden="true"
+              className="absolute -top-[3px] w-[3px] h-[3px] rounded-full bg-indigo-400/90 pointer-events-none"
+              style={{ left: `calc(${Math.max(0, Math.min(100, (cue.start / duration) * 100))}% - 1.5px)` }}
+            />
+          );
+        })}
         <div
           className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow ring-2 ring-indigo-500/40 transition-transform pointer-events-none ${
             dragMs !== null ? 'scale-100' : 'scale-0 group-hover/seek:scale-100 group-focus-within/seek:scale-100'
           }`}
           style={{ left: `${pct}%` }}
         />
-        {hoverMs !== null && duration > 0 && (
-          <span
-            className="absolute -top-8 -translate-x-1/2 rounded-lg bg-zinc-900/95 ring-1 ring-white/10 px-2 py-0.5 text-[11px] font-medium tabular-nums text-white pointer-events-none"
-            style={{ left: `${Math.min(100, Math.max(0, (hoverMs / duration) * 100))}%` }}
-          >
-            {fmtTime(hoverMs)}
-          </span>
-        )}
+        {hoverMs !== null && duration > 0 && (() => {
+          const index = cueIndexAt(timelineCues, hoverMs);
+          const cue = index >= 0 ? timelineCues[index] : null;
+          const left = Math.max(7, Math.min(93, (hoverMs / duration) * 100));
+          return (
+            <div
+              data-kvl-timeline-pill=""
+              className="kvl-obsidian-popover kvl-pop-up-center absolute bottom-full mb-2 z-20 -translate-x-1/2 w-max max-w-[260px] rounded-xl px-2.5 py-2 pointer-events-none"
+              style={{ left: `${left}%` }}
+            >
+              <div className="flex items-center gap-1.5 text-[10px] text-zinc-400">
+                <span className="kvl-num tabular-nums">{fmtTime(hoverMs)}</span>
+                {cue && (
+                  <span className="kvl-num rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/30">
+                    {t('player.cueBadge', { i: index + 1, n: timelineCues.length })}
+                  </span>
+                )}
+                {cue && iPlusOneSet.has(index) && !savedSet.has(index) && (
+                  <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 font-medium text-sky-300 ring-1 ring-inset ring-sky-400/30">
+                    {t('player.iPlusOneBadge')}
+                  </span>
+                )}
+              </div>
+              {cue && (
+                <div className="mt-1 max-w-[240px] truncate text-[11px] leading-snug text-zinc-200">
+                  {cue.text}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
@@ -486,7 +538,7 @@ export function PlayerBar({
   onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
-  isSeries = false, loopRangeMs = null, savedMarksMs = [], iPlusOneMarksMs = [],
+  isSeries = false, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [],
 }: PlayerBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const speedRef = useRef<HTMLDivElement>(null);
@@ -796,7 +848,7 @@ export function PlayerBar({
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} savedMarksMs={savedMarksMs} iPlusOneMarksMs={iPlusOneMarksMs} />
+      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} timelineCues={timelineCues} iPlusOneCueIndices={iPlusOneCueIndices} savedCueIndices={savedCueIndices} />
       <div
         data-kvl-player-row=""
         className={`grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
