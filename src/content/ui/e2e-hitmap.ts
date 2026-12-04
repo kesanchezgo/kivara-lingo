@@ -145,6 +145,9 @@ function collectHits(container: ParentNode): E2EHit[] {
     const pressed = el.getAttribute('aria-pressed') ?? el.getAttribute('aria-checked');
     const label = el.getAttribute('aria-label')
       ?? el.getAttribute('title')?.split('\n')[0]
+      // TooltipHost absorbs `title` into `data-kvl-tip`; the accessible name
+      // must not degrade to the shorter button text when that happens.
+      ?? el.getAttribute('data-kvl-tip')?.split('\n')[0]
       ?? el.textContent?.trim()
       ?? '';
     if (!label) continue;
