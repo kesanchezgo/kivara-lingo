@@ -39,7 +39,7 @@ function sectionId(title: string, id?: string): string {
  */
 const HAIR = 'divide-zinc-900/[0.06] dark:divide-white/[0.06]';
 const HAIR_B = 'border-zinc-900/[0.06] dark:border-white/[0.06]';
-export const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40';
+export const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 export const tx = {
   display: 'text-[22px] leading-7 font-semibold tracking-[-0.015em] text-zinc-900 dark:text-white',
   title: 'text-[15px] leading-5 font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white',
@@ -49,9 +49,10 @@ export const tx = {
   meta: 'text-[11px] leading-4 font-medium text-zinc-500 dark:text-zinc-400',
 } as const;
 export const surface = {
-  panel: 'bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100',
-  group: 'rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_1px_2px_rgba(16,24,40,.04)] dark:shadow-none',
-  overlay: 'rounded-xl bg-white dark:bg-zinc-900 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,.25)]',
+  panel: 'bg-[#f5f6f9] dark:bg-[#0c0c10] text-zinc-900 dark:text-zinc-100',
+  group: 'rounded-2xl bg-white dark:bg-[#14141b] ring-1 ring-black/[0.07] dark:ring-white/[0.075] shadow-[0_1px_2px_rgba(15,23,42,.03)] dark:shadow-none',
+  recessed: 'rounded-xl bg-black/[0.03] dark:bg-white/[0.035] ring-1 ring-inset ring-black/[0.065] dark:ring-white/[0.07]',
+  overlay: 'rounded-2xl bg-white dark:bg-[#14141b] ring-1 ring-black/[0.08] dark:ring-white/[0.095] shadow-[0_24px_56px_-12px_rgba(0,0,0,.32)] dark:shadow-[0_28px_64px_-12px_rgba(0,0,0,.82)]',
   hairB: HAIR_B,
 } as const;
 export const ui = {
@@ -198,7 +199,7 @@ export function Accordion({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={`${sid}-panel`}
-        className={`${ui.head} w-full text-left outline-none focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${ui.rowHover}`}
+        className={`${ui.head} w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${ui.rowHover}`}
       >
         <span className={ui.title}>
           {icon && <IconTile>{icon}</IconTile>}<span className="truncate">{title}</span>
@@ -267,7 +268,7 @@ export function ValueRow({ label, value, children, onReset, hint, description }:
               onClick={onReset}
               title={t('subs.resetValueTitle')}
               aria-label={t('subs.resetValueTitle')}
-              className="opacity-0 group-hover/row:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity w-6 h-6 inline-flex items-center justify-center rounded-md text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06]"
+              className="opacity-0 group-hover/row:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity w-6 h-6 inline-flex items-center justify-center rounded-md text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
             >
               <RotateCcw size={12} />
             </button>

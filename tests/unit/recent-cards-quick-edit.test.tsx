@@ -144,7 +144,45 @@ describe('RecentCards · inline quick edit', () => {
     await waitFor(() => expect(screen.getByText('queued sense')).toBeTruthy());
   });
 
-  it('ships the re-capture label for the surfaces that own a live video', () => {
-    expect(t('recent.recaptureBtn')).toBe('Recapturar escena');
+  it('dispatches a per-card recapture when a video host is mounted', () => {
+    installRegistry([card()]);
+    const host = document.createElement('div');
+    host.id = 'kivara-lingo-video-host';
+    document.body.appendChild(host);
+    const dispatched: string[] = [];
+    const listener = (event: Event) => {
+      dispatched.push((event as CustomEvent<{ cardId: string }>).detail.cardId);
+    };
+    window.addEventListener('kivara-recapture-card', listener);
+    try {
+      render(<RecentCards />);
+      fireEvent.click(screen.getByRole('button', { name: t('recent.edit') }));
+      fireEvent.click(screen.getByRole('button', { name: t('recent.recaptureBtn') }));
+      expect(dispatched, 'the card id travels, not lastSavedNote').toEqual(['card-1']);
+    } finally {
+      window.removeEventListener('kivara-recapture-card', listener);
+      host.remove();
+    }
+  });
+
+  it('explains instead of dispatching when no video tab owns a player', () => {
+    installRegistry([card()]);
+    const dispatched: string[] = [];
+    const listener = (event: Event) => {
+      dispatched.push((event as CustomEvent<{ cardId: string }>).detail.cardId);
+    };
+    window.addEventListener('kivara-recapture-card', listener);
+    try {
+      render(<RecentCards />);
+      fireEvent.click(screen.getByRole('button', { name: t('recent.edit') }));
+      fireEvent.click(screen.getByRole('button', { name: t('recent.recaptureBtn') }));
+      expect(dispatched).toEqual([]);
+      expect(vi.mocked(toast.message)).toHaveBeenCalledWith(
+        t('recent.recaptureNoVideo'),
+        { duration: 2200 },
+      );
+    } finally {
+      window.removeEventListener('kivara-recapture-card', listener);
+    }
   });
 });

@@ -73,8 +73,8 @@ export interface StudySettings {
   autoSubtitleTrack: boolean;
   /** UI confirmation sounds. */
   sounds: boolean;
-  /** How a never-seen word is underlined: dotted mark or nothing. */
-  newMarks: 'dotted' | 'none';
+  /** How a never-seen word is underlined: dotted mark, i+1 focus, or nothing. */
+  newMarks: 'dotted' | 'i1' | 'none';
 }
 
 /** Native cue alignment as preserved by the parser/adapter. */
@@ -1342,6 +1342,24 @@ export interface UpdateNoteFrameRequest {
 
 export interface UpdateNoteFrameResponse {
   ok: boolean;
+  error?: string;
+}
+
+/**
+ * Per-CARD re-capture from the Recent cards editor. The content script grabs
+ * the frame from the live video (the panel cannot see the media element), and
+ * the worker resolves the note through the CARD's id — never `lastSavedNote`.
+ */
+export interface CardRecaptureFrameRequest {
+  cardId: string;
+  /** Base64 data URL (image/jpeg) captured from the active video. */
+  frame: string;
+}
+
+export interface CardRecaptureFrameResponse {
+  ok: boolean;
+  /** The card is still queued: its retry payload now carries the new frame. */
+  queued?: boolean;
   error?: string;
 }
 

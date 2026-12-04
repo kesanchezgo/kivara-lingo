@@ -78,7 +78,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
                 aria-checked={item.id === seasonId}
                 tabIndex={radioTabIndex(item.id === seasonId, index, true)}
                 onClick={() => setSeasonId(item.id)}
-                className={`h-6 px-2 rounded-md text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+                className={`h-6 px-2 rounded-md text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                   item.id === seasonId ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
@@ -95,7 +95,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
           type="button"
           onClick={onClose}
           aria-label={t('common.close')}
-          className="w-6 h-6 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+          className="w-6 h-6 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
         >
           <X size={13} />
         </button>
@@ -108,7 +108,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
               type="button"
               onClick={() => open(episode.id)}
               aria-current={episode.current ? 'true' : undefined}
-              className={`w-full px-3 py-2 flex items-start gap-2.5 text-left kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+              className={`w-full px-3 py-2 flex items-start gap-2.5 text-left kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                 episode.current ? 'bg-indigo-500/15' : 'hover:bg-white/[0.06]'
               }`}
             >

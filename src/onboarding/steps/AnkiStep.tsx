@@ -3,7 +3,7 @@ import { AlertTriangle, Loader2, Play, Plug, Globe, BookText, PlugZap } from '..
 import type { AnkiMapping } from '../../shared/types';
 import { t } from '../../shared/i18n';
 import { richText } from '../../shared/i18n/rich';
-import { Button } from '../../ui/primitives/settings-primitives';
+import { Button, surface } from '../../ui/primitives/settings-primitives';
 import { inputLgCls } from '../../ui/primitives/controls';
 import { StepSection } from './StepSection';
 import { ConnNode, ConnLink } from './Conn';
@@ -42,7 +42,7 @@ export function AnkiStep({ mapping, setMapping, ping, onRunPing }: AnkiStepProps
       subtitle={t('onb.ankiConnectionDesc')}
     >
       {/* Main piece: connection diagram + URL in one card */}
-      <div className="rounded-2xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_12px_32px_-18px_rgba(16,24,40,.25)] dark:shadow-none overflow-hidden">
+      <div className={`${surface.group} overflow-hidden`}>
         <div className="px-6 pt-7 pb-6 bg-[radial-gradient(80%_100%_at_50%_0%,rgba(99,102,241,.06),transparent)] dark:bg-[radial-gradient(80%_100%_at_50%_0%,rgba(129,140,248,.08),transparent)]">
           <div className="grid grid-cols-[1fr_auto_1fr] items-start gap-2">
             <ConnNode icon={<Globe size={22} />} label="Kivara Lingo" sub={t('onb.browserExtension')} tone="indigo" />
@@ -52,10 +52,7 @@ export function AnkiStep({ mapping, setMapping, ping, onRunPing }: AnkiStepProps
           <div className="mt-6 flex justify-center">
             <div className={`inline-flex items-center gap-2 h-7 px-3 rounded-full ${a.bg}`}>
               {isOk && (
-                <span className="relative flex w-2 h-2">
-                  <span className="absolute inset-0 rounded-full bg-emerald-400/35" />
-                  <span className="relative w-2 h-2 rounded-full bg-emerald-500" />
-                </span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.65)]" />
               )}
               {isErr && <AlertTriangle size={12} className={a.text} />}
               {isBusy && <Loader2 size={12} className={`${a.text} animate-spin`} />}
@@ -74,7 +71,7 @@ export function AnkiStep({ mapping, setMapping, ping, onRunPing }: AnkiStepProps
             </div>
           </div>
         </div>
-        <div className="border-t border-zinc-900/[0.06] dark:border-white/[0.06] px-4 py-3.5">
+        <div className="border-t border-black/[0.06] dark:border-white/[0.065] px-4 py-3.5">
           <label htmlFor="kivara-onb-anki-url" className="flex items-center gap-1.5 text-[12px] font-medium text-zinc-500 dark:text-zinc-400 mb-2">
             <Plug size={12} /> {t('onb.ankiUrlLabel')}
           </label>

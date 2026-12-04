@@ -32,7 +32,7 @@ export function StudyBadges({
         <button
           type="button"
           onClick={onRejoinAll}
-          className="h-8 bg-zinc-900/90 text-zinc-200 hover:text-white text-[12px] font-medium px-2.5 rounded-lg ring-1 ring-white/[0.08] shadow-lg flex items-center gap-1.5 hover:bg-zinc-800/90 kvl-press"
+          className="h-8 bg-zinc-900/90 text-zinc-200 hover:text-white text-[12px] font-medium px-2.5 rounded-lg ring-1 ring-white/[0.08] shadow-lg flex items-center gap-1.5 hover:bg-zinc-800/90 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           title={t('overlay.rejoinAllTitle')}
           aria-label={t('ovl.joinMwe')}
           {...(__E2E__ ? { 'data-kivara-badge': 'rejoin' } : {})}

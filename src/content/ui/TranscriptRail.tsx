@@ -115,7 +115,7 @@ export interface TranscriptRailProps {
   activeIndex: number;
   lang: string;
   study: StudyBinding;
-  newMarks: 'dotted' | 'none';
+  newMarks: 'dotted' | 'i1' | 'none';
   /** Status keys that already have a card (the overlay's saved-token set). */
   savedWords: ReadonlySet<string>;
   /**
@@ -972,6 +972,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
           {PLAYBACK_SPEEDS.map((value, index) => (
             <button
               key={value}
+              type="button"
               role="radio"
               aria-checked={speed === value}
               tabIndex={radioTabIndex(speed === value, index, PLAYBACK_SPEEDS.includes(speed))}
@@ -1001,7 +1002,7 @@ interface CueRowProps {
   /** Index of the line's token whose card is open, if any. */
   openTokIdx: number | null;
   explaining: boolean;
-  newMarks: 'dotted' | 'none';
+  newMarks: 'dotted' | 'i1' | 'none';
   statusOf: StudyBinding['statusOf'];
   prevText: string | undefined;
   nextText: string | undefined;
@@ -1086,7 +1087,7 @@ const CueRow = memo(function CueRow({
           event.preventDefault();
           onSelect(index, event.shiftKey);
         }}
-        className={`relative pl-3.5 pr-3 py-2.5 rounded-xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 transition-[background-color,box-shadow] duration-[220ms] ${
+        className={`relative pl-3.5 pr-3 py-2.5 rounded-xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 transition-[background-color,box-shadow] duration-[220ms] ${
           active
             ? 'bg-white dark:bg-white/[0.04] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06]'
             : inLoop
@@ -1114,7 +1115,7 @@ const CueRow = memo(function CueRow({
             <span className="sr-only">{jump}</span>
           </span>
           <p
-            {...markContainerAttrs(newMarks)}
+            {...markContainerAttrs(newMarks, newMarks === 'i1' && !!saveWord)}
             className={`min-w-0 flex-1 text-[13px] leading-relaxed whitespace-pre-line transition-colors duration-200 ${
               listenBlurred ? 'blur-[3px] select-none' : ''
             } ${
@@ -1168,7 +1169,7 @@ const CueRow = memo(function CueRow({
         <p
           data-kvl-native={index}
           tabIndex={nativeBlurred ? 0 : undefined}
-          className={`mt-1 pl-[3.25rem] pr-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400 whitespace-pre-line rounded outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+          className={`mt-1 pl-[3.25rem] pr-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400 whitespace-pre-line rounded outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
             nativeBlurred
               ? 'blur-[3px] select-none group-hover/cue:blur-none group-focus-within/cue:blur-none'
               : ''
@@ -1211,7 +1212,7 @@ const CueRow = memo(function CueRow({
               aria-label={t('rail.saved')}
               className="w-6 h-6 flex items-center justify-center text-emerald-500 dark:text-emerald-400"
             >
-              <Check size={11} weight="bold" />
+              <Check size={11} weight="bold" className="kvl-check-pop" />
             </span>
           )}
         </div>
@@ -1376,7 +1377,7 @@ function ReplayButton({ onReplay, onReplaySlow, combo, comboSlow }: { onReplay: 
       title={`${withCombo(t('shortcut.replay'), combo)}\n${withCombo(t('player.holdSlower'), comboSlow)}`}
       aria-label={withCombo(t('shortcut.replay'), combo)}
       {...press}
-      className="w-6 h-6 rounded-full flex items-center justify-center kvl-press text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/[0.06] dark:hover:bg-white/10"
+      className="w-6 h-6 rounded-full flex items-center justify-center kvl-press text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/[0.06] dark:hover:bg-white/10 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
     >
       <RotateCcw size={11} />
     </button>

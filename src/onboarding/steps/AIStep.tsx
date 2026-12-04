@@ -14,7 +14,7 @@ import { SyncWriteErrorBanner } from '../../app/components/SyncWriteErrorBanner'
 import { SecretKeyInput } from '../../app/components/SecretKeyInput';
 import { InfoHint } from '../../app/components/InfoHint';
 import { Select, inputLgCls } from '../../ui/primitives/controls';
-import { Button, onRadioKeyDown, radioTabIndex } from '../../ui/primitives/settings-primitives';
+import { Button, FOCUS, onRadioKeyDown, radioTabIndex, surface } from '../../ui/primitives/settings-primitives';
 import { StepSection, ToggleRow } from './StepSection';
 
 /* ─── AIStep ──────────────────────────────────────────────────────────────── */
@@ -154,7 +154,7 @@ export function AIStep({
         role="radiogroup"
         aria-label={t('onb.aiEnrichmentOptional')}
         onKeyDown={(e) => onRadioKeyDown(e, providers.map((x) => x.value), aiProvider, chooseProvider)}
-        className="rounded-2xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_12px_32px_-18px_rgba(16,24,40,.25)] dark:shadow-none divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06] overflow-hidden"
+        className={`${surface.group} divide-y divide-black/[0.06] dark:divide-white/[0.065] overflow-hidden`}
       >
         {providers.map((p, i) => {
           const active = aiProvider === p.value;
@@ -167,9 +167,9 @@ export function AIStep({
               aria-checked={active}
               tabIndex={radioTabIndex(active, i, providers.some((x) => x.value === aiProvider))}
               onClick={() => chooseProvider(p.value)}
-              className={`kvl-press w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors ${active ? 'bg-indigo-50/50 dark:bg-indigo-500/[0.07]' : 'hover:bg-zinc-50/70 dark:hover:bg-white/[0.02]'}`}
+              className={`kvl-press w-full flex items-center gap-3 px-4 py-3.5 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45 ${active ? 'bg-indigo-50/50 dark:bg-indigo-500/[0.07]' : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.025]'}`}
             >
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${tc.iconBg} ${tc.iconText}`}>
+              <div className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${tc.iconBg} ${tc.iconText}`}>
                 {p.icon}
               </div>
               <div className="flex-1 min-w-0">
@@ -192,7 +192,7 @@ export function AIStep({
       )}
 
       {aiProvider !== 'disabled' && (
-        <div className="rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_1px_2px_rgba(16,24,40,.04)] dark:shadow-none divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06] overflow-hidden">
+        <div className={`${surface.group} divide-y divide-black/[0.06] dark:divide-white/[0.065] overflow-hidden`}>
           {isCompat && (
             <div className="p-4 space-y-2">
               {/* Curated endpoints (H13/D7): picking one fills URL and wire
@@ -210,7 +210,7 @@ export function AIStep({
                         setPermError(null);
                         if (preset.model) setAiModel(preset.model);
                       }}
-                      className={`inline-flex items-center h-6 px-2 rounded-full text-[11px] font-medium ring-1 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+                      className={`inline-flex items-center h-6 px-2 rounded-full text-[11px] font-medium ring-1 kvl-press ${FOCUS} ${
                         active
                           ? 'bg-indigo-50 dark:bg-indigo-500/[0.12] text-indigo-700 dark:text-indigo-300 ring-indigo-300 dark:ring-indigo-500/50'
                           : 'text-zinc-600 dark:text-zinc-300 ring-zinc-200 dark:ring-zinc-700 hover:bg-zinc-900/[0.04] dark:hover:bg-white/[0.06]'
@@ -397,7 +397,7 @@ export function AIStep({
       )}
 
       <p className="text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400 px-6 pt-1">
-        {t('onb.cacheTtlNote')}<span className="font-medium text-zinc-700 dark:text-zinc-300">{`${t('nav.settings')} → ${t('set.sectionAiPremium')}`}</span> {t('onb.wheneverPost')}
+        {t('onb.cacheTtlNote')}<span className="font-medium text-zinc-700 dark:text-zinc-300">{`${t('nav.settings')} › ${t('set.sectionAiPremium')}`}</span> {t('onb.wheneverPost')}
       </p>
     </StepSection>
   );

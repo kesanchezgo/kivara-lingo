@@ -3,6 +3,8 @@ import type { ProtocolWithReturn } from 'webext-bridge';
 import type {
   CreateCardRequest,
   CreateCardResponse,
+  CardRecaptureFrameRequest,
+  CardRecaptureFrameResponse,
   AnkiPingResponse,
   AnkiListsResponse,
   AnkiFieldsResponse,
@@ -75,6 +77,7 @@ declare module 'webext-bridge' {
       { noteId: number; fieldName: string | null; frame: string },
       { ok: boolean; error?: string }
     >;
+    CARD_RECAPTURE_FRAME: ProtocolWithReturn<CardRecaptureFrameRequest, CardRecaptureFrameResponse>;
     ANKI_PING: ProtocolWithReturn<{ url?: string; apiKey?: string }, AnkiPingResponse>;
     ANKI_DECKS: ProtocolWithReturn<{ url?: string; apiKey?: string }, AnkiListsReply>;
     ANKI_MODELS: ProtocolWithReturn<{ url?: string; apiKey?: string }, AnkiListsReply>;

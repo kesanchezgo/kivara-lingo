@@ -1,16 +1,18 @@
 /**
  * Onboarding root — the 8-step wizard (F8; docs/REDESIGN-V2.md §5.4, §7 F8).
  *
- * The view is the prototype's (slim stepper, centred step, footer actions);
- * the machine is the repo's. `steps.ts` owns the order and the lock rules, the
- * root only drives them, and the one side effect that belongs here is the
- * `completed` write when the last regular step emits `done`.
+ * The view is the mock's — 2px progress hairline, a 54px header with the
+ * brand, a centred step label/meta and interactive micro-pill stepper, the
+ * radial main surface and a 54px footer — while the machine stays the
+ * repo's. `steps.ts` owns the order and the lock rules, the root only drives
+ * them, and the one side effect that belongs here is the `completed` write
+ * when the last regular step emits `done`.
  *
  * The Anki state machine keeps the repo's guards: each ping and each field
  * list carries an id so a late reply from a superseded request cannot
  * overwrite a newer one, and only the latest request owns the busy flag.
  */
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { t } from '../shared/i18n';
 import {
   STEPS as OB_STEPS,
@@ -34,7 +36,7 @@ import { DictStep } from './steps/DictStep';
 import { sendMessage } from 'webext-bridge/options';
 import { CheckCircle2, ChevronRight, ChevronLeft, Moon, Sun } from '../ui/icons';
 import { BrandGlyph } from '../ui/BrandGlyph';
-import { Badge, Button } from '../ui/primitives/settings-primitives';
+import { Badge, Button, FOCUS } from '../ui/primitives/settings-primitives';
 import { useKivaraStore } from '../shared/use-kivara-store';
 import { autoMapFields } from '../shared/anki-field-detect';
 import { deckFor } from '../shared/study/decks';
@@ -52,6 +54,9 @@ export function Onboarding() {
 
   const [step, setStep] = useState<StepId>('welcome');
   const [direction, setDirection] = useState<1 | -1>(1);
+  /** Furthest step the user has reached; the micro-pills only jump back to it
+   *  (or forward through the steps whose gate is already satisfied). */
+  const [maxVisited, setMaxVisited] = useState(0);
   /** Last ping request issued, so a late reply from a superseded one is dropped. */
   const pingIdRef = useRef(0);
   /** Last field-list request issued — the same idea, per model switch. */
@@ -226,6 +231,8 @@ export function Onboarding() {
       setOnboarding({ completed: true, completedAt: Date.now() });
     }
     setStep(n);
+    const idx = OB_STEPS.findIndex((s) => s.id === n);
+    if (idx > maxVisited) setMaxVisited(idx);
   }
 
   function prev() {
@@ -273,93 +280,121 @@ export function Onboarding() {
   });
 
   const stepIndex = OB_STEPS.findIndex((s) => s.id === step);
+  const currentStep = stepIndex >= 0 ? OB_STEPS[stepIndex] : null;
+  const progressPct = step === 'done' ? 100 : Math.round(((stepIndex + 1) / OB_STEPS.length) * 100);
+  const levelDone = Boolean(study.profile.selfLevel) || Boolean(study.profile.vocabTest);
+  const ankiDone = ping.status === 'ok';
+  const mappingDone = Boolean(deck && ankiMapping.modelName);
+  /** The mock's jump rule: back is always open, forward only through the
+   *  gates already satisfied (or the first three steps, which have none). */
+  const canJumpTo = (idx: number) => {
+    if (step === 'done' || idx <= stepIndex || idx <= maxVisited) return true;
+    if (idx <= 2) return true;
+    if (idx === 3) return levelDone;
+    if (idx === 4) return levelDone && ankiDone;
+    return levelDone && ankiDone && mappingDone;
+  };
 
   return (
     <div
-      className={`kvl-ui fixed inset-0 z-[100] flex flex-col ${isDarkMode ? 'dark bg-zinc-950 text-zinc-100' : 'light bg-zinc-50 text-zinc-900'}`}
+      className={`kvl-ui fixed inset-0 z-[100] flex flex-col ${isDarkMode ? 'dark bg-[#0c0c10] text-zinc-100' : 'light bg-[#f5f6f9] text-zinc-900'}`}
       style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
     >
-      {/* Header — icon-only badge, no separate logo text */}
-      <header className="shrink-0 border-b border-zinc-900/[0.06] dark:border-white/[0.06] bg-white dark:bg-zinc-950 px-6 h-14 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0">
-            <BrandGlyph size={16} className="text-white" />
+      {/* Continuous 2px signature progress hairline */}
+      <div className="h-[2px] w-full shrink-0 bg-black/[0.07] dark:bg-white/[0.08] overflow-hidden" aria-hidden="true">
+        <div
+          className="h-full bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-500 transition-[width] duration-300 ease-out"
+          style={{ width: `${progressPct}%` }}
+        />
+      </div>
+
+      {/* Header — 54px, brand left, step label/meta centred, theme/skip right */}
+      <header className="shrink-0 border-b border-black/[0.065] dark:border-white/[0.065] bg-[#f5f6f9] dark:bg-[#0c0c10] px-6 h-[54px] grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+        <div className="flex items-center gap-2.5 min-w-0">
+          {/* Icon-only, no KivaraLingoLogo to avoid double name */}
+          <div className="w-7.5 h-7.5 rounded-full bg-gradient-to-b from-indigo-500 to-indigo-600 shadow-[inset_0_1px_0_rgba(255,255,255,.26),0_4px_12px_-3px_rgba(79,70,229,.5)] flex items-center justify-center shrink-0">
+            <BrandGlyph size={14} className="text-white" />
           </div>
-          <div>
-            <div className="text-[15px] font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white leading-5">
-              Kivara <span className="text-indigo-500 dark:text-indigo-400">Lingo</span>
-            </div>
-            <div className="text-[12px] text-zinc-500 leading-tight">{t('onb.configInit')}</div>
+          <div className="kvl-display text-[14.5px] font-semibold text-zinc-900 dark:text-white leading-5 whitespace-nowrap">
+            Kivara <span className="text-indigo-600 dark:text-indigo-400">Lingo</span>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+
+        {/* Centred step label + micro-pills */}
+        <div className="flex flex-col items-center justify-center gap-1.5">
+          {currentStep ? (
+            <div className="flex items-center gap-1.5">
+              <span className="kvl-num text-[11.5px] font-semibold text-zinc-500 dark:text-zinc-400">
+                {stepIndex + 1} / {OB_STEPS.length}
+              </span>
+              <span className="hidden sm:inline text-zinc-300 dark:text-zinc-600 text-[11px]" aria-hidden="true">·</span>
+              <span className="hidden sm:inline kvl-control-text text-[12px] font-semibold text-zinc-800 dark:text-zinc-100">
+                {t(currentStep.label)}
+              </span>
+              {currentStep.recommended && <Badge tone="amber">{t('onb.recommendedTag')}</Badge>}
+              {currentStep.optional && <Badge>{t('onb.optionalTag')}</Badge>}
+            </div>
+          ) : (
+            <span className="kvl-control-text inline-flex items-center gap-1.5 text-[12px] font-semibold text-emerald-600 dark:text-emerald-400">
+              <CheckCircle2 size={13} /> {t('onb.allSet')}
+            </span>
+          )}
+          <div className="flex items-center gap-1" role="navigation" aria-label={t('onb.configInit')}>
+            {OB_STEPS.map((s, i) => {
+              const done = step === 'done' || i < stepIndex;
+              const active = i === stepIndex;
+              const unlocked = canJumpTo(i);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  disabled={!unlocked}
+                  data-testid={`onboarding-step-${s.id}`}
+                  data-step-state={done ? 'done' : active ? 'active' : 'pending'}
+                  data-step-index={i}
+                  title={`${i + 1}. ${t(s.label)}`}
+                  aria-label={`${i + 1}. ${t(s.label)}`}
+                  aria-current={active ? 'step' : undefined}
+                  onClick={() => {
+                    if (!unlocked || active) return;
+                    setDirection(i > stepIndex ? 1 : -1);
+                    setMaxVisited((m) => Math.max(m, i));
+                    setStep(s.id);
+                  }}
+                  className={`h-1.5 rounded-full transition-[width,background-color] duration-300 ${FOCUS} ${
+                    active
+                      ? 'w-6 bg-indigo-600 dark:bg-indigo-400'
+                      : done
+                        ? 'w-2.5 bg-indigo-500/55 dark:bg-indigo-400/50 hover:bg-indigo-600 dark:hover:bg-indigo-300 cursor-pointer'
+                        : unlocked
+                          ? 'w-2 bg-black/[0.14] dark:bg-white/[0.16] hover:bg-black/[0.28] dark:hover:bg-white/[0.30] cursor-pointer'
+                          : 'w-2 bg-black/[0.08] dark:bg-white/[0.09] cursor-not-allowed'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-1">
           <Button
             variant="ghost"
             onClick={() => setIsDarkMode(!isDarkMode)}
             aria-label={t('popup.theme', { mode: isDarkMode ? t('popup.theme.light') : t('popup.theme.dark') })}
             title={t('popup.theme', { mode: isDarkMode ? t('popup.theme.light') : t('popup.theme.dark') })}
-            icon={isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
-            className="!w-8 !px-0"
+            icon={isDarkMode ? <Sun size={15} /> : <Moon size={15} />}
+            className="!w-7.5 !h-7.5 !px-0"
           />
-          <Button variant="ghost" onClick={skipAll} className="duration-150">
+          <Button variant="ghost" size="sm" onClick={skipAll} className="duration-150">
             {t('onb.skip')} <ChevronRight size={14} />
           </Button>
         </div>
       </header>
 
-      {/* Stepper */}
-      <div className="shrink-0 bg-white dark:bg-zinc-950 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
-        <div className="max-w-2xl mx-auto px-6 py-3.5 flex items-center">
-          {OB_STEPS.map((s, i) => {
-            const done = step === 'done' || i < stepIndex;
-            const active = i === stepIndex;
-            return (
-              <React.Fragment key={s.id}>
-                <div className="flex items-center gap-2 shrink-0">
-                  <div
-                    data-testid={`onboarding-step-${s.id}`}
-                    data-step-state={done ? 'done' : active ? 'active' : 'pending'}
-                    data-step-index={i}
-                    aria-current={active ? 'step' : undefined}
-                    className={`w-6 h-6 rounded-full flex items-center justify-center transition-colors duration-300 ${
-                      done
-                        ? 'bg-indigo-600 dark:bg-indigo-500 text-white'
-                        : active
-                          ? 'bg-white dark:bg-zinc-950 ring-2 ring-indigo-500 text-indigo-600 dark:text-indigo-400'
-                          : 'bg-zinc-900/[0.05] dark:bg-white/[0.06] text-zinc-500'
-                    }`}
-                  >
-                    {done
-                      ? <CheckCircle2 size={12} />
-                      : <span className="text-[11px] font-semibold tabular-nums">{i + 1}</span>}
-                  </div>
-                  <div className={`${active ? 'flex' : 'hidden lg:flex'} items-center gap-1.5 whitespace-nowrap`}>
-                    <span className={`text-[12px] font-medium transition-colors leading-tight ${
-                      active
-                        ? 'text-zinc-900 dark:text-zinc-100'
-                        : done
-                          ? 'text-indigo-500 dark:text-indigo-400'
-                          : 'text-zinc-500'
-                    }`}>{t(s.label)}</span>
-                    {s.recommended && <Badge tone="amber">{t('onb.recommendedTag')}</Badge>}
-                    {s.optional && <Badge>{t('onb.optionalTag')}</Badge>}
-                  </div>
-                </div>
-                {i < OB_STEPS.length - 1 && (
-                  <div className={`flex-1 h-px mx-3 transition-colors duration-500 rounded-full ${
-                    done ? 'bg-indigo-400 dark:bg-indigo-600' : 'bg-zinc-900/[0.08] dark:bg-white/[0.08]'
-                  }`} />
-                )}
-              </React.Fragment>
-            );
-          })}
-        </div>
-      </div>
-
       {/* Main content (animated step transition) */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden kvl-scroll bg-zinc-50/80 dark:bg-transparent">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden kvl-scroll bg-[radial-gradient(56%_42%_at_50%_0%,rgba(99,102,241,0.06),transparent)] dark:bg-[radial-gradient(56%_42%_at_50%_0%,rgba(129,140,248,0.075),transparent)]">
         <div key={step} className={direction === 1 ? 'sl-animate-step-fwd' : 'sl-animate-step-back'}>
-          <div className="max-w-2xl mx-auto px-6 py-6">
+          <div className="max-w-xl mx-auto px-6 py-7">
             {step === 'welcome' && <WelcomeStep steps={OB_STEPS.length} />}
             {step === 'lang' && (
               <LangStep
@@ -431,53 +466,55 @@ export function Onboarding() {
         </div>
       </main>
 
-      {/* Navigation footer */}
-      <footer className="shrink-0 border-t border-zinc-900/[0.06] dark:border-white/[0.06] bg-white dark:bg-zinc-950 px-6 h-14 flex items-center justify-between">
-        <Button
-          variant="secondary"
-          aria-label={t('common.back')}
-          data-testid="onboarding-back"
-          onClick={prev}
-          disabled={step === 'welcome' || step === 'done'}
-          icon={<ChevronLeft size={14} />}
-        >
-          {t('common.back')}
-        </Button>
+      {/* Navigation footer — same 54px chrome as the header */}
+      <footer className="shrink-0 border-t border-black/[0.065] dark:border-white/[0.065] bg-[#f5f6f9] dark:bg-[#0c0c10] h-[54px]">
+        <div className="max-w-xl mx-auto px-6 h-full flex items-center justify-between gap-4">
+          <Button
+            variant="secondary"
+            aria-label={t('common.back')}
+            data-testid="onboarding-back"
+            onClick={prev}
+            disabled={step === 'welcome' || step === 'done'}
+            icon={<ChevronLeft size={14} />}
+          >
+            {t('common.back')}
+          </Button>
 
-        {step !== 'done' && (
-          <div className="flex items-center gap-3">
-            {step === 'anki' && ping.status !== 'ok' && (
-              <span className="text-[12px] text-zinc-400 dark:text-zinc-400 hidden sm:block">
-                {t('onb.confirmAnki')}
-              </span>
-            )}
-            {step === 'mapping' && !canAdvance && (
-              <span className="text-[12px] text-zinc-400 dark:text-zinc-400 hidden sm:block">
-                {t('onb.pickDeckModel')}
-              </span>
-            )}
-            {step === 'level' && !canAdvance && (
-              <span className="text-[12px] text-zinc-400 dark:text-zinc-400 hidden sm:block">
-                {t('onb.pickLevel')}
-              </span>
-            )}
-            {(step === 'dict' || step === 'ai') && (
-              <span className="text-[12px] text-zinc-400 dark:text-zinc-400 hidden sm:block">
-                {step === 'dict' ? t('onb.recommendedLater') : t('onb.optionalStep')}
-              </span>
-            )}
-            <Button
-              variant="primary"
-              aria-label={step === 'demo' ? t('onb.startAction') : t('onb.nextAction')}
-              data-testid="onboarding-next"
-              onClick={next}
-              disabled={!canAdvance}
-            >
-              {step === 'demo' ? t('onb.startAction') : t('onb.nextAction')}
-              <ChevronRight size={14} />
-            </Button>
-          </div>
-        )}
+          {step !== 'done' && (
+            <div className="flex items-center gap-3">
+              {step === 'anki' && ping.status !== 'ok' && (
+                <span className="text-[12px] text-zinc-400 dark:text-zinc-500 hidden sm:block">
+                  {t('onb.confirmAnki')}
+                </span>
+              )}
+              {step === 'mapping' && !canAdvance && (
+                <span className="text-[12px] text-zinc-400 dark:text-zinc-500 hidden sm:block">
+                  {t('onb.pickDeckModel')}
+                </span>
+              )}
+              {step === 'level' && !canAdvance && (
+                <span className="text-[12px] text-zinc-400 dark:text-zinc-500 hidden sm:block">
+                  {t('onb.pickLevel')}
+                </span>
+              )}
+              {(step === 'dict' || step === 'ai') && (
+                <span className="text-[12px] text-zinc-400 dark:text-zinc-500 hidden sm:block">
+                  {step === 'dict' ? t('onb.recommendedLater') : t('onb.optionalStep')}
+                </span>
+              )}
+              <Button
+                variant="primary"
+                aria-label={step === 'demo' ? t('onb.startAction') : t('onb.nextAction')}
+                data-testid="onboarding-next"
+                onClick={next}
+                disabled={!canAdvance}
+              >
+                {step === 'demo' ? t('onb.startAction') : t('onb.nextAction')}
+                <ChevronRight size={14} />
+              </Button>
+            </div>
+          )}
+        </div>
       </footer>
     </div>
   );

@@ -50,6 +50,8 @@ interface PlayerBarProps {
   onNext: () => void;
   onToggleAutoPause: () => void;
   onToggleLoop: () => void;
+  /** Clear an active multi-line A-B loop (the chip mirrors the rail). */
+  onClearLoopRange?: () => void;
   onSpeed: (value: number) => void;
   onToggleRail: () => void;
   onTogglePanel: () => void;
@@ -89,6 +91,10 @@ interface PlayerBarProps {
    * (it owns the cues). Drawn as a band over the progress surface.
    */
   loopRangeMs?: { start: number; end: number } | null;
+  /** Saved-card lines on the timeline (video ms). */
+  savedMarksMs?: number[];
+  /** Lines with exactly one new word, i+1 focus (video ms). */
+  iPlusOneMarksMs?: number[];
 }
 
 /**
@@ -112,9 +118,9 @@ function ExitFullscreenIcon({ size = 18 }: { size?: number }) {
 /** The gap the floating tray leaves under itself (`bottom-3`). */
 export const OWNED_BAR_BOTTOM_OFFSET_PX = 12;
 
-const NAV = 'w-7 h-7 rounded-md flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40';
-const chip = (on: boolean) => `h-7 px-2 rounded-md flex items-center gap-1.5 text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`;
-const SMALL = 'w-8 h-8 rounded-lg flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40';
+const NAV = 'w-7 h-7 rounded-md flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+const chip = (on: boolean) => `h-7 px-2 rounded-md flex items-center gap-1.5 text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`;
+const SMALL = 'w-8 h-8 rounded-lg flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 const HIDE_AFTER_MS = 3000;
 const TEN_SECONDS_MS = 10_000;
 
@@ -132,7 +138,7 @@ function fmtTime(ms: number): string {
   return `${hours > 0 ? `${hours}:` : ''}${mm}:${String(seconds).padStart(2, '0')}`;
 }
 
-function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null }: {
+function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null, savedMarksMs = [], iPlusOneMarksMs = [] }: {
   duration: number;
   onSeek: (ms: number) => void;
   /** The bar is on screen and no native popup owns the pointer. */
@@ -142,6 +148,8 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   visible: boolean;
   /** Multi-line A–B loop bounds, in ms. */
   loopRangeMs?: { start: number; end: number } | null;
+  savedMarksMs?: number[];
+  iPlusOneMarksMs?: number[];
 }) {
   const time = usePlaybackTimeMs(visible);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -263,6 +271,25 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })()}
+        {/* Saved-card lines and i+1 focus lines, like the mock's timeline. */}
+        {duration > 0 && savedMarksMs.map((ms) => (
+          <span
+            key={`saved-${ms}`}
+            data-kvl-saved-dot=""
+            aria-hidden="true"
+            className="absolute -top-[3px] w-[3px] h-[3px] rounded-full bg-emerald-400/90 pointer-events-none"
+            style={{ left: `calc(${Math.max(0, Math.min(100, (ms / duration) * 100))}% - 1.5px)` }}
+          />
+        ))}
+        {duration > 0 && iPlusOneMarksMs.map((ms) => (
+          <span
+            key={`i1-${ms}`}
+            data-kvl-i1-dot=""
+            aria-hidden="true"
+            className="absolute -top-[3px] w-[3px] h-[3px] rounded-full bg-indigo-400/90 pointer-events-none"
+            style={{ left: `calc(${Math.max(0, Math.min(100, (ms / duration) * 100))}% - 1.5px)` }}
+          />
+        ))}
         <div
           className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow ring-2 ring-indigo-500/40 transition-transform pointer-events-none ${
             dragMs !== null ? 'scale-100' : 'scale-0 group-hover/seek:scale-100 group-focus-within/seek:scale-100'
@@ -303,7 +330,7 @@ function TimeReadout({ duration, compact = false, visible = true }: { duration: 
       onClick={() => setRemaining((value) => !value)}
       title={remaining ? t('player.timeTotal') : t('player.timeLeft')}
       aria-label={`${text} · ${remaining ? t('player.timeTotal') : t('player.timeLeft')}`}
-      className={`${compact ? '' : 'px-1'} text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200 hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 rounded-md`}
+      className={`${compact ? '' : 'px-1'} text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200 hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-md`}
     >
       {text}
     </button>
@@ -378,7 +405,9 @@ function VolumeControl({ video, onSetVolume, onSetMuted }: {
         aria-label={muted || volume === 0 ? t('player.unmute') : t('player.mute')}
         className={SMALL}
       >
-        {muted || volume === 0 ? <Volume1 size={18} /> : <Volume2 size={18} />}
+        <span key={muted || volume === 0 ? 'mute' : 'volume'} className="kvl-icon-morph inline-flex items-center justify-center">
+          {muted || volume === 0 ? <Volume1 size={18} /> : <Volume2 size={18} />}
+        </span>
       </button>
       {/* The Kivara track slides out on hover/focus; the REAL input lives on
           top of it, invisible but fully functional (keyboard, screen readers,
@@ -454,12 +483,13 @@ export function PlayerBar({
   playing, duration: durationProp, video, autoPauseCue, loopCue, speed, railOpen, panelOpen,
   capturing = false,
   onTogglePlay, onPrev, onReplay, onReplaySlow, onNext,
-  onToggleAutoPause, onToggleLoop, onSpeed, onToggleRail, onTogglePanel,
+  onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
-  isSeries = false, loopRangeMs = null,
+  isSeries = false, loopRangeMs = null, savedMarksMs = [], iPlusOneMarksMs = [],
 }: PlayerBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
+  const speedRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(Infinity);
   const [height, setHeight] = useState(0);
   const [visible, setVisible] = useState(true);
@@ -557,6 +587,22 @@ export function PlayerBar({
   const compact = width < 860;
   const tight = width < 740;
   const speedIndex = PLAYBACK_SPEEDS.indexOf(speed);
+  // Wheel over the speed control steps it, like the mock. The listener is
+  // native and non-passive: React's onWheel cannot preventDefault.
+  useEffect(() => {
+    const el = speedRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      const delta = event.deltaY || event.deltaX;
+      if (!delta) return;
+      event.preventDefault();
+      const index = Math.max(0, PLAYBACK_SPEEDS.indexOf(speed));
+      const next = Math.min(PLAYBACK_SPEEDS.length - 1, Math.max(0, index + (delta > 0 ? 1 : -1)));
+      if (next !== index) onSpeed(PLAYBACK_SPEEDS[next]);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [speed, onSpeed]);
   const replay = useLongPress(onReplay, onReplaySlow);
   // Shortcut hints, exactly like StudyBar: the user's live combo, formatted
   // by the one helper so both bars read the same.
@@ -750,7 +796,7 @@ export function PlayerBar({
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} />
+      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} savedMarksMs={savedMarksMs} iPlusOneMarksMs={iPlusOneMarksMs} />
       <div
         data-kvl-player-row=""
         className={`grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
@@ -759,8 +805,10 @@ export function PlayerBar({
         <div className="flex items-center gap-1.5 min-w-0">
           <button type="button" onClick={onTogglePlay} title={playing ? t('player.pause') : t('player.play')}
             aria-label={playing ? t('player.pause') : t('player.play')}
-            className="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">
-            {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+            className="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45">
+            <span key={playing ? 'pause' : 'play'} className="kvl-icon-morph inline-flex items-center justify-center">
+              {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+            </span>
           </button>
           {!compact && (
             <>
@@ -815,11 +863,18 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           <button type="button" onClick={onToggleAutoPause} title={withCombo(t('rail.autoPause'), combo('autoPause'))} aria-label={t('rail.autoPause')} aria-pressed={autoPauseCue} className={chip(autoPauseCue)}>
             <Pause size={12} fill="currentColor" />{!compact && t('rail.autoPauseShort')}
           </button>
-          <button type="button" onClick={onToggleLoop} title={withCombo(t('rail.loop'), combo('loop'))} aria-label={t('rail.loop')} aria-pressed={loopCue} className={chip(loopCue)}>
-            <Repeat size={12} weight="bold" />{!compact && t('rail.loop')}
+          <button
+            type="button"
+            onClick={loopRangeMs && onClearLoopRange ? onClearLoopRange : onToggleLoop}
+            title={loopRangeMs ? t('rail.loopRangeShort') : withCombo(t('rail.loop'), combo('loop'))}
+            aria-label={loopRangeMs ? t('rail.loopRangeShort') : t('rail.loop')}
+            aria-pressed={loopCue || Boolean(loopRangeMs)}
+            className={chip(loopCue || Boolean(loopRangeMs))}
+          >
+            <Repeat size={12} weight="bold" />{!compact && (loopRangeMs ? 'A–B' : t('rail.loop'))}
           </button>
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
-          <div role="radiogroup" aria-label={t('rail.speed')} title={speedTitle} className="relative flex"
+          <div ref={speedRef} role="radiogroup" aria-label={t('rail.speed')} title={speedTitle} className="relative flex"
             onKeyDown={(event) => onRadioKeyDown(event, PLAYBACK_SPEEDS, speed, onSpeed)}>
             {speedIndex >= 0 && (
               <span aria-hidden="true" className="kvl-seg-pill absolute inset-y-0 rounded-md bg-white/[0.14] pointer-events-none"
@@ -828,7 +883,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             {PLAYBACK_SPEEDS.map((value, index) => (
               <button key={value} type="button" role="radio" aria-checked={speed === value}
                 tabIndex={radioTabIndex(speed === value, index, speedIndex >= 0)} onClick={() => onSpeed(value)}
-                className={`relative z-10 h-7 w-11 rounded-md text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${speed === value ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'}`}>
+                className={`relative z-10 h-7 w-11 rounded-md text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${speed === value ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'}`}>
                 {value}×
               </button>
             ))}
@@ -892,12 +947,12 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
           <button type="button" onClick={onToggleRail} aria-pressed={railOpen} title={withCombo(t('rail.toggle'), combo('rail'))}
             aria-label={t('rail.toggle')}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${railOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
+            className={`w-8 h-8 rounded-lg flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${railOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
             <AlignLeft size={18} />
           </button>
           <button type="button" onClick={onTogglePanel} aria-pressed={panelOpen} title={withCombo(t('app.panelToggle'), combo('panel'))}
             aria-label={t('app.panelToggle')}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${panelOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
+            className={`w-8 h-8 rounded-lg flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${panelOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
             <BrandGlyph size={18} />
           </button>
           <button type="button" onClick={toggleFullscreen}

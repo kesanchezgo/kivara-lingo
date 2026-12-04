@@ -568,6 +568,36 @@
   -moz-osx-font-smoothing: grayscale;
   letter-spacing: -0.003em;
 }
+
+/* Titulares editoriales (cabeceras de panel, lema en tarjeta de palabra y pasos de bienvenida). */
+.kvl-display {
+  font-family: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.02em;
+}
+
+/* Tipografía calibrada de controles (Inter con variantes técnicas limpias, sin mezclar sans-serif en barras). */
+.kvl-control-text {
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-feature-settings: 'cv02' 1, 'cv03' 1, 'cv04' 1, 'cv11' 1, 'ss01' 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: -0.008em;
+  line-height: 1;
+}
+
+/* Cifras de instrumentación (tiempos, velocidades, contadores): Inter tabular esbelto con 1, 4, 6 y 9 abiertos. */
+.kvl-num {
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1, 'cv01' 1, 'cv02' 1, 'cv03' 1, 'cv04' 1, 'ss01' 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: 0em;
+  line-height: 1;
+}
 .kvl-scroll { scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.14) transparent; }
 .dark .kvl-scroll { scrollbar-color: rgb(255 255 255 / 0.12) transparent; }
 .kvl-scroll::-webkit-scrollbar { width: 8px; }
