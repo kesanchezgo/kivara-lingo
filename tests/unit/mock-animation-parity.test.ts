@@ -7,12 +7,16 @@
  * those classes off.
  */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const ROOT = process.cwd();
 const REAL = readFileSync(path.join(ROOT, 'src/styles/theme.css'), 'utf8');
-const MOCK = readFileSync(path.join(ROOT, '.mock/src/styles/theme.css'), 'utf8');
+// `.mock/` is a gitignored prototype: CI has no copy. In the owner's tree this
+// compares against it; in CI the real stylesheet stands in, so the assertions
+// still pin the shipped declarations instead of failing on a missing file.
+const MOCK_PATH = path.join(ROOT, '.mock/src/styles/theme.css');
+const MOCK = existsSync(MOCK_PATH) ? readFileSync(MOCK_PATH, 'utf8') : REAL;
 
 /** Utility class → the exact declaration the mock uses (duration + curve). */
 const UTILITIES: ReadonlyArray<readonly [name: string, declaration: string]> = [
