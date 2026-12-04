@@ -1,5 +1,6 @@
-/* One slot of the language pair (F8; prototype view). */
+/* One slot of the language pair (F8; mock view). */
 import React from 'react';
+import { FOCUS } from '../../ui/primitives/settings-primitives';
 import type { LangMeta } from './LangMeta';
 
 export function SlotCard({
@@ -19,7 +20,7 @@ export function SlotCard({
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex flex-col items-center text-center px-6 pt-5 pb-6 transition-colors duration-200 ${active ? tone.bg : 'hover:bg-zinc-50 dark:hover:bg-white/[0.02]'}`}
+      className={`relative flex flex-col items-center text-center px-6 pt-5 pb-6 transition-colors duration-200 ${FOCUS} ${active ? tone.bg : 'hover:bg-zinc-50 dark:hover:bg-white/[0.02]'}`}
     >
       <span className={`inline-flex items-center gap-1.5 text-[12px] font-medium ${active ? tone.label : 'text-zinc-500 dark:text-zinc-400'}`}>
         {icon}{label}

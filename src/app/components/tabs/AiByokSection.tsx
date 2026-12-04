@@ -239,7 +239,7 @@ export function AiByokSection() {
                 <button
                   type="button"
                   onClick={() => selectPreset(preset.provider)}
-                  className="flex-1 min-w-0 text-left flex items-center gap-2"
+                  className="flex-1 min-w-0 text-left flex items-center gap-2 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-md"
                 >
                   <span
                     className={`shrink-0 w-3.5 h-3.5 rounded-full border transition-colors flex items-center justify-center ${
@@ -256,6 +256,9 @@ export function AiByokSection() {
                       </span>
                       {preset.recommended && <Badge tone="emerald">{t('set.recommendedBadge')}</Badge>}
                       {preset.hasFreeTier && <Badge>{t('set.freeBadge')}</Badge>}
+                      {preset.pricingNote && (
+                        <InfoHint text={<span className="font-mono">{preset.pricingNote}</span>} />
+                      )}
                     </div>
                     <div
                       className="text-[12px] text-zinc-500 dark:text-zinc-400 normal-case leading-[17px] line-clamp-2"
@@ -269,7 +272,7 @@ export function AiByokSection() {
                   href={preset.getKeyUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                  className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
                   title={t('ai.openKeyUrl')}
                 >
                   {t('ai.getKey')}
@@ -282,7 +285,7 @@ export function AiByokSection() {
       </ul>
 
       {activePreset ? (
-        <div className="space-y-2">
+        <div className="kvl-view-enter space-y-2">
           {activePreset.provider === 'openai-compatible' && (
             <CompatEndpoint
               ai={ai}
@@ -398,14 +401,14 @@ export function AiByokSection() {
             </p>
           )}
           {test.state === 'ok' && (
-            <Callout tone="success" icon={<CheckCircle2 size={12} />}>
+            <Callout tone="success" icon={<CheckCircle2 size={12} />} className="kvl-toolbar-swap">
               {test.cached
                 ? t('set.cacheHit')
                 : t('set.providerLatency', { provider: test.provider, ms: test.latencyMs })}
             </Callout>
           )}
           {test.state === 'error' && (
-            <Callout tone="danger" icon={<AlertTriangle size={12} />}>{test.error}</Callout>
+            <Callout tone="danger" icon={<AlertTriangle size={12} />} className="kvl-toolbar-swap">{test.error}</Callout>
           )}
 
           <SubLabel>{t('set.aiBehaviour')}</SubLabel>
@@ -535,7 +538,7 @@ function CompatEndpoint({
                     model: preset.model || ai.model,
                   })
                 }
-                className={`inline-flex items-center h-6 px-2 rounded-full text-[11px] font-medium ring-1 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+                className={`inline-flex items-center h-6 px-2 rounded-full text-[11px] font-medium ring-1 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                   active
                     ? 'bg-indigo-50 dark:bg-indigo-500/[0.12] text-indigo-700 dark:text-indigo-300 ring-indigo-300 dark:ring-indigo-500/50'
                     : 'text-zinc-600 dark:text-zinc-300 ring-zinc-200 dark:ring-zinc-700 hover:bg-zinc-900/[0.04] dark:hover:bg-white/[0.06]'
@@ -585,7 +588,7 @@ function CompatEndpoint({
           href={curated.getKeyUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
         >
           {t('ai.getKey')} · {curated.label}
           <ExternalLink size={14} />

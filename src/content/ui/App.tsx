@@ -208,7 +208,7 @@ function StudyPausedPill({
         type="button"
         data-chrome
         onClick={onResume}
-        className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-zinc-900/92 ring-1 ring-white/10 text-white/85 text-[11px] font-medium px-2.5 h-7 rounded-full shadow-lg hover:bg-zinc-800/80 transition-colors kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-300/80"
+        className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-zinc-900/92 ring-1 ring-white/10 text-white/85 text-[11px] font-medium px-2.5 h-7 rounded-full shadow-lg hover:bg-zinc-800/80 transition-colors kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
       >
         <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
         {t('rail.pausedEnd')}
@@ -641,6 +641,22 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     return startCue && endCue ? { start: startCue.start, end: endCue.end } : null;
   }, [studyLoopRange, episode.cues]);
   const lastCue = episode.cues.length > 0 ? episode.cues[episode.cues.length - 1] : null;
+  // Timeline markers: saved lines (emerald) and i+1 lines — exactly one
+  // distinct new word (indigo). The rail computes its marks from the lemma
+  // resolver; this pass uses the surface form so the BAR can show the same
+  // story without importing the tokenizer into App.
+  const lineMarkers = useMemo(() => {
+    const saved: number[] = [];
+    const iOne: number[] = [];
+    for (const cue of episode.cues) {
+      const words = [...new Set(cue.text.toLowerCase().match(/[\p{L}][\p{L}'-]*/gu) ?? [])];
+      if (words.some((word) => initialSavedWords.has(word))) saved.push(cue.start);
+      if (words.filter((word) => studyBinding.statusOf(word) === 'new').length === 1) {
+        iOne.push(cue.start);
+      }
+    }
+    return { saved, iOne };
+  }, [episode.cues, initialSavedWords, studyBinding]);
   useEffect(() => {
     // A different episode gets its own harvest, even when the previous one was
     // dismissed at the end.
@@ -1901,6 +1917,47 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     };
   }, [activeCue, setPanelOpen, setSubtitlesVisible, videoElement, seekAndPlay]);
 
+  // Per-CARD recapture: the Recent cards editor dispatches this in-page event
+  // (panel and overlay share this context). The frame comes from the live
+  // video; the worker resolves the note through the card id, never through
+  // `lastSavedNote`, and rewrites a queued card's retry payload when needed.
+  useEffect(() => {
+    const onRecaptureCard = (event: Event) => {
+      const cardId = (event as CustomEvent<{ cardId?: string }>).detail?.cardId;
+      if (!cardId) return;
+      if (!videoElement) {
+        toast.error(t('recent.recaptureNoVideo'));
+        return;
+      }
+      if (hasEncryptedMediaKeys(videoElement)) {
+        toast.error(t('app.frameCaptureFailed'));
+        return;
+      }
+      void captureFrame(videoElement).then(async (frameDataUrl) => {
+        if (!frameDataUrl) {
+          toast.error(t('app.frameCaptureFailed'));
+          return;
+        }
+        try {
+          const response = (await sendMessage(
+            'CARD_RECAPTURE_FRAME',
+            { cardId, frame: frameDataUrl },
+            'background',
+          )) as { ok: boolean; queued?: boolean; error?: string };
+          if (!response.ok) {
+            toast.error(response.error ?? t('app.frameCaptureFailed'));
+            return;
+          }
+          toast.success(response.queued ? t('recent.recapturedQueued') : t('recent.recaptured'));
+        } catch {
+          toast.error(t('app.frameCaptureFailed'));
+        }
+      });
+    };
+    window.addEventListener('kivara-recapture-card', onRecaptureCard);
+    return () => window.removeEventListener('kivara-recapture-card', onRecaptureCard);
+  }, [videoElement]);
+
   const ensureSubtitleAudioReady = useCallback(async (): Promise<SubtitleAudioAnchor> => {
     if (!videoElement || !activeCue?.end) {
       return captureAnchor(
@@ -2677,6 +2734,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               autoPauseCue={study.autoPauseCue}
               loopCue={studyPlayback.loop}
               loopRangeMs={loopRangeMs}
+              onClearLoopRange={() => setStudyLoopRange(null)}
+              savedMarksMs={lineMarkers.saved}
+              iPlusOneMarksMs={lineMarkers.iOne}
               speed={studyPlayback.speed}
               railOpen={railVisible}
               panelOpen={panelOpen}

@@ -5,7 +5,7 @@ import { t, fmtDateTime } from '../../shared/i18n';
 import { richText } from '../../shared/i18n/rich';
 import { useWordStudy } from '../../content/ui/study';
 import { deckFor } from '../../shared/study/decks';
-import { Button } from '../../ui/primitives/settings-primitives';
+import { Button, surface } from '../../ui/primitives/settings-primitives';
 import { getLang } from './LangMeta';
 
 export function DoneStep({
@@ -59,29 +59,29 @@ export function DoneStep({
     <section className="max-w-xl mx-auto pt-2 sm:pt-6 space-y-7">
       <header className="flex flex-col items-center text-center sl-animate-fade-up">
         <div className="relative mb-5">
-          <div aria-hidden className="absolute inset-0 -m-2 rounded-[18px] bg-emerald-500/25 blur-lg" />
-          <div className="relative w-11 h-11 rounded-xl bg-emerald-500 text-white flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,.25),0_6px_18px_-6px_rgba(16,185,129,.7)] sl-animate-celebrate">
-            <Check size={22} weight="bold" />
+          <div aria-hidden className="absolute inset-0 -m-2 rounded-full bg-emerald-500/25 blur-lg" />
+          <div className="relative w-11 h-11 rounded-full bg-gradient-to-b from-emerald-400 to-emerald-600 text-white flex items-center justify-center shadow-[inset_0_1px_0_rgba(255,255,255,.28),0_8px_22px_-6px_rgba(16,185,129,.75)] sl-animate-celebrate">
+            <Check size={22} />
           </div>
         </div>
-        <h2 className="text-[26px] sm:text-[28px] font-semibold tracking-[-0.025em] leading-[1.15] text-zinc-900 dark:text-white">{t('onb.allSet')}</h2>
+        <h2 className="kvl-display text-[26px] sm:text-[28px] font-bold leading-[1.15] text-zinc-900 dark:text-white">{t('onb.allSet')}</h2>
         <p className="mt-2.5 text-[14px] leading-relaxed text-zinc-500 dark:text-zinc-400 max-w-md">{t('onb.readyTitle')}.</p>
       </header>
 
       <div className="kvl-stagger space-y-3">
         {/* Main piece: configuration summary + primary action */}
-        <div className="rounded-2xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_12px_32px_-18px_rgba(16,24,40,.25)] dark:shadow-none overflow-hidden">
-          <p className="px-5 pt-4 pb-2 text-[12px] font-medium text-zinc-500 dark:text-zinc-400">{t('onb.sumTitle')}</p>
-          <div className="divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]">
+        <div className={`${surface.group} overflow-hidden`}>
+          <p className="kvl-control-text px-4 pt-4 pb-2 text-[12px] font-semibold text-zinc-500 dark:text-zinc-400">{t('onb.sumTitle')}</p>
+          <div className="divide-y divide-black/[0.06] dark:divide-white/[0.065]">
             {rows.map((r) => (
-              <div key={r.label} className="flex items-center gap-3 px-5 h-12">
-                <div className="w-8 h-8 rounded-lg bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">{r.icon}</div>
+              <div key={r.label} className="flex items-center gap-3 px-4 h-12">
+                <div className="w-8 h-8 rounded-full bg-indigo-500/[0.10] dark:bg-indigo-400/[0.14] ring-1 ring-inset ring-indigo-500/[0.16] dark:ring-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0">{r.icon}</div>
                 <span className="text-[13px] text-zinc-500 dark:text-zinc-400 flex-1">{r.label}</span>
                 <span className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100 truncate max-w-[60%] text-right">{r.value}</span>
               </div>
             ))}
           </div>
-          <div className="border-t border-zinc-900/[0.06] dark:border-white/[0.06] bg-zinc-50/70 dark:bg-white/[0.02] px-5 py-3.5 flex items-center justify-between gap-3">
+          <div className="border-t border-black/[0.06] dark:border-white/[0.065] bg-zinc-50/70 dark:bg-white/[0.02] px-4 py-3.5 flex items-center justify-between gap-3">
             <span className="text-[12px] text-zinc-500 dark:text-zinc-400 tabular-nums">
               {completedAt ? `${t('onb.completedOn')} ${fmtDateTime(completedAt)}` : ''}
             </span>

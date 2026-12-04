@@ -1,5 +1,5 @@
 /**
- * Mapping step — deck, note type and field mapping (F8; prototype view, repo
+ * Mapping step — deck, note type and field mapping (F8; mock view, repo
  * field rules).
  *
  * The deck is the one of the language chosen in the Lang/Level steps
@@ -13,9 +13,68 @@ import { CheckCircle2, Loader2, ChevronRight, LayoutGrid, Wand2, ListChecks, Arr
 import type { AnkiMapping, FieldSource } from '../../shared/types';
 import { detectFieldSource } from '../../shared/anki-field-detect';
 import { deckFor, withDeck } from '../../shared/study/decks';
-import { Button } from '../../ui/primitives/settings-primitives';
+import { Button, FOCUS, surface } from '../../ui/primitives/settings-primitives';
 import { Select, inputLgCls } from '../../ui/primitives/controls';
 import { StepSection } from './StepSection';
+
+/** Source picker grouped per the mock — Natives / Multi-source / AI / Other —
+ *  the same catalogue and labels as the Cards tab, so a note model with 30+
+ *  fields stays scannable. */
+const SOURCE_META: Record<FieldSource, { label: string }> = {
+  selection: { label: 'cards.wordSelection' },
+  cue: { label: 'cards.srcLabelCue' },
+  context: { label: 'cards.srcLabelContext' },
+  cloze: { label: 'cards.srcLabelCloze' },
+  source: { label: 'cards.srcLabelSource' },
+  phonetic: { label: 'cards.phonetic' },
+  translation: { label: 'cards.translation' },
+  bilingual: { label: 'cards.srcLabelBilingual' },
+  monolingual: { label: 'cards.srcLabelMonolingual' },
+  examples: { label: 'cards.examples' },
+  frame: { label: 'cards.srcLabelPicture' },
+  'sentence-audio': { label: 'cards.srcLabelSentenceAudio' },
+  'word-audio': { label: 'cards.srcLabelWordAudio' },
+  'ai-definition': { label: 'cards.aiDefinitionLabel' },
+  'ai-synonyms': { label: 'cards.aiSynonymsLabel' },
+  'ai-collocations': { label: 'cards.aiCollocationsLabel' },
+  'ai-nuance': { label: 'cards.aiNuanceLabel' },
+  'ai-register': { label: 'cards.aiRegisterLabel' },
+  synonyms: { label: 'cards.synonyms' },
+  antonyms: { label: 'cards.antonyms' },
+  collocations: { label: 'cards.srcLabelCombos' },
+  frequency: { label: 'cards.srcLabelFrequency' },
+  etymology: { label: 'cards.etymology' },
+  mnemonic: { label: 'cards.mnemonic' },
+  image: { label: 'cards.srcLabelImage' },
+  'video-link': { label: 'cards.srcLabelVideoLink' },
+  dictionary: { label: 'cards.srcLabelDictionary' },
+  translate: { label: 'cards.srcLabelTranslate' },
+  tabCapture: { label: 'cards.srcLabelTabCapture' },
+  tts: { label: 'cards.srcLabelTts' },
+  manual: { label: 'cards.srcLabelManual' },
+};
+
+const SOURCE_GROUPS: { label: string; options: FieldSource[] }[] = [
+  {
+    label: 'cards.groupNative',
+    options: [
+      'selection', 'cue', 'context', 'cloze', 'source', 'phonetic', 'translation', 'bilingual',
+      'monolingual', 'examples', 'frame', 'sentence-audio', 'word-audio',
+    ],
+  },
+  {
+    label: 'cards.groupMulti',
+    options: ['synonyms', 'antonyms', 'collocations', 'frequency', 'etymology', 'image', 'video-link'],
+  },
+  {
+    label: 'cards.groupAi',
+    options: ['ai-definition', 'ai-synonyms', 'ai-collocations', 'ai-nuance', 'ai-register', 'mnemonic'],
+  },
+  {
+    label: 'cards.groupOther',
+    options: ['manual'],
+  },
+];
 
 export interface MappingStepProps {
   /** Language being learned: the deck chosen here is ITS deck. */
@@ -51,11 +110,11 @@ export function MappingStep({
     >
       <div
         data-deck-for={lang}
-        className="rounded-2xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_12px_32px_-18px_rgba(16,24,40,.25)] dark:shadow-none divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]"
+        className={`${surface.group} divide-y divide-black/[0.06] dark:divide-white/[0.065]`}
       >
         {/* Deck */}
         <div className="flex items-start gap-3 px-4 py-4">
-          <div className="w-8 h-8 rounded-lg bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-1">
+          <div className="w-8 h-8 rounded-full bg-indigo-500/[0.10] dark:bg-indigo-400/[0.14] ring-1 ring-inset ring-indigo-500/[0.16] dark:ring-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-0.5">
             <LayoutGrid size={16} />
           </div>
           <div className="flex-1 min-w-0 space-y-2">
@@ -111,7 +170,7 @@ export function MappingStep({
                   setDeckCreateMode(true);
                 }
               }}
-              className="text-[12px] text-indigo-600 dark:text-indigo-400 hover:underline"
+              className={`text-[12px] text-indigo-600 dark:text-indigo-400 hover:underline rounded-full px-1 -mx-1 ${FOCUS}`}
             >
               {deckCreateMode
                 ? <span className="inline-flex items-center gap-1"><ArrowLeft size={12} />{t('onb.chooseExistingDeck')}</span>
@@ -123,7 +182,7 @@ export function MappingStep({
 
         {/* Note type */}
         <div className="flex items-start gap-3 px-4 py-4">
-          <div className="w-8 h-8 rounded-lg bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-1">
+          <div className="w-8 h-8 rounded-full bg-indigo-500/[0.10] dark:bg-indigo-400/[0.14] ring-1 ring-inset ring-indigo-500/[0.16] dark:ring-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 mt-0.5">
             <ListChecks size={16} />
           </div>
           <div className="flex-1 min-w-0 space-y-2">
@@ -134,11 +193,16 @@ export function MappingStep({
             {modelCreateMode ? (
               // The ONLY model we can install is our own: ANKI_ENSURE_MODEL
               // creates exactly KivaraLingo. A free-text name that it ignores
-              // would leave the user with a deck pointing to no model.
-              <div className={`${inputLgCls} flex items-center justify-between gap-2`}>
-                <span className="truncate">{KIVARA_MODEL_NAME}</span>
-                <span className="shrink-0 text-[11px] text-indigo-600 dark:text-indigo-400">{t('onb.createModel')}</span>
-              </div>
+              // would leave the user with a deck pointing to no model, so the
+              // control reads the pinned name and looks like the mock input.
+              <input
+                type="text"
+                readOnly
+                autoFocus
+                value={KIVARA_MODEL_NAME}
+                aria-label={t('onb.noteModelTitle')}
+                className={`${inputLgCls} w-full`}
+              />
             ) : (
               <Select
                 data-testid="onboarding-model-select"
@@ -174,7 +238,7 @@ export function MappingStep({
                     onLoadFields(KIVARA_MODEL_NAME);
                   }
                 }}
-                className="text-[12px] text-indigo-600 dark:text-indigo-400 hover:underline"
+                className={`text-[12px] text-indigo-600 dark:text-indigo-400 hover:underline rounded-full px-1 -mx-1 ${FOCUS}`}
               >
                 {modelCreateMode
                   ? <span className="inline-flex items-center gap-1"><ArrowLeft size={12} />{t('onb.chooseExistingModel')}</span>
@@ -207,8 +271,8 @@ export function MappingStep({
                 <Wand2 size={12} /> {t('onb.autoDetectedFmt', { n: autoCount })}
               </span>
             </div>
-            <div className="rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_1px_2px_rgba(16,24,40,.04)] dark:shadow-none overflow-hidden">
-              <div className="divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]">
+            <div className={`${surface.group} overflow-hidden`}>
+              <div className="divide-y divide-black/[0.06] dark:divide-white/[0.065]">
                 {fields.map((field) => {
                   const current: FieldSource = mapping.fieldSources[field] ?? 'manual';
                   const isAuto = current !== 'manual' && current === detectFieldSource(field);
@@ -238,29 +302,12 @@ export function MappingStep({
                             setMapping({ ...mapping, fieldSources: next });
                           }}
                         >
-                        <option value="manual">{t('cards.noMapping')}</option>
-                        <option value="selection">{t('cards.wordSelection')}</option>
-                        <option value="cue">{t('cards.sentence')}</option>
-                        <option value="phonetic">{t('onb.fieldPhonetic')}</option>
-                        <option value="translation">{t('cards.translation')}</option>
-                        <option value="bilingual">{t('onb.bilingualOpt')}</option>
-                        <option value="monolingual">{t('onb.monolingualOpt')}</option>
-                        <option value="examples">{t('cards.examples')}</option>
-                        <option value="frame">{t('cards.pictureFrame')}</option>
-                        <option value="sentence-audio">{t('cards.sentenceAudio')}</option>
-                        <option value="word-audio">{t('cards.wordAudio')}</option>
-                        <option value="synonyms">{t('cards.synonyms')}</option>
-                        <option value="antonyms">{t('cards.antonyms')}</option>
-                        <option value="collocations">{t('cards.collocations')}</option>
-                        <option value="etymology">{t('cards.etymology')}</option>
-                        <option value="mnemonic">{t('cards.mnemonic')}</option>
-                        <option value="image">{t('cards.enrichedImage')}</option>
-                        <option value="video-link">{t('cards.videoLink')}</option>
-                        <option value="ai-definition">{t('cards.aiDefinitionLabel')}</option>
-                        <option value="ai-synonyms">{t('cards.aiSynonymsLabel')}</option>
-                        <option value="ai-collocations">{t('cards.aiCollocationsLabel')}</option>
-                        <option value="ai-nuance">{t('cards.aiNuanceLabel')}</option>
-                        <option value="ai-register">{t('cards.aiRegisterLabel')}</option>
+                          {/* Same catalogue and labels as the Cards tab. */}
+                          {SOURCE_GROUPS.map((g) => (
+                            <optgroup key={g.label} label={t(g.label)}>
+                              {g.options.map((src) => <option key={src} value={src}>{t(SOURCE_META[src].label)}</option>)}
+                            </optgroup>
+                          ))}
                         </Select>
                       </div>
                     </div>

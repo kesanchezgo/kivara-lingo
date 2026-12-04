@@ -51,6 +51,11 @@ export function PlayerTrackPopover({
   const panelRef = useRef<HTMLDivElement>(null);
   const translation = useKivaraStore((state) => state.study.translation);
   const condenseSilences = useKivaraStore((state) => state.study.condenseSilences);
+  const listenFirst = useKivaraStore((state) => state.study.listenFirst);
+  const mode = useKivaraStore((state) => state.mode);
+  const setMode = useKivaraStore((state) => state.setMode);
+  const subtitleStyles = useKivaraStore((state) => state.subtitleStyles);
+  const setSubtitleStyles = useKivaraStore((state) => state.setSubtitleStyles);
   const setStudy = useKivaraStore((state) => state.setStudy);
   const setSubtitlesVisible = useKivaraStore((state) => state.setSubtitlesVisible);
 
@@ -117,7 +122,7 @@ export function PlayerTrackPopover({
             <button
               type="button"
               onClick={onFallbackNative}
-              className="self-start h-8 px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+              className="self-start h-8 px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
             >
               {t('player.openNativeMenu')}
             </button>
@@ -141,7 +146,7 @@ export function PlayerTrackPopover({
                   role="radio"
                   aria-checked={active}
                   onClick={() => chooseAudio(track)}
-                  className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+                  className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                     active ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
@@ -164,7 +169,7 @@ export function PlayerTrackPopover({
               role="radio"
               aria-checked={subtitleCurrent === null}
               onClick={() => chooseSubtitle(null)}
-              className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+              className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                 subtitleCurrent === null ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
               }`}
             >
@@ -181,7 +186,7 @@ export function PlayerTrackPopover({
                   role="radio"
                   aria-checked={active}
                   onClick={() => chooseSubtitle(track.trackId ?? null)}
-                  className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+                  className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                     active ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
@@ -196,6 +201,32 @@ export function PlayerTrackPopover({
       )}
 
       {/* ── Fixed footer: what Kivara does with the subtitles it reads ──── */}
+      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <span className="text-[11px] font-medium text-zinc-300">{t('player.fontSize')}</span>
+        <span className="flex items-center gap-1">
+          <button
+            type="button"
+            aria-label={t('player.fontSmaller')}
+            onClick={() => setSubtitleStyles((prev) => ({
+              ...prev, fontSize: Math.max(20, prev.fontSize - 2),
+            }))}
+            className="w-7 h-6 rounded-md text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+          >
+            A−
+          </button>
+          <span className="kvl-num w-9 text-center text-[11px] text-zinc-400">{subtitleStyles.fontSize}px</span>
+          <button
+            type="button"
+            aria-label={t('player.fontLarger')}
+            onClick={() => setSubtitleStyles((prev) => ({
+              ...prev, fontSize: Math.min(52, prev.fontSize + 2),
+            }))}
+            className="w-7 h-6 rounded-md text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+          >
+            A+
+          </button>
+        </span>
+      </div>
       <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
         <span className="text-[11px] font-medium text-zinc-400">{t('tr.title')}</span>
         <div
@@ -212,7 +243,7 @@ export function PlayerTrackPopover({
               aria-checked={translation === value}
               tabIndex={radioTabIndex(translation === value, index, true)}
               onClick={() => setStudy((prev) => ({ ...prev, translation: value }))}
-              className={`h-6 px-2 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+              className={`h-6 px-2 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                 translation === value ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
@@ -232,11 +263,41 @@ export function PlayerTrackPopover({
           aria-checked={condenseSilences}
           aria-label={t('condense.title')}
           onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: !prev.condenseSilences }))}
-          className={`h-6 px-2.5 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 shrink-0 ${
+          className={`h-6 px-2.5 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 shrink-0 ${
             condenseSilences ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
           }`}
         >
           {t('condense.short')}
+        </button>
+      </div>
+      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <span className="text-[11px] font-medium text-zinc-300">{t('listen.title')}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={listenFirst}
+          aria-label={t('listen.title')}
+          onClick={() => setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }))}
+          className={`h-6 px-2.5 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 shrink-0 ${
+            listenFirst ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
+          }`}
+        >
+          {listenFirst ? t('listen.title') : t('set.summaryOffM')}
+        </button>
+      </div>
+      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-2.5 flex items-center justify-between gap-3">
+        <span className="text-[11px] font-medium text-zinc-300">{t('set.readingMode')}</span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={mode === 'reading'}
+          aria-label={t('set.readingMode')}
+          onClick={() => setMode(mode === 'reading' ? 'learning' : 'reading')}
+          className={`h-6 px-2.5 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 shrink-0 ${
+            mode === 'reading' ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
+          }`}
+        >
+          {mode === 'reading' ? t('set.readingMode') : t('set.summaryOffM')}
         </button>
       </div>
     </div>

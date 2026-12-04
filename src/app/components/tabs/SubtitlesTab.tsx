@@ -9,6 +9,7 @@ import {
   FOCUS, Group, NavRow, SegmentedControl, Toggle, ValueRow as Row, tx, ui,
 } from '../../../ui/primitives/settings-primitives';
 import { MARK_INK, StatusGlyph } from '../../../content/ui/wordMarks';
+import cinemaScene from '../../../assets/player-scene-cinema.png';
 import { useWordStudy } from '../../../content/ui/study';
 import type { WordStatus } from '../../../shared/study/wordStatus';
 
@@ -21,6 +22,93 @@ import type { WordStatus } from '../../../shared/study/wordStatus';
  * Preferences: they change playback, not typography. Inspiration for the
  * split is the prototype, which keeps this tab purely visual.
  */
+
+/** `#RRGGBB` → `r, g, b` (the plate stores colour + opacity separately). */
+function hexRgb(hex: string): string {
+  const clean = hex.replace('#', '');
+  const full = clean.length === 3 ? clean.split('').map((c) => c + c).join('') : clean;
+  const value = Number.parseInt(full, 16);
+  return `${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}`;
+}
+
+/**
+ * The mock's `LiveSubtitleStage`: the real styles applied to a sample line over
+ * a cinema-ish backdrop. Hover reveals the plate (and the blurred translation),
+ * exactly like the player; the mark preference is applied through the same
+ * `data-new-marks` attributes the overlay uses.
+ */
+function LiveSubtitleStage({
+  styles,
+  newMarks,
+  translation,
+}: {
+  styles: SubtitleStyles;
+  newMarks: 'dotted' | 'i1' | 'none';
+  translation: 'visible' | 'blur' | 'hidden';
+}) {
+  const [hovered, setHovered] = useState(false);
+  const rgb = hexRgb(styles.backgroundColor);
+  const baseAlpha = styles.backgroundOpacity / 100;
+  const hoverAlpha = Math.max(baseAlpha, styles.hoverOpacity / 100);
+  const shadow = (() => {
+    const strength = styles.textShadow;
+    if (strength <= 0) return 'none';
+    const alpha = (strength / 100).toFixed(2);
+    const blur = Math.max(2, Math.round(strength / 18));
+    return `1.5px 1.5px ${blur}px rgba(0,0,0,${alpha}), -1px -1px 0 rgba(0,0,0,${alpha}), 1px -1px 0 rgba(0,0,0,${alpha})`;
+  })();
+  const vertical = Math.max(16, Math.min(84, styles.verticalOffset));
+  const scaledPx = Math.max(12, Math.min(24, Math.round(styles.fontSize * 0.48)));
+
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      className="relative aspect-[16/6.4] rounded-2xl overflow-hidden ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.45)] bg-[radial-gradient(120%_90%_at_70%_20%,#3b3f6b_0%,#1c1d33_45%,#0b0b12_100%)] select-none"
+    >
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/30" />
+      <img src={cinemaScene} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover opacity-85" />
+      <span className="kvl-control-text absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/70 ring-1 ring-white/[0.12] text-[10px] font-medium text-zinc-200">
+        {t('player.livePreview')}
+      </span>
+      <div
+        className="absolute inset-x-3 flex justify-center"
+        style={{ top: `${vertical}%`, transform: 'translateY(-50%)' }}
+      >
+        <div
+          data-new-marks={newMarks}
+          data-i1-line=""
+          className={`rounded-xl px-3.5 py-1.5 ${hovered ? 'ring-1 ring-white/[0.14]' : ''}`}
+          style={{
+            fontSize: `${scaledPx}px`,
+            color: styles.color,
+            fontWeight: styles.fontWeight,
+            backgroundColor: `rgba(${rgb}, ${hovered ? hoverAlpha : baseAlpha})`,
+            textShadow: shadow,
+            textAlign: styles.keepNativeAlignment ? 'left' : 'center',
+            transform: hovered ? 'scale(1.02)' : 'scale(1)',
+          }}
+        >
+          <div className="leading-snug">
+            <span>{t('sub.previewPre')}</span>
+            <span className="kvl-tok" data-ws="new" data-expr="">{t('sub.previewNew')}</span>{' '}
+            <span className="kvl-tok" data-ws="learning">{t('sub.previewLearning')}</span>
+            <span>{t('sub.previewPost')}</span>
+          </div>
+          {translation !== 'hidden' && (
+            <div
+              className="mt-0.5 text-[0.68em] font-medium text-zinc-200/95 leading-snug"
+              style={translation === 'blur' && !hovered ? { filter: 'blur(0.28em)' } : undefined}
+            >
+              {t('sub.previewTranslation')}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SubtitlesTab({
   styles,
   setStyles,
@@ -73,6 +161,11 @@ export function SubtitlesTab({
   return (
     <div className={`flex flex-col h-full min-h-0 text-zinc-900 dark:text-zinc-100 overflow-y-auto ${ui.scroll}`}>
       <div className={ui.body}>
+        <LiveSubtitleStage
+          styles={styles}
+          newMarks={study.newMarks}
+          translation={study.translation}
+        />
         {/* Typography */}
         <Group
           icon={<Type size={13} />}
@@ -292,12 +385,17 @@ export function SubtitlesTab({
 
           {/* Only the drawing of the new words: it changes neither their status
               nor the «learning» line. */}
-          <Row label={t('ws.newMarks')} hint={t('ws.newMarksHint')} onReset={resetNewMarks}>
+          <Row
+            label={t('ws.newMarks')}
+            hint={study.newMarks === 'i1' ? t('ws.newMarksI1Hint') : t('ws.newMarksHint')}
+            onReset={resetNewMarks}
+          >
             <SegmentedControl
               ariaLabel={t('ws.newMarksAria')}
               className={MARK_INK}
               options={[
                 { v: 'dotted', l: t('ws.newMarksDotted'), icon: <StatusGlyph status="new" /> },
+                { v: 'i1', l: t('ws.newMarksI1'), icon: <StatusGlyph status="new" /> },
                 { v: 'none', l: t('ws.newMarksNone') },
               ]}
               value={study.newMarks}
@@ -372,7 +470,7 @@ function ToggleRow({
             onClick={onReset}
             title={t('subs.resetValueTitle')}
             aria-label={t('subs.resetValueTitle')}
-            className="opacity-0 group-hover/row:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity w-6 h-6 inline-flex items-center justify-center rounded-md text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06]"
+            className="opacity-0 group-hover/row:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity w-6 h-6 inline-flex items-center justify-center rounded-md text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             <RotateCcw size={12} />
           </button>

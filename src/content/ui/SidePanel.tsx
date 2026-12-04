@@ -68,7 +68,7 @@ const POPUP_WIDTH = 440;
 const POPUP_HEIGHT = 640;
 const POPUP_PADDING = 8;
 
-const HEAD_BTN = 'w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40';
+const HEAD_BTN = 'w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 
 /** Default position with no stored one: top-right, inside the viewport. */
 function defaultPopupPosition(reserveRight = 0): PanelPosition {
@@ -419,7 +419,7 @@ export function SidePanel({
                 selectTab(nextId);
                 requestAnimationFrame(() => tabRefs.current[nextId]?.focus());
               }}
-              className={`kvl-press relative z-10 flex-1 min-w-0 flex items-center justify-center gap-1.5 h-7 rounded-md text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+              className={`kvl-press relative z-10 flex-1 min-w-0 flex items-center justify-center gap-1.5 h-7 rounded-md text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                 activeTab === tab.id
                   ? 'text-zinc-900 dark:text-white'
                   : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'

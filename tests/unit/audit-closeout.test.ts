@@ -79,7 +79,7 @@ describe('P4 — recapture ref cleared on undo; frame update ownership check', (
     const src = sw();
     const block = src.slice(src.indexOf("onMessage('UPDATE_NOTE_FRAME'"), src.indexOf('Resolve the URL + API key for an AnkiConnect request.'));
     expect(block).toContain('findByNoteId(');
-    expect(block.indexOf('findByNoteId(')).toBeLessThan(block.indexOf('storeMediaFile('));
+    expect(block.indexOf('findByNoteId(')).toBeLessThan(block.indexOf('storeFrameOnNote('));
     expect(block).toContain("status !== 'saved'");
   });
 });

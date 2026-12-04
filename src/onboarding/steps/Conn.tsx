@@ -1,11 +1,11 @@
-/* ConnNode / ConnLink — presenters used by AnkiStep (F8; prototype view). */
+/* ConnNode / ConnLink — presenters used by AnkiStep (F8; mock view). */
 import React from 'react';
 import { CheckCircle2, AlertTriangle, Loader2, PlugZap } from '../../ui/icons';
 
 export function ConnNode({ icon, label, sub, tone }: { icon: React.ReactNode; label: string; sub: string; tone: 'indigo' | 'amber' }) {
   const toneCls = tone === 'indigo'
     ? 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 ring-indigo-500/15'
-    : 'bg-zinc-900/[0.04] dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-300 ring-zinc-900/[0.06] dark:ring-white/[0.08]';
+    : 'bg-black/[0.04] dark:bg-white/[0.06] text-zinc-600 dark:text-zinc-300 ring-black/[0.065] dark:ring-white/[0.08]';
   return (
     <div className="flex flex-col items-center text-center gap-1.5">
       <div className={`w-14 h-14 rounded-2xl ring-1 flex items-center justify-center ${toneCls}`}>{icon}</div>

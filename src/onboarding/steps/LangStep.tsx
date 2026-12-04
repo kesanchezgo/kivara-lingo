@@ -1,9 +1,10 @@
-/* Language step — the pair the rest of the wizard configures (F8, prototype view). */
+/* Language step — the pair the rest of the wizard configures (F8, mock view). */
 import { useState } from 'react';
 import { t } from '../../shared/i18n';
 import { richText } from '../../shared/i18n/rich';
+import { canLearn, canSpeak } from '../../shared/languages';
 import { Languages, GraduationCap, ArrowLeftRight, AlertTriangle } from '../../ui/icons';
-import { Callout } from '../../ui/primitives/settings-primitives';
+import { Callout, FOCUS, surface } from '../../ui/primitives/settings-primitives';
 import { StepSection } from './StepSection';
 import { SlotCard } from './SlotCard';
 import { getLang, ONBOARDING_LANGS } from './LangMeta';
@@ -24,6 +25,10 @@ export function LangStep({
     setSourceLang(b);
     setTargetLang(a);
   };
+
+  // Swapping only works when the reversed pair is also open (today,
+  // English → Spanish is not: Spanish cannot be learned yet).
+  const canSwap = canLearn(targetLang) && canSpeak(sourceLang);
 
   const pickLang = (code: string) => {
     // Closed languages are disabled, but keep the rule here too: the pair can
@@ -50,7 +55,7 @@ export function LangStep({
       subtitle={t('onb.langPairSubtitle')}
     >
       {/* The pair, as the main piece — same weight as the welcome preview */}
-      <div className="relative grid grid-cols-2 rounded-2xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_12px_32px_-18px_rgba(16,24,40,.25)] dark:shadow-none overflow-hidden">
+      <div className={`relative grid grid-cols-2 ${surface.group} overflow-hidden`}>
         <SlotCard
           icon={<GraduationCap size={13} />}
           label={t('onb.learning')}
@@ -67,15 +72,17 @@ export function LangStep({
           accent="emerald"
           onClick={() => setActiveSlot('target')}
         />
-        <div aria-hidden className="absolute inset-y-4 left-1/2 w-px bg-zinc-900/[0.06] dark:bg-white/[0.08]" />
-        <button
-          type="button"
-          onClick={swap}
-          title={t('onb.swapLangs')}
-          className="kvl-press absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white dark:bg-zinc-900 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.1] shadow-[0_2px_8px_-2px_rgba(16,24,40,.15)] text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center justify-center"
-        >
-          <ArrowLeftRight size={14} />
-        </button>
+        <div aria-hidden className="absolute inset-y-4 left-1/2 w-px bg-black/[0.06] dark:bg-white/[0.08]" />
+        {canSwap && (
+          <button
+            type="button"
+            onClick={swap}
+            title={t('onb.swapLangs')}
+            className={`kvl-press absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white dark:bg-[#14141b] ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_2px_8px_-2px_rgba(16,24,40,.15)] text-zinc-500 dark:text-zinc-400 hover:text-indigo-600 dark:hover:text-indigo-300 flex items-center justify-center ${FOCUS}`}
+          >
+            <ArrowLeftRight size={14} />
+          </button>
+        )}
       </div>
 
       {/* Which slot is being edited */}
@@ -90,7 +97,7 @@ export function LangStep({
       </p>
 
       {/* Languages: one surface with dividers, like the benefits list */}
-      <div className="grid grid-cols-3 gap-px rounded-xl overflow-hidden bg-zinc-900/[0.06] dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_1px_2px_rgba(16,24,40,.04)] dark:shadow-none">
+      <div className="grid grid-cols-3 gap-px rounded-2xl overflow-hidden bg-black/[0.06] dark:bg-white/[0.065] ring-1 ring-black/[0.07] dark:ring-white/[0.075]">
         {ONBOARDING_LANGS.map((l) => {
           const isLearning = l.code === sourceLang;
           const isNative = l.code === targetLang;
@@ -111,8 +118,8 @@ export function LangStep({
               aria-pressed={isActiveSelection}
               className={[
                 'relative flex items-center gap-2.5 h-14 px-3.5 text-left transition-colors',
-                isActiveSelection ? activeBg : 'bg-white dark:bg-zinc-950',
-                open ? 'kvl-press hover:bg-zinc-50 dark:hover:bg-white/[0.04]' : 'cursor-not-allowed',
+                isActiveSelection ? activeBg : 'bg-white dark:bg-[#14141b]',
+                open ? `kvl-press hover:bg-zinc-50 dark:hover:bg-white/[0.04] ${FOCUS}` : 'cursor-not-allowed',
               ].join(' ')}
             >
               {/* A language already picked in either slot stays normal; only

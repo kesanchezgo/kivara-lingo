@@ -188,7 +188,7 @@ export function SentenceExplain({
           onClick={onClose}
           title={t('explain.close')}
           aria-label={t('explain.close')}
-          className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/[0.06] dark:hover:bg-white/10 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+          className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/[0.06] dark:hover:bg-white/10 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
         >
           <X size={12} weight="bold" />
         </button>

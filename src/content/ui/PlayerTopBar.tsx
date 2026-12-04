@@ -11,7 +11,7 @@
  * chrome: resting pointer and no focus means both fade out together.
  */
 import { useCallback, useEffect, useRef } from 'react';
-import { ChevronLeft, Ear } from '../../ui/icons';
+import { BookOpenCheck, ChevronLeft, Ear, Zap } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { wakeNativeRow } from './cleanup-css';
@@ -59,6 +59,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
       ? 'pointer-events-auto'
       : 'pointer-events-none focus-within:pointer-events-auto';
   const listenFirst = useKivaraStore((state) => state.study.listenFirst);
+  const condenseSilences = useKivaraStore((state) => state.study.condenseSilences);
   const setStudy = useKivaraStore((state) => state.setStudy);
   const mode = useKivaraStore((state) => state.mode);
   const setMode = useKivaraStore((state) => state.setMode);
@@ -115,7 +116,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
             data-kvl-top-back=""
             aria-label={t('player.back')}
             title={t('player.back')}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+            className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             <ChevronLeft size={16} weight="bold" />
           </button>
@@ -135,6 +136,36 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
 
       {/* ── Right: the listen-first witness + the study badges ─────────── */}
       <div className={`flex items-center gap-1.5 shrink-0 ${capsulePointer}`}>
+        {(reading || condenseSilences) && (
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            {reading && (
+              <button
+                type="button"
+                onClick={() => setMode('learning')}
+                aria-pressed={true}
+                aria-label={t('set.readingMode')}
+                title={t('player.modeTurnOffTitle', { mode: t('set.readingMode') })}
+                className="kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
+              >
+                <BookOpenCheck size={13} className="text-indigo-300" />
+                <span>{t('set.readingMode')}</span>
+              </button>
+            )}
+            {condenseSilences && (
+              <button
+                type="button"
+                onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: false }))}
+                aria-pressed={true}
+                aria-label={t('condense.title')}
+                title={t('player.modeTurnOffTitle', { mode: t('condense.short') })}
+                className="kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
+              >
+                <Zap size={13} className="text-indigo-300" />
+                <span>{t('condense.short')}</span>
+              </button>
+            )}
+          </div>
+        )}
         {witness && (
           <button
             type="button"

@@ -182,7 +182,7 @@ function KeyCaptureButton({
       ref={btnRef}
       type="button"
       onClick={(e) => { e.stopPropagation(); if (!capturing) onStart(); }}
-      className={`shrink-0 min-w-[88px] max-w-[160px] h-7 px-1.5 rounded-lg text-[12px] font-medium kvl-press flex items-center justify-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+      className={`shrink-0 min-w-[88px] max-w-[160px] h-7 px-1.5 rounded-lg text-[12px] font-medium kvl-press flex items-center justify-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
         capturing
           ? 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 ring-2 ring-indigo-500/40 animate-pulse'
           : 'hover:bg-zinc-900/[0.04] dark:hover:bg-white/[0.05]'
