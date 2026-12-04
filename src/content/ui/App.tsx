@@ -57,11 +57,13 @@ import {
 import { useEpisode } from './useEpisode';
 import { useNoCueNotice } from './no-cues-notice';
 import { detectTrackLanguage, isLanguageMismatch } from './cue-language';
-import { cueIndexAt, useStudyPlayback } from './useStudyPlayback';
+import { cueIndexAt, readPlaybackTimeMs, useStudyPlayback } from './useStudyPlayback';
 import { buildCueRequestFields } from './save-request';
 import { SLOW_REPLAY_RATE } from '../platform-adapters/playback';
 import { TranscriptRail, type NativeLineCue } from './TranscriptRail';
 import { StudyBar } from './StudyBar';
+import { SessionHarvestCard } from './SessionHarvestCard';
+import { buildEpisodeVocabulary } from './EpisodeWords';
 import {
   applyColumnsCss, computeColumnLayout, computeColumnVisibility, RAIL_WIDTH_PX, PANEL_WIDTH_PX,
 } from './columns-css';
@@ -456,6 +458,60 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // Latest study playback for the long-lived watchdog and key listeners.
   const studyPlaybackRef = useRef(studyPlayback);
   studyPlaybackRef.current = studyPlayback;
+
+  // ── Session harvest: the end of the last cue ─────────────────────────────
+  // The card is offered once the playhead crosses the last cue's end and stays
+  // dismissed for that media identity. The clock is the one `useStudyPlayback`
+  // already publishes — no second time source, no per-frame reads.
+  const [harvestOpen, setHarvestOpen] = useState(false);
+  const [harvestDismissedFor, setHarvestDismissedFor] = useState<string | null>(null);
+  const episodeIdentity = useMemo(() => {
+    const media = episode.media;
+    if (media) {
+      return [
+        media.platform,
+        media.series ?? media.title,
+        media.season ?? '',
+        media.episode ?? '',
+        media.url,
+      ].join('|');
+    }
+    return videoElement?.currentSrc ?? '';
+  }, [episode.media, videoElement]);
+  const lastCue = episode.cues.length > 0 ? episode.cues[episode.cues.length - 1] : null;
+  useEffect(() => {
+    // A different episode gets its own harvest, even when the previous one was
+    // dismissed at the end.
+    setHarvestOpen(false);
+  }, [episodeIdentity]);
+  useEffect(() => {
+    if (!enabled || !lastCue || !episodeIdentity) return;
+    if (harvestDismissedFor === episodeIdentity) return;
+    const endMs = lastCue.end;
+    const reached = () => readPlaybackTimeMs() >= endMs;
+    if (reached()) {
+      setHarvestOpen(true);
+      return;
+    }
+    const handle = window.setInterval(() => {
+      if (!reached()) return;
+      window.clearInterval(handle);
+      setHarvestOpen(true);
+    }, 400);
+    return () => window.clearInterval(handle);
+  }, [enabled, lastCue, episodeIdentity, harvestDismissedFor]);
+  const closeHarvest = useCallback(() => {
+    setHarvestOpen(false);
+    if (episodeIdentity) setHarvestDismissedFor(episodeIdentity);
+  }, [episodeIdentity]);
+  const replayHarvestEpisode = useCallback(() => {
+    setHarvestOpen(false);
+    studyPlaybackRef.current.seekCue(0);
+  }, []);
+  const harvestVocabulary = useMemo(
+    () => (harvestOpen ? buildEpisodeVocabulary(episode.cues, cueLanguage) : []),
+    [harvestOpen, episode.cues, cueLanguage],
+  );
   // AI is wired to the F7 port: the explain action only appears when the user
   // configured a provider + key.
   const aiOn = aiConfigured(ai);
@@ -694,6 +750,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     const platform = adapter?.platform ?? undefined;
     wakeNativeRow(resolvePlayerRoot(platform ?? 'generic', videoElement), videoElement);
   }, [adapter?.platform, videoElement]);
+
+  /**
+   * Next episode is the platform's own affordance: wake its row and click the
+   * native control. The harvest card only shows the action when this callback
+   * exists, so a platform without the control gets no dead button.
+   */
+  const goNextEpisode = useCallback(() => {
+    wakeNativeControls();
+    document
+      .querySelector<HTMLElement>('[data-uia="control-next"], [data-uia="next-episode-seamless-button"]')
+      ?.click();
+  }, [wakeNativeControls]);
 
   // Apply the "Limpieza visual" CSS whenever the toggles change. The CSS is
   // platform-aware (the matching selectors live in cleanup-css.ts) so the
@@ -2244,6 +2312,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           <SubtitleOverlay
             noCuesNotice={noCuesNotice}
             noticePlatform={adapter?.platform}
+            playback={adapter?.playback ?? null}
             languageMismatch={languageMismatch}
             subtitleStyles={subtitleStyles}
             cue={activeCue}
@@ -2389,6 +2458,31 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       <TooltipHost roots={tooltipRoots} />
 
       {overlayPortal}
+
+      {/* End of the dialogue: the harvest card rides the video host so it
+          stays inside the player in fullscreen. Its own wrapper opts back
+          into pointer events (the overlay portal is pointer-events-none). */}
+      {enabled && harvestOpen && captureView === null && videoOverlayRoot &&
+        createPortal(
+          <PortalContainerProvider container={videoPortalContainer ?? null}>
+            <div
+              className={`absolute inset-0 pointer-events-none ${isDarkMode ? 'dark' : 'light'}`}
+              style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
+            >
+              <SessionHarvestCard
+                open
+                words={harvestVocabulary}
+                study={studyBinding}
+                cardTheme={subtitleStyles.cardTheme}
+                isDarkMode={isDarkMode}
+                onClose={closeHarvest}
+                onReplayEpisode={replayHarvestEpisode}
+                onNextEpisode={ownedBar ? goNextEpisode : undefined}
+              />
+            </div>
+          </PortalContainerProvider>,
+          videoOverlayRoot!,
+        )}
 
       {/* Netflix: own the whole bottom bar so it follows the mock design.
           Playback still delegates to the adapter/controller; the host's real
