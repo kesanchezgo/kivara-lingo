@@ -53,10 +53,11 @@ jobs:
     # every e2e job before a single test ran. 24.04 is the supported image.
     runs-on: ubuntu-24.04
     # The manual-verification suite waits for the service worker to be torn
-    # down (35s) before asking it for Anki again. The full suite (now with the
-    # word-card e2e cases) has been killed at 15 min on slower runners even
-    # when healthy — give it headroom so the job clock is not the gate.
-    timeout-minutes: 25
+    # down (35s) before asking it for Anki again. The full suite has been killed
+    # at 15 min and again at 25 min on slower runners while every completed test
+    # was green (the mock-sync run reached test 99/102 at 23m, and the next run
+    # hit the 25m clock) — give it real headroom so the job clock is not the gate.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
