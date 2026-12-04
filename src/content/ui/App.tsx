@@ -15,6 +15,9 @@ import { requestedPanelTab } from './panel-message';
 import { captureBestFrame, captureFrame, hasEncryptedMediaKeys } from '../capture/frame';
 import { comboFromEvent, normalizeCombo, readManifestCombos } from '../../shared/shortcuts';
 import { resolveCardTheme } from '../../shared/card-theme';
+import { tokenizeSentence } from '../nlp/tokenize';
+import { isSavedToken, oneNewLineIndices } from './line-marks';
+import { isPending, useRecentCards } from '../../app/components/tabs/recent-cards-store';
 import { dbgOnce } from '../../shared/logger';
 import { focusInsideKivaraZone, getShadowRoot, overKivaraZone } from '../shadow-host';
 import { PortalContainerProvider, usePortalContainer } from '../../ui/portal';
@@ -645,18 +648,37 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // distinct new word (indigo). The rail computes its marks from the lemma
   // resolver; this pass uses the surface form so the BAR can show the same
   // story without importing the tokenizer into App.
-  const lineMarkers = useMemo(() => {
-    const saved: number[] = [];
-    const iOne: number[] = [];
-    for (const cue of episode.cues) {
-      const words = [...new Set(cue.text.toLowerCase().match(/[\p{L}][\p{L}'-]*/gu) ?? [])];
-      if (words.some((word) => initialSavedWords.has(word))) saved.push(cue.start);
-      if (words.filter((word) => studyBinding.statusOf(word) === 'new').length === 1) {
-        iOne.push(cue.start);
+  // Timeline i+1 and saved marks share the rail's exact rule: per-LEMMA new
+  // status, minus words already queued for retry. The timeline never derives
+  // them from a bare surface form, so a conjugated line marks the same in both
+  // places.
+  const recentCards = useRecentCards();
+  const timelineTokens = useMemo(
+    () => episode.cues.map((cue) => tokenizeSentence(cue.text, new Set(), cueLanguage)),
+    [episode.cues, cueLanguage],
+  );
+  const timelineCues = useMemo(
+    () => episode.cues.map((cue) => ({ start: cue.start, end: cue.end, text: cue.text })),
+    [episode.cues],
+  );
+  const pendingLemmas = useMemo(() => new Set(
+    recentCards
+      .filter((card) => isPending(card) && (card.kind === 'word' || card.kind === 'expression'))
+      .map((card) => (card.identityKey ?? card.word).toLowerCase()),
+  ), [recentCards]);
+  const iPlusOneCueIndices = useMemo(
+    () => [...oneNewLineIndices(timelineTokens, studyBinding.statusOf, pendingLemmas)],
+    [timelineTokens, studyBinding, pendingLemmas],
+  );
+  const savedCueIndices = useMemo(() => {
+    const out: number[] = [];
+    timelineTokens.forEach((tokens, index) => {
+      if (tokens.some((token) => isSavedToken(token, initialSavedWords, studyBinding.inAnki))) {
+        out.push(index);
       }
-    }
-    return { saved, iOne };
-  }, [episode.cues, initialSavedWords, studyBinding]);
+    });
+    return out;
+  }, [timelineTokens, initialSavedWords, studyBinding]);
   useEffect(() => {
     // A different episode gets its own harvest, even when the previous one was
     // dismissed at the end.
@@ -2549,6 +2571,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             peek={peekActive}
             saveRequestKey={saveTick}
             onSaveCard={handleSaveCard}
+            onReplaySlow={studyPlayback.replaySlow}
             onSeeInAnki={handleSeeInAnki}
             onAddContext={handleAddContext}
             onTokenHoverChange={handleTokenHoverChange}
@@ -2635,6 +2658,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     lookupPaused,
     studyPlayback.autoPaused,
     studyPlayback.resume,
+    studyPlayback.replaySlow,
     peekActive,
     resolvedCardTheme,
   ]);
@@ -2735,8 +2759,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               loopCue={studyPlayback.loop}
               loopRangeMs={loopRangeMs}
               onClearLoopRange={() => setStudyLoopRange(null)}
-              savedMarksMs={lineMarkers.saved}
-              iPlusOneMarksMs={lineMarkers.iOne}
+              timelineCues={timelineCues}
+              iPlusOneCueIndices={iPlusOneCueIndices}
+              savedCueIndices={savedCueIndices}
               speed={studyPlayback.speed}
               railOpen={railVisible}
               panelOpen={panelOpen}

@@ -41,6 +41,7 @@ import { findRanges, foldForSearch, splitByRanges, type TextRange } from '../../
 import { contextSentence } from '../../shared/study/sentence';
 import { normalizeIdentityKey } from '../../shared/word-identity';
 import { markContainerAttrs, markOf, markAttrs, MARK_INK, StatusGlyph, isLearnableToken } from './wordMarks';
+import { oneNewLineIndices } from './line-marks';
 import {
   FilterChips,
   IconTile,
@@ -332,23 +333,15 @@ export function TranscriptRail(props: TranscriptRailProps) {
    * shows, through the overlay's capture flow.
    */
   const { oneNewLines, oneNewWord } = useMemo(() => {
-    const set = new Set<number>();
+    const set = oneNewLineIndices(lineTokens, study.statusOf);
     const words = new Map<number, string>();
     lineTokens.forEach((tokens, index) => {
-      const seen = new Set<string>();
-      let word: string | undefined;
-      for (const token of tokens) {
-        if (!isLearnableToken(token)) continue;
-        const mark = markOf(token, study.statusOf);
-        if (mark.status !== 'new') continue;
-        seen.add((token.lemma ?? token.key).toLowerCase());
-        if (word === undefined) word = token.text;
-        if (seen.size > 1) break;
-      }
-      if (seen.size === 1 && word !== undefined) {
-        set.add(index);
-        words.set(index, word);
-      }
+      if (!set.has(index)) return;
+      const token = tokens.find(
+        (candidate) => isLearnableToken(candidate)
+          && markOf(candidate, study.statusOf).status === 'new',
+      );
+      if (token) words.set(index, token.text);
     });
     return { oneNewLines: set, oneNewWord: words };
   }, [lineTokens, study.statusOf]);
