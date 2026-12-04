@@ -35,8 +35,9 @@ export interface SubtitleStyles {
   hoverBlur: boolean;
   /**
    * Palette of the word card / popover surface. `auto` follows the page
-   * theme. Added in store v3 (docs/REDESIGN-V2.md §4.4); absent means dark,
-   * which is what every pre-v3 build rendered.
+   * theme and is the default since the mock sync; an explicit dark/light
+   * choice still wins. Persisted snapshots without the key read as auto
+   * through the store's default merge.
    */
   cardTheme?: 'dark' | 'light' | 'auto';
 }
@@ -60,6 +61,8 @@ export interface StudySettings {
   listenFirst: boolean;
   /** Pause at the end of every cue. */
   autoPauseCue: boolean;
+  /** Skip long stretches with no dialogue (keep a cushion around each line). */
+  condenseSilences: boolean;
   /** Pause while the word card is open. */
   pauseOnLookup: boolean;
   /**
@@ -1300,6 +1303,26 @@ export interface CardRetryResponse {
 export interface CardRetryAllResponse { ok: boolean; retried: number; succeeded: number; }
 export interface CardDismissRequest { id: string; }
 export interface CardDismissResponse { ok: boolean; }
+
+/**
+ * Quick-edit of a recent card from the list: personal note/sense and context
+ * sentence.
+ *
+ * `noteId` present → the note already exists in Anki and both values replace
+ * the mapped fields (`bilingual`, `cue`); absent (pending/failed row) → only
+ * the registry row is patched.
+ */
+export interface CardUpdateDetailsRequest {
+  cardId: string;
+  noteId?: number;
+  note?: string;
+  sentence?: string;
+}
+export interface CardUpdateDetailsResponse {
+  ok: boolean;
+  noteId?: number;
+  error?: string;
+}
 
 /**
  * Re-capture / update the frame of an existing Anki note.

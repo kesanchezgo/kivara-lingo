@@ -25,6 +25,12 @@ export interface RecentCard {
   word: string;
   /** The subtitle line the card was built from. */
   sentence: string;
+  /**
+   * Personal note or contextual sense the user quick-edited from the recent
+   * list. Absent until the row is edited: the create path stores the sense as
+   * `contextGloss`, which the editor offers as the starting value.
+   */
+  note?: string;
   status: CardStatus;
   kind: CreateCardKind;
   deck: string;
@@ -125,6 +131,7 @@ export interface NewRecentCard {
   id?: string;
   word: string;
   sentence: string;
+  note?: string;
   kind: CreateCardKind;
   deck: string;
   lang: string;
@@ -145,6 +152,7 @@ export function newRecentCard(input: NewRecentCard): RecentCard {
     id: input.id ?? newCardId(),
     word: input.word,
     sentence: input.sentence,
+    note: input.note,
     status: 'sending',
     kind: input.kind,
     deck: input.deck,

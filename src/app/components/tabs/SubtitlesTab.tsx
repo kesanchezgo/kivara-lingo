@@ -211,18 +211,19 @@ export function SubtitlesTab({
 
           <Row
             label={t('sub.cardTheme')}
-            onReset={(styles.cardTheme ?? 'dark') !== 'dark'
-              ? () => updateStyle('cardTheme', 'dark')
+            hint={t('sub.cardThemeHint')}
+            onReset={(styles.cardTheme ?? 'auto') !== 'auto'
+              ? () => updateStyle('cardTheme', 'auto')
               : undefined}
           >
             <SegmentedControl
               ariaLabel={t('sub.cardTheme')}
               options={[
+                { v: 'auto', l: t('sub.cardThemeAuto') },
                 { v: 'dark', l: t('sub.cardThemeDark') },
                 { v: 'light', l: t('sub.cardThemeLight') },
-                { v: 'auto', l: t('sub.cardThemeAuto') },
               ]}
-              value={styles.cardTheme ?? 'dark'}
+              value={styles.cardTheme ?? 'auto'}
               onChange={(v) => updateStyle('cardTheme', v)}
             />
           </Row>

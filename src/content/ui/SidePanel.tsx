@@ -316,6 +316,8 @@ export function SidePanel({
         close();
       }}
       className={`kvl-ui flex flex-col bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 shadow-2xl overflow-hidden ${
+        isDarkMode ? 'dark' : 'light'
+      } ${
         isPopupMode
           ? 'rounded-xl fixed z-50 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08]'
           : 'w-full h-full rounded-none border-l border-zinc-900/[0.06] dark:border-white/[0.06]'

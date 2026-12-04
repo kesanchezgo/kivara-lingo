@@ -95,6 +95,7 @@ export function Popup() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDarkMode);
+    document.documentElement.classList.toggle('light', !isDarkMode);
   }, [isDarkMode]);
 
   useEffect(() => {
@@ -276,7 +277,7 @@ export function Popup() {
         : 'bg-amber-500';
 
   return (
-    <div className={`${isDarkMode ? 'dark' : ''}`} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}>
+    <div className={`${isDarkMode ? 'dark' : 'light'}`} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}>
       <div className="kvl-ui w-[320px] bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans rounded-xl shadow-2xl ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] overflow-hidden">
 
         {/* Header — same chrome as the panel header */}
@@ -349,7 +350,7 @@ export function Popup() {
                   }`}>
                     <span className="relative flex w-2 h-2">
                       {ping.status === 'ok' && (
-                        <span className="absolute inset-0 rounded-full bg-emerald-400/40 animate-ping [animation-duration:2.4s]" />
+                        <span className="absolute inset-0 rounded-full bg-emerald-400/30" />
                       )}
                       <span className={`relative inline-flex w-2 h-2 rounded-full ${statusDot}`} />
                     </span>

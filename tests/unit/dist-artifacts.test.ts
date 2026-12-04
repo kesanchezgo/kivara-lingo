@@ -93,7 +93,7 @@ const WORKLET_PLACEHOLDER = '/__PCM_WORKLET_URL__';
  * BASELINE constant in the same commit as the feature — that edit is the
  * conscious budget decision this test exists to force.
  */
-const CONTENT_SCRIPT_BASELINE_BYTES = 1_100_500;
+const CONTENT_SCRIPT_BASELINE_BYTES = 1_138_000;
 const SERVICE_WORKER_BASELINE_BYTES = 393_980;
 
 // The baseline above moved by +2 249 bytes for the Netflix household unlock:
@@ -102,6 +102,16 @@ const SERVICE_WORKER_BASELINE_BYTES = 393_980;
 // Measured on this tree: 1 356 200 bytes, i.e. 1 949 over the row's previous
 // ceiling (1 354 251). The §8 growth allowance stays at +250 KB; the spare
 // ~0.3 KB is rounding headroom, not a new allowance.
+//
+// The mock sync moved it again by +22 948 bytes: the refined WordPopover, the
+// root-scoped TooltipHost, the study-mode state/shortcuts and the inlined
+// kvl-* animation utilities. Measured: 1 379 448 bytes. The baseline moves to
+// 1 124 000 (ceiling 1 380 000, ~0.5 KB spare) and the +250 KB allowance is
+// still untouched.
+//
+// Second tranche: EpisodeWords (search, coverage, mine, ×N), SentenceExplain
+// actions, the RecentCards editor and the rail's listen-first blur. Measured:
+// 1 393 400 bytes; baseline 1 138 000 (ceiling 1 394 000, ~0.6 KB spare).
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;
@@ -118,8 +128,11 @@ const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;
  * (excluded from this budget by `DICTIONARY_CHUNK_MIN_BYTES`) INTO the shared
  * chunk counted here. Measured over the worker's whole closure, the totals are
  * 2 541 467 bytes before and 2 541 477 after: the worker downloads ten bytes
- * more, and this number moved 6.6 KB because of where those bytes sit. */
-const SERVICE_WORKER_GROWTH_BUDGET_BYTES = 51 * 1024;
+ * more, and this number moved 6.6 KB because of where those bytes sit. Raised
+ * to +52 KB for the mock sync: the shared store gained the study-mode field,
+ * the shortcut catalogue three ids and `core` their labels; measured 446 285
+ * bytes, 81 over the previous ceiling. */
+const SERVICE_WORKER_GROWTH_BUDGET_BYTES = 52 * 1024;
 /** docs/REDESIGN-V2.md §8 — Iconos: ≤ 60 KB. */
 const ICON_BUDGET_BYTES = 60 * 1024;
 /** docs/REDESIGN-V2.md §8 — Fuente: ≤ 110 KB. */

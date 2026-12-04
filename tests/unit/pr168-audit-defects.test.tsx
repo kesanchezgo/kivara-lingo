@@ -317,15 +317,12 @@ describe('P4 — the body is capped by the real chrome, not by its own box', () 
     render(<div data-popover-boundary><WordPopover {...cardProps} /></div>);
     const header = document.querySelector<HTMLElement>('[role="dialog"] > div > div')!;
     const speak = within(header).getByRole('button', { name: t('popover.playPronunciation') });
-    // The speaker is inside the LEFT group, before the headword block.
-    const leftGroup = header.firstElementChild as HTMLElement;
-    expect(leftGroup.contains(speak)).toBe(true);
-    expect(leftGroup.firstElementChild).toBe(speak);
-    // The headword block follows it.
-    expect(leftGroup.children[1].textContent).toContain('run');
-    // The phonetic chip, when present, is the last element of the header.
-    const phonetic = [...header.children].find((el) => el.className.includes('font-mono'));
-    if (phonetic) expect(header.lastElementChild).toBe(phonetic);
+    // Mock header: the speaker is the very first control, then the headword
+    // block, then the phonetic cell at the far right.
+    expect(header.firstElementChild).toBe(speak);
+    expect(header.children[1].textContent).toContain('run');
+    const phonetic = header.querySelector('.font-mono');
+    if (phonetic) expect(header.lastElementChild!.contains(phonetic)).toBe(true);
   });
 });
 

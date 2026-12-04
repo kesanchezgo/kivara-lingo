@@ -19,6 +19,7 @@ import {
 } from '../../../ui/primitives/settings-primitives';
 import { inputCls } from '../../../ui/primitives/controls';
 import { HOST_GROUPS, originsFor, type PermissionGroup } from '../HostPermissionsRow';
+import { scrollInsidePanel } from './scroll-inside-panel';
 
 /**
  * VIP enrichment settings.
@@ -260,7 +261,7 @@ export function VipSection() {
    */
   const focusKeyField = useCallback((key: string) => {
     const el = document.getElementById(key === 'pixabay' ? 'kivara-vip-pixabay-key' : 'kivara-vip-unsplash-key');
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    scrollInsidePanel(el, 'center');
     el?.querySelector('input')?.focus();
   }, []);
 

@@ -611,7 +611,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
             <IconButton
               aria-label={t('cards.flip')}
               onClick={() => setPreviewSide(previewSide === 'front' ? 'back' : 'front')}
-              className="transition-all duration-300 hover:rotate-180"
+              className="transition-transform duration-300 hover:rotate-180"
               title={t('cards.flip')}
             >
               <RotateCcw size={14} />
@@ -706,7 +706,7 @@ function ConnDot({ state }: { state: ConnectionState }) {
   return (
     <span className="relative inline-flex w-1.5 h-1.5">
       {state === 'connected' && (
-        <span className="absolute inset-0 rounded-full bg-emerald-400/40 animate-ping [animation-duration:2.4s]" />
+        <span className="absolute inset-0 rounded-full bg-emerald-400/30" />
       )}
       <span className={`relative inline-flex w-1.5 h-1.5 rounded-full ${color}`} />
     </span>

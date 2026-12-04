@@ -53,7 +53,7 @@ export function AnkiStep({ mapping, setMapping, ping, onRunPing }: AnkiStepProps
             <div className={`inline-flex items-center gap-2 h-7 px-3 rounded-full ${a.bg}`}>
               {isOk && (
                 <span className="relative flex w-2 h-2">
-                  <span className="absolute inset-0 rounded-full bg-emerald-400/50 animate-ping [animation-duration:2s]" />
+                  <span className="absolute inset-0 rounded-full bg-emerald-400/35" />
                   <span className="relative w-2 h-2 rounded-full bg-emerald-500" />
                 </span>
               )}
