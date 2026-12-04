@@ -75,7 +75,7 @@ export function LevelStep({ sourceLang }: { sourceLang: string }) {
           <div
             role="radiogroup"
             aria-label={t('ws.selfLevel')}
-            className={`rounded-2xl overflow-hidden ${surface.group} divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]`}
+            className={`${surface.group} overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.065]`}
           >
             {STUDY_LEVELS.map((l, i) => {
               const checked = study.profile.selfLevel === l;
@@ -90,12 +90,12 @@ export function LevelStep({ sourceLang }: { sourceLang: string }) {
                   onClick={() => pick(l)}
                   onKeyDown={(e) => onKey(e, i)}
                   data-level-option={l}
-                  className={`kvl-press w-full flex items-center gap-3.5 px-4 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/40 ${
-                    checked ? 'bg-indigo-50/70 dark:bg-indigo-500/[0.10]' : 'hover:bg-zinc-50 dark:hover:bg-white/[0.03]'
+                  className={`kvl-press w-full flex items-center gap-3.5 px-4 py-3 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45 ${
+                    checked ? 'bg-indigo-50/60 dark:bg-indigo-500/[0.10]' : 'hover:bg-black/[0.02] dark:hover:bg-white/[0.03]'
                   }`}
                 >
-                  <span className={`w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-[14px] font-semibold tabular-nums tracking-[-0.01em] transition-colors ${
-                    checked ? 'bg-indigo-500 text-white shadow-[0_4px_12px_-4px_rgba(79,70,229,.6)]' : 'bg-zinc-900/[0.05] dark:bg-white/[0.07] text-zinc-700 dark:text-zinc-200'
+                  <span className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-[13.5px] font-semibold tabular-nums tracking-[-0.01em] transition-colors ${
+                    checked ? 'bg-indigo-600 text-white shadow-[0_4px_12px_-4px_rgba(79,70,229,.55)]' : 'bg-black/[0.05] dark:bg-white/[0.07] text-zinc-700 dark:text-zinc-200'
                   }`}>
                     {l}
                   </span>
@@ -104,7 +104,7 @@ export function LevelStep({ sourceLang }: { sourceLang: string }) {
                     <span className="block text-[12px] leading-[17px] text-zinc-500 dark:text-zinc-400">{t(`ws.levelCanDo.${l}`)}</span>
                   </span>
                   <span aria-hidden="true" className={`w-5 h-5 shrink-0 rounded-full flex items-center justify-center transition-colors ${
-                    checked ? 'bg-indigo-500 text-white' : 'ring-1 ring-inset ring-zinc-900/[0.15] dark:ring-white/[0.15]'
+                    checked ? 'bg-indigo-600 text-white' : 'ring-1 ring-inset ring-black/[0.15] dark:ring-white/[0.15]'
                   }`}>
                     {checked && <Check size={11} weight="bold" />}
                   </span>

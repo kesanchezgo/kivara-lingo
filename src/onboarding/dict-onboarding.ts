@@ -34,6 +34,8 @@ export interface OnboardingDictPack {
   description: string;
   /** Pretty label like "≈1.5 MB" — matches the gallery copy. */
   size: string;
+  /** Download size in MB, formatted at render so 1,5 / 1.5 follows the locale. */
+  sizeMb?: number;
   /** Whether the wizard should pre-tick this pack on first render. */
   defaultSelected: boolean;
   /** Tier badge — `core` is the imprescindible row, `premium` is opt-in. */
@@ -56,6 +58,7 @@ export const CURATED_DICT_PACKS: OnboardingDictPack[] = [
     title: 'Wiktionary EN→ES',
     description: t('dictob.enEsDesc'),
     size: '≈1.5 MB',
+    sizeMb: 1.5,
     defaultSelected: true,
     tier: 'core',
     benefit: t('onb.essential'),
@@ -65,6 +68,7 @@ export const CURATED_DICT_PACKS: OnboardingDictPack[] = [
     title: 'Wiktionary EN IPA',
     description: t('dictob.enIpaDesc'),
     size: '≈5 MB',
+    sizeMb: 5,
     defaultSelected: true,
     tier: 'recommended',
     benefit: t('dictob.enIpaBenefit'),
@@ -74,6 +78,7 @@ export const CURATED_DICT_PACKS: OnboardingDictPack[] = [
     title: 'Wiktionary EN→EN',
     description: t('dictob.enEnDesc'),
     size: '≈127 MB',
+    sizeMb: 127,
     defaultSelected: false,
     tier: 'premium',
     benefit: t('dictob.enEnBenefit'),

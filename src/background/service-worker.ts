@@ -25,6 +25,8 @@ import type {
   CardRetryResponse,
   CardUpdateDetailsRequest,
   CardUpdateDetailsResponse,
+  CardRecaptureFrameRequest,
+  CardRecaptureFrameResponse,
   CreateCardRequest,
   UpdateNoteFrameRequest,
   UpdateNoteFrameResponse,
@@ -52,6 +54,7 @@ import { handleCreateCard } from './create-card-handler';
 import { addContextToNote, browseNote, updateCardDetails, wordIntervals } from './card-actions';
 import { dismissCard, retryAllCards, retryCard, undoDeleteNote } from './card-lifecycle';
 import { cardRegistry } from './card-registry';
+import { getDB } from '../shared/db';
 import { DEFAULT_ANKI_MAPPING, DEFAULT_CAPTURE, PERSIST_STORE_KEY as STORE_KEY } from '../shared/store';
 import { resolveSecret } from '../shared/secret-store';
 import { escapeAnkiSearchTerm } from '../shared/anki-search';
@@ -516,6 +519,29 @@ onMessage('CARD_UPDATE_DETAILS', async ({ data }) => {
 });
 
 /**
+ * Store one captured JPEG and point the note's frame field at it. Shared by
+ * the Alt+V recapture and the per-card recapture so both write identical
+ * media/filename shapes.
+ */
+async function storeFrameOnNote(
+  noteId: number,
+  frame: string,
+  fieldName: string,
+  auth: { ankiUrl: string; apiKey?: string },
+): Promise<void> {
+  const base64 = frame.includes(',') ? frame.slice(frame.indexOf(',') + 1) : frame;
+  const filename = `kivara-recapture-${Date.now()}.jpg`;
+  await ankiConnect.storeMediaFile(filename, base64, auth.ankiUrl, auth.apiKey);
+  // Anki renders pictures via `<img src="filename">` in the field HTML.
+  await ankiConnect.updateNoteFields(
+    noteId,
+    { [fieldName]: `<img src="${filename}">` },
+    auth.ankiUrl,
+    auth.apiKey,
+  );
+}
+
+/**
  * UPDATE_NOTE_FRAME: patches the frame field of an existing Anki note with a
  * freshly captured image. Used by the Alt+V hotkey when the auto-captured
  * frame was bad (mid-transition, fade, loading spinner).
@@ -547,24 +573,68 @@ onMessage('UPDATE_NOTE_FRAME', async ({ data }) => {
     return asJson({ ok: false, error: t('cards.undoNotCreated') } satisfies UpdateNoteFrameResponse);
   }
   try {
-    const base64 = request.frame.includes(',')
-      ? request.frame.slice(request.frame.indexOf(',') + 1)
-      : request.frame;
-    const filename = `kivara-recapture-${Date.now()}.jpg`;
-    await ankiConnect.storeMediaFile(filename, base64, mapping.ankiUrl, mapping.apiKey);
-    // Anki renders pictures via `<img src="filename">` in the field HTML.
-    await ankiConnect.updateNoteFields(
-      request.noteId,
-      { [fieldName]: `<img src="${filename}">` },
-      mapping.ankiUrl,
-      mapping.apiKey,
-    );
+    await storeFrameOnNote(request.noteId, request.frame, fieldName, mapping);
     const out: UpdateNoteFrameResponse = { ok: true };
     return asJson(out);
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'desconocido';
     const out: UpdateNoteFrameResponse = { ok: false, error: reason };
     return asJson(out);
+  }
+});
+
+/**
+ * CARD_RECAPTURE_FRAME: the Recent cards editor's per-card re-capture.
+ *
+ * The content script owns the video and sends the frame; this handler resolves
+ * everything through the CARD id, never `lastSavedNote`. A saved card patches
+ * its own noteId; a queued/pending card rewrites the frame carried by its
+ * retry payload so the later upload uses the new image.
+ */
+onMessage('CARD_RECAPTURE_FRAME', async ({ data }) => {
+  const request = data as unknown as CardRecaptureFrameRequest;
+  const card = await cardRegistry.get(request.cardId);
+  if (!card) {
+    return asJson({ ok: false, error: t('cards.undoNotCreated') } satisfies CardRecaptureFrameResponse);
+  }
+  const mapping = normalizeAnkiMapping(await loadMapping());
+
+  if (card.status !== 'saved' || !card.noteId) {
+    try {
+      const db = getDB();
+      const rows = await db.pending_notes.toArray();
+      const row = rows.find((candidate) => candidate.request?.cardId === request.cardId);
+      if (row?.id == null) {
+        return asJson({ ok: false, error: t('recent.recaptureExpired') } satisfies CardRecaptureFrameResponse);
+      }
+      await db.pending_notes.update(row.id, {
+        request: { ...row.request, frame: request.frame },
+      });
+      await cardRegistry.patch(request.cardId, {
+        media: { frame: true, audio: !!card.media?.audio, word: card.media?.word },
+      });
+      return asJson({ ok: true, queued: true } satisfies CardRecaptureFrameResponse);
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : 'desconocido';
+      return asJson({ ok: false, error: reason } satisfies CardRecaptureFrameResponse);
+    }
+  }
+
+  const fieldName = Object.entries(mapping.fieldSources ?? {}).find(
+    ([, source]) => source === 'frame',
+  )?.[0] ?? null;
+  if (!fieldName) {
+    return asJson({ ok: false, error: t('sw.noFrameField') } satisfies CardRecaptureFrameResponse);
+  }
+  try {
+    await storeFrameOnNote(card.noteId, request.frame, fieldName, mapping);
+    await cardRegistry.patch(request.cardId, {
+      media: { frame: true, audio: !!card.media?.audio, word: card.media?.word },
+    });
+    return asJson({ ok: true } satisfies CardRecaptureFrameResponse);
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'desconocido';
+    return asJson({ ok: false, error: reason } satisfies CardRecaptureFrameResponse);
   }
 });
 

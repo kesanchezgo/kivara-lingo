@@ -140,13 +140,13 @@ export function VocabTestDialog({
   };
 
   return (
-    <div data-vocab-backdrop className="fixed inset-0 z-[70] kvl-ui">
+    <div data-vocab-backdrop className="fixed inset-0 z-[130] kvl-ui">
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-zinc-950/60 dark:bg-black/70"
         onMouseDown={() => { if (progress === 0) close(); }}
       />
-      <div className="absolute inset-0 grid place-items-center p-4 sm:p-6 pointer-events-none">
+      <div className="absolute inset-0 z-[131] grid place-items-center p-4 sm:p-6 pointer-events-none">
         <div
           ref={contentRef}
           role="dialog"

@@ -25,7 +25,7 @@ import type { Token } from '../nlp/tokenize';
 export type WordStatus = 'new' | 'learning' | 'known';
 
 /** How a never-seen word is underlined (study.newMarks). */
-export type NewMarks = 'dotted' | 'none';
+export type NewMarks = 'dotted' | 'i1' | 'none';
 
 export interface TokenMark {
   status?: WordStatus;
@@ -60,8 +60,11 @@ export function markAttrs(mark: TokenMark): Record<string, string | undefined> {
 }
 
 /** Attribute of the container that applies the new-word mark preference. */
-export function markContainerAttrs(newMarks: NewMarks): Record<string, string> {
-  return { 'data-new-marks': newMarks };
+export function markContainerAttrs(newMarks: NewMarks, iPlusOneLine = false): Record<string, string | undefined> {
+  return {
+    'data-new-marks': newMarks,
+    'data-i1-line': newMarks === 'i1' && iPlusOneLine ? '' : undefined,
+  };
 }
 
 /**

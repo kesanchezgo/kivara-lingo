@@ -39,7 +39,7 @@ export function showNoticeToast(
           <button
             type="button"
             onClick={() => { toast.dismiss(id); action.onClick(); }}
-            className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-[12px] font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/15 transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+            className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-[12px] font-medium text-indigo-700 dark:text-indigo-300 bg-indigo-500/10 hover:bg-indigo-500/15 transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             {action.label}
           </button>
@@ -49,7 +49,7 @@ export function showNoticeToast(
           onClick={() => toast.dismiss(id)}
           aria-label={t('common.close')}
           title={t('common.close')}
-          className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+          className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
         >
           <X size={13} />
         </button>
@@ -59,7 +59,7 @@ export function showNoticeToast(
           <button
             type="button"
             onClick={() => { toast.dismiss(id); secondary.onClick(); }}
-            className="h-6 px-2 rounded-md text-[11px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+            className="h-6 px-2 rounded-md text-[11px] font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             {secondary.label}
           </button>
@@ -108,7 +108,7 @@ export function showSavedToast(
           <button
             type="button"
             onClick={() => onUndo(card)}
-            className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 bg-zinc-900/[0.05] dark:bg-white/[0.07] hover:bg-zinc-900/[0.08] dark:hover:bg-white/[0.1] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+            className="h-7 px-2.5 inline-flex items-center gap-1.5 rounded-lg text-[12px] font-medium text-zinc-700 dark:text-zinc-200 bg-zinc-900/[0.05] dark:bg-white/[0.07] hover:bg-zinc-900/[0.08] dark:hover:bg-white/[0.1] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             <Undo2 size={13} /> {t('recent.undo')}
           </button>
@@ -118,7 +118,7 @@ export function showSavedToast(
           onClick={() => toast.dismiss(id)}
           aria-label={t('common.close')}
           title={t('common.close')}
-          className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+          className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
         >
           <X size={13} />
         </button>

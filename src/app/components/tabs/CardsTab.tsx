@@ -155,7 +155,24 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
   const [previewSide, setPreviewSide] = useState<'front' | 'back'>('front');
   // The docked preview is ~400px tall: collapsed by default to leave room for
   // the mapping and Recent cards (what gets consulted daily).
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewOpen, setPreviewOpenState] = useState(() => {
+    try {
+      return localStorage.getItem('kvl:cards.previewOpen') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setPreviewOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    setPreviewOpenState((prev) => {
+      const value = typeof next === 'function' ? next(prev) : next;
+      try {
+        localStorage.setItem('kvl:cards.previewOpen', value ? '1' : '0');
+      } catch {
+        /* private mode: the in-memory state still works */
+      }
+      return value;
+    });
+  };
   const [editingField, setEditingField] = useState<string | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
   const [decks, setDecks] = useState<string[]>([]);
@@ -527,7 +544,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
                   type="button"
                   aria-expanded={isOpen}
                   onClick={() => setEditingField(isOpen ? null : field)}
-                  className="group/f w-full flex items-center gap-2.5 pr-4 min-h-[44px] py-2 outline-none focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04]"
+                  className="group/f w-full flex items-center gap-2.5 pr-4 min-h-[44px] py-2 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04]"
                 >
                   <span className="flex-1 min-w-0 flex items-center gap-1.5 text-left">
                     <span className="text-[13px] font-medium text-zinc-800 dark:text-zinc-100 leading-[18px] truncate group-hover/f:text-zinc-950 dark:group-hover/f:text-white">
@@ -562,7 +579,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
                                   type="button"
                                   aria-pressed={src === s}
                                   onClick={() => setSource(field, s)}
-                                  className={`text-[12px] h-7 px-2.5 rounded-lg font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 ${
+                                  className={`text-[12px] h-7 px-2.5 rounded-lg font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                                     src === s
                                       ? 'bg-indigo-500 text-white shadow-[0_1px_2px_rgba(79,70,229,.25)]'
                                       : 'bg-white dark:bg-white/[0.05] ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.07] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/[0.08]'
@@ -594,10 +611,10 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
             type="button"
             onClick={() => setPreviewOpen((v) => !v)}
             aria-expanded={previewOpen}
-            className={`${ui.title} rounded-md hover:opacity-80 transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40`}
+            className={`${ui.title} rounded-md hover:opacity-80 transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45`}
           >
             <IconTile><Layers size={16} /></IconTile> {t('cards.preview')}
-            <ChevronDown size={14} className={`!size-3.5 text-zinc-400 transition-transform ${previewOpen ? '' : 'rotate-180'}`} />
+            <ChevronDown size={14} className={`!size-3.5 text-zinc-400 transition-transform duration-200 ${previewOpen ? '' : 'rotate-180'}`} />
           </button>
           {previewOpen && <div className="flex items-center gap-1">
             <SegmentedControl
@@ -629,7 +646,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
           aria-label={t('cards.flip')}
           onClick={() => setPreviewSide(previewSide === 'front' ? 'back' : 'front')}
           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPreviewSide(previewSide === 'front' ? 'back' : 'front'); } }}
-          className="cursor-pointer rounded-2xl [perspective:1200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+          className="kvl-toolbar-swap cursor-pointer rounded-2xl [perspective:1200px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
         >
           <div
             className="grid grid-cols-[minmax(0,1fr)] transition-transform duration-500 ease-[cubic-bezier(.2,.8,.2,1)]"

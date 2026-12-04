@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sendMessage } from 'webext-bridge/popup';
 import {
-  AlertTriangle, Clock, ExternalLink, Globe, Mic, MicOff, Power, RefreshCw, Settings,
+  AlertTriangle, Clock, ExternalLink, Loader2, Mic, MicOff, Power, RefreshCw, Settings, ShieldCheck,
 } from '../ui/icons';
 import { useKivaraStore } from '../shared/use-kivara-store';
 import { broadcastEnabled } from '../shared/enable-broadcast';
 import { t } from '../shared/i18n';
 import { BrandGlyph } from '../ui/BrandGlyph';
 import { SyncWriteErrorBanner } from '../app/components/SyncWriteErrorBanner';
-import { Button, IconButton, IconTile, Toggle, surface } from '../ui/primitives/settings-primitives';
+import { Button, Collapse, IconButton, Toggle, surface } from '../ui/primitives/settings-primitives';
 // The store, not `RecentCards`: that component sends commands through the
 // content-script transport, whose port has no tab to belong to in a popup
 // (PR #179). See tests/unit/popup-import-graph.test.ts.
@@ -35,8 +35,9 @@ interface PingState {
 }
 
 /**
- * Browser-action popup. The view is the prototype's (header badge, grouped
- * rows, inert body while the extension is off); the wiring is the repo's:
+ * Browser-action popup. The view is the mock's (54px header with the brand,
+ * grouped rows, plain 5px icon cells, the grant card inside the main group and
+ * the inert body while the extension is off); the wiring is the repo's:
  *
  *  • `usePingRetry` owns the boot re-ping, the disconnected poll and the
  *    stuck-ping watchdog — the rules and the test that drives them are one
@@ -60,6 +61,7 @@ export function Popup() {
 
   const [ping, setPing] = useState<PingState>({ status: 'idle' });
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [grantingCore, setGrantingCore] = useState(false);
   const pendingCards = useRecentCards().filter(isPending).length;
 
   // The granted list, live. `refreshHostPermissions` on mount and on focus
@@ -87,10 +89,15 @@ export function Popup() {
    * prompt.
    */
   const grantCore = async () => {
-    // Gesture-first by construction: `requestHosts` fires the prompt
-    // synchronously inside this click before anything is awaited.
-    await requestHosts([...missingCore]);
-    await refreshHostPermissions();
+    setGrantingCore(true);
+    try {
+      // Gesture-first by construction: `requestHosts` fires the prompt
+      // synchronously inside this click before anything is awaited.
+      await requestHosts([...missingCore]);
+      await refreshHostPermissions();
+    } finally {
+      setGrantingCore(false);
+    }
   };
 
   useEffect(() => {
@@ -278,54 +285,42 @@ export function Popup() {
 
   return (
     <div className={`${isDarkMode ? 'dark' : 'light'}`} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}>
-      <div className="kvl-ui w-[320px] bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans rounded-xl shadow-2xl ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] overflow-hidden">
+      <div className="kvl-ui w-[328px] bg-[#f5f6f9] dark:bg-[#111117] text-zinc-900 dark:text-zinc-100 rounded-2xl shadow-[0_24px_56px_-12px_rgba(0,0,0,0.26)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_28px_64px_-12px_rgba(0,0,0,0.88)] ring-1 ring-black/[0.09] dark:ring-white/[0.10] overflow-hidden">
 
-        {/* Header — same chrome as the panel header */}
-        <div className="h-16 pl-4 pr-3 flex items-center justify-between border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
+        {/* Header — 54px, same chrome as the panel header */}
+        <div className="h-[54px] px-4 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.065]">
           <div className="flex items-center gap-2.5">
-            <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
-              enabled ? 'bg-indigo-600' : 'bg-zinc-300 dark:bg-zinc-700'
+            <div className={`w-7.5 h-7.5 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+              enabled
+                ? 'bg-gradient-to-b from-indigo-500 to-indigo-600 text-white shadow-[inset_0_1px_0_rgba(255,255,255,.26),0_4px_12px_-3px_rgba(79,70,229,.5)]'
+                : 'bg-black/[0.07] dark:bg-white/[0.08] text-zinc-500 dark:text-zinc-400'
             }`}>
-              <BrandGlyph size={16} className="text-white" label="Kivara Lingo" />
+              <BrandGlyph size={14} label="Kivara Lingo" />
             </div>
             <div>
-              <div className="text-[15px] font-semibold tracking-[-0.01em] text-zinc-900 dark:text-zinc-100 leading-5">
-                Kivara <span className="text-indigo-500 dark:text-indigo-400">Lingo</span>
+              <div className="kvl-display text-[14.5px] font-semibold text-zinc-900 dark:text-white leading-5 whitespace-nowrap">
+                Kivara <span className="text-indigo-600 dark:text-indigo-400">Lingo</span>
               </div>
-              <div className="text-[12px] text-zinc-500 dark:text-zinc-400 leading-4">
+              <div className="kvl-num text-[11.5px] text-zinc-500 dark:text-zinc-400 leading-4 mt-0.5">
                 v{__APP_VERSION__} · {t('popup.phase')}
               </div>
             </div>
           </div>
-          <IconButton onClick={openOptions} disabled={!enabled} aria-label={t('popup.settings')} title={t('popup.settings')}>
+          <IconButton onClick={openOptions} disabled={!enabled} aria-label={t('popup.settings')} title={t('popup.settings')} className="-mr-1">
             <Settings size={16} />
           </IconButton>
         </div>
 
-        <div className="p-4 space-y-3 bg-zinc-50/80 dark:bg-transparent">
+        <div className="p-4 space-y-3">
           <SyncWriteErrorBanner />
 
-          {/* PR #186: the one thing a fresh install is missing, offered where it
-              can actually be granted. Gone the moment nothing is missing. */}
-          {enabled && missingCore.length > 0 && (
-            <div className={`${surface.group} flex items-center gap-3 px-3.5 py-2.5`}>
-              <IconTile><Globe size={16} /></IconTile>
-              <span className="flex-1 min-w-0 text-[12px] leading-4 text-zinc-600 dark:text-zinc-300">
-                {t('perm.coreMissing')}
-              </span>
-              <Button size="sm" variant="soft" onClick={() => void grantCore()}>
-                {t('perm.coreAllow')}
-              </Button>
-            </div>
-          )}
-
-          <div className={`${surface.group} overflow-hidden divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]`}>
+          <div className={`${surface.group} overflow-hidden divide-y divide-black/[0.06] dark:divide-white/[0.065]`}>
             {/* Extension on/off */}
             <div className="flex items-center gap-3 px-3.5 min-h-[52px] py-2.5">
-              <IconTile className={enabled ? '' : '!bg-zinc-900/[0.05] dark:!bg-white/[0.06] !text-zinc-400'}>
+              <span aria-hidden="true" className={`w-5 h-5 shrink-0 inline-flex items-center justify-center ${enabled ? 'text-indigo-600 dark:text-indigo-400' : 'text-zinc-400 dark:text-zinc-500'}`}>
                 <Power size={16} />
-              </IconTile>
-              <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+              </span>
+              <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
                 {enabled ? t('popup.enable.on') : t('popup.enable.off')}
               </span>
               <Toggle
@@ -337,25 +332,16 @@ export function Popup() {
 
             {/* Everything below the switch is inert while the extension is off */}
             <div
-              className={`divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06] transition-opacity ${enabled ? '' : 'opacity-40'}`}
+              className={`divide-y divide-black/[0.06] dark:divide-white/[0.065] transition-opacity ${enabled ? '' : 'opacity-40'}`}
               {...({ inert: enabled ? undefined : '' } as Record<string, string | undefined>)}
             >
-              {/* Anki status — one line with a dot, like the Cards tab */}
+              {/* Anki status — bare dot, one line like the Cards tab */}
               <div className="px-3.5 py-2.5">
                 <div className="flex items-center gap-3 min-h-[32px]">
-                  <span className={`w-7 h-7 rounded-lg shrink-0 flex items-center justify-center ${
-                    ping.status === 'ok'
-                      ? 'bg-emerald-500/[0.1]'
-                      : ping.status === 'error' ? 'bg-rose-500/[0.08]' : 'bg-amber-500/[0.1]'
-                  }`}>
-                    <span className="relative flex w-2 h-2">
-                      {ping.status === 'ok' && (
-                        <span className="absolute inset-0 rounded-full bg-emerald-400/30" />
-                      )}
-                      <span className={`relative inline-flex w-2 h-2 rounded-full ${statusDot}`} />
-                    </span>
+                  <span className="w-5 h-5 shrink-0 inline-flex items-center justify-center">
+                    <span className={`inline-flex w-2 h-2 rounded-full transition-[background-color,box-shadow] duration-200 ${statusDot} ${ping.status === 'ok' ? 'shadow-[0_0_8px_rgba(16,185,129,0.65)]' : ''}`} />
                   </span>
-                  <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+                  <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-zinc-900 dark:text-zinc-100">
                     {ping.status === 'ok' ? t('popup.anki.active', { v: ping.version ?? '' })
                       : ping.status === 'pinging' ? t('popup.anki.checking')
                         : ping.status === 'error' ? t('popup.anki.down') : '—'}
@@ -365,34 +351,37 @@ export function Popup() {
                     aria-label={t('popup.retry')}
                     title={t('popup.retry')}
                     disabled={ping.status === 'pinging'}
+                    className="-mr-1"
                   >
                     <RefreshCw size={14} className={ping.status === 'pinging' ? 'animate-spin' : ''} />
                   </IconButton>
                 </div>
-                {ping.status === 'error' && (
-                  <p className="mt-1.5 ml-10 text-[12px] text-rose-600 dark:text-rose-400/90 leading-snug">
+                <Collapse open={ping.status === 'error'}>
+                  <p className="mt-1.5 ml-8 text-[12px] text-rose-600 dark:text-rose-400/90 leading-snug">
                     {ping.code === 'API_KEY'
                       ? t('popup.anki.errApiKey')
                       : ping.code === 'TIMEOUT'
                         ? t('popup.anki.errTimeout')
                         : t('popup.anki.errGeneric')}
                   </p>
-                )}
-                {pendingCards > 0 && (
-                  <p className="mt-1.5 ml-10 text-[12px] text-amber-700 dark:text-amber-400/90 leading-snug flex items-start gap-1">
+                </Collapse>
+                <Collapse open={pendingCards > 0}>
+                  <p className="mt-1.5 ml-8 text-[12px] text-amber-700 dark:text-amber-400/90 leading-snug flex items-start gap-1">
                     <Clock size={12} weight="bold" className="shrink-0 mt-[2px]" />
                     {pendingCards === 1 ? t('popup.queuedOne') : t('popup.queued', { n: pendingCards })}
                   </p>
-                )}
+                </Collapse>
               </div>
 
               {/* Audio capture */}
-              <div className="px-3.5 py-2.5" title={t('popup.capture.title')}>
+              <div className="px-3.5 py-2.5">
                 <div className="flex items-center gap-3 min-h-[32px]">
-                  {audioCaptureActive
-                    ? <IconTile className="!bg-rose-500/[0.08] !text-rose-500"><Mic size={16} /></IconTile>
-                    : <IconTile className="!bg-zinc-900/[0.05] dark:!bg-white/[0.06] !text-zinc-400"><MicOff size={16} /></IconTile>}
-                  <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-zinc-800 dark:text-zinc-200">
+                  <span aria-hidden="true" className={`w-5 h-5 shrink-0 inline-flex items-center justify-center transition-colors duration-200 ${audioCaptureActive ? 'text-rose-500' : 'text-zinc-400 dark:text-zinc-500'}`}>
+                    <span key={audioCaptureActive ? 'mic-on' : 'mic-off'} className="kvl-icon-morph inline-flex items-center justify-center">
+                      {audioCaptureActive ? <Mic size={16} /> : <MicOff size={16} />}
+                    </span>
+                  </span>
+                  <span className="flex-1 min-w-0 truncate text-[13px] font-medium text-zinc-900 dark:text-zinc-100" title={t('popup.capture.title')}>
                     {audioCaptureActive ? t('popup.capture.active') : t('popup.capture.off')}
                   </span>
                   <Toggle
@@ -403,13 +392,40 @@ export function Popup() {
                     ariaLabel={t('popup.capture.title')}
                   />
                 </div>
-                {captureError && (
-                  <p className="mt-1.5 ml-10 text-[12px] text-rose-600 dark:text-rose-400/90 leading-snug flex items-start gap-1">
+                <Collapse open={Boolean(captureError)}>
+                  <p className="mt-1.5 ml-8 text-[12px] text-rose-600 dark:text-rose-400/90 leading-snug flex items-start gap-1">
                     <AlertTriangle size={12} className="shrink-0 mt-[2px]" />
-                    <span>{captureError}</span>
+                    <span>{captureError ? t(captureError) : ''}</span>
                   </p>
-                )}
+                </Collapse>
               </div>
+            </div>
+
+            {/* PR #186: the one thing a fresh install is missing, offered where
+                it can actually be granted — inside the group, gone the moment
+                nothing is missing. */}
+            <div className={enabled ? '' : 'opacity-40'}>
+              {missingCore.length > 0 && (
+                <Collapse open>
+                  <div className="px-3.5 py-2.5 flex items-center gap-3 min-h-[44px]">
+                    <span aria-hidden="true" className="w-5 h-5 shrink-0 inline-flex items-center justify-center text-amber-500 dark:text-amber-400">
+                      <ShieldCheck size={16} />
+                    </span>
+                    <span className="flex-1 min-w-0 truncate text-[12.5px] font-medium text-zinc-800 dark:text-zinc-200">
+                      {t('onb.hostTitle')}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="soft"
+                      disabled={!enabled || grantingCore}
+                      icon={grantingCore ? <Loader2 size={12} className="animate-spin" /> : undefined}
+                      onClick={() => void grantCore()}
+                    >
+                      {t('onb.hostAllow')}
+                    </Button>
+                  </div>
+                </Collapse>
+              )}
             </div>
           </div>
 
@@ -426,15 +442,15 @@ export function Popup() {
         </div>
 
         {/* Footer */}
-        <div className="h-11 px-4 border-t border-zinc-900/[0.06] dark:border-white/[0.06] flex items-center justify-between">
+        <div className="h-9 px-4 border-t border-black/[0.06] dark:border-white/[0.065] flex items-center justify-between">
           <button
             type="button"
             onClick={() => setIsDarkMode(!isDarkMode)}
-            className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+            className="kvl-control-text text-[11.5px] font-semibold text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white rounded-full px-1 -mx-1 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             {t('popup.theme', { mode: isDarkMode ? t('popup.theme.light') : t('popup.theme.dark') })}
           </button>
-          <span className="text-[12px] text-zinc-400 dark:text-zinc-400">©Kivara 2026</span>
+          <span className="kvl-num text-[11.5px] text-zinc-500 dark:text-zinc-500">©Kivara 2026</span>
         </div>
       </div>
     </div>

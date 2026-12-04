@@ -1,14 +1,14 @@
-/* Shortcuts preview on the demo step (F8; prototype view, repo registry). */
+/* Shortcuts preview on the demo step (F8; mock view, repo registry). */
 import React, { useState } from 'react';
 import { Keyboard, ChevronDown } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { SHORTCUT_DEFS, parseCombo } from '../../shared/shortcuts';
 import { useShortcuts } from '../../app/hooks/useShortcuts';
 import { ShortcutEditor } from '../../app/components/ShortcutEditor';
-import { Button, FOCUS, ui } from '../../ui/primitives/settings-primitives';
+import { Button, FOCUS, Kbd, surface, ui } from '../../ui/primitives/settings-primitives';
 
-/** Daily-use shortcuts on screen; the rest behind one click. */
-const ESSENTIAL_IDS = new Set(['save', 'toggle', 'replay', 'panel', 'prev', 'next', 'loop']);
+/** Daily-use shortcuts on screen, per the mock; the rest behind one click. */
+const ESSENTIAL_IDS = new Set(['save', 'prev', 'replay', 'next', 'autoPause', 'rail', 'panel']);
 
 export function ShortcutsPreview() {
   const [customize, setCustomize] = useState(false);
@@ -21,7 +21,7 @@ export function ShortcutsPreview() {
     <div className="space-y-3 pt-4">
       <div className="flex items-center gap-2 px-1">
         <Keyboard size={15} className="text-zinc-400" />
-        <p className="text-[15px] font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white flex-1">
+        <p className="kvl-display text-[15px] font-semibold text-zinc-900 dark:text-white flex-1">
           {t('onb.shortcutsTitle')}
         </p>
         <Button variant="soft" size="sm" onClick={() => setCustomize((v) => !v)} className="duration-150">
@@ -29,10 +29,10 @@ export function ShortcutsPreview() {
         </Button>
       </div>
 
-      <div className="rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_1px_2px_rgba(16,24,40,.04)] dark:shadow-none overflow-hidden">
+      <div className={`${surface.group} overflow-hidden`}>
         {!customize ? (
           <>
-            <div id="kivara-onb-shortcuts" className="divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]">
+            <div id="kivara-onb-shortcuts" className="divide-y divide-black/[0.06] dark:divide-white/[0.065]">
               {(showAll ? SHORTCUT_DEFS : essential).map((s) => {
                 const combo = map[s.id] ?? s.defaultCombo;
                 const keys = combo ? parseCombo(combo) : [];
@@ -45,9 +45,7 @@ export function ShortcutsPreview() {
                         : keys.map((k, i) => (
                           <React.Fragment key={`${k}-${i}`}>
                             {i > 0 && <span className="text-zinc-400 dark:text-zinc-600 text-[12px] mx-0.5">+</span>}
-                            <kbd className="inline-flex items-center h-5 px-1.5 rounded-md font-sans text-[11px] font-medium leading-none text-zinc-600 dark:text-zinc-300 bg-white dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08]">
-                              {k}
-                            </kbd>
+                            <Kbd>{k}</Kbd>
                           </React.Fragment>
                         ))}
                     </span>
@@ -61,7 +59,7 @@ export function ShortcutsPreview() {
                 onClick={() => setShowAll((v) => !v)}
                 aria-expanded={showAll}
                 aria-controls="kivara-onb-shortcuts"
-                className={`w-full flex items-center justify-center gap-1.5 h-10 border-t border-zinc-900/[0.06] dark:border-white/[0.06] text-[12px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 ${ui.rowHover} ${FOCUS}`}
+                className={`w-full flex items-center justify-center gap-1.5 h-10 border-t border-black/[0.06] dark:border-white/[0.065] text-[12px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 ${ui.rowHover} ${FOCUS}`}
               >
                 {showAll ? t('onb.shortcutsLess') : t('onb.shortcutsMore', { n: rest })}
                 <ChevronDown size={14} className={`transition-transform duration-200 ${showAll ? 'rotate-180' : ''}`} />

@@ -296,7 +296,7 @@ export function SettingsTab({
                   onClick={() => { changeQuery(''); searchRef.current?.focus(); }}
                   aria-label={t('set.searchClear')}
                   title={t('set.searchClear')}
-                  className="w-6 h-6 inline-flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                  className="w-6 h-6 inline-flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
                 >
                   <X size={12} weight="bold" />
                 </button>
@@ -334,7 +334,7 @@ export function SettingsTab({
                   key={tab}
                   type="button"
                   onClick={() => onOpenTab?.(tab)}
-                  className={`kvl-row w-full flex items-center gap-3 min-h-[52px] py-2 text-left outline-none focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${ui.rowHover}`}
+                  className={`kvl-row w-full flex items-center gap-3 min-h-[52px] py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${ui.rowHover}`}
                 >
                   <IconTile>
                     {tab === 'subtitles' ? <Subtitles size={16} />
@@ -355,7 +355,7 @@ export function SettingsTab({
         )}
 
         {/* ── Quick access ─────────────────────────────────────────────── */}
-        {show('q-theme', 'q-reading', 'q-translation', 'q-pause', 'q-autopause', 'q-listen', 'q-sounds') && (
+        {show('q-theme', 'q-reading', 'q-translation', 'q-pause', 'q-autopause', 'q-listen', 'q-condense', 'q-sounds') && (
           <section>
             <SectionLabel icon={<Zap size={13} />}>{t('set.quickAccess')}</SectionLabel>
             <div className={ui.card}><div className={ui.divide}>
@@ -423,6 +423,15 @@ export function SettingsTab({
                     on={studyState.listenFirst}
                     onChange={(v) => setStudyKey('listenFirst', v)}
                     ariaLabel={t('listen.title')}
+                  />
+                </QuickRow>
+              )}
+              {show('q-condense') && (
+                <QuickRow label={t('condense.title')} info={t('condense.desc')} hint={comboOf('condense')}>
+                  <Toggle
+                    on={studyState.condenseSilences}
+                    onChange={(v) => setStudyKey('condenseSilences', v)}
+                    ariaLabel={t('condense.title')}
                   />
                 </QuickRow>
               )}
@@ -868,7 +877,7 @@ export function SettingsTab({
             <button
               type="button"
               onClick={reopenOnboarding}
-              className={`w-full flex items-center px-4 min-h-[44px] text-left text-[13px] font-medium text-indigo-600 dark:text-indigo-400 outline-none focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${ui.rowHover}`}
+              className={`w-full flex items-center px-4 min-h-[44px] text-left text-[13px] font-medium text-indigo-600 dark:text-indigo-400 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${ui.rowHover}`}
             >
               {t('set.repeatInit')}
             </button>

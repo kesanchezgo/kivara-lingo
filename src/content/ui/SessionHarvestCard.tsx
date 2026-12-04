@@ -58,7 +58,7 @@ const COVERAGE_FILL: Record<WordStatus, string> = {
 };
 
 const RECESSED = 'rounded-xl bg-zinc-900/[0.035] dark:bg-white/[0.045] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06]';
-const ROW_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/40';
+const ROW_FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45';
 const META_BADGE = 'kvl-control-text text-[10.5px] font-semibold text-zinc-600 dark:text-zinc-300 bg-black/[0.055] dark:bg-white/[0.07] h-5 inline-flex items-center px-2 rounded-full shrink-0 tabular-nums';
 const COVERAGE_MARKS = [80, 95] as const;
 

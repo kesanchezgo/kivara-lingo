@@ -84,16 +84,23 @@ describe('AIStep cache TTL', () => {
     const { props } = setup({ aiCacheTtlDays: 30 });
     const ttl = screen.getByTestId('onboarding-ai-cache-ttl') as HTMLSelectElement;
     expect(ttl.value).toBe('30');
-    expect([...ttl.options].map((o) => o.value)).toEqual(['1', '7', '14', '30', '60', '90']);
-    fireEvent.change(ttl, { target: { value: '14' } });
+    fireEvent.click(ttl);
+    const options = screen.getAllByRole('option');
+    expect(options).toHaveLength(6);
+    const fourteen = options.find((o) => (o.textContent ?? '').startsWith('14'));
+    expect(fourteen).toBeTruthy();
+    fireEvent.click(fourteen!);
     expect(props.setAiCacheTtlDays).toHaveBeenCalledWith(14);
   });
 
   it('keeps an off-list TTL saved from the Settings slider', () => {
     setup({ aiCacheTtlDays: 45 });
-    const ttl = screen.getByTestId('onboarding-ai-cache-ttl') as HTMLSelectElement;
+    const ttl = screen.getByTestId('onboarding-ai-cache-ttl') as HTMLButtonElement;
     expect(ttl.value).toBe('45');
-    expect([...ttl.options].some((o) => o.value === '45')).toBe(true);
+    fireEvent.click(ttl);
+    expect(
+      screen.getAllByRole('option').some((o) => (o.textContent ?? '').startsWith('45')),
+    ).toBe(true);
   });
 });
 

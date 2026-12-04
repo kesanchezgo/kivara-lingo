@@ -12,7 +12,7 @@ import { tAll, keysWithPrefix } from '../../../shared/i18n';
 import { SHORTCUT_DEFS } from '../../../shared/shortcuts';
 
 export type SearchId =
-  | 'q-theme' | 'q-reading' | 'q-translation' | 'q-pause' | 'q-autopause' | 'q-listen' | 'q-autotrack' | 'q-sounds'
+  | 'q-theme' | 'q-reading' | 'q-translation' | 'q-pause' | 'q-autopause' | 'q-listen' | 'q-condense' | 'q-autotrack' | 'q-sounds'
   | 'lang' | 'translate' | 'translate-tokens' | 'dict' | 'vip' | 'ai' | 'tts'
   | 'capture' | 'perm' | 'cleanup' | 'unlock' | 'keys' | 'about';
 
@@ -32,6 +32,10 @@ const INDEX: Record<SearchId, Entry> = {
   'q-pause': { keys: ['set.quickAccess', 'ovl.pauseOnHover', 'set.pauseOnLookupDesc'] },
   'q-autopause': { keys: ['set.quickAccess', 'rail.autoPause', 'rail.autoPauseHint'] },
   'q-listen': { keys: ['set.quickAccess', 'listen.title', 'listen.desc'], extra: ['escuchar', 'listening', 'comprensión auditiva'] },
+  'q-condense': {
+    keys: ['condense.title', 'condense.desc'],
+    extra: ['silencios', 'silence', 'condensar', 'condense', 'skip'],
+  },
   'q-autotrack': { keys: ['set.quickAccess', 'set.autoSubtitle', 'set.autoSubtitleDesc'], extra: ['subtítulos', 'pista', 'idioma', 'subtitles', 'track'] },
   'q-sounds': { keys: ['set.quickAccess', 'set.sounds', 'set.soundsDesc'], extra: ['audio', 'sonido'] },
   lang: {

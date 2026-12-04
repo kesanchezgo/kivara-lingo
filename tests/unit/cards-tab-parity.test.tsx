@@ -83,9 +83,11 @@ function connectedFake(overrides: Record<string, unknown> = {}): AnkiMessagesFak
   return fake;
 }
 
-/** Open the docked preview so the faces and the quality badges render. */
+/** Open the docked preview so the faces and the quality badges render.
+ *  Idempotent: the preview now persists its open state in localStorage. */
 function openPreview() {
-  fireEvent.click(screen.getByRole('button', { name: /Vista previa/ }));
+  const toggle = screen.getByRole('button', { name: /Vista previa/ });
+  if (toggle.getAttribute('aria-expanded') !== 'true') fireEvent.click(toggle);
 }
 
 /** Expand the connection group: its status detail lives inside the collapse. */
@@ -97,6 +99,11 @@ let ankiFake: AnkiMessagesFake | null = null;
 
 beforeEach(async () => {
   cleanup();
+  try {
+    localStorage.clear();
+  } catch {
+    /* no storage in this environment */
+  }
   const state = useKivaraStore.getState();
   useKivaraStore.setState({
     ...state,
@@ -159,8 +166,9 @@ describe('CardsTab · one deck per language', () => {
     // not in the list yet, so it is offered as new.
     const esDeck = await screen.findByLabelText('Mazo · Español') as HTMLSelectElement;
     expect(esDeck.value).toBe('Vocabulario Español');
-    const newOption = Array.from(esDeck.options).find((o) => o.text.includes('Vocabulario Español (nuevo)'));
-    expect(newOption).toBeTruthy();
+    fireEvent.click(esDeck);
+    expect(screen.getByRole('option', { name: /Vocabulario Español \(nuevo\)/ })).toBeTruthy();
+    fireEvent.keyDown(esDeck, { key: 'Escape' });
     expect(screen.getByText('Este episodio')).toBeTruthy();
   });
 

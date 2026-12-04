@@ -17,7 +17,7 @@ import {
   defaultSelection,
   pickPacksToInstall,
 } from '../dict-onboarding';
-import { Badge, Button } from '../../ui/primitives/settings-primitives';
+import { Badge, Button, surface } from '../../ui/primitives/settings-primitives';
 import { StepSection } from './StepSection';
 
 type InstallStatus = 'idle' | 'queued' | 'downloading' | 'installed' | 'error';
@@ -162,8 +162,8 @@ export function DictStep() {
       </p>
 
       {/* Main piece: catalogue + install in one card */}
-      <div className="rounded-2xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] shadow-[0_12px_32px_-18px_rgba(16,24,40,.25)] dark:shadow-none overflow-hidden">
-        <ul className="divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]">
+      <div className={`${surface.group} overflow-hidden`}>
+        <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.065]">
           {CURATED_DICT_PACKS.map((pack) => {
             const isInstalled = installedTitles.has(pack.title);
             const status = statuses[pack.url];
@@ -174,10 +174,10 @@ export function DictStep() {
 
             const tier = pack.tier;
             const tierMeta = tier === 'core'
-              ? { ribbon: 'bg-amber-400', icon: <BookText size={18} />, iconBg: 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300', tag: t('dict.tierCore'), tagTone: 'amber' as const }
+              ? { icon: <BookText size={18} />, iconBg: 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] ring-indigo-500/[0.16] dark:ring-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300', tag: t('dict.tierCore'), tagTone: 'amber' as const }
               : tier === 'recommended'
-                ? { ribbon: 'bg-indigo-400', icon: <Sparkles size={18} />, iconBg: 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300', tag: t('dict.tierRecommended'), tagTone: 'indigo' as const }
-                : { ribbon: 'bg-zinc-300 dark:bg-zinc-600', icon: <Brain size={18} />, iconBg: 'bg-zinc-900/[0.04] dark:bg-white/[0.06] text-zinc-500 dark:text-zinc-400', tag: t('dict.tierPremium'), tagTone: 'neutral' as const };
+                ? { icon: <Sparkles size={18} />, iconBg: 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] ring-indigo-500/[0.16] dark:ring-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300', tag: t('dict.tierRecommended'), tagTone: 'indigo' as const }
+                : { icon: <Brain size={18} />, iconBg: 'bg-black/[0.04] dark:bg-white/[0.06] ring-black/[0.065] dark:ring-white/[0.08] text-zinc-500 dark:text-zinc-400', tag: t('dict.tierPremium'), tagTone: 'neutral' as const };
 
             const rowBg = hasFailed
               ? 'bg-rose-50/40 dark:bg-rose-500/[0.05]'
@@ -187,20 +187,21 @@ export function DictStep() {
 
             return (
               <li key={pack.url} className={`relative transition-colors ${rowBg} ${isDisabled ? 'opacity-60' : ''}`}>
-                <span aria-hidden className={`absolute left-0 top-0 bottom-0 w-1 ${tierMeta.ribbon}`} />
                 <label
                   htmlFor={`dict-onb-${pack.url}`}
-                  className={`block pl-4 pr-4 py-4 ${checkboxDisabled ? 'cursor-default' : 'cursor-pointer'} select-none`}
+                  className={`block px-4 py-4 ${checkboxDisabled ? 'cursor-default' : 'cursor-pointer'} select-none`}
                 >
                   <div className="flex items-start gap-3">
-                    <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${tierMeta.iconBg}`}>
+                    <div className={`w-8 h-8 rounded-full ring-1 flex items-center justify-center shrink-0 mt-0.5 ${tierMeta.iconBg}`}>
                       {tierMeta.icon}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-baseline gap-2 flex-wrap">
                         <span className="text-[13px] font-medium text-zinc-900 dark:text-zinc-100">{pack.title}</span>
                         <Badge tone={tierMeta.tagTone}>{tierMeta.tag}</Badge>
-                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">{pack.size}</span>
+                        <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-mono">
+                          ≈{fmtNumber(pack.sizeMb ?? Number(pack.size.replace(/[^\d.,]/g, '').replace(',', '.')))} MB
+                        </span>
                         <span className="text-[12px] text-zinc-400 dark:text-zinc-400">·</span>
                         <span className="text-[12px] text-zinc-500 dark:text-zinc-400">{pack.benefit}</span>
                       </div>
@@ -229,10 +230,10 @@ export function DictStep() {
                       {!isInstalled && (
                         <span
                           aria-hidden
-                          className={`w-[18px] h-[18px] rounded-md border flex items-center justify-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40 ${
+                          className={`w-[18px] h-[18px] rounded-full border flex items-center justify-center transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/45 ${
                             checked
                               ? 'bg-indigo-600 border-indigo-600 text-white'
-                              : 'bg-white dark:bg-zinc-900 border-zinc-300 dark:border-zinc-700'
+                              : 'bg-white dark:bg-[#14141b] border-zinc-300 dark:border-zinc-700'
                           } ${checkboxDisabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
                         >
                           {checked && <Check size={12} weight="bold" />}
@@ -247,9 +248,9 @@ export function DictStep() {
         </ul>
 
         {/* Card footer: summary + install */}
-        <div className="border-t border-zinc-900/[0.06] dark:border-white/[0.06] bg-zinc-50/70 dark:bg-white/[0.02] px-4 py-3 flex items-center gap-3 flex-wrap">
+        <div className="border-t border-black/[0.06] dark:border-white/[0.065] bg-zinc-50/70 dark:bg-white/[0.02] px-4 py-3 flex items-center gap-3 flex-wrap">
           <div className="flex-1 min-w-0">
-            <p className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-100 leading-tight">
+            <p className="text-[12px] font-semibold text-zinc-800 dark:text-zinc-100 leading-tight">
               {running
                 ? t('onb.installingSelected')
                 : toInstall.length === 0

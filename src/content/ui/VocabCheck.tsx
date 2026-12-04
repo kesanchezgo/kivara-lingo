@@ -165,8 +165,8 @@ export function VocabCheck({
     const moved = !before.provisional && after.level !== before.level;
     const checked = Object.entries(checks);
     return (
-      <div data-vocab-result role="group" aria-label={t('vc.title')} className={wrap}>
-        <div className={body}>
+      <div data-vocab-result role="group" aria-label={t('vc.title')} className={`${wrap} kvl-stage-swap`}>
+        <div className={`${body} kvl-stagger`}>
           {inlineHead(t('vc.resultStep'))}
           <section
             data-vocab-after={after.level}
@@ -235,7 +235,7 @@ export function VocabCheck({
                       className={`w-5 h-5 shrink-0 rounded-full inline-flex items-center justify-center ${a === 'ok' ? 'bg-emerald-500/[0.12] text-emerald-600 dark:text-emerald-400' : 'bg-zinc-900/[0.06] dark:bg-white/[0.08] text-zinc-500 dark:text-zinc-400'}`}
                       aria-hidden="true"
                     >
-                      {a === 'ok' ? <Check size={11} weight="bold" /> : <X size={11} weight="bold" />}
+                      {a === 'ok' ? <Check size={11} weight="bold" className="kvl-check-pop" /> : <X size={11} weight="bold" />}
                     </span>
                     <span className="font-medium text-zinc-900 dark:text-zinc-50 truncate">{word}</span>
                     <span className="flex-1 min-w-0 text-zinc-500 dark:text-zinc-400 truncate">{glossOf(bank, word)}</span>
@@ -263,7 +263,7 @@ export function VocabCheck({
   if (step === 'check') {
     const word = checkWords[q];
     return (
-      <div data-vocab-checkstep role="group" aria-label={t('vc.title')} className={wrap}>
+      <div data-vocab-checkstep role="group" aria-label={t('vc.title')} className={`${wrap} kvl-stage-swap`}>
         <div className={body}>
           {inlineHead(t('vc.stepCheck'), 2)}
           <p className={`${tx.small} text-center`}>{t('vc.checkIntro')}</p>
@@ -289,7 +289,7 @@ export function VocabCheck({
   /* ── 1 · Mark ────────────────────────────────────────────────────────── */
   const realTicks = [...known].filter(isVcRealWord).length;
   return (
-    <div data-vocab-check role="group" aria-label={t('vc.title')} className={wrap}>
+    <div data-vocab-check role="group" aria-label={t('vc.title')} className={`${wrap} kvl-stage-swap`}>
       <div className={body}>
         {inlineHead(t('vc.stepMark'), 1)}
         <p className={`${tx.body} text-center max-w-[520px] mx-auto !text-zinc-600 dark:!text-zinc-300`}>

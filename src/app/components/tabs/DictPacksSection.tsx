@@ -581,7 +581,7 @@ export function DictPacksSection({
                   <button
                     type="button"
                     onClick={() => void onToggle(pack)}
-                    className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                    className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
                     title={pack.enabled ? t('dict.disable') : t('dict.enable')}
                     aria-label={pack.enabled ? t('dict.disable') : t('dict.enable')}
                   >
@@ -590,7 +590,7 @@ export function DictPacksSection({
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteId(pack.id)}
-                    className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 hover:!text-rose-500"
+                    className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 hover:!text-rose-500"
                     title={t('dict.deleteTitle')}
                     aria-label={t('dict.deleteTitle')}
                   >
@@ -721,7 +721,7 @@ export function DictPacksSection({
           )}
 
           {feedback && (
-            <Callout tone={feedback.kind === 'ok' ? 'success' : 'danger'} role={feedback.kind === 'ok' ? 'status' : 'alert'}>
+            <Callout tone={feedback.kind === 'ok' ? 'success' : 'danger'} role={feedback.kind === 'ok' ? 'status' : 'alert'} className="kvl-toolbar-swap">
               {feedback.message}
             </Callout>
           )}
@@ -808,7 +808,7 @@ function SubSection({
   return (
     <div className="space-y-2">
       {collapsible ? (
-        <button type="button" onClick={onToggle} aria-expanded={open} className="w-full text-left rounded-md outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="w-full text-left rounded-md outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45">
           {header}
         </button>
       ) : header}

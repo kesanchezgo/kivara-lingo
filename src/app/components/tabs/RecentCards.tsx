@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  AlertCircle, AlignLeft, Check, ChevronDown, Clock, Eye, FilmSlate, History, Loader2, RefreshCw, Undo2, Volume2, X,
+  AlertCircle, AlignLeft, Camera, Check, ChevronDown, Clock, Eye, FilmSlate, History, Loader2, RefreshCw, Undo2, Volume2, X,
 } from '../../../ui/icons';
 import { sendMessage } from 'webext-bridge/content-script';
 import { t } from '../../../shared/i18n';
@@ -140,6 +140,11 @@ function RecentRow({
   const reusedToast = useRef(false);
   const editBtnRef = useRef<HTMLButtonElement>(null);
   const noteInputRef = useRef<HTMLInputElement>(null);
+  // The panel lives in the content script; the video host only exists with a
+  // mounted player. In Options/popup the same editor is reachable, so the
+  // button explains instead of dispatching into the void.
+  const canRecapture = typeof document !== 'undefined'
+    && !!document.getElementById('kivara-lingo-video-host');
 
   // A fresh draft every time the editor opens: the note starts from the
   // personal note, or from the sense the card was saved with.
@@ -290,6 +295,7 @@ function RecentRow({
           <div className="flex items-baseline gap-1.5 min-w-0">
             <span
               className="text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 truncate shrink-0 max-w-[60%]"
+              title={card.word}
             >
               {card.word}
             </span>
@@ -299,12 +305,12 @@ function RecentRow({
               </span>
             )}
             {missing && (
-              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400/90 truncate min-w-0">
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400/90 truncate min-w-0" title={missing}>
                 · {missing}
               </span>
             )}
             {showLang && (
-              <Badge className="!h-4 !px-1 uppercase tracking-wide self-center">
+              <Badge className="!h-4 !px-1 uppercase tracking-wide self-center" title={t(`lang.${card.lang}`)}>
                 {card.lang}
               </Badge>
             )}
@@ -312,6 +318,7 @@ function RecentRow({
           {card.note && !editing && (
             <div
               className="text-[12px] leading-4 text-zinc-600 dark:text-zinc-300 truncate mt-0.5"
+              title={card.note}
             >
               {card.note}
             </div>
@@ -429,13 +436,35 @@ function RecentRow({
               className={inputCls}
             />
           </Field>
-          <div className="flex items-center justify-end gap-1.5 pt-0.5">
-            <Button size="sm" variant="ghost" type="button" disabled={busy} onClick={closeAndReturnFocus}>
-              {t('recent.cancelEdit')}
+          <div className="flex items-center justify-between gap-2 pt-0.5">
+            <Button
+              size="sm"
+              variant="ghost"
+              type="button"
+              icon={<Camera size={13} />}
+              disabled={busy}
+              aria-disabled={!canRecapture}
+              title={canRecapture ? t('recent.recaptureBtn') : t('recent.recaptureNoVideo')}
+              onClick={() => {
+                if (!canRecapture) {
+                  toast.message(t('recent.recaptureNoVideo'), { duration: 2200 });
+                  return;
+                }
+                window.dispatchEvent(
+                  new CustomEvent('kivara-recapture-card', { detail: { cardId: card.id } }),
+                );
+              }}
+            >
+              {t('recent.recaptureBtn')}
             </Button>
-            <Button size="sm" variant="primary" type="button" disabled={!canSaveEdit || busy} onClick={saveEdit}>
-              {t('recent.saveChanges')}
-            </Button>
+            <div className="flex items-center gap-1.5">
+              <Button size="sm" variant="ghost" type="button" disabled={busy} onClick={closeAndReturnFocus}>
+                {t('recent.cancelEdit')}
+              </Button>
+              <Button size="sm" variant="primary" type="button" disabled={!canSaveEdit || busy} onClick={saveEdit}>
+                {t('recent.saveChanges')}
+              </Button>
+            </div>
           </div>
         </div>
       )}

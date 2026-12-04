@@ -32,7 +32,7 @@ const WHY_KEY: Record<StatusReason, string> = {
 
 const LINK =
   'inline-flex items-center gap-1 h-6 px-1 rounded-md text-[11px] font-medium text-indigo-700 dark:text-indigo-300 ' +
-  'hover:bg-indigo-500/10 transition-colors normal-case outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40';
+  'hover:bg-indigo-500/10 transition-colors normal-case outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 
 /**
  * Why the word has this status: hand mark > Anki (card / mature) > estimate
