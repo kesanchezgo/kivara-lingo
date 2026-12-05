@@ -225,7 +225,7 @@ export function VocabCheck({
             <section className="space-y-2">
               <p className="text-[12px] leading-4 font-medium text-zinc-500 dark:text-zinc-400">{t('vc.checkListTitle')}</p>
               <ul
-                className="rounded-xl ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] bg-white dark:bg-white/[0.03] divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]"
+                className={`${surface.recessed} divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]`}
                 data-vocab-checks
                 aria-label={t('vc.checkListTitle')}
               >
@@ -343,7 +343,7 @@ function WordTile({ word, on, onToggle }: { word: string; on: boolean; onToggle:
 
 function Stat({ label, value, sub }: { label: string; value: string; sub: string }) {
   return (
-    <div className="min-w-0 rounded-xl px-3.5 py-3 ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] bg-white dark:bg-white/[0.03] flex flex-col">
+    <div className={`${surface.recessed} min-w-0 px-3.5 py-3 flex flex-col`}>
       <dt className="order-2 text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">{label}</dt>
       <dd className="order-1 text-[15px] leading-5 font-semibold tabular-nums text-zinc-900 dark:text-zinc-50 truncate">{value}</dd>
       <dd className="order-3 text-[11px] leading-4 mt-0.5 text-zinc-400 dark:text-zinc-400">{sub}</dd>
@@ -408,7 +408,7 @@ function CheckQuestion({ bank, word, index, total, avoid, value, onAnswer }: {
             >
               <span
                 aria-hidden="true"
-                className={`w-6 h-6 shrink-0 rounded-md inline-flex items-center justify-center text-[11px] font-semibold tabular-nums ${on ? 'bg-indigo-500 text-white' : 'bg-zinc-900/[0.05] dark:bg-white/[0.08] text-zinc-500 dark:text-zinc-400'}`}
+                className={`w-6 h-6 shrink-0 rounded-full inline-flex items-center justify-center text-[11px] font-semibold tabular-nums ${on ? 'bg-indigo-600 text-white' : 'bg-zinc-900/[0.05] dark:bg-white/[0.08] text-zinc-500 dark:text-zinc-400'}`}
               >
                 {i + 1}
               </span>
@@ -422,7 +422,7 @@ function CheckQuestion({ bank, word, index, total, avoid, value, onAnswer }: {
           type="button"
           onClick={() => onAnswer(null)}
           aria-pressed={value === null}
-          className={`inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-[13px] font-medium kvl-press ${FOCUS} ${
+          className={`inline-flex items-center gap-1.5 h-8 px-4 rounded-full text-[13px] font-medium kvl-press ${FOCUS} ${
             value === null
               ? 'bg-zinc-900/[0.07] dark:bg-white/[0.1] text-zinc-900 dark:text-white'
               : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06]'

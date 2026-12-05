@@ -4,6 +4,8 @@ import { t } from '../../../shared/i18n';
 import type { AnkiMapping, FieldSource } from '../../../shared/types';
 import type { PreviewData } from '../../../shared/preview-data';
 import { detectFieldSource } from '../../../shared/anki-field-detect';
+import { extensionAssetUrl } from '../../../ui/asset-url';
+import cinemaScene from '../../../assets/player-scene-cinema.png';
 
 /**
  * Anki card preview.
@@ -91,16 +93,16 @@ function fieldValue(
   }
 }
 
-const tplLabel = 'text-[11px] font-semibold uppercase tracking-[0.09em] text-zinc-500 dark:text-zinc-400';
-const tplBlock = 'rounded-xl bg-zinc-50 dark:bg-white/[0.035] ring-1 ring-zinc-200 dark:ring-white/[0.07]';
+const tplLabel = 'kvl-control-text text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-400 dark:text-zinc-500';
+const tplBlock = 'rounded-xl bg-black/[0.03] dark:bg-white/[0.035] ring-1 ring-inset ring-black/[0.055] dark:ring-white/[0.065]';
 // `blur-none`, not `blur-0`: in Tailwind v4 `blur-0` does not exist and the
 // text stayed blurred on hover.
 const peek = 'blur-[5px] opacity-30 select-none transition-opacity duration-200 group-hover/peek:blur-none group-hover/peek:opacity-100';
 
 function EyebrowTag({ children, dot }: { children: React.ReactNode; dot?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 dark:bg-indigo-400/[0.12] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-indigo-600 dark:text-indigo-400 select-none">
-      {dot && <span className="w-1.5 h-1.5 rounded-full bg-current" />}
+    <span className="kvl-control-text inline-flex items-center gap-1.5 rounded-full bg-zinc-900/[0.045] dark:bg-white/[0.055] px-2.5 py-1 text-[10.5px] font-semibold uppercase tracking-[0.08em] text-zinc-600 dark:text-zinc-300 select-none">
+      {dot && <span className="w-1.5 h-1.5 rounded-full bg-indigo-500 dark:bg-indigo-400" />}
       {children}
     </span>
   );
@@ -112,7 +114,7 @@ function AudioDot({ what }: { what: 'sentence' | 'word' }) {
   return (
     <span
       title={what === 'sentence' ? t('cards.tabAudioTitle') : t('cards.wordAudioTitle')}
-      className={`${small ? 'w-7 h-7' : 'w-8 h-8'} shrink-0 rounded-full inline-flex items-center justify-center bg-white dark:bg-zinc-900 ring-1 ring-zinc-200 dark:ring-white/10 text-indigo-600 dark:text-indigo-400 shadow-sm`}
+      className={`${small ? 'w-7 h-7' : 'w-8 h-8'} shrink-0 rounded-full inline-flex items-center justify-center bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] ring-1 ring-inset ring-indigo-500/[0.16] dark:ring-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300`}
     >
       <Volume2 size={small ? 13 : 15} />
     </span>
@@ -121,9 +123,9 @@ function AudioDot({ what }: { what: 'sentence' | 'word' }) {
 
 function SceneImage() {
   return (
-    <div className="relative rounded-xl overflow-hidden ring-1 ring-zinc-200 dark:ring-white/[0.07] h-[84px] bg-gradient-to-br from-zinc-200 to-zinc-100 dark:from-zinc-800 dark:to-zinc-900">
+    <div className="relative rounded-xl overflow-hidden ring-1 ring-black/[0.08] dark:ring-white/[0.09] h-[92px] bg-zinc-900">
       <img
-        src="https://images.unsplash.com/photo-1574923930958-9b653a0e5148?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&w=400&q=80"
+        src={extensionAssetUrl(cinemaScene)}
         alt={t('cards.sceneImage')}
         onError={(e) => { e.currentTarget.style.display = 'none'; }}
         className="absolute inset-0 w-full h-full object-cover"
@@ -187,14 +189,14 @@ function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
   const sentence = v('sentence');
   const wordAudio = v('word audio');
   return (
-    <div className="font-sans flex-1 flex flex-col min-h-[230px]">
+    <div className="kvl-ui font-sans flex-1 flex flex-col min-h-[230px]">
       <div className="flex items-center justify-between min-h-8">
         <EyebrowTag dot>{t('cards.tplTarget')}</EyebrowTag>
         {wordAudio.kind === 'audio' && <AudioDot what="word" />}
       </div>
       <div className="flex-1 flex flex-col items-center justify-center text-center py-4">
         {isEmpty(word) && isEmpty(sentence) ? <EmptyFront /> : (
-          <div className="text-[30px] font-extrabold tracking-[-0.035em] leading-[1.1] text-zinc-900 dark:text-zinc-50 break-words max-w-full">
+          <div className="kvl-display text-[30px] font-bold leading-[1.1] text-zinc-900 dark:text-white break-words max-w-full">
             <FieldNode value={word} card={card} side="front" />
           </div>
         )}
@@ -226,7 +228,7 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
   const translation = v('translation');
   const source = v('source');
   return (
-    <div className="font-sans space-y-3">
+    <div className="kvl-ui font-sans space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <EyebrowTag>{t('cards.tplVocab')}</EyebrowTag>
@@ -351,7 +353,7 @@ function GenericSide({
   };
   const frontEmpty = templateFields(tpl.front).every((f) => isEmpty(v(f)));
   return (
-    <div className="font-sans min-h-[160px] flex flex-col items-center justify-center text-center text-[16px] leading-relaxed text-zinc-800 dark:text-zinc-100 break-words">
+    <div className="kvl-ui font-sans min-h-[160px] flex flex-col items-center justify-center text-center text-[16px] leading-relaxed text-zinc-800 dark:text-zinc-100 break-words">
       {side === 'front' && frontEmpty
         ? <EmptyFront />
         : (

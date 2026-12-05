@@ -229,10 +229,10 @@ export function AiByokSection() {
           return (
             <li
               key={preset.provider}
-              className={`kvl-lift rounded-lg border px-2.5 py-1.5 ${
+              className={`kvl-lift rounded-xl px-3 py-2 ring-1 ring-inset ${
                 selected
-                  ? 'border-indigo-300 dark:border-indigo-500/50 bg-indigo-50/60 dark:bg-indigo-500/[0.08] ring-2 ring-indigo-500/10'
-                  : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700'
+                  ? 'ring-indigo-500/35 dark:ring-indigo-400/40 bg-indigo-500/[0.07] dark:bg-indigo-500/[0.11]'
+                  : 'ring-black/[0.07] dark:ring-white/[0.075] bg-black/[0.025] dark:bg-white/[0.03] hover:bg-black/[0.045] dark:hover:bg-white/[0.05]'
               }`}
             >
               <div className="flex items-center gap-2">
@@ -272,7 +272,7 @@ export function AiByokSection() {
                   href={preset.getKeyUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+                  className="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
                   title={t('ai.openKeyUrl')}
                 >
                   {t('ai.getKey')}
@@ -540,8 +540,8 @@ function CompatEndpoint({
                 }
                 className={`inline-flex items-center h-6 px-2 rounded-full text-[11px] font-medium ring-1 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                   active
-                    ? 'bg-indigo-50 dark:bg-indigo-500/[0.12] text-indigo-700 dark:text-indigo-300 ring-indigo-300 dark:ring-indigo-500/50'
-                    : 'text-zinc-600 dark:text-zinc-300 ring-zinc-200 dark:ring-zinc-700 hover:bg-zinc-900/[0.04] dark:hover:bg-white/[0.06]'
+                    ? 'bg-indigo-500/[0.10] dark:bg-indigo-400/[0.14] text-indigo-700 dark:text-indigo-300 ring-indigo-500/25 dark:ring-indigo-400/35'
+                    : 'bg-black/[0.04] dark:bg-white/[0.05] text-zinc-600 dark:text-zinc-300 ring-black/[0.06] dark:ring-white/[0.08] hover:bg-black/[0.07] dark:hover:bg-white/[0.09]'
                 }`}
               >
                 {preset.label}
@@ -588,7 +588,7 @@ function CompatEndpoint({
           href={curated.getKeyUrl}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+          className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
         >
           {t('ai.getKey')} · {curated.label}
           <ExternalLink size={14} />
