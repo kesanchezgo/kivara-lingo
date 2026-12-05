@@ -158,20 +158,41 @@ function KeyCaptureButton({
     };
     // Capture is a modal state: a blur or an outside click cancels it, so the
     // next keystroke elsewhere does not land as the new binding.
-    const outsideClick = (e: MouseEvent) => {
+    //
+    // Two listeners, like PlayerBar/TranscriptRail: in the side panel the button
+    // lives in a CLOSED shadow root and a page-side `mousedown` is retargeted to
+    // the host, so `btnRef.contains(e.target)` read "outside" for a click on the
+    // button ITSELF — cancelling on mousedown and re-opening on the click. The
+    // root listener sees the real target; the window one only handles page
+    // clicks and ignores events retargeted to our own host.
+    const scope = btnRef.current?.getRootNode() as (ParentNode & EventTarget) | undefined;
+    const shadowRoot = scope instanceof ShadowRoot ? scope : null;
+    const onInside = (e: Event) => {
       const target = e.target as Node | null;
-      if (!btnRef.current) return;
-      if (target && btnRef.current.contains(target)) return;
+      if (target && btnRef.current?.contains(target)) return;
+      onCancel();
+    };
+    const onPage = (e: Event) => {
+      const target = e.target as Node | null;
+      // Inside our own chrome arrives in two shapes: retargeted to the host
+      // (closed root) or delivered natively (open root, light DOM). The root
+      // listener already judged it; this one only cancels for real page clicks.
+      if (target && btnRef.current?.contains(target)) return;
+      if (shadowRoot && target === shadowRoot.host) return;
       onCancel();
     };
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('blur', onCancel);
-    const timer = window.setTimeout(() => window.addEventListener('mousedown', outsideClick, true), 0);
+    const timer = window.setTimeout(() => {
+      shadowRoot?.addEventListener('mousedown', onInside, true);
+      window.addEventListener('mousedown', onPage, true);
+    }, 0);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('keydown', onKeyDown, true);
       window.removeEventListener('blur', onCancel);
-      window.removeEventListener('mousedown', outsideClick, true);
+      shadowRoot?.removeEventListener('mousedown', onInside, true);
+      window.removeEventListener('mousedown', onPage, true);
     };
   }, [capturing]);
 

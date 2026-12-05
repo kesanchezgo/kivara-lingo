@@ -40,6 +40,8 @@ import { lookupDictionary } from '../nlp/dictionary';
 import { resolveContextGloss } from '../resolve-context-gloss';
 import { isPhraseLevelSave, type PhraseSavePath } from '../../shared/word-identity';
 import { resolveCardTheme } from '../../shared/card-theme';
+import { hoverHintSeenStore } from '../../shared/ui-prefs';
+import { useChromeLocal } from '../../ui/hooks/useChromeLocal';
 import { eventPathIsEditable } from '../utils/keyboard';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { aiConfigured } from '../../shared/ai-configured';
@@ -171,8 +173,6 @@ const hexToRgb = (hex: string) => {
 const kbd =
   'inline-flex items-center h-5 px-1.5 rounded-md font-sans text-[11px] font-medium leading-none text-zinc-300 bg-white/[0.06] ring-1 ring-white/[0.08]';
 
-const HINT_KEY = 'kvl:hoverHintSeen';
-
 export function SubtitleOverlay({
   subtitleStyles,
   cue,
@@ -264,22 +264,11 @@ export function SubtitleOverlay({
   const reading = mode === 'reading';
   const cardTheme = resolveCardTheme(subtitleStyles.cardTheme, isDarkMode);
 
-  // First-run hint: once per browser, never a permanent banner.
-  const [hintSeen, setHintSeen] = useState(() => {
-    try {
-      return localStorage.getItem(HINT_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
-  const markHintSeen = () => {
-    setHintSeen(true);
-    try {
-      localStorage.setItem(HINT_KEY, 'true');
-    } catch {
-      /* private mode: the hint just repeats next mount */
-    }
-  };
+  // First-run hint: once per browser, never a permanent banner. The flag is
+  // per-DEVICE extension state (chrome.storage.local): this component runs in
+  // the content script, where `localStorage` belongs to the streaming site.
+  const hintSeen = useChromeLocal(hoverHintSeenStore);
+  const markHintSeen = () => hoverHintSeenStore.set(true);
   useEffect(() => {
     if (hintSeen) return;
     const id = setTimeout(markHintSeen, 7000);
