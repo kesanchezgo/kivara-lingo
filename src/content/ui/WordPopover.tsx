@@ -1313,14 +1313,14 @@ export function WordPopover({
           )}
           <div className="flex items-stretch h-10 border-t border-black/[0.06] dark:border-white/[0.065]">
             <PopoverAction
-              icon={<BookOpen size={13} />}
+              icon={<BookOpen size={13} className="shrink-0" />}
               label={t('wp.define')}
               title={t('wp.openInDictionary')}
               href={defineUrl}
             />
             <PopoverDivider />
             <PopoverAction
-              icon={<Search size={13} />}
+              icon={<Search size={13} className="shrink-0" />}
               label={t('wp.search')}
               title={t('popover.searchGoogleTitle')}
               href={searchUrl}
@@ -1333,7 +1333,7 @@ export function WordPopover({
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors normal-case"
                 title={t('popover.alreadySaved')}
               >
-                <Eye size={12} /> {t('wp.seeInAnki')}
+                <Eye size={12} className="shrink-0" /> {t('wp.seeInAnki')}
               </button>
             ) : isQueued ? (
               <button
@@ -1343,7 +1343,7 @@ export function WordPopover({
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap text-amber-700 dark:text-amber-300 bg-amber-500/10 cursor-default normal-case"
                 title={t('queue.alreadyQueued')}
               >
-                <Clock size={12} /> {t('queue.inQueue')}
+                <Clock size={12} className="shrink-0" /> {t('queue.inQueue')}
               </button>
             ) : (
               <button
@@ -1352,7 +1352,7 @@ export function WordPopover({
                 onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation))}
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
-                <Plus size={12} /> {t('wp.save')}
+                <Plus size={12} className="shrink-0" /> {t('wp.save')}
               </button>
             )}
           </div>
