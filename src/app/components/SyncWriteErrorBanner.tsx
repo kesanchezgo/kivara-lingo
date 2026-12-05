@@ -47,7 +47,7 @@ export function SyncWriteErrorBanner(_props: { compact?: boolean }) {
             onClick={() => dismissSecretSaveRefused()}
             title={t('storage.syncDismiss')}
             aria-label={t('storage.syncDismiss')}
-            className="p-1 rounded-md text-current opacity-60 hover:opacity-100 transition-opacity"
+            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-current opacity-60 hover:opacity-100 transition-opacity"
           >
             <X size={12} />
           </button>
@@ -71,7 +71,7 @@ export function SyncWriteErrorBanner(_props: { compact?: boolean }) {
             onClick={() => dismissSyncDiscarded()}
             title={t('storage.syncDismiss')}
             aria-label={t('storage.syncDismiss')}
-            className="p-1 rounded-md text-current opacity-60 hover:opacity-100 transition-opacity"
+            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-current opacity-60 hover:opacity-100 transition-opacity"
           >
             <X size={12} />
           </button>

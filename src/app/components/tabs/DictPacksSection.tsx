@@ -49,7 +49,7 @@ import {
 } from '../../../ui/icons';
 import { t, fmtNumber } from '../../../shared/i18n';
 import { InfoHint } from '../InfoHint';
-import { Button, Callout, Toggle, Badge, ListGroup, QuickRow } from '../../../ui/primitives/settings-primitives';
+import { Button, Callout, Toggle, Badge, ListGroup, QuickRow, surface } from '../../../ui/primitives/settings-primitives';
 import { inputCls } from '../../../ui/primitives/controls';
 import type { DictPackRow, PackStatsRow } from '../../../shared/dict-types';
 import {
@@ -532,7 +532,7 @@ export function DictPacksSection({
         {loading ? (
           <div className="space-y-1.5" aria-busy="true" aria-label={t('dict.loadingPacks')}>
             {[0, 1].map((k) => (
-              <div key={k} className="rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] px-3 py-3 space-y-2 animate-pulse">
+              <div key={k} className={`${surface.recessed} px-3 py-3 space-y-2 animate-pulse`}>
                 <div className="h-2.5 w-2/5 rounded bg-zinc-200 dark:bg-zinc-700/70" />
                 <div className="h-2 w-3/5 rounded bg-zinc-200/70 dark:bg-zinc-800" />
               </div>
@@ -581,7 +581,7 @@ export function DictPacksSection({
                   <button
                     type="button"
                     onClick={() => void onToggle(pack)}
-                    className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+                    className="w-7.5 h-7.5 inline-flex items-center justify-center rounded-full text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
                     title={pack.enabled ? t('dict.disable') : t('dict.enable')}
                     aria-label={pack.enabled ? t('dict.disable') : t('dict.enable')}
                   >
@@ -590,7 +590,7 @@ export function DictPacksSection({
                   <button
                     type="button"
                     onClick={() => setConfirmDeleteId(pack.id)}
-                    className="w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 hover:!text-rose-500"
+                    className="w-7.5 h-7.5 inline-flex items-center justify-center rounded-full text-zinc-400 dark:text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 hover:!text-rose-500"
                     title={t('dict.deleteTitle')}
                     aria-label={t('dict.deleteTitle')}
                   >
@@ -677,7 +677,7 @@ export function DictPacksSection({
           />
 
           {csvOpen && (
-            <div className="rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] p-3 space-y-2">
+            <div className={`${surface.recessed} p-3 space-y-2`}>
               <div className="flex items-center gap-2">
                 <input
                   type="text"
@@ -808,7 +808,7 @@ function SubSection({
   return (
     <div className="space-y-2">
       {collapsible ? (
-        <button type="button" onClick={onToggle} aria-expanded={open} className="w-full text-left rounded-md outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45">
+        <button type="button" onClick={onToggle} aria-expanded={open} className="w-full text-left rounded-full outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45">
           {header}
         </button>
       ) : header}
@@ -856,7 +856,7 @@ function CoverageStats({ totals }: { totals: CoverageTotals }) {
   const localPct = Math.round(totals.localCoverage * 100);
 
   return (
-    <div className="rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] p-3 space-y-3">
+    <div className={`${surface.recessed} p-3 space-y-3`}>
       <div className="space-y-1.5">
         <div className="flex h-1.5 rounded-full overflow-hidden bg-zinc-900/[0.06] dark:bg-white/[0.06]">
           {hasData
@@ -943,7 +943,7 @@ function TopPacksSection({ stats, packs, idlePackIds }: TopPacksSectionProps) {
         <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 flex-1">{t('dictpack.topPacks')}</span>
         <span className="text-[12px] tabular-nums text-zinc-400 dark:text-zinc-500">{t('dict.hits', { count: fmtNumber(totalHits) })}</span>
       </div>
-      <ol className="rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06] overflow-hidden">
+      <ol className={`${surface.recessed} divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06] overflow-hidden`}>
         {ranking.map((row, idx) => {
           const pack = packById.get(row.packId);
           const title = pack?.title ?? row.packId;

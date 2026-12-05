@@ -212,8 +212,8 @@ export function AIStep({
                       }}
                       className={`inline-flex items-center h-6 px-2 rounded-full text-[11px] font-medium ring-1 kvl-press ${FOCUS} ${
                         active
-                          ? 'bg-indigo-50 dark:bg-indigo-500/[0.12] text-indigo-700 dark:text-indigo-300 ring-indigo-300 dark:ring-indigo-500/50'
-                          : 'text-zinc-600 dark:text-zinc-300 ring-zinc-200 dark:ring-zinc-700 hover:bg-zinc-900/[0.04] dark:hover:bg-white/[0.06]'
+                          ? 'bg-indigo-500/[0.10] dark:bg-indigo-400/[0.14] text-indigo-700 dark:text-indigo-300 ring-indigo-500/25 dark:ring-indigo-400/35'
+                          : 'bg-black/[0.04] dark:bg-white/[0.05] text-zinc-600 dark:text-zinc-300 ring-black/[0.06] dark:ring-white/[0.08] hover:bg-black/[0.07] dark:hover:bg-white/[0.09]'
                       }`}
                     >
                       {preset.label}

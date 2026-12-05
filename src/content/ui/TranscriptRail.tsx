@@ -584,7 +584,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
       ref={asideRef}
       data-popover-boundary
       aria-label={t('rail.title')}
-      className={`relative w-full shrink-0 h-full flex flex-col ${surface.panel} border-l border-zinc-900/[0.06] dark:border-white/[0.06] text-zinc-700 dark:text-zinc-200 kvl-ui`}
+      className={`relative w-full shrink-0 h-full flex flex-col ${surface.panel} border-l border-black/[0.07] dark:border-white/[0.065] text-zinc-700 dark:text-zinc-200 kvl-ui`}
     >
       {/* Word card of a clicked token. Portaled into the rail itself so its
           placement shares the rail's coordinate space and it paints ABOVE the
@@ -857,7 +857,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) stopFollow();
             }}
-            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-3 bg-zinc-50/80 dark:bg-transparent"
+            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-3"
           >
             {shown.length === 0 && (searchHits || lineFilter !== 'all') && (
               <p className="px-6 py-10 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400">
@@ -1093,9 +1093,9 @@ const CueRow = memo(function CueRow({
           event.preventDefault();
           onSelect(index, event.shiftKey);
         }}
-        className={`relative pl-3.5 pr-3 py-2.5 rounded-xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 transition-[background-color,box-shadow] duration-[220ms] ${
+        className={`relative pl-3.5 pr-3 py-2.5 rounded-2xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 transition-[background-color,box-shadow] duration-[220ms] ${
           active
-            ? 'bg-white dark:bg-white/[0.04] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06]'
+            ? 'bg-white dark:bg-[#161620] ring-1 ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] shadow-[0_2px_10px_-3px_rgba(79,70,229,.08)] dark:shadow-none'
             : inLoop
               ? 'bg-indigo-500/[0.06] dark:bg-indigo-400/[0.08] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.22]'
               : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03]'
@@ -1186,7 +1186,7 @@ const CueRow = memo(function CueRow({
       )}
 
       {(active || ai || saveWord) && (
-        <div className="absolute right-2 -top-2 z-10 flex items-center gap-0.5 rounded-full bg-white dark:bg-zinc-800 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] p-0.5 opacity-0 pointer-events-none group-hover/cue:opacity-100 group-hover/cue:pointer-events-auto group-focus-within/cue:opacity-100 group-focus-within/cue:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto">
+        <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-full bg-white dark:bg-[#1b1b26] ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_4px_12px_-2px_rgba(0,0,0,.10)] dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,.55)] p-0.5 opacity-0 pointer-events-none group-hover/cue:opacity-100 group-hover/cue:pointer-events-auto group-focus-within/cue:opacity-100 group-focus-within/cue:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto">
           {saveWord && onSaveWord && (
             <MiniButton
               title={t('rail.saveWordTitle', { word: saveWord })}
@@ -1253,9 +1253,9 @@ function CueProgress({ start, end }: { start: number; end: number }) {
     Math.min(1, Math.max(0, (time - start) / Math.max(1, end - start))) * 100,
   );
   return (
-    <span className="absolute left-1 top-3 bottom-3 w-0.5 rounded-full bg-indigo-500/25 overflow-hidden">
+    <span className="absolute left-1.5 top-3 bottom-3 w-0.5 rounded-full bg-indigo-500/25 overflow-hidden">
       <span
-        className="absolute inset-x-0 top-0 bg-indigo-500 dark:bg-indigo-400 transition-[height] duration-100 ease-linear"
+        className="absolute inset-x-0 top-0 bg-indigo-600 dark:bg-indigo-400 transition-[height] duration-100 ease-linear"
         style={{ height: `${progress}%` }}
       />
     </span>

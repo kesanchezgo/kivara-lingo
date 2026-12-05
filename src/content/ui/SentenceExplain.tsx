@@ -20,7 +20,7 @@ import type { SentenceExplanation } from '../../shared/types';
 import type { SubtitleCue } from '../platform-adapters/types';
 
 const CHIP =
-  'text-[11px] leading-none text-zinc-600 dark:text-zinc-300 bg-zinc-900/[0.06] dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] h-5 inline-flex items-center px-1.5 rounded-md whitespace-nowrap';
+  'text-[11px] leading-none text-zinc-600 dark:text-zinc-300 bg-black/[0.05] dark:bg-white/[0.065] ring-1 ring-inset ring-black/[0.07] dark:ring-white/[0.085] h-5 inline-flex items-center px-2 rounded-full whitespace-nowrap';
 /** IPA between slashes: monospaced, same pill as the word card's phonetics. */
 const IPA = `${CHIP} font-mono`;
 const SAY = `${CHIP} font-medium`;
@@ -173,7 +173,7 @@ export function SentenceExplain({
           onClose();
         }
       }}
-      className={`${surface.group} mt-1 mb-2 ml-[62px] mr-1 overflow-hidden kvl-animate-fade-up`}
+      className={`${surface.group} mt-1 mb-2 ml-[62px] mr-1 overflow-hidden sl-animate-fade-up`}
     >
       <div className="flex items-center justify-between gap-2 pl-3.5 pr-2 h-9">
         <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-zinc-800 dark:text-zinc-100">
