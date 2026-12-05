@@ -17,9 +17,15 @@ import { MAX_CARD_RETRIES, hasAudio, hasFrame, isPending, type CardStatus, type 
 import { useRecentCards } from './recent-cards-store';
 import { CARD_ERROR_LABEL_KEYS, classifyCardError } from '../../../shared/card-errors';
 import { CARD_UNDONE_EVENT } from '../../../content/ui/save-actions';
+import {
+  OPEN_CARD_EDITOR_EVENT,
+  clearCardEditorRequest,
+  currentCardEditorRequest,
+} from '../../../content/ui/card-editor-event';
+import { scrollInsidePanel } from './scroll-inside-panel';
 import { originLabel, tagsOf } from '../../../shared/study/cardTags';
 import {
-  Badge, Button, Field, FilterChips, IconButton, IconTile, SectionLabel, ui, FOCUS,
+  Badge, Button, Field, FilterChips, IconButton, IconMedallion, SectionLabel, ui, FOCUS,
 } from '../../../ui/primitives/settings-primitives';
 import { inputCls } from '../../../ui/primitives/controls';
 
@@ -51,7 +57,7 @@ const TILE: Record<CardStatus, string> = {
 
 function StatusTile({ status }: { status: CardStatus }) {
   return (
-    <span aria-hidden="true" className={`w-7 h-7 rounded-lg shrink-0 inline-flex items-center justify-center ${TILE[status]}`}>
+    <span aria-hidden="true" className={`w-7.5 h-7.5 rounded-full shrink-0 inline-flex items-center justify-center ${TILE[status]} ${status === 'saved' ? 'kvl-check-pop' : ''}`}>
       {status === 'saved' && <Check size={14} weight="bold" />}
       {status === 'sending' && <Loader2 size={14} className="animate-spin" />}
       {status === 'queued' && <Clock size={14} weight="bold" />}
@@ -123,6 +129,7 @@ function RecentRow({
   onCloseEdit,
   onSaved,
   onChanged,
+  rowRef,
 }: {
   card: RecentRowCard;
   now: number;
@@ -133,6 +140,7 @@ function RecentRow({
   onCloseEdit: () => void;
   onSaved: (id: string, patch: Partial<RecentCard>) => void;
   onChanged: () => void;
+  rowRef?: (el: HTMLLIElement | null) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [draftNote, setDraftNote] = useState('');
@@ -288,7 +296,7 @@ function RecentRow({
     : 'opacity-0 group-hover/r:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
 
   return (
-    <li className="group/r pl-3.5 pr-2">
+    <li ref={rowRef} data-recent-card={card.id} className="group/r pl-3.5 pr-2 kvl-row-enter">
       <div className="flex items-center gap-3 min-h-[52px] py-2">
         <StatusTile status={busy && card.status === 'saved' ? 'sending' : card.status} />
         <div className="flex-1 min-w-0">
@@ -484,12 +492,40 @@ export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
    * render that follows the save.
    */
   const [edited, setEdited] = useState<Record<string, Partial<RecentCard>>>({});
+  const rowRefs = useRef(new Map<string, HTMLLIElement>());
   const cards = stored.map((card) => (
     edited[card.id] ? { ...card, ...edited[card.id] } : card
   ));
   const pending = cards.filter(isPending);
   const hasQueued = pending.some((card) => card.status === 'queued');
   const now = useNow(hasQueued ? 1000 : 30_000);
+
+  // "Adjust" on the saved toast: unfold the list and that row's editor, then
+  // bring it into view inside the panel's scroller (never the host page).
+  // The slot covers the click that happened while this tab was still closed.
+  useEffect(() => {
+    const apply = (cardId: string) => {
+      setExpanded(true);
+      setEditingId(cardId);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        scrollInsidePanel(rowRefs.current.get(cardId) ?? null, 'center');
+      }));
+    };
+    const pendingRequest = currentCardEditorRequest();
+    if (pendingRequest) {
+      apply(pendingRequest.cardId);
+      clearCardEditorRequest(pendingRequest);
+    }
+    const onOpenEditor = (event: Event) => {
+      const cardId = (event as CustomEvent<{ cardId?: string }>).detail?.cardId;
+      const request = currentCardEditorRequest();
+      if (!cardId || !request || request.cardId !== cardId) return;
+      apply(cardId);
+      clearCardEditorRequest(request);
+    };
+    window.addEventListener(OPEN_CARD_EDITOR_EVENT, onOpenEditor);
+    return () => window.removeEventListener(OPEN_CARD_EDITOR_EVENT, onOpenEditor);
+  }, []);
 
   // No pending cards → there is no filter to show: back to "All".
   useEffect(() => {
@@ -539,7 +575,7 @@ export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
       <div className={ui.card}>
         {cards.length === 0 ? (
           <div className="py-7 px-6 text-center flex flex-col items-center gap-2.5">
-            <IconTile className="!w-8 !h-8"><History size={16} /></IconTile>
+            <IconMedallion><History size={16} /></IconMedallion>
             <div className="space-y-1 max-w-[260px]">
               <p className="text-[13px] font-medium text-zinc-800 dark:text-zinc-100">{t('recent.emptyTitle')}</p>
               <p className="text-[12px] leading-[17px] text-zinc-500 dark:text-zinc-400">{t('recent.emptyBody')}</p>
@@ -578,6 +614,10 @@ export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
                   onCloseEdit={() => setEditingId(null)}
                   onSaved={onSaved}
                   onChanged={() => onChanged?.()}
+                  rowRef={(el) => {
+                    if (el) rowRefs.current.set(card.id, el);
+                    else rowRefs.current.delete(card.id);
+                  }}
                 />
               ))}
             </ul>

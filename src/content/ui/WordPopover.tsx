@@ -353,7 +353,7 @@ function useResolveWord(
  * Metadata (CEFR, type, frequency, synonyms...) stays neutral.
  */
 const SECTION_LABEL =
-  'text-[11px] leading-4 font-semibold uppercase tracking-[0.09em] text-zinc-500 dark:text-zinc-400';
+  'kvl-control-text text-[11px] leading-4 font-semibold text-zinc-500 dark:text-zinc-400';
 const META_BADGE =
   'text-[11px] font-medium text-zinc-600 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] h-5 inline-flex items-center px-2 rounded-full shrink-0 normal-case';
 const META_CHIP =
@@ -633,9 +633,15 @@ export function WordPopover({
   const bodyRef = useRef<HTMLDivElement>(null);
   const pointerOverCard = usePointerOverCard();
   const [placement, setPlacement] = useState<'top' | 'bottom'>('top');
-  // The one decision, measured at open: chrome stays frozen for the card's
-  // whole life so the reservation never depends on what has arrived.
+  // The reservation measured at open for the CARD (chrome + body). The chrome
+  // is frozen so enrichment cannot move the header, but the action bar can
+  // still grow after open (the status detail lands a beat later and adds its
+  // caption). `fitBody` keeps the reserved body height and grows the card by
+  // that delta; shrinking the body instead left the save row below the card's
+  // max-height, where the hover bridge covered the click.
   const geometryRef = useRef<{ chrome: number } | null>(null);
+  /** Body height reserved by the placement; the card grows around it. */
+  const bodyCapRef = useRef(0);
   // The hover bridge that spans the word↔card gap: hovering it counts as
   // being inside the card for the close timer.
   const bridgeRef = useRef<HTMLDivElement>(null);
@@ -742,6 +748,7 @@ export function WordPopover({
       // place() (bottom for a top-side card, top for a bottom-side card), so
       // the action row on that edge never moves — only the far edge does.
       el.style.height = 'auto';
+      bodyCapRef.current = placement.bodyMaxHeight;
       el.style.maxHeight = `${geometryRef.current.chrome + placement.bodyMaxHeight}px`;
       body.style.maxHeight = `${placement.bodyMaxHeight}px`;
       if (bridgeRef.current) {
@@ -773,14 +780,21 @@ export function WordPopover({
       const body = bodyRef.current;
       const inner = body?.parentElement;
       if (!body || !inner) return;
-      const cap = parseFloat(el.style.maxHeight || '') || el.offsetHeight;
       const header = inner.firstElementChild as HTMLElement | null;
       const actions = inner.lastElementChild as HTMLElement | null;
       const actionsH = actions && actions !== body ? actions.offsetHeight : 0;
       const chromeNow = (header?.offsetHeight ?? 0) + actionsH;
-      const wanted = Math.max(40, cap - chromeNow);
-      if (Math.abs((parseFloat(body.style.maxHeight || '0') || 0) - wanted) > 1) {
-        body.style.maxHeight = `${wanted}px`;
+      // The body keeps the height reserved at open; the card max-height grows
+      // by the chrome's growth. If the footer is taller than when the card was
+      // measured, shrinking the body (the old rule) cannot go below its 40px
+      // floor and the save row ends up clipped under the hover bridge.
+      const reserved = Math.max(40, bodyCapRef.current);
+      const total = chromeNow + reserved;
+      if (Math.abs((parseFloat(el.style.maxHeight || '0') || 0) - total) > 1) {
+        el.style.maxHeight = `${total}px`;
+      }
+      if (Math.abs((parseFloat(body.style.maxHeight || '0') || 0) - reserved) > 1) {
+        body.style.maxHeight = `${reserved}px`;
       }
     };
     fitBody();
@@ -1049,17 +1063,17 @@ export function WordPopover({
                   resolver has one, then the quote this word was looked up in. */}
               {(sceneSense || showSentence) && (
                 <div className={`${RECESSED} px-3 py-2.5 normal-case`}>
-                  <div className="space-y-1">
-                    <div className="flex items-center gap-1.5">
-                      <Sparkles size={11.5} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
-                      <span className={SECTION_LABEL}>{t('popover.inThisScene')}</span>
-                    </div>
-                    {sceneSense && (
+                  {sceneSense && (
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-1.5">
+                        <Sparkles size={11.5} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                        <span className={SECTION_LABEL}>{t('popover.inThisScene')}</span>
+                      </div>
                       <div className="text-[13px] leading-[18px] font-semibold text-zinc-900 dark:text-zinc-50">
                         {sceneSense}
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                   {showSentence && (
                     <div className={`${sceneSense ? 'mt-2 pt-2 border-t border-black/[0.06] dark:border-white/[0.065]' : ''} text-[12.5px] leading-[18px] text-zinc-700 dark:text-zinc-200`}>
                       “{renderSentenceWithHighlight(sentence, headword)}”
@@ -1178,10 +1192,11 @@ export function WordPopover({
             body's padding so the border-t reaches the card edges while the
             content stays aligned with the rest of the body. */}
         {!isResolving && includeAi && (resolved.aiLoading || ai || resolved.aiError) && (
-          <div data-kvl-ai-block className="-mx-4 px-4 pb-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.065] space-y-1">
-            <div className="flex items-center gap-1.5 text-[12px] font-medium text-fuchsia-700 dark:text-fuchsia-300/90">
-              <Sparkles size={9} /> {t('popover.ai')}
-              {ai?.cached && <span className="normal-case tracking-normal font-normal text-zinc-500">{t('popover.cacheTag')}</span>}
+          <div data-kvl-ai-block className="-mx-4 px-4 pb-2.5 pt-2 border-t border-black/[0.06] dark:border-white/[0.065] space-y-1.5">
+            <div className="flex items-center gap-1.5">
+              <Sparkles size={12} className="text-fuchsia-500 dark:text-fuchsia-400 shrink-0" />
+              <span className="kvl-control-text text-[11.5px] font-semibold text-zinc-800 dark:text-zinc-100">{t('popover.ai')}</span>
+              {ai?.cached && <span className="text-[11px] text-zinc-400 dark:text-zinc-500 normal-case">{t('popover.cacheTag')}</span>}
             </div>
             {resolved.aiLoading && !ai ? (
               <div className="space-y-1 py-0.5">
@@ -1191,27 +1206,27 @@ export function WordPopover({
             ) : (
               <>
                 {ai?.synonyms && ai.synonyms.length > 0 && (
-                  <div className="text-[11px] text-zinc-600 dark:text-zinc-300 normal-case">
-                    <span className="text-zinc-500">{t('popover.synonymsPrefix')}</span>{ai.synonyms.join(', ')}
+                  <div className="text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case">
+                    <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('popover.synonymsPrefix')}</span>{ai.synonyms.join(', ')}
                   </div>
                 )}
                 {ai?.collocations && ai.collocations.length > 0 && (
-                  <div className="text-[11px] text-zinc-600 dark:text-zinc-300 normal-case">
-                    <span className="text-zinc-500">{t('wp.collocations')}: </span>{ai.collocations.join(', ')}
+                  <div className="text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case">
+                    <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.collocations')}: </span>{ai.collocations.join(', ')}
                   </div>
                 )}
                 {ai?.nuancedTranslation && (
-                  <div className="text-[11px] text-zinc-600 dark:text-zinc-300 normal-case">
-                    <span className="text-zinc-500">{t('wp.nuance')}: </span>{ai.nuancedTranslation}
+                  <div className="text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case">
+                    <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.nuance')}: </span>{ai.nuancedTranslation}
                   </div>
                 )}
                 {ai?.register && (
-                  <div className="text-[11px] text-zinc-600 dark:text-zinc-300 normal-case">
-                    <span className="text-zinc-500">{t('wp.register')}: </span>{ai.register}
+                  <div className="text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case">
+                    <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.register')}: </span>{ai.register}
                   </div>
                 )}
                 {resolved.aiError && !ai && (
-                  <div className="text-[11px] text-rose-700 dark:text-rose-300/80 normal-case">{t('popover.aiFailed')}{resolved.aiError}</div>
+                  <div className="text-[11.5px] leading-[17px] text-rose-700 dark:text-rose-300/80 normal-case">{t('popover.aiFailed')}{resolved.aiError}</div>
                 )}
               </>
             )}
@@ -1243,15 +1258,15 @@ export function WordPopover({
             type="button"
             onClick={(e) => { e.stopPropagation(); onToggleExpand(); }}
             aria-label={isExpanded ? t('popover.joinPhrase') : t('popover.splitWords')}
-            className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-between gap-2 px-4 py-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-indigo-700 dark:hover:text-indigo-300 bg-white/60 dark:bg-zinc-900/60 border-t border-black/[0.06] dark:border-white/[0.065] transition-colors"
+            className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-between gap-2 px-4 h-9 text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.025] dark:hover:bg-white/[0.035] border-t border-black/[0.06] dark:border-white/[0.065] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45"
           >
             <span className="flex items-center gap-1.5">
-              <ChevronsLeftRight size={10} />
+              <ChevronsLeftRight size={13} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
               <span className="normal-case">{isExpanded ? t('popover.joinPhrase') : t('popover.splitWords')}</span>
             </span>
-            <span aria-hidden="true" className="flex items-center gap-1 text-[11px] text-zinc-500 normal-case">
+            <span aria-hidden="true" className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 normal-case">
               <span>{t('popover.or')}</span>
-              <kbd className="inline-flex items-center h-5 px-1.5 rounded-md font-sans text-[11px] font-medium leading-none text-zinc-600 dark:text-zinc-300 bg-zinc-900/[0.06] dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08]">{t('ovl.kbdAltScroll')}</kbd>
+              <kbd className="kvl-control-text inline-flex items-center h-5 px-1.5 rounded-[7px] text-[10.5px] font-semibold leading-none text-zinc-600 dark:text-zinc-200 bg-zinc-50 dark:bg-white/[0.07] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] whitespace-nowrap">{t('ovl.kbdAltScroll')}</kbd>
             </span>
           </button>
         )}
@@ -1261,9 +1276,9 @@ export function WordPopover({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onRejoinParent(parentMWE); }}
-            className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-center gap-1.5 px-4 py-1.5 text-[11px] font-medium text-zinc-500 dark:text-zinc-400 hover:text-indigo-700 dark:hover:text-indigo-300 bg-white/60 dark:bg-zinc-900/60 border-t border-black/[0.06] dark:border-white/[0.065] transition-colors"
+            className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-center gap-1.5 px-4 h-9 text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.025] dark:hover:bg-white/[0.035] border-t border-black/[0.06] dark:border-white/[0.065] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45"
           >
-            <Link2 size={10} />
+            <Link2 size={13} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
             <span className="normal-case">{t('popover.joinWith', { phrase: parentMWE })}</span>
           </button>
         )}
@@ -1298,14 +1313,14 @@ export function WordPopover({
           )}
           <div className="flex items-stretch h-10 border-t border-black/[0.06] dark:border-white/[0.065]">
             <PopoverAction
-              icon={<BookOpen size={13} />}
+              icon={<BookOpen size={13} className="shrink-0" />}
               label={t('wp.define')}
               title={t('wp.openInDictionary')}
               href={defineUrl}
             />
             <PopoverDivider />
             <PopoverAction
-              icon={<Search size={13} />}
+              icon={<Search size={13} className="shrink-0" />}
               label={t('wp.search')}
               title={t('popover.searchGoogleTitle')}
               href={searchUrl}
@@ -1318,7 +1333,7 @@ export function WordPopover({
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap text-emerald-700 dark:text-emerald-300 bg-emerald-500/10 hover:bg-emerald-500/15 transition-colors normal-case"
                 title={t('popover.alreadySaved')}
               >
-                <Eye size={12} /> {t('wp.seeInAnki')}
+                <Eye size={12} className="shrink-0" /> {t('wp.seeInAnki')}
               </button>
             ) : isQueued ? (
               <button
@@ -1328,7 +1343,7 @@ export function WordPopover({
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap text-amber-700 dark:text-amber-300 bg-amber-500/10 cursor-default normal-case"
                 title={t('queue.alreadyQueued')}
               >
-                <Clock size={12} /> {t('queue.inQueue')}
+                <Clock size={12} className="shrink-0" /> {t('queue.inQueue')}
               </button>
             ) : (
               <button
@@ -1337,7 +1352,7 @@ export function WordPopover({
                 onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation))}
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
-                <Plus size={12} /> {t('wp.save')}
+                <Plus size={12} className="shrink-0" /> {t('wp.save')}
               </button>
             )}
           </div>

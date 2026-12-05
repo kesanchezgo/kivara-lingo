@@ -264,7 +264,7 @@ export function StudyBar(props: StudyBarProps) {
       ref={barRef}
       className={native
         ? 'relative z-30 flex items-center gap-0.5 h-9 text-white/90 transition-opacity duration-200 opacity-100 pointer-events-auto'
-        : `absolute right-3 z-30 flex items-center gap-0.5 rounded-lg bg-zinc-900/90 ring-1 ring-white/[0.08] p-0.5 text-white transition-opacity duration-200 ${
+        : `absolute right-3 z-30 flex items-center gap-0.5 rounded-full bg-zinc-900/90 ring-1 ring-white/[0.08] p-0.5 text-white transition-opacity duration-200 ${
           visible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         } [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto`}
       style={native ? undefined : placement.left != null
@@ -355,7 +355,7 @@ export function StudyBar(props: StudyBarProps) {
             aria-checked={speed === value}
             tabIndex={radioTabIndex(speed === value, index, PLAYBACK_SPEEDS.includes(speed))}
             onClick={() => onSpeed(value)}
-            className={`relative h-7 w-10 rounded-md text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+            className={`relative h-7.5 w-10 rounded-full text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
               speed === value ? 'bg-white/[0.14] text-white' : 'text-zinc-400 hover:text-zinc-200'
             }`}
           >
@@ -397,7 +397,7 @@ export function StudyBar(props: StudyBarProps) {
 }
 
 const NATIVE_NAV =
-  'w-9 h-9 rounded-md flex items-center justify-center text-white/90 hover:text-white hover:scale-110 transition kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+  'w-9 h-9 rounded-full flex items-center justify-center text-white/90 hover:text-white hover:scale-110 transition kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 
 function nativeChip(on: boolean): string {
   return `${NATIVE_NAV} relative ${on
@@ -406,10 +406,10 @@ function nativeChip(on: boolean): string {
 }
 
 const NAV =
-  'w-6 h-6 rounded-md flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+  'w-6 h-6 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 
 function chip(on: boolean): string {
-  return `h-6 px-1.5 rounded-md flex items-center gap-1 text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+  return `h-6 px-2 rounded-full flex items-center gap-1 text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
     on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
   }`;
 }

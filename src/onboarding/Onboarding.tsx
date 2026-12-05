@@ -36,6 +36,8 @@ import { DictStep } from './steps/DictStep';
 import { sendMessage } from 'webext-bridge/options';
 import { CheckCircle2, ChevronRight, ChevronLeft, Moon, Sun } from '../ui/icons';
 import { BrandGlyph } from '../ui/BrandGlyph';
+import { TooltipHost } from '../content/ui/TooltipHost';
+import { PageToaster } from '../ui/PageToaster';
 import { Badge, Button, FOCUS } from '../ui/primitives/settings-primitives';
 import { useKivaraStore } from '../shared/use-kivara-store';
 import { autoMapFields } from '../shared/anki-field-detect';
@@ -53,6 +55,7 @@ export function Onboarding() {
   } = useKivaraStore();
 
   const [step, setStep] = useState<StepId>('welcome');
+  const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
   /** Furthest step the user has reached; the micro-pills only jump back to it
    *  (or forward through the steps whose gate is already satisfied). */
@@ -297,9 +300,12 @@ export function Onboarding() {
 
   return (
     <div
+      ref={setRootEl}
       className={`kvl-ui fixed inset-0 z-[100] flex flex-col ${isDarkMode ? 'dark bg-[#0c0c10] text-zinc-100' : 'light bg-[#f5f6f9] text-zinc-900'}`}
       style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}
     >
+      <TooltipHost roots={[rootEl]} />
+      <PageToaster theme={isDarkMode ? 'dark' : 'light'} />
       {/* Continuous 2px signature progress hairline */}
       <div className="h-[2px] w-full shrink-0 bg-black/[0.07] dark:bg-white/[0.08] overflow-hidden" aria-hidden="true">
         <div

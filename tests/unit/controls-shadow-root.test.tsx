@@ -9,7 +9,7 @@
  * closed root and drives clicks, keys and the range through it.
  */
 import React, { useState } from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { Select, Slider } from '../../src/ui/primitives/controls';
 import { PortalContainerProvider } from '../../src/ui/portal';
@@ -115,5 +115,39 @@ describe('controls inside a closed shadow root', () => {
     fireEvent.keyDown(combobox, { key: 'Escape' });
     expect(root.querySelector('[role="listbox"]')).toBeNull();
     cleanup();
+  });
+});
+
+describe('Select positioning over a scrolled light-DOM page', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  it('uses viewport coordinates when the portal container is document.body', () => {
+    render(
+      <Select value="a" aria-label="word">
+        <option value="a">A</option>
+        <option value="b">B</option>
+      </Select>,
+    );
+    const combobox = document.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+    // Trigger 300 px from the viewport top; the page is scrolled 500 px, so
+    // `body.getBoundingClientRect().top` is -500. The old code subtracted that
+    // offset and painted the menu 500 px below its button.
+    vi.spyOn(combobox, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(10, 300, 180, 32));
+    vi.spyOn(document.body, 'getBoundingClientRect')
+      .mockReturnValue(new DOMRect(0, -500, 1024, 1800));
+
+    fireEvent.click(combobox);
+
+    const listbox = document.querySelector<HTMLElement>('[role="listbox"]');
+    expect(listbox).not.toBeNull();
+    const panel = listbox!.parentElement as HTMLElement;
+    expect(panel.style.position).toBe('fixed');
+    // r.bottom (332) + 4, no -500 offset from the scrolled body.
+    expect(panel.style.top).toBe('336px');
+    expect(panel.style.left).toBe('10px');
   });
 });

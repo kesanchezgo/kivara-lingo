@@ -7,6 +7,7 @@
 import { render, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi, afterEach } from 'vitest';
 import { WordPopover, type WordPopoverProps } from '../../src/content/ui/WordPopover';
+import { t } from '../../src/shared/i18n';
 
 vi.mock('../../src/content/resolve-word-stream', () => ({
   // A stream that NEVER answers: aiLoading stays true, which is what renders
@@ -47,5 +48,16 @@ describe('the AI block is full-bleed', () => {
       expect(cls).toContain('-mx-4');
       expect(cls).toContain('px-4');
     });
+  });
+});
+
+describe('the scene block', () => {
+  it('shows only the sentence when there is no contextual sense', () => {
+    render(<WordPopover {...BASE_PROPS} includeAi={false} />);
+    const body = document.querySelector('[data-kvl-card-body]')!;
+    // The quote renders inside the recessed block…
+    expect(body.textContent).toContain('She is able to swim.');
+    // …without an empty «In this scene» header above it.
+    expect(body.textContent).not.toContain(t('popover.inThisScene'));
   });
 });

@@ -69,9 +69,11 @@ describe('1 — word card two-row footer', () => {
   it('puts the full status selector above a separate 3-cell action row', () => {
     const { container } = render(<WordPopover {...cardProps} />);
     const actions = container.querySelector<HTMLElement>('[data-kvl-card-actions]')!;
-    const status = actions.querySelector<HTMLElement>(`[title="${t('ws.label')}"]`);
+    const caption = actions.querySelector<HTMLElement>('[data-status-source]')!;
+    const status = caption.closest('div') as HTMLElement;
     expect(status).not.toBeNull();
-    expect(status!.className).toContain('px-3 pt-2 pb-2');
+    expect(status.textContent).toContain(t('ws.label'));
+    expect(status.className).toContain('px-4 py-2.5');
     expect(status!.querySelectorAll('[role="radio"]')).toHaveLength(3);
 
     const footer = actions.lastElementChild as HTMLElement;
