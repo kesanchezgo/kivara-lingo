@@ -579,10 +579,10 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
                                   type="button"
                                   aria-pressed={src === s}
                                   onClick={() => setSource(field, s)}
-                                  className={`text-[12px] h-7 px-2.5 rounded-lg font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                                  className={`text-[12px] h-7 px-3 rounded-full font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                                     src === s
-                                      ? 'bg-indigo-500 text-white shadow-[0_1px_2px_rgba(79,70,229,.25)]'
-                                      : 'bg-white dark:bg-white/[0.05] ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.07] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-white/[0.08]'
+                                      ? 'bg-indigo-600 text-white dark:bg-indigo-500/[0.24] dark:text-indigo-100 dark:ring-1 dark:ring-inset dark:ring-indigo-400/35'
+                                      : 'bg-black/[0.04] dark:bg-white/[0.05] ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.07] text-zinc-700 dark:text-zinc-300 hover:bg-black/[0.07] dark:hover:bg-white/[0.09]'
                                   }`}
                                 >
                                   {t(SOURCE_META[s].label)}
@@ -611,7 +611,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
             type="button"
             onClick={() => setPreviewOpen((v) => !v)}
             aria-expanded={previewOpen}
-            className={`${ui.title} rounded-md hover:opacity-80 transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45`}
+            className={`${ui.title} rounded-full hover:opacity-80 transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45`}
           >
             <IconTile><Layers size={16} /></IconTile> {t('cards.preview')}
             <ChevronDown size={14} className={`!size-3.5 text-zinc-400 transition-transform duration-200 ${previewOpen ? '' : 'rotate-180'}`} />
@@ -656,7 +656,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
               <div
                 key={side}
                 aria-hidden={previewSide !== side}
-                className="[grid-area:1/1] min-w-0 rounded-2xl bg-white dark:bg-[#12151d] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.07] shadow-[0_1px_2px_rgba(0,0,0,.04),0_12px_32px_-16px_rgba(0,0,0,.22)] dark:shadow-[0_1px_0_rgba(255,255,255,.04)_inset,0_16px_40px_-20px_rgba(0,0,0,.8)] p-5 flex flex-col justify-center"
+                className="[grid-area:1/1] min-w-0 rounded-2xl bg-white dark:bg-[#14141b] ring-1 ring-black/[0.07] dark:ring-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,.04),0_12px_32px_-16px_rgba(0,0,0,.22)] dark:shadow-[0_1px_0_rgba(255,255,255,.04)_inset,0_16px_40px_-20px_rgba(0,0,0,.8)] p-5 flex flex-col justify-center"
                 style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: side === 'back' ? 'rotateY(180deg)' : undefined }}
               >
                 <CardFace side={side} mapping={mapping} fields={ankiFields} card={mockData} aiOn={aiOn} />

@@ -454,7 +454,7 @@ export function VipSection() {
               disabled={checking}
               title={t('vipx.testSources')}
               aria-label={t('vipx.testSources')}
-              className="w-7 h-7 -mr-1.5 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] disabled:opacity-40 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+              className="w-7.5 h-7.5 -mr-1.5 inline-flex items-center justify-center rounded-full text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] disabled:opacity-40 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
             >
               <RefreshCw size={14} className={checking ? 'animate-spin' : ''} />
             </button>
@@ -671,7 +671,7 @@ function CacheManager() {
             disabled={busy || total === 0}
             title={t('vip.clearCacheBtn')}
             aria-label={t('vip.clearCacheBtn')}
-            className="w-6 h-6 -my-1 inline-flex items-center justify-center rounded-md text-zinc-400 dark:text-zinc-400 hover:text-rose-500 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] disabled:opacity-40 disabled:pointer-events-none kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className="w-6 h-6 -my-1 inline-flex items-center justify-center rounded-full text-zinc-400 dark:text-zinc-400 hover:text-rose-500 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] disabled:opacity-40 disabled:pointer-events-none kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             <Trash2 size={14} />
           </button>

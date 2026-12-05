@@ -150,7 +150,7 @@ const VERDICT_TONE: Record<string, string> = {
   'ws.coverageOk': 'text-indigo-600 dark:text-indigo-400',
   'ws.coverageHard': 'text-amber-600 dark:text-amber-400',
 };
-const META_BADGE = 'text-[11px] font-medium text-zinc-600 dark:text-zinc-300 bg-zinc-900/[0.05] dark:bg-white/[0.07] h-5 inline-flex items-center px-1.5 rounded-md shrink-0 tabular-nums';
+const META_BADGE = 'text-[10.5px] font-semibold text-zinc-600 dark:text-zinc-300 bg-black/[0.055] dark:bg-white/[0.07] h-5 inline-flex items-center px-2 rounded-full shrink-0 tabular-nums';
 /** Row action: appears on hover or focus (always on touch screens), like «Undo» in Recent. */
 const ROW_ACTION = 'opacity-0 group-hover/w:opacity-100 group-focus-within/w:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity';
 /** Main action per status: new and learning → known; known → new. */
@@ -421,7 +421,7 @@ function EpisodeWordsView({
         )}
       </div>
 
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2 bg-zinc-50/80 dark:bg-transparent">
+      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2">
         {list.length === 0 ? (
           <p className="px-6 py-10 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400">
             {searching ? t('ws.ep.searchEmpty', { q: trimmedQuery }) : t(EMPTY_LABEL[filter])}

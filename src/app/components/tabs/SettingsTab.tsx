@@ -263,7 +263,7 @@ export function SettingsTab({
   return (
     <div className="flex flex-col h-full min-h-0 text-zinc-900 dark:text-zinc-100 overflow-y-auto kvl-scroll">
       {/* Search — pinned at the top */}
-      <div role="search" className="sticky top-0 z-20 px-4 pt-3 pb-2.5 bg-zinc-50/95 dark:bg-zinc-950/95 border-b border-zinc-900/[0.04] dark:border-white/[0.04]">
+      <div role="search" className="sticky top-0 z-20 px-4 pt-3 pb-2.5 bg-[#f5f6f9]/95 dark:bg-[#0c0c10]/95 border-b border-black/[0.06] dark:border-white/[0.065]">
         <div className="relative">
           <Search size={14} aria-hidden="true" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-400 pointer-events-none" />
           <input
@@ -296,7 +296,7 @@ export function SettingsTab({
                   onClick={() => { changeQuery(''); searchRef.current?.focus(); }}
                   aria-label={t('set.searchClear')}
                   title={t('set.searchClear')}
-                  className="w-6 h-6 inline-flex items-center justify-center rounded-md text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+                  className="w-6 h-6 inline-flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
                 >
                   <X size={12} weight="bold" />
                 </button>

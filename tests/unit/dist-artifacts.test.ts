@@ -154,6 +154,15 @@ const SERVICE_WORKER_BASELINE_BYTES = 396_000;
 // carries as `tailwind.css?inline`: +52 291 bytes of selectors alone.
 // Measured 1 535 964 bytes; baseline +53 500 (1 280 500), ceiling 1 536 500,
 // ~0.5 KB cushion.
+//
+// Secondary-tab parity: the card preview loads the bundled cinema scene
+// instead of the Unsplash URL (a third-party request on every panel open), and
+// the last squared/white-on-white styles move to the shared `surface.recessed`
+// and rounded-full tokens. The tree SHRANK: measured 1 531 502 bytes
+// (−4 462, the removed remote URL, dropped gradient/shadow class strings and a
+// re-chunked `asset-url` module). The baseline is deliberately NOT re-anchored
+// on an incidental reduction, so the §8 allowance simply gains ~5.0 KB of
+// cushion at the same ceiling (1 536 500).
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;
