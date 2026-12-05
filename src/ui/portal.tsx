@@ -32,3 +32,41 @@ export function usePortalContainer(): HTMLElement {
   const container = useContext(PortalContainerContext);
   return container ?? document.body;
 }
+
+
+/**
+ * The nearest ancestor that makes `position: fixed` relative to itself
+ * (transform / perspective / filter / will-change / layout containment).
+ *
+ * `document.body` has none, so a fixed portal there uses viewport coordinates.
+ * The content script's shadow host uses `contain: layout style`, so portals
+ * inside it must subtract the host's viewport offset; a transformed floating
+ * panel is its own containing block. Shared by Select, InfoHint and the
+ * vocabulary dialog so all three agree on where viewport pixels start.
+ */
+export function fixedContainingBlock(node: HTMLElement): HTMLElement | null {
+  let el: HTMLElement | null = node;
+  while (el && el !== document.documentElement) {
+    const cs = window.getComputedStyle(el);
+    const contain = (cs.contain ?? '').split(/\s+/);
+    const willChange = cs.willChange ?? '';
+    const notNone = (value: string | undefined) => Boolean(value) && value !== 'none';
+    if (
+      notNone(cs.transform)
+      || notNone(cs.perspective)
+      || notNone(cs.filter)
+      || willChange.includes('transform')
+      || willChange.includes('perspective')
+      || willChange.includes('filter')
+      || contain.includes('layout')
+      || contain.includes('paint')
+      || contain.includes('strict')
+      || contain.includes('content')
+    ) {
+      return el;
+    }
+    const root = el.getRootNode();
+    el = el.parentElement ?? (root instanceof ShadowRoot ? (root.host as HTMLElement) : null);
+  }
+  return null;
+}

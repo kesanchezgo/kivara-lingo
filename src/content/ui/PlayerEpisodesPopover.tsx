@@ -59,7 +59,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
       aria-modal="false"
       aria-label={t('player.episodes')}
       onKeyDownCapture={onKeyDown}
-      className="absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl bg-zinc-950/95 ring-1 ring-white/[0.1] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)] text-zinc-100 overflow-hidden pointer-events-auto"
+      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden pointer-events-auto"
       style={{ maxHeight: `min(380px, max(180px, ${availableAbovePx ?? 380}px))` }}
     >
       <header className="shrink-0 flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
@@ -68,7 +68,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
             role="radiogroup"
             aria-label={t('player.episodes')}
             onKeyDown={(event) => onRadioKeyDown(event, catalog.seasons.map((item) => item.id), seasonId, setSeasonId)}
-            className="kvl-popover-scroll flex items-center gap-0.5 overflow-x-auto rounded-lg bg-white/[0.06] p-0.5"
+            className="kvl-popover-scroll flex items-center gap-0.5 overflow-x-auto rounded-full bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] p-0.5"
           >
             {catalog.seasons.map((item, index) => (
               <button
@@ -78,7 +78,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
                 aria-checked={item.id === seasonId}
                 tabIndex={radioTabIndex(item.id === seasonId, index, true)}
                 onClick={() => setSeasonId(item.id)}
-                className={`h-6 px-2 rounded-md text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                className={`h-6 px-2.5 rounded-full text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                   item.id === seasonId ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
@@ -95,7 +95,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
           type="button"
           onClick={onClose}
           aria-label={t('common.close')}
-          className="w-6 h-6 rounded-md flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+          className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
         >
           <X size={13} />
         </button>
