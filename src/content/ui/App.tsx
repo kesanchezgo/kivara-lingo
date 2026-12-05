@@ -58,6 +58,7 @@ import {
   addSceneToNote, CARD_UNDONE_EVENT, cardKindOf, OPEN_CARDS_EVENT, showCardSaved, showCardSaveError,
   showCardReused, withAudioHint, type SceneMedia,
 } from './save-actions';
+import { OPEN_CARD_EDITOR_EVENT } from './card-editor-event';
 import { useEpisode } from './useEpisode';
 import { useNoCueNotice } from './no-cues-notice';
 import { detectTrackLanguage, isLanguageMismatch } from './cue-language';
@@ -421,6 +422,16 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   );
   const [activeCue, setActiveCue] = useState<ActiveCue | null>(null);
   const [panelTab, setPanelTab] = useState<PanelTab>('cards');
+  // "Adjust" on a saved-card toast opens the panel on the Cards tab; the tab
+  // content (RecentCards) unfolds that row's editor and scrolls it into view.
+  useEffect(() => {
+    const onOpenEditor = () => {
+      setPanelTab('cards');
+      setPanelOpen(true);
+    };
+    window.addEventListener(OPEN_CARD_EDITOR_EVENT, onOpenEditor);
+    return () => window.removeEventListener(OPEN_CARD_EDITOR_EVENT, onOpenEditor);
+  }, [setPanelOpen]);
   // Expressions split by hand (Alt+wheel or the card) — the overlay renders
   // them, App owns the state so it survives a card unmount.
   const [expandedMWEs, setExpandedMWEs] = useState<Set<string>>(new Set());

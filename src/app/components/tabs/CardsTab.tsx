@@ -24,7 +24,7 @@ import { getGrantedOrigins, subscribeHostPermissions } from '../../../shared/hos
 import { CardFace, type CardPreviewData } from './CardPreview';
 import { RecentCards } from './RecentCards';
 import {
-  Button, Callout, Collapse, Group, ui, SegmentedControl, IconButton, IconTile, Badge, FOCUS,
+  Button, Callout, Collapse, Group, ui, SegmentedControl, IconButton, IconMedallion, IconTile, Badge, FOCUS,
 } from '../../../ui/primitives/settings-primitives';
 import { Select, inputCls } from '../../../ui/primitives/controls';
 import { resolveWordAudio, type WordAudioStatus } from './word-audio-status';
@@ -747,7 +747,7 @@ function ConnPill({ state }: { state: ConnectionState }) {
 function EmptyState({ icon, text }: { icon: React.ReactNode; text: string }) {
   return (
     <div className="py-7 px-6 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400 flex flex-col items-center gap-2.5">
-      <IconTile className="!w-8 !h-8">{icon}</IconTile>
+      <IconMedallion>{icon}</IconMedallion>
       <span className="max-w-[240px]">{text}</span>
     </div>
   );

@@ -22,7 +22,7 @@ import { Check, GraduationCap, ListChecks, RotateCcw, SkipForward, X } from '../
 import { t } from '../../shared/i18n';
 import { resolveCardTheme } from '../../shared/card-theme';
 import {
-  Button, FOCUS, IconButton, IconTile, surface, tx,
+  Button, FOCUS, IconButton, IconMedallion, surface, tx,
 } from '../../ui/primitives/settings-primitives';
 import { MARK_INK } from './wordMarks';
 import { episodeCoverage } from '../../app/components/tabs/episodeCoverage';
@@ -198,9 +198,9 @@ export function SessionHarvestCard({
         className={`kvl-ui ${resolvedTheme} w-full max-w-[460px] flex flex-col overflow-hidden ${surface.overlay} text-zinc-900 dark:text-zinc-100 kvl-card-pop`}
       >
         <header className={`shrink-0 px-5 pt-4 pb-3.5 border-b ${surface.hairB} flex items-center gap-3`}>
-          <IconTile>
+          <IconMedallion>
             <GraduationCap size={17} />
-          </IconTile>
+          </IconMedallion>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 min-w-0">
               <h2 className={`${tx.title} truncate`}>{t('harvest.title')}</h2>

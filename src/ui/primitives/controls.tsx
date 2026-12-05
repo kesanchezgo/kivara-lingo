@@ -13,13 +13,13 @@ import { usePortalContainer } from '../portal';
 
 /* ── Text inputs ─────────────────────────────────────────────────────────── */
 const fieldBase =
-  'w-full rounded-lg bg-white dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.1] dark:ring-white/[0.08] border-0 outline-none shadow-[0_1px_1px_rgba(0,0,0,.03)] dark:shadow-none ' +
+  'w-full rounded-full bg-black/[0.04] dark:bg-white/[0.055] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] border-0 outline-none ' +
   'text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 ' +
-  'hover:ring-zinc-900/[0.16] dark:hover:ring-white/[0.12] ' +
-  'focus-visible:ring-2 focus-visible:ring-indigo-500/45 focus-visible:bg-white dark:focus-visible:bg-zinc-900 ' +
+  'hover:bg-black/[0.055] dark:hover:bg-white/[0.075] hover:ring-black/[0.18] dark:hover:ring-white/[0.16] ' +
+  'focus-visible:ring-2 focus-visible:ring-indigo-500/45 focus-visible:bg-white dark:focus-visible:bg-[#181822] ' +
   'transition-[background-color,box-shadow,color] duration-150 disabled:opacity-50 disabled:cursor-not-allowed';
-const mdSize = 'h-8 px-2.5 text-[13px]';
-const lgSize = 'h-8 px-3 text-[13px]';
+const mdSize = 'h-8 px-3.5 text-[12.5px]';
+const lgSize = 'h-9 px-3.5 text-[13px]';
 
 export const inputCls = `${fieldBase} ${mdSize}`;
 export const inputLgCls = `${fieldBase} ${lgSize}`;
@@ -101,6 +101,42 @@ export interface SelectProps {
  * same root. Keyboard: ↓/↑/Home/End/Enter/Escape/Tab; dismissal on outside
  * pointerdown, scroll and resize.
  */
+/**
+ * The nearest ancestor that makes `position: fixed` relative to itself
+ * (transform / perspective / filter / will-change / layout containment).
+ * `document.body` has none, so a fixed portal there uses viewport coordinates;
+ * the content script's shadow host uses `contain: layout`, so its portals must
+ * subtract the host's viewport offset. Assuming the container is always a
+ * containing block shifts the menu by the page's scroll offset in Onboarding
+ * and Options, where the container is `document.body`.
+ */
+function fixedContainingBlock(node: HTMLElement): HTMLElement | null {
+  let el: HTMLElement | null = node;
+  while (el && el !== document.documentElement) {
+    const cs = window.getComputedStyle(el);
+    const contain = (cs.contain ?? '').split(/\s+/);
+    const willChange = cs.willChange ?? '';
+    const notNone = (value: string | undefined) => Boolean(value) && value !== 'none';
+    if (
+      notNone(cs.transform)
+      || notNone(cs.perspective)
+      || notNone(cs.filter)
+      || willChange.includes('transform')
+      || willChange.includes('perspective')
+      || willChange.includes('filter')
+      || contain.includes('layout')
+      || contain.includes('paint')
+      || contain.includes('strict')
+      || contain.includes('content')
+    ) {
+      return el;
+    }
+    const root = el.getRootNode();
+    el = el.parentElement ?? (root instanceof ShadowRoot ? (root.host as HTMLElement) : null);
+  }
+  return null;
+}
+
 export function Select({
   value, onChange, children, className = '', style, size, disabled, placeholder, id, ...aria
 }: SelectProps) {
@@ -125,15 +161,23 @@ export function Select({
     const trigger = triggerRef.current;
     if (!trigger) return;
     const r = trigger.getBoundingClientRect();
-    const c = container.getBoundingClientRect();
+    // `position: fixed` is viewport-relative unless an ancestor establishes a
+    // containing block. Subtract its origin only in that case (see
+    // `fixedContainingBlock`): with `document.body` the offset is zero even
+    // when the page is scrolled.
+    const cb = fixedContainingBlock(container);
+    const cbRect = cb?.getBoundingClientRect();
+    const originLeft = cbRect?.left ?? 0;
+    const originTop = cbRect?.top ?? 0;
+    const scopeWidth = cbRect?.width ?? window.innerWidth;
     const width = Math.max(120, r.width);
     const spaceBelow = window.innerHeight - r.bottom;
     const maxList = 280;
     const openAbove = spaceBelow < Math.min(maxList, 240) && r.top > spaceBelow;
-    const left = Math.max(4, Math.min(r.left - c.left, Math.max(4, c.width - width - 8)));
+    const left = Math.max(originLeft + 4, Math.min(r.left, originLeft + scopeWidth - width - 8)) - originLeft;
     const top = openAbove
-      ? Math.max(4, r.top - c.top - maxList - 4)
-      : r.bottom - c.top + 4;
+      ? Math.max(originTop + 4, r.top - maxList - 4) - originTop
+      : r.bottom + 4 - originTop;
     setPos({ left, top, width });
   };
 

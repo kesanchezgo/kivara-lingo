@@ -40,11 +40,11 @@ import { tokenizeSentence, type Token } from '../nlp/tokenize';
 import { findRanges, foldForSearch, splitByRanges, type TextRange } from '../../shared/study/textSearch';
 import { contextSentence } from '../../shared/study/sentence';
 import { normalizeIdentityKey } from '../../shared/word-identity';
+import { resolveCardTheme } from '../../shared/card-theme';
 import { markContainerAttrs, markOf, markAttrs, MARK_INK, StatusGlyph, isLearnableToken } from './wordMarks';
 import { oneNewLineIndices } from './line-marks';
 import {
   FilterChips,
-  IconTile,
   SegPill,
   onRadioKeyDown,
   radioTabIndex,
@@ -179,6 +179,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     onSaveWord,
   } = props;
   const shortcuts = useKivaraStore((state) => state.shortcuts);
+  const cardThemeChoice = useKivaraStore((state) => state.subtitleStyles.cardTheme);
   const combo = (id: string) => comboOf(shortcuts, id);
 
   const [explainLine, setExplainLine] = useState<number | null>(null);
@@ -590,7 +591,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
           line list (z-40). */}
       {openWord && view === 'lines' && asideRef.current && createPortal(
         <WordPopover
-          cardTheme={isDarkMode ? 'dark' : 'light'}
+          cardTheme={resolveCardTheme(cardThemeChoice, isDarkMode)}
           visible
           anchorIndex={railTokId(openWord.line, openWord.tokIdx)}
           portalContainer={asideRef.current}
@@ -623,22 +624,22 @@ export function TranscriptRail(props: TranscriptRailProps) {
         />,
         asideRef.current,
       )}
-      <div className="h-16 shrink-0 flex items-center gap-3 pl-4 pr-3">
-        <IconTile className="!w-8 !h-8">
-          <Subtitles size={16} />
-        </IconTile>
-        <div className="min-w-0">
-          <div className="text-[15px] leading-5 font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white truncate">
+      <div className="h-[54px] shrink-0 flex items-center gap-2.5 px-4">
+        <div className="w-7.5 h-7.5 rounded-full bg-indigo-500/[0.12] dark:bg-indigo-400/[0.16] ring-1 ring-inset ring-indigo-500/[0.20] dark:ring-indigo-400/[0.25] flex items-center justify-center shrink-0 text-indigo-600 dark:text-indigo-300">
+          <Subtitles size={14} />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="kvl-display text-[14.5px] leading-5 font-semibold text-zinc-900 dark:text-white whitespace-nowrap">
             {t('rail.title')}
           </div>
-          <div className="text-[12px] leading-tight tabular-nums text-zinc-500 truncate">
+          <div className="kvl-num text-[11.5px] leading-tight tabular-nums text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
             {view === 'lines'
               ? t('rail.lineOf', { n: Math.max(0, activeIndex + 1), total: cues.length })
               : t('rail.wordsTotal', { n: words.length })}
             {media?.series ? ` · ${media.series}` : ''}
           </div>
         </div>
-        <div className="ml-auto flex items-center gap-0.5">
+        <div className="flex items-center gap-0.5 -mr-1 shrink-0">
           <IconButton
             title={
               translation === 'visible'
@@ -680,7 +681,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
       <div
         role="tablist"
         aria-label={t('rail.viewsAria')}
-        className="px-4 pb-3 shrink-0 border-b border-zinc-900/[0.06] dark:border-white/[0.06]"
+        className="px-4 pb-3 shrink-0 border-b border-black/[0.06] dark:border-white/[0.065]"
       >
         <div className={`relative ${segTrack}`}>
           <SegPill index={viewIndex} count={VIEWS.length} />
@@ -708,9 +709,11 @@ export function TranscriptRail(props: TranscriptRailProps) {
                   onViewChange(next);
                   requestAnimationFrame(() => tabRefs.current[next]?.focus());
                 }}
-                className={`${segItem(selected)} flex-1 h-7 rounded-md text-[12px]`}
+                className={`kvl-control-text kvl-press relative z-10 flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-7.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                  selected ? 'text-zinc-950 dark:text-white' : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+                }`}
               >
-                <candidate.icon size={14} aria-hidden="true" className="shrink-0" />
+                <candidate.icon size={13.5} weight={selected ? 'fill' : 'regular'} aria-hidden="true" className={`shrink-0 transition-colors duration-150 ${selected ? 'text-indigo-600 dark:text-indigo-400' : ''}`} />
                 <span className="truncate">{t(candidate.label)}</span>
               </button>
             );
@@ -920,16 +923,20 @@ export function TranscriptRail(props: TranscriptRailProps) {
         </div>
       )}
 
-      <div className="shrink-0 border-t border-zinc-900/[0.06] dark:border-white/[0.06] px-3 py-3 flex items-center justify-between gap-1.5">
-        <div className={`${segTrack} min-w-0`}>
+      <div className="shrink-0 h-[52px] border-t border-black/[0.06] dark:border-white/[0.065] px-4 flex items-center justify-between gap-1.5">
+        <div className={`${segTrack} min-w-0 gap-0.5`}>
           <button
             type="button"
             aria-pressed={autoPause}
             title={withCombo(t('rail.autoPauseHint'), combo('autoPause'))}
             onClick={onToggleAutoPause}
-            className={`${segItem(autoPause)} h-7 text-[12px] whitespace-nowrap`}
+            className={`${segItem(autoPause)} !flex-none kvl-control-text h-7 !px-2.5 text-[11.5px] !font-semibold whitespace-nowrap ${
+              autoPause
+                ? '!text-indigo-700 dark:!text-indigo-200 bg-white dark:bg-indigo-500/[0.24] ring-1 ring-inset ring-indigo-500/20 dark:ring-indigo-400/40 shadow-[0_1px_2px_rgba(0,0,0,.06)] dark:shadow-none'
+                : ''
+            }`}
           >
-            <Pause size={12} fill="currentColor" /> {t('rail.autoPauseShort')}
+            <Pause size={11.5} fill="currentColor" /> {t('rail.autoPauseShort')}
           </button>
           <button
             type="button"
@@ -946,11 +953,15 @@ export function TranscriptRail(props: TranscriptRailProps) {
               }
               onToggleLoop();
             }}
-            className={`${segItem(loop || Boolean(loopRange))} h-7 text-[12px] whitespace-nowrap`}
+            className={`${segItem(loop || Boolean(loopRange))} !flex-none kvl-control-text h-7 !px-2.5 text-[11.5px] !font-semibold whitespace-nowrap ${
+              loop || Boolean(loopRange)
+                ? '!text-indigo-700 dark:!text-indigo-200 bg-white dark:bg-indigo-500/[0.24] ring-1 ring-inset ring-indigo-500/20 dark:ring-indigo-400/40 shadow-[0_1px_2px_rgba(0,0,0,.06)] dark:shadow-none'
+                : ''
+            }`}
           >
             <Repeat size={12} weight="bold" />
             {loopRange
-              ? <span className="tabular-nums">{t('rail.loopRange', { a: loopRange.start + 1, b: loopRange.end + 1 })}</span>
+              ? <span className="kvl-num">{t('rail.loopRange', { a: loopRange.start + 1, b: loopRange.end + 1 })}</span>
               : t('rail.loop')}
           </button>
         </div>
@@ -970,7 +981,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
               aria-checked={speed === value}
               tabIndex={radioTabIndex(speed === value, index, PLAYBACK_SPEEDS.includes(speed))}
               onClick={() => onSpeed(value)}
-              className={`${segItem(speed === value)} h-7 w-12 !flex-none text-[12px] tabular-nums !px-0`}
+              className={`${segItem(speed === value)} kvl-num h-7 w-11 !flex-none text-[11.5px] !font-medium !px-0`}
             >
               {value}×
             </button>
@@ -1315,10 +1326,10 @@ function IconButton({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className={`w-7 h-7 rounded-lg flex items-center justify-center kvl-press ${FOCUS} ${
+      className={`w-7.5 h-7.5 rounded-full flex items-center justify-center kvl-press ${FOCUS} ${
         active
-          ? 'text-indigo-500 dark:text-indigo-400 bg-indigo-500/10'
-          : 'text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07]'
+          ? 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.12] dark:bg-indigo-400/[0.16]'
+          : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08]'
       }`}
     >
       {children}

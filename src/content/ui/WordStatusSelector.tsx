@@ -31,7 +31,7 @@ const WHY_KEY: Record<StatusReason, string> = {
 };
 
 const LINK =
-  'inline-flex items-center gap-1 h-6 px-1 rounded-md text-[11px] font-medium text-indigo-700 dark:text-indigo-300 ' +
+  'inline-flex items-center gap-1 h-6 px-2 rounded-full text-[11px] font-medium text-indigo-700 dark:text-indigo-300 ' +
   'hover:bg-indigo-500/10 transition-colors normal-case outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 
 /**
@@ -78,7 +78,11 @@ export function WordStatusSelector({ token, status, detail, isSaved, onChange, o
   const source = detail?.source;
   const statusLabel = status === 'new' ? t('ws.new') : status === 'learning' ? t('ws.learning') : t('ws.known');
   return (
-    <div className={`${MARK_INK} px-3 pt-2 pb-2 border-t border-zinc-900/[0.06] dark:border-white/[0.06] space-y-1.5`} title={t('ws.label')}>
+    <div className={`${MARK_INK} px-4 py-2.5 border-t border-black/[0.06] dark:border-white/[0.065] space-y-1.5`}>
+      <div className="flex items-center justify-between text-[11px] leading-4 text-zinc-400 dark:text-zinc-500">
+        <span className="kvl-control-text font-semibold text-zinc-500 dark:text-zinc-400">{t('ws.label')}</span>
+        <span className="kvl-num">{t('popover.quickKeys')}</span>
+      </div>
       {readOnly ? (
         <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-700 dark:text-zinc-200">
           <StatusGlyph status={status} />
@@ -99,14 +103,14 @@ export function WordStatusSelector({ token, status, detail, isSaved, onChange, o
         />
       )}
       <p
-        className="text-[11px] leading-4 text-zinc-500 dark:text-zinc-400 normal-case"
+        className="text-[11.5px] leading-[16.5px] text-zinc-500 dark:text-zinc-400 normal-case"
         data-status-source={source}
         data-status-reason={detail?.reason}
       >
         {detail ? statusCaption(detail, isSaved) : t('ws.src.default')}
       </p>
       {(!readOnly && source === 'user' && onClear) || (isSaved && onAddContext) ? (
-        <div className="flex flex-wrap items-center gap-x-3 -ml-1">
+        <div className="flex flex-wrap items-center gap-x-3 -ml-2">
           {!readOnly && source === 'user' && onClear && (
             <button type="button" data-status-clear onClick={onClear} title={t('ws.src.useAutoTitle')} className={LINK}>
               <RotateCcw size={10} /> {t('ws.src.useAuto')}

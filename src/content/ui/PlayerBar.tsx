@@ -121,9 +121,9 @@ function ExitFullscreenIcon({ size = 18 }: { size?: number }) {
 /** The gap the floating tray leaves under itself (`bottom-3`). */
 export const OWNED_BAR_BOTTOM_OFFSET_PX = 12;
 
-const NAV = 'w-7 h-7 rounded-md flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
-const chip = (on: boolean) => `h-7 px-2 rounded-md flex items-center gap-1.5 text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`;
-const SMALL = 'w-8 h-8 rounded-lg flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+const NAV = 'w-7.5 h-7.5 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+const chip = (on: boolean) => `kvl-control-text h-7.5 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`;
+const SMALL = 'w-8 h-8 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 const HIDE_AFTER_MS = 3000;
 const TEN_SECONDS_MS = 10_000;
 
@@ -382,7 +382,7 @@ function TimeReadout({ duration, compact = false, visible = true }: { duration: 
       onClick={() => setRemaining((value) => !value)}
       title={remaining ? t('player.timeTotal') : t('player.timeLeft')}
       aria-label={`${text} · ${remaining ? t('player.timeTotal') : t('player.timeLeft')}`}
-      className={`${compact ? '' : 'px-1'} text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200 hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-md`}
+      className={`${compact ? '' : 'px-1'} text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200 hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-full`}
     >
       {text}
     </button>
@@ -929,13 +929,13 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           <div ref={speedRef} role="radiogroup" aria-label={t('rail.speed')} title={speedTitle} className="relative flex"
             onKeyDown={(event) => onRadioKeyDown(event, PLAYBACK_SPEEDS, speed, onSpeed)}>
             {speedIndex >= 0 && (
-              <span aria-hidden="true" className="kvl-seg-pill absolute inset-y-0 rounded-md bg-white/[0.14] pointer-events-none"
+              <span aria-hidden="true" className="kvl-seg-pill absolute inset-y-0 rounded-full bg-white/[0.14] pointer-events-none"
                 style={{ width: `${100 / PLAYBACK_SPEEDS.length}%`, left: `${(speedIndex * 100) / PLAYBACK_SPEEDS.length}%` }} />
             )}
             {PLAYBACK_SPEEDS.map((value, index) => (
               <button key={value} type="button" role="radio" aria-checked={speed === value}
                 tabIndex={radioTabIndex(speed === value, index, speedIndex >= 0)} onClick={() => onSpeed(value)}
-                className={`relative z-10 h-7 w-11 rounded-md text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${speed === value ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'}`}>
+                className={`relative z-10 h-7.5 w-11 rounded-full text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${speed === value ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'}`}>
                 {value}×
               </button>
             ))}
@@ -999,12 +999,12 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
           <button type="button" onClick={onToggleRail} aria-pressed={railOpen} title={withCombo(t('rail.toggle'), combo('rail'))}
             aria-label={t('rail.toggle')}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${railOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
+            className={`w-8 h-8 rounded-full flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${railOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
             <AlignLeft size={18} />
           </button>
           <button type="button" onClick={onTogglePanel} aria-pressed={panelOpen} title={withCombo(t('app.panelToggle'), combo('panel'))}
             aria-label={t('app.panelToggle')}
-            className={`w-8 h-8 rounded-lg flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${panelOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
+            className={`w-8 h-8 rounded-full flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${panelOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
             <BrandGlyph size={18} />
           </button>
           <button type="button" onClick={toggleFullscreen}
