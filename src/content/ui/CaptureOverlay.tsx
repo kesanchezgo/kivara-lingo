@@ -53,9 +53,9 @@ export function CaptureOverlay({
           <div
             role="status"
             aria-live="polite"
-            className="bg-white/95 dark:bg-zinc-900/95 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] rounded-xl pl-3 pr-4 py-2.5 flex items-center gap-3 shadow-[0_12px_32px_-8px_rgba(0,0,0,.45)]"
+            className="kvl-card-pop bg-white dark:bg-[#14141b] ring-1 ring-black/[0.08] dark:ring-white/[0.11] rounded-full pl-2.5 pr-4 py-2 flex items-center gap-3 shadow-[0_16px_40px_-8px_rgba(0,0,0,.75)]"
           >
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] flex items-center justify-center shrink-0">
               <AudioLines size={16} className="text-indigo-600 dark:text-indigo-300" />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -63,7 +63,7 @@ export function CaptureOverlay({
                 <span className="text-zinc-900 dark:text-white text-[13px] font-semibold">
                   {view.audio === 'replay' ? t('overlay.replayLine') : t('overlay.captureAudio')}
                 </span>
-                <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] h-5 inline-flex items-center px-1.5 rounded-md">
+                <span className="text-[11px] font-medium text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] h-5 inline-flex items-center px-2 rounded-full">
                   {view.mode === 'vad' ? t('set.vadLabel') : t('set.cueExact')}
                 </span>
               </div>
@@ -93,7 +93,7 @@ export function CaptureOverlay({
                 <>
                   <Camera size={13} className={view.frame === 'ok' ? 'text-emerald-600 dark:text-emerald-400' : 'opacity-50'} />
                   <span className={`inline-flex items-center gap-1 ${view.frame === 'ok' ? '' : 'opacity-50'}`}>
-                    {t('overlay.frameDone')} {view.frame === 'ok' && <Check size={11} weight="bold" />}
+                    {t('overlay.frameDone')} {view.frame === 'ok' && <Check size={11} weight="bold" className="kvl-check-pop" />}
                   </span>
                 </>
               )}

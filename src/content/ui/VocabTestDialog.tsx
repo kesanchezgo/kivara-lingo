@@ -19,11 +19,14 @@
  *  · On save, a toast with the recalculated level; the tab behind is updated.
  */
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
 import { toast } from 'sonner';
 import { Timer, X } from '../../ui/icons';
 import { t, fmtNumber } from '../../shared/i18n';
 import { getShadowRoot } from '../shadow-host';
-import { IconButton, IconMedallion, tx } from '../../ui/primitives/settings-primitives';
+import { IconButton, IconMedallion, surface, tx } from '../../ui/primitives/settings-primitives';
+import { fixedContainingBlock, usePortalContainer } from '../../ui/portal';
+import { isDarkSurface } from '../../ui/surface-theme';
 import { VocabCheck, VC_ITEMS_PER_ATTEMPT, type VcStep } from './VocabCheck';
 import type { VcChecks, VocabBank } from '../../shared/study/vocabCheck';
 import type { Estimator } from '../../shared/study/wordStatus';
@@ -77,6 +80,7 @@ export function VocabTestDialog({
 }: VocabTestDialogProps) {
   const [progress, setProgress] = useState(0);
   const [step, setStep] = useState<{ step: VcStep; total: number }>({ step: 'mark', total: 2 });
+  const container = usePortalContainer();
   const contentRef = useRef<HTMLDivElement>(null);
   /** Who had focus when the window opened (before this component moves it). */
   const returnTo = useRef<HTMLElement | null>(null);
@@ -109,6 +113,18 @@ export function VocabTestDialog({
 
   if (!open) return null;
 
+  // The dialog is portalled OUT of the panel/onboarding transform chain: a
+  // fixed `inset-0` inside `#kivara-lingo-host` (height 0, contain: layout)
+  // measured a 0px box, and inside `.kvl-pop-in`/`sl-animate-step-*` it was
+  // clipped to the animated parent. In the host's coordinate space the box is
+  // translated by the containing block's viewport origin.
+  const theme = isDarkSurface(container) ? 'dark' : 'light';
+  const cb = fixedContainingBlock(container);
+  const cbRect = cb?.getBoundingClientRect();
+  const backdropStyle = cbRect
+    ? { left: -cbRect.left, top: -cbRect.top, width: window.innerWidth, height: window.innerHeight }
+    : { inset: 0 };
+
   const segments = step.total === 2 ? ['mark', 'check', 'result'] : ['mark', 'result'];
   const current = segments.indexOf(step.step);
   const stepText = step.step === 'result'
@@ -139,8 +155,8 @@ export function VocabTestDialog({
     list[nextIndex]?.focus();
   };
 
-  return (
-    <div data-vocab-backdrop className="fixed inset-0 z-[130] kvl-ui">
+  return createPortal(
+    <div data-vocab-backdrop className={`fixed z-[130] kvl-ui ${theme}`} style={backdropStyle}>
       <div
         aria-hidden="true"
         className="absolute inset-0 bg-zinc-950/60 dark:bg-black/70"
@@ -155,9 +171,9 @@ export function VocabTestDialog({
           aria-describedby="kivara-vocab-subtitle"
           tabIndex={-1}
           onKeyDown={onKeyDown}
-          className="pointer-events-auto w-full max-w-[600px] max-h-[min(760px,calc(100vh-48px))] flex flex-col overflow-hidden rounded-2xl bg-white dark:bg-zinc-900 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] shadow-[0_24px_64px_-16px_rgba(0,0,0,.45)] text-zinc-900 dark:text-zinc-100 outline-none"
+          className={`pointer-events-auto w-full max-w-[600px] max-h-[min(760px,calc(100vh-48px))] flex flex-col overflow-hidden ${surface.overlay} text-zinc-900 dark:text-zinc-100 outline-none`}
         >
-          <header className="shrink-0 px-5 pt-4 pb-3.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06] space-y-3.5">
+          <header className={`shrink-0 px-5 pt-4 pb-3.5 border-b ${surface.hairB} space-y-3.5`}>
             <div className="flex items-center gap-3">
               <IconMedallion><Timer /></IconMedallion>
               <div className="flex-1 min-w-0">
@@ -209,6 +225,7 @@ export function VocabTestDialog({
           />
         </div>
       </div>
-    </div>
+    </div>,
+    container,
   );
 }

@@ -841,6 +841,7 @@ export function PlayerBar({
       // The E2E bridge and the hit map read this: a hidden bar must publish
       // no boxes and no clickable controls.
       data-kvl-bar-hidden={reportedVisible ? undefined : ''}
+      data-chrome=""
       role="toolbar"
       aria-label={t('rail.title')}
       onFocusCapture={wakeOnFocus}

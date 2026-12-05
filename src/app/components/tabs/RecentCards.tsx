@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
-  AlertCircle, AlignLeft, Camera, Check, ChevronDown, Clock, Eye, FilmSlate, History, Loader2, RefreshCw, Undo2, Volume2, X,
+  AlertCircle, Camera, Check, ChevronDown, Clock, Eye, FilmSlate, History, Loader2, RefreshCw, SlidersHorizontal, Undo2, Volume2, X,
 } from '../../../ui/icons';
 import { sendMessage } from 'webext-bridge/content-script';
 import { t } from '../../../shared/i18n';
@@ -25,7 +25,7 @@ import {
 import { scrollInsidePanel } from './scroll-inside-panel';
 import { originLabel, tagsOf } from '../../../shared/study/cardTags';
 import {
-  Badge, Button, Field, FilterChips, IconButton, IconMedallion, SectionLabel, ui, FOCUS,
+  Badge, Button, Collapse, Field, FilterChips, IconButton, IconMedallion, SectionLabel, ui, FOCUS,
 } from '../../../ui/primitives/settings-primitives';
 import { inputCls } from '../../../ui/primitives/controls';
 
@@ -296,7 +296,7 @@ function RecentRow({
     : 'opacity-0 group-hover/r:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100';
 
   return (
-    <li ref={rowRef} data-recent-card={card.id} className="group/r pl-3.5 pr-2 kvl-row-enter">
+    <li ref={rowRef} data-recent-card={card.id} className={`group/r pl-3.5 pr-2 ${now - card.createdAt < 1600 ? 'kvl-row-enter' : ''}`}>
       <div className="flex items-center gap-3 min-h-[52px] py-2">
         <StatusTile status={busy && card.status === 'saved' ? 'sending' : card.status} />
         <div className="flex-1 min-w-0">
@@ -325,7 +325,7 @@ function RecentRow({
           </div>
           {card.note && !editing && (
             <div
-              className="text-[12px] leading-4 text-zinc-600 dark:text-zinc-300 truncate mt-0.5"
+              className="text-[11.5px] leading-4 text-fuchsia-700 dark:text-fuchsia-300/90 truncate mt-0.5"
               title={card.note}
             >
               {card.note}
@@ -350,9 +350,10 @@ function RecentRow({
           title={t('recent.editTitle')}
           aria-expanded={editing}
           active={editing}
+          className={editing || emphasize ? '' : 'opacity-0 group-hover/r:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100'}
           onClick={() => (editing ? closeAndReturnFocus() : onStartEdit())}
         >
-          <AlignLeft size={14} />
+          <SlidersHorizontal size={13.5} />
         </IconButton>
         {card.status === 'saved' && (
           <span className="flex items-center gap-0.5 shrink-0">
@@ -412,7 +413,7 @@ function RecentRow({
         )}
       </div>
 
-      {editing && (
+      <Collapse open={editing}>
         <div
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
@@ -420,7 +421,7 @@ function RecentRow({
               closeAndReturnFocus();
             }
           }}
-          className="mb-2.5 ml-10 rounded-xl bg-zinc-900/[0.03] dark:bg-white/[0.035] p-3 ring-1 ring-inset ring-zinc-900/[0.06] dark:ring-white/[0.07] space-y-2.5"
+          className="mb-2.5 ml-10 rounded-2xl bg-black/[0.03] dark:bg-white/[0.035] p-3 ring-1 ring-inset ring-black/[0.06] dark:ring-white/[0.07] space-y-2.5"
         >
           <Field label={t('recent.noteLabel')} htmlFor={noteFieldId}>
             <input
@@ -475,7 +476,7 @@ function RecentRow({
             </div>
           </div>
         </div>
-      )}
+      </Collapse>
     </li>
   );
 }
@@ -506,6 +507,7 @@ export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
   useEffect(() => {
     const apply = (cardId: string) => {
       setExpanded(true);
+      setFilter('all');
       setEditingId(cardId);
       requestAnimationFrame(() => requestAnimationFrame(() => {
         scrollInsidePanel(rowRefs.current.get(cardId) ?? null, 'center');

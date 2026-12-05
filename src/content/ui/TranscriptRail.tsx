@@ -670,7 +670,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
             title={isDarkMode ? t('panel.lightMode') : t('panel.darkMode')}
             onClick={onToggleDarkMode}
           >
-            {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
+            <span key={isDarkMode ? 'sun' : 'moon'} className="kvl-icon-spin inline-flex items-center justify-center">
+              {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
+            </span>
           </IconButton>
           <IconButton title={withCombo(t('rail.close'), combo('rail'))} onClick={closeRail}>
             <X size={16} />

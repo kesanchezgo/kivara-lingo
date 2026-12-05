@@ -274,6 +274,7 @@ export function StudyBar(props: StudyBarProps) {
           : { bottom: placement.bottom ?? 12 }}
       role="toolbar"
       aria-label={t('rail.title')}
+      data-chrome=""
     >
       {!native && (
         <button type="button" onClick={onTogglePlay} title={playing ? t('player.pause') : t('player.play')} aria-label={playing ? t('player.pause') : t('player.play')} className={`${NAV} w-7`}>

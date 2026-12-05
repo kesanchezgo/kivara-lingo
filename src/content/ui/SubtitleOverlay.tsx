@@ -1135,6 +1135,7 @@ export function SubtitleOverlay({
           the right edge, the top-right corner is inside the text. */}
       <div
         ref={badgesRef}
+        data-chrome=""
         className={`absolute z-30 flex items-center gap-1.5 pointer-events-auto ${badgePlacement ? '' : 'top-4 right-4'}`}
         style={badgePlacement ?? undefined}
       >
@@ -1160,8 +1161,8 @@ export function SubtitleOverlay({
         data-kivara-hover-zone="true"
       >
         {showHint && (
-          <div className="absolute -top-14 z-20 flex items-center gap-2.5 bg-zinc-900/92 ring-1 ring-white/[0.08] rounded-xl pl-1.5 pr-3 h-10 shadow-[0_12px_32px_-8px_rgba(0,0,0,.5)] pointer-events-none whitespace-nowrap opacity-0 animate-[kvl-rise_400ms_ease-out_900ms_forwards]">
-            <span className="w-7 h-7 rounded-lg bg-indigo-400/[0.14] text-indigo-300 flex items-center justify-center">
+          <div data-chrome="" className="kvl-cinema-pill absolute -top-14 z-20 flex items-center gap-2.5 rounded-full pl-1.5 pr-4 h-9.5 pointer-events-none whitespace-nowrap opacity-0 animate-[kvl-rise_400ms_ease-out_900ms_forwards]">
+            <span className="w-7 h-7 rounded-full bg-indigo-500/[0.18] ring-1 ring-inset ring-indigo-400/30 text-indigo-300 flex items-center justify-center">
               <MousePointerClick size={14} />
             </span>
             <span className="text-[13px] font-medium text-white">{t('ovl.hintTitle')}</span>
@@ -1186,8 +1187,8 @@ export function SubtitleOverlay({
         {/* Free-selection toolbar — replaces the sentence toolbar while a
             Shift+click range is active. */}
         {!reading && selectionText && !shadowingOpen && (
-          <div className="absolute -top-12 z-20 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-indigo-400/40 p-1 rounded-xl shadow-xl transition-opacity duration-200">
-            <span className="text-[12px] font-medium text-zinc-400 px-2">{t('ovl.selectionLabel')}</span>
+          <div data-chrome="" className="kvl-cinema-pill kvl-pop-up-center absolute -top-12 z-20 flex items-center gap-1 !border-indigo-400/45 px-1.5 py-1 rounded-full transition-[transform,opacity] duration-150">
+            <span className="kvl-control-text text-[11.5px] font-semibold text-zinc-400 px-2.5">{t('ovl.selectionLabel')}</span>
             <div className="w-px h-3.5 bg-indigo-400/40" />
             <span className="text-[12px] text-zinc-200 px-2 max-w-[280px] truncate" title={selectionText}>"{selectionText}"</span>
             <div className="w-px h-3.5 bg-indigo-400/40" />
@@ -1197,7 +1198,7 @@ export function SubtitleOverlay({
                 e.stopPropagation();
                 void handleSaveToken(selectionText, undefined, undefined, 'selection');
               }}
-              className="flex items-center gap-1 bg-indigo-500 hover:bg-indigo-400 text-white text-[12px] font-medium px-2.5 h-7 rounded-lg kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+              className="kvl-control-text flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[12px] font-semibold px-3 h-7 rounded-full ring-1 ring-inset ring-indigo-400/25 shadow-[0_1px_2px_rgba(0,0,0,0.38)] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70"
               title={t('overlay.saveSelection')}
             >
               <Quote size={11} /> {t('ovl.saveSelection')}
@@ -1205,7 +1206,7 @@ export function SubtitleOverlay({
             <button
               type="button"
               onClick={(e) => { e.stopPropagation(); setSelection(null); }}
-              className="w-7 h-7 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+              className="w-7 h-7 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
               title={t('overlay.clearSelection')}
               aria-label={t('overlay.clearSelection')}
             >
@@ -1216,7 +1217,8 @@ export function SubtitleOverlay({
 
         {/* Sentence toolbar — utilities only (saving a word lives in its card) */}
         <div
-          className={`absolute -top-12 z-10 flex items-center gap-1 bg-zinc-900/95 ring-1 ring-white/[0.08] p-1 rounded-xl shadow-xl transition-opacity duration-300 transform ${
+          data-chrome=""
+          className={`kvl-cinema-pill absolute -top-12 z-10 flex items-center gap-0.5 px-1.5 py-1 rounded-full transition-[transform,opacity] duration-150 whitespace-nowrap ${
             toolbarOpen ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0 pointer-events-none'
           }`}
         >
@@ -1226,7 +1228,7 @@ export function SubtitleOverlay({
             type="button"
             tabIndex={toolbarOpen ? 0 : -1}
             onClick={handleSpeak}
-            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
             title={t('overlay.playSentenceTitle')}
             aria-label={t('overlay.playSentenceTitle')}
           >
@@ -1237,7 +1239,7 @@ export function SubtitleOverlay({
               type="button"
               tabIndex={toolbarOpen ? 0 : -1}
               onClick={(e) => { e.stopPropagation(); onReplaySlow(); }}
-              className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
               title={t('player.slowBtnTitle', { speed: `${SLOW_REPLAY_RATE}×` })}
               aria-label={t('player.slowBtnTitle', { speed: `${SLOW_REPLAY_RATE}×` })}
             >
@@ -1252,7 +1254,7 @@ export function SubtitleOverlay({
                 e.stopPropagation();
                 void onSaveCard(undefined, targetSentence, undefined, undefined, true);
               }}
-              className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
               title={t('player.saveLineTitle')}
               aria-label={t('player.saveLine')}
             >
@@ -1263,7 +1265,7 @@ export function SubtitleOverlay({
             type="button"
             tabIndex={toolbarOpen ? 0 : -1}
             onClick={(e) => { e.stopPropagation(); setShadowingOpen(true); }}
-            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
             title={t('shadow.btnTitle')}
             aria-label={t('shadow.btnTitle')}
           >
@@ -1273,7 +1275,7 @@ export function SubtitleOverlay({
             type="button"
             tabIndex={toolbarOpen ? 0 : -1}
             onClick={handleCopy}
-            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
             title={t('overlay.copySentenceTitle')}
             aria-label={t('overlay.copySentenceTitle')}
           >
@@ -1284,7 +1286,7 @@ export function SubtitleOverlay({
               type="button"
               tabIndex={toolbarOpen ? 0 : -1}
               onClick={(e) => { e.stopPropagation(); onExplain(); }}
-              className="w-7 h-7 flex items-center justify-center text-indigo-300 hover:text-white hover:bg-white/[0.08] rounded-md kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+              className="w-7 h-7 flex items-center justify-center text-indigo-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
               title={t('explain.action')}
               aria-label={t('explain.action')}
             >
@@ -1296,7 +1298,7 @@ export function SubtitleOverlay({
               type="button"
               tabIndex={toolbarOpen ? 0 : -1}
               onClick={markRestKnown}
-              className="h-7 px-2 flex items-center gap-1 text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-md text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+              className="h-7 px-2 flex items-center gap-1 text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
               title={newKeys.length === 1 ? t('ovl.knowRestOne') : t('ovl.knowRest', { n: newKeys.length })}
               aria-label={newKeys.length === 1 ? t('ovl.knowRestOne') : t('ovl.knowRest', { n: newKeys.length })}
             >
