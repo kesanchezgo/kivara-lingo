@@ -163,6 +163,13 @@ const SERVICE_WORKER_BASELINE_BYTES = 396_000;
 // re-chunked `asset-url` module). The baseline is deliberately NOT re-anchored
 // on an incidental reduction, so the §8 allowance simply gains ~5.0 KB of
 // cushion at the same ceiling (1 536 500).
+//
+// Closed-root isolation: the moved guards (Settings "/", WordPopover 1/2/3/P,
+// the radio arrows, VipSection's key rows, the deep-link hash filter and
+// `find`) reuse `eventPathIsEditable`/`eventClosedRoot`/`useChromeLocal` — all
+// already in the graph — plus one small `shared/ui-prefs` store and refs
+// instead of `getElementById`. Measured 1 531 730 bytes (+228); the ceiling
+// holds, ~4.7 KB cushion.
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;

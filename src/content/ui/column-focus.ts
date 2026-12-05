@@ -19,11 +19,16 @@ const FOCUSABLE = [
 export function focusFirstIn(container: HTMLElement | null): boolean {
   if (!container) return false;
   const candidates = container.querySelectorAll<HTMLElement>(FOCUSABLE);
+  // The focused node is read from the CONTAINER's owner root: in a closed shadow
+  // root `document.activeElement` is the host, so the check never matched, the
+  // walk ran to the end and focus was left on the LAST candidate (false).
+  const root = container.getRootNode() as Document | ShadowRoot;
+  const activeElement = () => root.activeElement ?? container.ownerDocument.activeElement;
   for (const candidate of candidates) {
     if (candidate.getAttribute('aria-hidden') === 'true') continue;
     if (candidate.tabIndex < 0) continue;
     candidate.focus();
-    if (container.ownerDocument.activeElement === candidate) return true;
+    if (activeElement() === candidate) return true;
   }
   return false;
 }

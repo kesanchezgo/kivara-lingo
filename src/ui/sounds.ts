@@ -1,7 +1,9 @@
 /**
  * Micro-sounds synthesized with Web Audio — no assets, ~0 KB. Quiet and short
  * on purpose: they confirm an action without competing with the video audio.
- * Preference lives in localStorage ('kvl:sounds', default on).
+ * The preference lives in the synced store (`study.sounds`) and is applied by
+ * the CALLERS; nothing here reads `localStorage` — in a content script that
+ * would be the streaming site's origin storage, not the extension's.
  *
  * Every sound plays only after a user gesture: without prior page activation
  * the browser refuses to start an AudioContext and logs a warning (e.g. a
@@ -22,10 +24,6 @@ const audio = () => {
     if (ctx.state === 'suspended') void ctx.resume();
     return ctx;
   } catch { return null; }
-};
-
-const soundsEnabled = () => {
-  try { return JSON.parse(localStorage.getItem('kvl:sounds') ?? 'true') !== false; } catch { return true; }
 };
 
 /** Filtered noise burst — the mechanical part of a camera shutter. */
@@ -52,7 +50,6 @@ function tone(c: AudioContext, at: number, freq: number, dur: number, gain: numb
 }
 
 export function playSound(name: SoundName) {
-  if (!soundsEnabled()) return;
   const c = audio();
   if (!c) return;
   const t = c.currentTime + 0.01;

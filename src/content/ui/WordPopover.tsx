@@ -36,6 +36,8 @@ import { lookupDictionary } from '../nlp/dictionary';
 import { openResolveWordStream } from '../resolve-word-stream';
 import { FrequencyBadge, useWordRank } from './FrequencyBadge';
 import { LanguageMismatchNotice } from './language-mismatch';
+import { eventPathIsEditable } from '../utils/keyboard';
+import { eventClosedRoot } from '../shadow-host';
 type CompactStatus = 'new' | 'learning' | 'known';
 
 export interface WordPopoverProps {
@@ -894,13 +896,21 @@ export function WordPopover({
   // Quick keys while the card is open and visible: 1/2/3 set the word status,
   // P pronounces. Text fields, modal dialogs and modified keys keep their own
   // meaning — the card never steals a keystroke the page is using.
+  //
+  // Both guards must resolve through a CLOSED shadow root: a page-side listener
+  // gets `e.target` retargeted to the host, so a `tagName` check reported "not
+  // typing" and typing 1/2/3 (or p) in the rail search, the quick card editor or
+  // any panel field changed the word status instead; `VocabTestDialog`
+  // (`[aria-modal="true"]`) was invisible for the same reason.
   useEffect(() => {
     if (!visible) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.defaultPrevented || e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (eventPathIsEditable(e)) return;
       const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
       if (el && typeof el.closest === 'function' && el.closest('[aria-modal="true"]')) return;
+      const closedActive = eventClosedRoot(e)?.activeElement;
+      if (closedActive instanceof Element && closedActive.closest('[aria-modal="true"]')) return;
       const status = STATUS_BY_KEY[e.key];
       if (status && onStatusChange) {
         e.preventDefault();
