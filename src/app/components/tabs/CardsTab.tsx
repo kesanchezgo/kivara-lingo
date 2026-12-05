@@ -19,6 +19,8 @@ import { SecretKeyInput } from '../SecretKeyInput';
 import { InfoHint } from '../InfoHint';
 import { useKivaraStore } from '../../../shared/use-kivara-store';
 import { aiConfigured } from '../../../shared/ai-configured';
+import { cardsPreviewOpenStore } from '../../../shared/ui-prefs';
+import { useChromeLocal } from '../../../ui/hooks/useChromeLocal';
 import { deckFor, withDeck } from '../../../shared/study/decks';
 import { getGrantedOrigins, subscribeHostPermissions } from '../../../shared/host-permissions-store';
 import { CardFace, type CardPreviewData } from './CardPreview';
@@ -154,24 +156,15 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
   const [onlyUnmapped, setOnlyUnmapped] = useState(false);
   const [previewSide, setPreviewSide] = useState<'front' | 'back'>('front');
   // The docked preview is ~400px tall: collapsed by default to leave room for
-  // the mapping and Recent cards (what gets consulted daily).
-  const [previewOpen, setPreviewOpenState] = useState(() => {
-    try {
-      return localStorage.getItem('kvl:cards.previewOpen') === '1';
-    } catch {
-      return false;
-    }
-  });
+  // the mapping and Recent cards (what gets consulted daily). The preference is
+  // per-DEVICE state (chrome.storage.local), not site localStorage: the Cards
+  // tab also renders inside the content script, where `localStorage` is the
+  // streaming site's.
+  const previewOpen = useChromeLocal(cardsPreviewOpenStore);
   const setPreviewOpen = (next: boolean | ((prev: boolean) => boolean)) => {
-    setPreviewOpenState((prev) => {
-      const value = typeof next === 'function' ? next(prev) : next;
-      try {
-        localStorage.setItem('kvl:cards.previewOpen', value ? '1' : '0');
-      } catch {
-        /* private mode: the in-memory state still works */
-      }
-      return value;
-    });
+    cardsPreviewOpenStore.set(
+      typeof next === 'function' ? next(cardsPreviewOpenStore.get()) : next,
+    );
   };
   const [editingField, setEditingField] = useState<string | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);

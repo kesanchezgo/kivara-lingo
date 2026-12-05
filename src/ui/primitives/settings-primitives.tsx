@@ -425,7 +425,12 @@ export function onRadioKeyDown<T>(e: React.KeyboardEvent<HTMLElement>, values: r
   // With no checked option (e.g. "Your level" with nothing picked) it advances
   // from the focused one, as WAI-ARIA describes.
   const checked = values.indexOf(value as T);
-  const i = checked >= 0 ? checked : radios.indexOf(document.activeElement as HTMLElement);
+  // With no checked option, the focused one is read from the OWNER root: in a
+  // closed shadow root `document.activeElement` is the host, so `indexOf` was
+  // always -1 and every arrow started over at the first option.
+  const rootActive = (e.currentTarget.getRootNode() as Document | ShadowRoot).activeElement
+    ?? document.activeElement;
+  const i = checked >= 0 ? checked : radios.indexOf(rootActive as HTMLElement);
   const fwd = e.key === 'ArrowRight' || e.key === 'ArrowDown';
   const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
   const next = fwd ? (i < 0 ? 0 : (i + 1) % n)

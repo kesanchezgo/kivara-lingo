@@ -26,7 +26,8 @@ import { SecretKeyInput } from '../SecretKeyInput';
 import { SyncWriteErrorBanner } from '../SyncWriteErrorBanner';
 import { HostPermissionsRow } from '../HostPermissionsRow';
 import { ensureProviderHosts } from '../../../shared/host-permissions';
-import { consumeOpenSettingsSection } from '../../../shared/open-settings-section';
+import { consumeOpenSettingsSection, settingsSectionFromHash } from '../../../shared/open-settings-section';
+import { eventPathIsEditable } from '../../../content/utils/keyboard';
 import { useShortcuts } from '../../hooks/useShortcuts';
 import { ShortcutEditor } from '../ShortcutEditor';
 import { IconMedallion, IconTile, Kbd, ui, tx } from '../../../ui/primitives/settings-primitives';
@@ -57,9 +58,10 @@ import { scrollSectionIntoView } from './deep-link-scroll';
  * banner. Search indexes both dictionaries (see settingsSearch.ts).
  */
 
-/** The `#section` part of the current URL, if any. */
-function readHashSection(): string | undefined {
-  return window.location.hash.replace('#', '').trim() || undefined;
+/** `CSS.escape` when the environment has it (older happy-dom does not). */
+function escapeCssId(id: string): string {
+  const css = (globalThis as { CSS?: { escape?: (v: string) => string } }).CSS;
+  return typeof css?.escape === 'function' ? css.escape(id) : id;
 }
 
 /** Text of each tab in the search's "In other tabs" group. */
@@ -93,6 +95,8 @@ export function SettingsTab({
   /* ── Search ──────────────────────────────────────────────────────────── */
   const [query, setQuery] = useState('');
   const searchRef = useRef<HTMLInputElement>(null);
+  /** The tab's own scroller: the deep-link `find` searches inside it. */
+  const rootRef = useRef<HTMLDivElement>(null);
   const searching = query.trim().length > 0;
   const matches = searchSettings(query);
   const show = (...ids: SearchId[]) => ids.some((id) => matches.has(id));
@@ -127,13 +131,21 @@ export function SettingsTab({
     }
   };
   // "/" focuses the search (GitHub / YouTube behaviour) when the tab is visible.
+  // The keydown comes from INSIDE a closed shadow root in the side panel, where
+  // `e.target` is retargeted to the host (a DIV) — a `tagName` check read that
+  // as "not typing", swallowed the key and stole focus from an API-key /
+  // endpoint field. `eventPathIsEditable` resolves the focused node through the
+  // root (content/utils/keyboard.ts), and typing in the search box itself is
+  // left alone too.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
-      const el = e.target as HTMLElement | null;
-      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      if (eventPathIsEditable(e)) return;
       const input = searchRef.current;
-      if (!input || input.offsetParent === null) return;
+      if (!input) return;
+      const rootActive = (input.getRootNode() as Document | ShadowRoot).activeElement;
+      if (rootActive === input) return;
+      if (input.offsetParent === null) return;
       e.preventDefault();
       input.focus();
       input.select();
@@ -143,8 +155,13 @@ export function SettingsTab({
   }, []);
 
   /* ── Deep link ───────────────────────────────────────────────────────── */
+  // The hash is a deep link ONLY on an extension page and ONLY for a known
+  // section (`settingsSectionFromHash`): a streaming URL's `#t=30s` used to be
+  // read raw here, expanding a section and running 1200 ms of scroll retries
+  // for a "target" that was never ours.
   const [deepLinkSection, setDeepLinkSection] = useState<string | undefined>(
-    () => initialSection ?? (typeof window !== 'undefined' ? readHashSection() : undefined),
+    () => initialSection
+      ?? settingsSectionFromHash(typeof window !== 'undefined' ? window.location.hash : undefined),
   );
   const lastNonce = useRef<number | undefined>(initialNonce);
   const [expandTick, bumpExpandTick] = useReducer((n: number) => n + 1, 0);
@@ -175,10 +192,15 @@ export function SettingsTab({
 
   // The target only enters the DOM once that accordion is open — the same
   // commit — so the scroll retries until it exists (see `deep-link-scroll`).
+  // `find` searches the tab's own tree FIRST: in the side panel the whole tab
+  // lives in a closed shadow root, where `document.getElementById` sees nothing.
   useEffect(() => {
     const section = deepLinkSection;
     if (!section) return;
-    return scrollSectionIntoView(section);
+    return scrollSectionIntoView(section, {
+      find: (id) =>
+        rootRef.current?.querySelector(`#${escapeCssId(id)}`) ?? document.getElementById(id),
+    });
   }, [deepLinkSection, expandTick]);
 
   /* ── Summaries ───────────────────────────────────────────────────────── */
@@ -261,7 +283,7 @@ export function SettingsTab({
   ].filter(Boolean).join(', ');
 
   return (
-    <div className="flex flex-col h-full min-h-0 text-zinc-900 dark:text-zinc-100 overflow-y-auto kvl-scroll">
+    <div ref={rootRef} className="flex flex-col h-full min-h-0 text-zinc-900 dark:text-zinc-100 overflow-y-auto kvl-scroll">
       {/* Search — pinned at the top */}
       <div role="search" className="sticky top-0 z-20 px-4 pt-3 pb-2.5 bg-[#f5f6f9]/95 dark:bg-[#0c0c10]/95 border-b border-black/[0.06] dark:border-white/[0.065]">
         <div className="relative">

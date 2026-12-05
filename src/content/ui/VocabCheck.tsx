@@ -374,7 +374,12 @@ function CheckQuestion({ bank, word, index, total, avoid, value, onAnswer }: {
     e.preventDefault();
     e.stopPropagation();
     const radios = [...(ref.current?.querySelectorAll<HTMLElement>('[role="radio"]') ?? [])];
-    const i = radios.indexOf(document.activeElement as HTMLElement);
+    // The focused option must be read from the OWNER root: inside the closed
+    // shadow root (dialog or side panel) `document.activeElement` is the host,
+    // so the index was always -1 and every arrow landed on the same option.
+    const rootActive = (ref.current?.getRootNode() as Document | ShadowRoot | undefined)?.activeElement
+      ?? document.activeElement;
+    const i = radios.indexOf(rootActive as HTMLElement);
     radios[(i + dir + radios.length) % radios.length]?.focus();
   };
   return (

@@ -181,6 +181,10 @@ export function VipSection() {
   const setSource = (key: keyof VipSettings, value: boolean) =>
     setVip((prev) => ({ ...prev, [key]: value }));
 
+  // The two optional-key rows, reached by "Add key" (see `focusKeyField`).
+  const unsplashKeyRef = useRef<HTMLDivElement>(null);
+  const pixabayKeyRef = useRef<HTMLDivElement>(null);
+
   // The TTL box holds a local STRING while it is typed, so typing `30` digit
   // by digit never writes 3, then 30 — and clearing it parks no intermediate
   // value. The store only sees the committed, clamped number.
@@ -257,12 +261,15 @@ export function VipSection() {
 
   /**
    * "Add key": the same scroll-into-view + focus the prototype uses. The key
-   * rows carry stable DOM ids for exactly this hand-off.
+   * rows carry stable DOM ids for tests, but the hand-off goes through REFS:
+   * inside the side panel's closed shadow root `document.getElementById` sees
+   * nothing, so the button did neither scroll nor focus.
    */
   const focusKeyField = useCallback((key: string) => {
-    const el = document.getElementById(key === 'pixabay' ? 'kivara-vip-pixabay-key' : 'kivara-vip-unsplash-key');
+    const el = key === 'pixabay' ? pixabayKeyRef.current : unsplashKeyRef.current;
+    if (!el) return;
     scrollInsidePanel(el, 'center');
-    el?.querySelector('input')?.focus();
+    el.querySelector('input')?.focus();
   }, []);
 
   /**
@@ -510,7 +517,7 @@ export function VipSection() {
 
           <SubLabel hint={t('vip.imagesFreeTierNote')}>{t('vip.optionalKeysTitle')}</SubLabel>
           <div className="space-y-3 -mt-2">
-            <div id="kivara-vip-unsplash-key">
+            <div id="kivara-vip-unsplash-key" ref={unsplashKeyRef}>
               <Row
                 label={
                   <span className="flex items-center gap-2">
@@ -530,7 +537,7 @@ export function VipSection() {
                 />
               </Row>
             </div>
-            <div id="kivara-vip-pixabay-key">
+            <div id="kivara-vip-pixabay-key" ref={pixabayKeyRef}>
               <Row
                 label={
                   <span className="flex items-center gap-2">
