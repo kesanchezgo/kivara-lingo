@@ -102,6 +102,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
   return (
     <div
       data-kvl-player-top=""
+      data-chrome=""
       data-kvl-top-hidden={shown ? undefined : ''}
       className={`absolute top-4 left-4 right-4 z-20 flex items-start justify-between gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 ${
         keepWitnessVisible ? 'opacity-100' : 'opacity-0'

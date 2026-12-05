@@ -16,7 +16,11 @@ import { fmtNumber, t } from '../../shared/i18n';
 import { formatFrequencyBand, formatRankBand } from '../../shared/frequency';
 import { frequency, hasFrequencyList } from '../../shared/study/frequency';
 
-const META_CHIP = 'text-zinc-600 dark:text-zinc-300 bg-zinc-900/[0.05] dark:bg-white/[0.07]';
+const FREQ_LABEL =
+  'kvl-control-text text-[11px] leading-4 font-semibold text-zinc-500 dark:text-zinc-400 pt-0.5 truncate';
+const FREQ_CHIP =
+  'justify-self-start inline-flex items-center h-5 px-2 rounded-full text-[11px] leading-none font-medium normal-case ' +
+  'text-zinc-600 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08]';
 
 /** Subtitle rank of `token` in `lang`, or null while loading / no entry. */
 export function useWordRank(token: string, lang: string): number | null {
@@ -51,11 +55,11 @@ export interface FrequencyBadgeProps {
 export function FrequencyBadge({ rank, fallback, fallbackTitle }: FrequencyBadgeProps): React.ReactElement | null {
   if (rank !== null) {
     return (
-      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 mr-1">{t('wp.frequency')}</span>
+      <div className="mt-1.5 grid grid-cols-[88px_1fr] items-start gap-x-2">
+        <span className={FREQ_LABEL}>{t('wp.frequency')}</span>
         <span
           data-rank={rank}
-          className={`text-[11px] font-medium h-5 inline-flex items-center px-1.5 rounded-md normal-case ${META_CHIP}`}
+          className={FREQ_CHIP}
           title={t('freq.rankTitle', { rank: fmtNumber(rank) })}
         >
           {formatRankBand(rank, t)}
@@ -65,10 +69,10 @@ export function FrequencyBadge({ rank, fallback, fallbackTitle }: FrequencyBadge
   }
   if (fallback) {
     return (
-      <div className="mt-1.5 flex flex-wrap items-center gap-1">
-        <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 mr-1">{t('wp.frequency')}</span>
+      <div className="mt-1.5 grid grid-cols-[88px_1fr] items-start gap-x-2">
+        <span className={FREQ_LABEL}>{t('wp.frequency')}</span>
         <span
-          className={`text-[11px] font-medium h-5 inline-flex items-center px-1.5 rounded-md normal-case ${META_CHIP}`}
+          className={FREQ_CHIP}
           title={fallbackTitle ?? `${fallback.scale}: ${fallback.value}`}
         >
           {formatFrequencyBand(fallback.scale, fallback.value, t)}

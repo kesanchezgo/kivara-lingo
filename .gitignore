@@ -117,3 +117,6 @@ CLAUDE.md
 cookies_*.txt
 *.cookies.txt
 *_cookies.txt
+
+# Private agent workspace (plans, notes)
+/.zcode/

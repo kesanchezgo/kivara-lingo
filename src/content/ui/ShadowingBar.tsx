@@ -435,7 +435,8 @@ export function ShadowingBar({
       aria-label={t('shadow.label')}
       onClick={(e) => e.stopPropagation()}
       onDoubleClick={(e) => e.stopPropagation()}
-      className="absolute -top-12 z-20 flex max-w-[calc(100vw-32px)] items-center gap-1 overflow-x-auto whitespace-nowrap rounded-xl bg-zinc-900/95 p-1 shadow-xl ring-1 ring-indigo-400/40"
+      data-chrome=""
+      className="kvl-cinema-pill kvl-pop-up-center absolute -top-12 z-20 flex max-w-[calc(100vw-32px)] items-center gap-1.5 overflow-x-auto whitespace-nowrap !border-indigo-400/40 px-2 py-1 rounded-full"
     >
       <span className="inline-flex items-center gap-1.5 pl-1.5 pr-1 text-[11.5px] font-semibold text-indigo-300">
         <Mic size={13} />
@@ -447,7 +448,7 @@ export function ShadowingBar({
         type="button"
         onClick={(e) => void listenScene(e)}
         disabled={busy}
-        className="flex h-7 items-center gap-1 rounded-md px-2.5 text-[11.5px] font-medium text-zinc-200 outline-none kvl-press hover:bg-white/[0.08] hover:text-white disabled:opacity-45 focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+        className="flex h-7 items-center gap-1 rounded-full px-2.5 text-[11.5px] font-medium text-zinc-200 outline-none kvl-press hover:bg-white/[0.08] hover:text-white disabled:opacity-45 focus-visible:ring-2 focus-visible:ring-indigo-500/50"
         title={t('overlay.playSentenceTitle')}
       >
         <Volume1 size={13} />
@@ -459,7 +460,7 @@ export function ShadowingBar({
           <button
             type="button"
             onClick={(e) => void startRecording(e)}
-            className="flex h-7 items-center gap-1.5 rounded-md bg-indigo-600 px-3 text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.38)] outline-none ring-1 ring-inset ring-indigo-400/25 kvl-press hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-400/70"
+            className="flex h-7 items-center gap-1.5 rounded-full bg-indigo-600 px-3 text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.38)] outline-none ring-1 ring-inset ring-indigo-400/25 kvl-press hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-400/70"
           >
             <Mic size={12.5} weight="fill" />
             <span>{t('shadow.record')}</span>
@@ -490,7 +491,7 @@ export function ShadowingBar({
             <button
               type="button"
               onClick={stopRecordingNow}
-              className="h-7 rounded-md bg-rose-500/20 px-2.5 text-[11.5px] font-semibold text-rose-200 outline-none ring-1 ring-inset ring-rose-400/40 kvl-press hover:bg-rose-500/30 hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              className="h-7 rounded-full bg-rose-500/20 px-2.5 text-[11.5px] font-semibold text-rose-200 outline-none ring-1 ring-inset ring-rose-400/40 kvl-press hover:bg-rose-500/30 hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-500/50"
             >
               {t('shadow.stop')}
             </button>
@@ -498,7 +499,7 @@ export function ShadowingBar({
         )}
 
         {(phase === 'comparing-scene' || phase === 'comparing-yours') && (
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-md bg-indigo-500/20 px-2.5 text-[11.5px] font-semibold text-indigo-200 ring-1 ring-inset ring-indigo-400/35">
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-indigo-500/20 px-2.5 text-[11.5px] font-semibold text-indigo-200 ring-1 ring-inset ring-indigo-400/35">
             <Play size={11} fill="currentColor" />
             <span>{phase === 'comparing-scene' ? t('shadow.playingScene') : t('shadow.playingYours')}</span>
           </span>
@@ -510,7 +511,7 @@ export function ShadowingBar({
               type="button"
               onClick={(e) => void compareTake(e)}
               title={simulated ? t('shadow.simNote') : undefined}
-              className="flex h-7 items-center gap-1.5 rounded-md bg-indigo-600 px-3 text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.38)] outline-none ring-1 ring-inset ring-indigo-400/25 kvl-press hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-400/70"
+              className="flex h-7 items-center gap-1.5 rounded-full bg-indigo-600 px-3 text-[12px] font-semibold text-white shadow-[0_1px_2px_rgba(0,0,0,0.38)] outline-none ring-1 ring-inset ring-indigo-400/25 kvl-press hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-400/70"
             >
               <Play size={11.5} fill="currentColor" />
               <span>{t('shadow.compare')}</span>
@@ -523,7 +524,7 @@ export function ShadowingBar({
               onClick={(e) => void startRecording(e)}
               title={t('shadow.rerecord')}
               aria-label={t('shadow.rerecord')}
-              className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-300 outline-none kvl-press hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-300 outline-none kvl-press hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-500/50"
             >
               <RotateCcw size={13} />
             </button>
@@ -536,7 +537,7 @@ export function ShadowingBar({
         onClick={handleClose}
         title={t('shadow.close')}
         aria-label={t('shadow.close')}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-zinc-400 outline-none kvl-press hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+        className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-400 outline-none kvl-press hover:bg-white/[0.08] hover:text-white focus-visible:ring-2 focus-visible:ring-indigo-500/50"
       >
         <X size={12} weight="bold" />
       </button>

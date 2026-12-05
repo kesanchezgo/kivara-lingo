@@ -221,7 +221,7 @@ export function Accordion({
         </span>
       </button>
       <Collapse open={open} id={`${sid}-panel`} labelledBy={`${sid}-button`}>
-        <InGroupCtx.Provider value={false}>
+        <InGroupCtx.Provider value={true}>
           <div className={`border-t ${HAIR_B}`}>
             {description && <p className={`${ui.desc} px-4 pt-3 ${noPadding ? 'pb-1' : '-mb-1'}`}>{description}</p>}
             <div className={noPadding ? '' : ui.inner}>{children}</div>
@@ -709,8 +709,9 @@ export function SubLabel({ children, hint, right }: { children: React.ReactNode;
  * Inside a group it uses white to separate from the zinc-50 background.
  */
 export function ListGroup({ children }: { children: React.ReactNode }) {
+  const inGroup = React.useContext(InGroupCtx);
   return (
-    <div className={`${surface.group} divide-y ${HAIR} overflow-hidden [&>.kvl-row]:px-3.5`}>
+    <div className={`${inGroup ? surface.recessed : surface.group} divide-y ${HAIR} overflow-hidden [&>.kvl-row]:px-3.5`}>
       {children}
     </div>
   );

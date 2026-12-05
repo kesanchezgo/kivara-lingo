@@ -2,13 +2,22 @@
 @source '../**/*.{js,ts,jsx,tsx}';
 
 /**
- * Class-based dark mode (Tailwind v4), with the prototype's `.light` escape:
- * a card may ask for the light palette inside a dark page (cardTheme), and a
- * subtree marked `.light` opts out of the inherited `.dark`.
+ * Class-based dark mode (Tailwind v4), with the prototype's `.light` escape.
+ *
+ * The naive `&:where(.dark *):not(:where(.light, .light *))` breaks whenever
+ * the document root itself carries `.light` (the extension's light mode):
+ * `:not(.light *)` is then false for EVERY node, so a `.dark` card nested in
+ * the light page — a dark card preview, a dark WordPopover, a dark InfoHint —
+ * loses all its `dark:*` utilities.
+ *
+ * The rule below is the mock's: `.dark` (and `:host(.dark)`) wins, an inner
+ * `.dark` inside a `.light` subtree re-enables it, and a `.light` inside that
+ * `.dark` opts back out. Works in the page, in extension pages and through
+ * the content script's shadow host.
  *
  * This directive MUST live in the same CSS file as `@import 'tailwindcss'`
  * — Tailwind only honors `@custom-variant` declarations co-located with its
  * main entrypoint. Defining it in theme.css resulted in `dark:*` utilities
  * silently falling back to `@media (prefers-color-scheme: dark)`.
  */
-@custom-variant dark (&:where(.dark *):not(:where(.light, .light *)));
+@custom-variant dark (&:where(:host(.dark) *, .dark, .dark *):not(:where(.light, .light *)), &:where(.light .dark, .light .dark *):not(:where(.light .dark .light, .light .dark .light *)));

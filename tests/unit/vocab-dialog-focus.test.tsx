@@ -12,6 +12,7 @@ import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render } from '@testing-library/react';
 import { __registerShadowRootForTests } from '../../src/content/shadow-host';
+import { PortalContainerProvider } from '../../src/ui/portal';
 import { VocabTestDialog } from '../../src/content/ui/VocabTestDialog';
 import { COMMITTED_BANK } from '../../src/shared/study/vocabCheck';
 import { buildEstimator, type StudyWords } from '../../src/shared/study/wordStatus';
@@ -45,18 +46,40 @@ function Harness() {
   );
 }
 
-function mountInClosedRoot() {
+function mountInClosedRoot(dark = false) {
   const host = document.createElement('div');
+  if (dark) host.classList.add('dark');
   document.body.appendChild(host);
   const root = host.attachShadow({ mode: 'closed' });
   __registerShadowRootForTests(host, root);
   const mount = document.createElement('div');
   root.appendChild(mount);
-  render(<Harness />, { container: mount });
+  render(
+    <PortalContainerProvider container={mount}>
+      <Harness />
+    </PortalContainerProvider>,
+    { container: mount },
+  );
   return { root, host };
 }
 
 describe('VocabTestDialog inside a closed shadow root', () => {
+  it('portals the backdrop into the root portal and inherits its dark theme', () => {
+    const { root } = mountInClosedRoot(true);
+    fireEvent.click(root.querySelector<HTMLButtonElement>('[data-open-vocab-dialog]')!);
+    const backdrop = root.querySelector<HTMLElement>('[data-vocab-backdrop]')!;
+    expect(backdrop).toBeTruthy();
+    // Portalled OUT of the panel/animation chain, into the root's portal
+    // container: its root is still the closed shadow root.
+    expect(backdrop.getRootNode()).toBe(root);
+    expect(backdrop.className).toContain('dark');
+    expect(backdrop.className).toContain('kvl-ui');
+    const dialog = root.querySelector<HTMLElement>('[role="dialog"]')!;
+    // The mock's overlay surface, not a second one-off card style.
+    expect(dialog.className).toContain('rounded-2xl');
+    expect(dialog.className).toContain('ring-1');
+  });
+
   it('opens with focus inside, keeps Tab inside and restores focus on Escape', () => {
     const { root } = mountInClosedRoot();
     const opener = root.querySelector<HTMLButtonElement>('[data-open-vocab-dialog]')!;
@@ -77,6 +100,25 @@ describe('VocabTestDialog inside a closed shadow root', () => {
     fireEvent.keyDown(dialog!, { key: 'Escape' });
     expect(root.querySelector('[role="dialog"]')).toBeNull();
     expect(root.activeElement).toBe(opener);
+  });
+
+  it('portals to document.body without a provider (Onboarding / Options) and follows the page theme', () => {
+    document.documentElement.classList.add('dark');
+    const mount = document.createElement('div');
+    document.body.appendChild(mount);
+    render(<Harness />, { container: mount });
+
+    fireEvent.click(mount.querySelector<HTMLButtonElement>('[data-open-vocab-dialog]')!);
+    const backdrop = document.querySelector<HTMLElement>('[data-vocab-backdrop]')!;
+    expect(backdrop.parentElement).toBe(document.body);
+    expect(backdrop.className).toContain('dark');
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialog).toBeTruthy();
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    document.documentElement.classList.remove('dark');
+    mount.remove();
   });
 
   it('closes on an outside click only while nothing is marked', () => {

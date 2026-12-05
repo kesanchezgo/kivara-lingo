@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw, AlertTriangle, Keyboard as KeyboardIcon } from '../../ui/icons';
-import { FOCUS, kbdCls } from '../../ui/primitives/settings-primitives';
+import { FOCUS, kbdCls, surface } from '../../ui/primitives/settings-primitives';
 import { useShortcuts } from '../hooks/useShortcuts';
 import {
   SHORTCUT_DEFS, comboFromEvent, comboHasRequiredModifier, normalizeCombo, parseCombo,
@@ -39,7 +39,7 @@ export function ShortcutEditor({ compact = false }: ShortcutEditorProps) {
           <button
             type="button"
             onClick={() => { resetAll(); setWarning(null); }}
-            className={`shrink-0 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[12px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] kvl-press ${FOCUS}`}
+            className={`shrink-0 inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[12px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] kvl-press ${FOCUS}`}
             title={t('key.resetAllTitle')}
           >
             <RotateCcw size={14} /> {t('sc.resetLabel')}
@@ -47,7 +47,7 @@ export function ShortcutEditor({ compact = false }: ShortcutEditorProps) {
         </div>
       )}
 
-      <div className="rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06] overflow-hidden">
+      <div className={`${surface.recessed} divide-y divide-black/[0.06] dark:divide-white/[0.065] overflow-hidden`}>
         {SHORTCUT_DEFS.map((def) => {
           const current = map[def.id] ?? def.defaultCombo;
           const isDefault = current === def.defaultCombo;
@@ -104,7 +104,7 @@ export function ShortcutEditor({ compact = false }: ShortcutEditorProps) {
                 <button
                   type="button"
                   onClick={() => { resetOne(def.id); setWarning(null); }}
-                  className={`w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press shrink-0 ${FOCUS}`}
+                  className={`w-7 h-7 inline-flex items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] kvl-press shrink-0 ${FOCUS}`}
                   aria-label={t('sc.restoreTo', { combo: def.defaultCombo })}
                   title={t('sc.restoreTo', { combo: def.defaultCombo })}
                 >
@@ -182,7 +182,7 @@ function KeyCaptureButton({
       ref={btnRef}
       type="button"
       onClick={(e) => { e.stopPropagation(); if (!capturing) onStart(); }}
-      className={`shrink-0 min-w-[88px] max-w-[160px] h-7 px-1.5 rounded-lg text-[12px] font-medium kvl-press flex items-center justify-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+      className={`shrink-0 min-w-[88px] max-w-[160px] h-7 px-2 rounded-full text-[12px] font-medium kvl-press flex items-center justify-center gap-1 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
         capturing
           ? 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 ring-2 ring-indigo-500/40 animate-pulse'
           : 'hover:bg-zinc-900/[0.04] dark:hover:bg-white/[0.05]'

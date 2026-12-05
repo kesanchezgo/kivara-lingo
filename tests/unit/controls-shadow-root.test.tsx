@@ -118,6 +118,47 @@ describe('controls inside a closed shadow root', () => {
   });
 });
 
+describe('Select scroll dismissal', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('stays open while the user scrolls its own listbox and closes on an outside scroll', () => {
+    render(
+      <Select value="a" aria-label="word">
+        <option value="a">A</option>
+        <option value="b">B</option>
+      </Select>,
+    );
+    const combobox = document.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+    fireEvent.click(combobox);
+    const listbox = document.querySelector<HTMLElement>('[role="listbox"]')!;
+    expect(listbox).not.toBeNull();
+
+    fireEvent.scroll(listbox);
+    expect(document.querySelector('[role="listbox"]'), 'the list itself scrolls on its own').not.toBeNull();
+
+    const outside = document.createElement('div');
+    document.body.appendChild(outside);
+    fireEvent.scroll(outside);
+    expect(document.querySelector('[role="listbox"]')).toBeNull();
+    outside.remove();
+  });
+
+  it('hears a `.kvl-scroll` inside a closed shadow root, whose scroll is not composed', () => {
+    const { root } = mountInClosedRoot(() => {}, () => {});
+    const combobox = root.querySelector<HTMLButtonElement>('[role="combobox"]')!;
+    fireEvent.click(combobox);
+    expect(root.querySelector('[role="listbox"]')).not.toBeNull();
+
+    const scroller = document.createElement('div');
+    scroller.className = 'kvl-scroll';
+    root.appendChild(scroller);
+    fireEvent.scroll(scroller);
+    expect(root.querySelector('[role="listbox"]')).toBeNull();
+  });
+});
+
 describe('Select positioning over a scrolled light-DOM page', () => {
   afterEach(() => {
     vi.restoreAllMocks();

@@ -112,7 +112,7 @@ export function PlayerTrackPopover({
       aria-modal="false"
       aria-label={t('player.audioAndSubtitles')}
       onKeyDownCapture={onKeyDown}
-      className="absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl bg-zinc-950/95 ring-1 ring-white/[0.1] shadow-[0_20px_48px_-12px_rgba(0,0,0,0.85)] text-zinc-100 overflow-hidden pointer-events-auto"
+      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden pointer-events-auto"
       style={{ maxHeight: `min(380px, max(180px, ${availableAbovePx ?? 380}px))` }}
     >
       {empty ? (
@@ -122,7 +122,7 @@ export function PlayerTrackPopover({
             <button
               type="button"
               onClick={onFallbackNative}
-              className="self-start h-8 px-3 rounded-lg bg-white/[0.08] hover:bg-white/[0.15] text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+              className="self-start h-8 px-3 rounded-full bg-white/[0.08] hover:bg-white/[0.15] text-[12px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
             >
               {t('player.openNativeMenu')}
             </button>
@@ -146,7 +146,7 @@ export function PlayerTrackPopover({
                   role="radio"
                   aria-checked={active}
                   onClick={() => chooseAudio(track)}
-                  className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                  className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                     active ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
@@ -169,7 +169,7 @@ export function PlayerTrackPopover({
               role="radio"
               aria-checked={subtitleCurrent === null}
               onClick={() => chooseSubtitle(null)}
-              className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+              className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                 subtitleCurrent === null ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
               }`}
             >
@@ -186,7 +186,7 @@ export function PlayerTrackPopover({
                   role="radio"
                   aria-checked={active}
                   onClick={() => chooseSubtitle(track.trackId ?? null)}
-                  className={`w-full h-8 px-1.5 rounded-lg flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                  className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                     active ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
                   }`}
                 >
@@ -211,7 +211,7 @@ export function PlayerTrackPopover({
             onClick={() => setSubtitleStyles((prev) => ({
               ...prev, fontSize: Math.max(20, prev.fontSize - 2),
             }))}
-            className="w-7 h-6 rounded-md text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className="w-7 h-6 rounded-full text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             <span>A−</span>{' '}
             <span className="sr-only">{t('player.fontSmaller')}</span>
@@ -223,7 +223,7 @@ export function PlayerTrackPopover({
             onClick={() => setSubtitleStyles((prev) => ({
               ...prev, fontSize: Math.min(52, prev.fontSize + 2),
             }))}
-            className="w-7 h-6 rounded-md text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className="w-7 h-6 rounded-full text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             <span>A+</span>{' '}
             <span className="sr-only">{t('player.fontLarger')}</span>
@@ -235,7 +235,7 @@ export function PlayerTrackPopover({
         <div
           role="radiogroup"
           aria-label={t('tr.title')}
-          className="flex items-center gap-0.5 rounded-lg bg-white/[0.06] p-0.5"
+          className="flex items-center gap-0.5 rounded-full bg-white/[0.06] ring-1 ring-inset ring-white/[0.06] p-0.5"
           onKeyDown={(event) => onRadioKeyDown(event, TRANSLATIONS, translation, (value) => setStudy((prev) => ({ ...prev, translation: value })))}
         >
           {TRANSLATIONS.map((value, index) => (
@@ -246,7 +246,7 @@ export function PlayerTrackPopover({
               aria-checked={translation === value}
               tabIndex={radioTabIndex(translation === value, index, true)}
               onClick={() => setStudy((prev) => ({ ...prev, translation: value }))}
-              className={`h-6 px-2 rounded-md text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+              className={`h-6 px-2.5 rounded-full text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                 translation === value ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
               }`}
             >
@@ -261,7 +261,7 @@ export function PlayerTrackPopover({
           role="switch"
           aria-checked={condenseSilences}
           onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: !prev.condenseSilences }))}
-          className={`h-7 min-w-0 flex-1 rounded-md px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
+          className={`h-7 min-w-0 flex-1 rounded-full px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
             condenseSilences ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
           }`}
         >
@@ -272,7 +272,7 @@ export function PlayerTrackPopover({
           role="switch"
           aria-checked={listenFirst}
           onClick={() => setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }))}
-          className={`h-7 min-w-0 flex-1 rounded-md px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
+          className={`h-7 min-w-0 flex-1 rounded-full px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
             listenFirst ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
           }`}
         >
@@ -283,7 +283,7 @@ export function PlayerTrackPopover({
           role="switch"
           aria-checked={mode === 'reading'}
           onClick={() => setMode(mode === 'reading' ? 'learning' : 'reading')}
-          className={`h-7 min-w-0 flex-1 rounded-md px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
+          className={`h-7 min-w-0 flex-1 rounded-full px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
             mode === 'reading' ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
           }`}
         >

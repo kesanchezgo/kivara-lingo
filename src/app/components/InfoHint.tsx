@@ -2,7 +2,8 @@ import React, { useState, useRef, useLayoutEffect, useEffect, useCallback } from
 import { createPortal } from 'react-dom';
 import { t } from '../../shared/i18n';
 import { Info } from '../../ui/icons';
-import { usePortalContainer } from '../../ui/portal';
+import { fixedContainingBlock, usePortalContainer } from '../../ui/portal';
+import { isDarkSurface } from '../../ui/surface-theme';
 
 interface InfoHintProps {
   /** Text or node shown inside the tooltip. */
@@ -49,8 +50,8 @@ export function InfoHint({ text, size = 13, maxWidth = 240, className = '' }: In
     const rect = triggerEl.getBoundingClientRect();
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    // The nearest theme scope wins: a `.light` card inside a dark app stays light.
-    setIsDark(!!triggerEl.closest('.dark, .light')?.classList.contains('dark'));
+    // Dialog theme > cinema chrome > nearest `.dark/.light` > shadow host.
+    setIsDark(isDarkSurface(triggerEl));
 
     const tipEl = tipRef.current;
     const tipW = (tipEl?.offsetWidth ?? 0) || Math.min(maxWidth, 220);
@@ -69,27 +70,24 @@ export function InfoHint({ text, size = 13, maxWidth = 240, className = '' }: In
     const spaceRight = vw - rect.left - VIEWPORT_PAD;
     const align: 'start' | 'end' = spaceRight >= tipW + GAP ? 'start' : 'end';
 
-    let top = side === 'bottom' ? rect.bottom + GAP : rect.top - GAP;
-    let left = align === 'start' ? rect.left : rect.right;
+    // Explicit viewport coordinates on BOTH axes. The old bottom/right pair
+    // measured against `window.innerHeight - pos.top`; inside the content
+    // host (`height: 0; contain: layout`) that sent top tips off-screen.
+    let top = side === 'top' ? rect.top - tipH - GAP : rect.bottom + GAP;
+    let left = align === 'end' ? rect.right - tipW : rect.left;
+    top = Math.max(VIEWPORT_PAD, Math.min(vh - VIEWPORT_PAD - tipH, top));
+    left = Math.max(VIEWPORT_PAD, Math.min(vw - VIEWPORT_PAD - tipW, left));
 
-    // Final viewport clamp on both axes.
-    if (side === 'bottom') {
-      const maxTop = vh - VIEWPORT_PAD - tipH;
-      if (top > maxTop) top = Math.max(VIEWPORT_PAD, maxTop);
-    } else {
-      const minTop = VIEWPORT_PAD + tipH;
-      if (top < minTop) top = Math.min(vh - VIEWPORT_PAD, minTop);
-    }
-    if (align === 'start') {
-      const maxLeft = vw - VIEWPORT_PAD - tipW;
-      if (left > maxLeft) left = Math.max(VIEWPORT_PAD, maxLeft);
-    } else {
-      const minLeft = VIEWPORT_PAD + tipW;
-      if (left < minLeft) left = Math.min(vw - VIEWPORT_PAD, minLeft);
-    }
-
-    setPos({ top, left, side, align });
-  }, [open, maxWidth]);
+    // Fixed children of the shadow host live in the host's coordinate space.
+    const cb = fixedContainingBlock(container);
+    const cbRect = cb?.getBoundingClientRect();
+    setPos({
+      top: top - (cbRect?.top ?? 0),
+      left: left - (cbRect?.left ?? 0),
+      side,
+      align,
+    });
+  }, [open, maxWidth, container]);
 
   // First measurement before paint — never at (-9999, -9999).
   useLayoutEffect(() => {
@@ -108,9 +106,14 @@ export function InfoHint({ text, size = 13, maxWidth = 240, className = '' }: In
   useEffect(() => {
     if (!open) return;
     const close = () => setOpen(false);
+    const root = triggerRef.current?.getRootNode();
+    // A `.kvl-scroll` inside a closed ShadowRoot is not composed: `window`
+    // never hears it, so the owning root needs its own listener.
+    if (root && root !== document) root.addEventListener('scroll', close, true);
     window.addEventListener('scroll', close, true);
     window.addEventListener('resize', close);
     return () => {
+      if (root && root !== document) root.removeEventListener('scroll', close, true);
       window.removeEventListener('scroll', close, true);
       window.removeEventListener('resize', close);
     };
@@ -149,10 +152,8 @@ export function InfoHint({ text, size = 13, maxWidth = 240, className = '' }: In
             role="tooltip"
             style={{
               position: 'fixed',
-              top: pos?.side === 'bottom' ? pos.top : undefined,
-              bottom: pos?.side === 'top' ? window.innerHeight - (pos?.top ?? 0) : undefined,
-              left: pos?.align === 'start' ? pos.left : undefined,
-              right: pos?.align === 'end' ? window.innerWidth - (pos?.left ?? 0) : undefined,
+              top: pos?.top ?? undefined,
+              left: pos?.left ?? undefined,
               maxWidth,
               transformOrigin,
               zIndex: 2147483647,
@@ -164,7 +165,7 @@ export function InfoHint({ text, size = 13, maxWidth = 240, className = '' }: In
               opacity: pos ? 1 : 0,
               transition: 'opacity 100ms ease',
             }}
-            className={`${pos?.side === 'top' ? 'sl-animate-info-tip-up' : 'sl-animate-info-tip'} w-max px-3 py-2 rounded-lg ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] bg-white dark:bg-zinc-900 shadow-[0_12px_32px_-8px_rgba(0,0,0,.25)] text-[12px] leading-[1.45] font-normal normal-case tracking-normal text-zinc-600 dark:text-zinc-300 whitespace-normal`}
+            className={`kvl-ui ${pos?.side === 'top' ? 'sl-animate-info-tip-up' : 'sl-animate-info-tip'} w-max px-3 py-2 rounded-xl ring-1 ring-black/[0.09] dark:ring-white/[0.12] bg-white dark:bg-[#181822] shadow-[0_14px_34px_-8px_rgba(0,0,0,.22)] dark:shadow-[0_18px_42px_-8px_rgba(0,0,0,.75)] text-[12px] leading-[1.45] font-normal normal-case tracking-normal text-zinc-700 dark:text-zinc-200 whitespace-normal`}
           >
             {text}
           </span>

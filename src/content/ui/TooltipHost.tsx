@@ -1,6 +1,7 @@
 // language: TSX, file: src/content/ui/TooltipHost.tsx, runtime: Chrome MV3 content script, target: Kivara's CLOSED shadow roots
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { isDarkSurface } from '../../ui/surface-theme';
 
 /**
  * Delegated tooltip system for every Kivara surface — the content-script port
@@ -164,16 +165,6 @@ function resolveScopes(
 
 /* ── Tip content rules ─────────────────────────────────────────────────── */
 
-function isDarkSurfaceFor(el: HTMLElement): boolean {
-  if (el.closest('[data-chrome], .kvl-cinema-pill, [data-tok-idx]')) return true;
-  const themed = el.closest('.dark, .light');
-  if (themed) return themed.classList.contains('dark');
-  // `closest` stops at the shadow boundary: the host carries the class the
-  // content script syncs from the store (App.tsx), so ask it directly.
-  const root = shadowRootOf(el.getRootNode());
-  if (root) return root.host instanceof HTMLElement && root.host.classList.contains('dark');
-  return document.documentElement.classList.contains('dark');
-}
 
 function normalizeCompare(value: string): string {
   return value.replace(/\s+/g, ' ').trim().replace(/^["“«]|["”»]$/g, '').trim();
@@ -727,7 +718,7 @@ export function TooltipHost({ roots }: TooltipHostProps) {
     const vh = window.innerHeight;
     const tipW = tipEl.offsetWidth || Math.min(MAX_WIDTH, 200);
     const tipH = tipEl.offsetHeight || 28;
-    const isDark = isDarkSurfaceFor(active.el);
+    const isDark = isDarkSurface(active.el);
 
     const spaceAbove = rect.top - VIEWPORT_PAD;
     const spaceBelow = vh - rect.bottom - VIEWPORT_PAD;

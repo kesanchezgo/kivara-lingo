@@ -18,7 +18,7 @@
  *      whole shadow tree, so portalled UI stays visible in fullscreen.
  */
 import React from 'react';
-import { describe, it, expect, afterEach } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import { InfoHint } from '../../src/app/components/InfoHint';
 import { PortalContainerProvider } from '../../src/ui/portal';
@@ -67,7 +67,27 @@ function openTooltip(root: ShadowRoot): HTMLElement {
 
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   document.body.innerHTML = '';
+});
+
+describe('InfoHint fixed coordinates', () => {
+  it('anchors a top tooltip with explicit viewport top/left, never bottom/right', () => {
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40);
+    vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(200);
+    render(<InfoHint text="tooltip body" />);
+    const trigger = document.querySelector<HTMLElement>('.kvl-hint')!;
+    // Near the bottom: the tooltip flips above, where the old code wrote a
+    // `bottom` computed from innerHeight - top and landed off-screen inside
+    // the height:0 shadow host.
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 710, 20, 20));
+    fireEvent.mouseOver(trigger);
+    const tip = document.querySelector<HTMLElement>('[role="tooltip"]')!;
+    expect(tip.style.top).toBe('664px');
+    expect(tip.style.left).toBe('100px');
+    expect(tip.style.bottom).toBe('');
+    expect(tip.style.right).toBe('');
+  });
 });
 
 describe('InfoHint portals inside the closed shadow root', () => {

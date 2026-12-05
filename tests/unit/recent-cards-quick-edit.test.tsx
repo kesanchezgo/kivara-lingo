@@ -176,10 +176,12 @@ describe('RecentCards · inline quick edit', () => {
     act(() => openCardEditor('card-2'));
     render(<RecentCards />);
 
-    const note = await screen.findByLabelText(t('recent.noteLabel')) as HTMLInputElement;
-    expect(note.value).toBe('other sense');
-    // Only that row is open: one editor, not one per card.
-    expect(screen.getAllByLabelText(t('recent.noteLabel'))).toHaveLength(1);
+    // Every row keeps its editor mounted inside a Collapse (inert while
+    // closed), so count only the open one.
+    const notes = await screen.findAllByLabelText(t('recent.noteLabel')) as HTMLInputElement[];
+    const open = notes.filter((input) => !input.closest('[inert]'));
+    expect(open).toHaveLength(1);
+    expect(open[0].value).toBe('other sense');
   });
 
   it('explains instead of dispatching when no video tab owns a player', () => {

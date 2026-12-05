@@ -1,14 +1,15 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown } from '../icons';
-import { usePortalContainer } from '../portal';
+import { fixedContainingBlock, usePortalContainer } from '../portal';
 
 /**
  * Form controls with the prototype's public API, implemented WITHOUT Radix
  * (docs/REDESIGN-V2.md §3 H1). Radix focus scopes and dismissable layers read
  * `document.activeElement` / document listeners, which break inside the
- * content script's CLOSED shadow root. A styled native `<select>` and a native
- * `<input type="range">` are painted by the browser and work anywhere.
+ * content script's CLOSED shadow root. `Select` therefore draws its own
+ * listbox (the browser's select menu is OS chrome) and `Slider` styles the
+ * native range input, which the browser paints and works anywhere.
  */
 
 /* ── Text inputs ─────────────────────────────────────────────────────────── */
@@ -28,7 +29,7 @@ export const inputLgCls = `${fieldBase} ${lgSize}`;
 
 /** What Select and Slider hand to `onChange`: a native event shape
  * (`e.target.value`, always a string), a drop-in replacement for
- * `<select>` / `<input type="range">` without `any`. */
+ * native select / range input without `any`. */
 export interface ValueChange { target: { value: string } }
 
 type OptionElement = React.ReactElement<{
@@ -94,49 +95,13 @@ export interface SelectProps {
 /**
  * Kivara `Select` — the mock's popover, WITHOUT Radix.
  *
- * A native `<select>` is painted by the browser (impossible to style, its menu
+ * A native select is painted by the browser (impossible to style, its menu
  * is OS chrome), and Radix cannot live safely inside the content script's
  * closed shadow root. This keeps the `options`/`optgroup` API every call site
  * uses and renders its own listbox in the portal container that belongs to the
  * same root. Keyboard: ↓/↑/Home/End/Enter/Escape/Tab; dismissal on outside
- * pointerdown, scroll and resize.
+ * pointerdown and on scroll OUTSIDE the list.
  */
-/**
- * The nearest ancestor that makes `position: fixed` relative to itself
- * (transform / perspective / filter / will-change / layout containment).
- * `document.body` has none, so a fixed portal there uses viewport coordinates;
- * the content script's shadow host uses `contain: layout`, so its portals must
- * subtract the host's viewport offset. Assuming the container is always a
- * containing block shifts the menu by the page's scroll offset in Onboarding
- * and Options, where the container is `document.body`.
- */
-function fixedContainingBlock(node: HTMLElement): HTMLElement | null {
-  let el: HTMLElement | null = node;
-  while (el && el !== document.documentElement) {
-    const cs = window.getComputedStyle(el);
-    const contain = (cs.contain ?? '').split(/\s+/);
-    const willChange = cs.willChange ?? '';
-    const notNone = (value: string | undefined) => Boolean(value) && value !== 'none';
-    if (
-      notNone(cs.transform)
-      || notNone(cs.perspective)
-      || notNone(cs.filter)
-      || willChange.includes('transform')
-      || willChange.includes('perspective')
-      || willChange.includes('filter')
-      || contain.includes('layout')
-      || contain.includes('paint')
-      || contain.includes('strict')
-      || contain.includes('content')
-    ) {
-      return el;
-    }
-    const root = el.getRootNode();
-    el = el.parentElement ?? (root instanceof ShadowRoot ? (root.host as HTMLElement) : null);
-  }
-  return null;
-}
-
 export function Select({
   value, onChange, children, className = '', style, size, disabled, placeholder, id, ...aria
 }: SelectProps) {
@@ -231,13 +196,24 @@ export function Select({
       if (triggerRef.current?.contains(target) || listRef.current?.contains(target)) return;
       close(false);
     };
-    const dismiss = () => close(false);
+    // Scrolling the listbox itself must NOT dismiss it; scrolling anything
+    // else (the page or the panel) moves the trigger away from the menu.
+    const dismiss = (event?: Event) => {
+      const target = event?.target;
+      if (target instanceof Node && listRef.current?.contains(target)) return;
+      close(false);
+    };
+    const onScroll = (event: Event) => dismiss(event);
     root?.addEventListener('pointerdown', onPointerDown, true);
-    window.addEventListener('scroll', dismiss, true);
+    // Inside a closed ShadowRoot, a `.kvl-scroll` scroll is not composed: it
+    // never reaches `window`, so listen on the owning root as well.
+    if (root && root !== document) root.addEventListener('scroll', onScroll, true);
+    window.addEventListener('scroll', onScroll, true);
     window.addEventListener('resize', dismiss);
     return () => {
       root?.removeEventListener('pointerdown', onPointerDown, true);
-      window.removeEventListener('scroll', dismiss, true);
+      if (root && root !== document) root.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', dismiss);
     };
   }, [open]);
@@ -374,7 +350,7 @@ export function Select({
         onClick={() => (open ? close() : openMenu())}
         onKeyDown={onKeyDown}
         style={style}
-        className={`${fieldBase} ${lg ? lgSize : mdSize} w-full inline-flex items-center justify-between gap-1.5 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${extra}`}
+        className={`${fieldBase} ${lg ? lgSize : mdSize} w-full inline-flex items-center justify-between gap-1.5 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed data-[state=open]:ring-2 data-[state=open]:ring-indigo-500/45 data-[state=open]:bg-white dark:data-[state=open]:bg-[#181822] ${extra}`}
       >
         <span className={`truncate min-w-0 ${selected ? '' : 'text-zinc-400 dark:text-zinc-500'}`}>
           {selected ? selected.label : (placeholder ?? '')}

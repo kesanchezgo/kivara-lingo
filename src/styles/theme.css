@@ -704,7 +704,16 @@
   animation-play-state: paused;
 }
 
-/* Popovers del reproductor (0 backdrop-blur, seguros para GPU/DRM). */
+/* Cápsula central minimalista del reproductor (no blur, GPU/DRM safe). */
+.kvl-cinema-pill {
+  background: rgb(15 15 20 / 0.92);
+  border: 1px solid rgb(255 255 255 / 0.085);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 12px 32px -8px rgb(0 0 0 / 0.82);
+}
+
+/* Popovers del reproductor (sin blur, seguros para GPU/DRM). */
 .kvl-obsidian-popover {
   background: #14141b;
   border: 1px solid rgb(255 255 255 / 0.085);
@@ -716,6 +725,18 @@
   animation: sl-info-tip-up-in 180ms var(--kvl-ease) both;
   transform-origin: bottom center;
 }
+.kvl-pop-up-end {
+  animation: sl-info-tip-up-in 180ms var(--kvl-ease) both;
+  transform-origin: bottom right;
+}
+.kvl-pop-down-center {
+  animation: sl-info-tip-in 185ms var(--kvl-ease) both;
+  transform-origin: top center;
+}
+.kvl-pop-down-end {
+  animation: sl-info-tip-in 180ms var(--kvl-ease) both;
+  transform-origin: top right;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .kvl-press, .kvl-lift, .kvl-seg-pill, .kvl-chevron, .kvl-hint { transition: none !important; }
@@ -723,10 +744,11 @@
   .kvl-lift:hover { transform: none !important; }
   .kvl-press:not(:disabled):not([aria-disabled="true"]):active,
   .kvl-lift:not(:disabled):active { transform: none !important; }
-  .kvl-stagger > *, .kvl-pop-in, .kvl-shutter, .animate-ping,
+  .kvl-stagger > *, .kvl-pop-in, .kvl-shutter,
   .kvl-view-enter, .kvl-list-fade, .kvl-cue-fade, .kvl-toolbar-swap,
   .kvl-icon-spin, .kvl-icon-morph, .kvl-check-pop, .kvl-card-pop,
-  .kvl-stage-swap, .kvl-row-enter, .kvl-toast-bar, .kvl-pop-up-center,
+  .kvl-stage-swap, .kvl-row-enter, .kvl-toast-bar,
+  .kvl-pop-up-center, .kvl-pop-up-end, .kvl-pop-down-center, .kvl-pop-down-end,
   .sl-animate-fade-up, .sl-animate-step-fwd, .sl-animate-step-back,
   .sl-animate-celebrate, .sl-animate-badge-pop, .sl-animate-info-tip, .sl-animate-info-tip-up { animation: none !important; }
   .kvl-stagger > * { animation-delay: 0ms !important; }
