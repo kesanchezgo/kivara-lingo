@@ -7,6 +7,8 @@ import { useKivaraStore } from '../shared/use-kivara-store';
 import { broadcastEnabled } from '../shared/enable-broadcast';
 import { t } from '../shared/i18n';
 import { BrandGlyph } from '../ui/BrandGlyph';
+import { TooltipHost } from '../content/ui/TooltipHost';
+import { PageToaster } from '../ui/PageToaster';
 import { SyncWriteErrorBanner } from '../app/components/SyncWriteErrorBanner';
 import { Button, Collapse, IconButton, Toggle, surface } from '../ui/primitives/settings-primitives';
 // The store, not `RecentCards`: that component sends commands through the
@@ -62,6 +64,7 @@ export function Popup() {
   const [ping, setPing] = useState<PingState>({ status: 'idle' });
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [grantingCore, setGrantingCore] = useState(false);
+  const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
   const pendingCards = useRecentCards().filter(isPending).length;
 
   // The granted list, live. `refreshHostPermissions` on mount and on focus
@@ -284,7 +287,9 @@ export function Popup() {
         : 'bg-amber-500';
 
   return (
-    <div className={`${isDarkMode ? 'dark' : 'light'}`} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}>
+    <div ref={setRootEl} className={`${isDarkMode ? 'dark' : 'light'}`} style={{ colorScheme: isDarkMode ? 'dark' : 'light' }}>
+      <TooltipHost roots={[rootEl]} />
+      <PageToaster theme={isDarkMode ? 'dark' : 'light'} />
       <div className="kvl-ui w-[328px] bg-[#f5f6f9] dark:bg-[#111117] text-zinc-900 dark:text-zinc-100 rounded-2xl shadow-[0_24px_56px_-12px_rgba(0,0,0,0.26)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.05),0_28px_64px_-12px_rgba(0,0,0,0.88)] ring-1 ring-black/[0.09] dark:ring-white/[0.10] overflow-hidden">
 
         {/* Header — 54px, same chrome as the panel header */}

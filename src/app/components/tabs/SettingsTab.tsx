@@ -29,7 +29,7 @@ import { ensureProviderHosts } from '../../../shared/host-permissions';
 import { consumeOpenSettingsSection } from '../../../shared/open-settings-section';
 import { useShortcuts } from '../../hooks/useShortcuts';
 import { ShortcutEditor } from '../ShortcutEditor';
-import { IconTile, Kbd, ui, tx } from '../../../ui/primitives/settings-primitives';
+import { IconMedallion, IconTile, Kbd, ui, tx } from '../../../ui/primitives/settings-primitives';
 import {
   Accordion, DonateBtn, Field, NestedAccordion, PaypalIcon, QuickRow, Row,
   Section, SectionLabel, SegmentedControl, Toggle,
@@ -313,7 +313,7 @@ export function SettingsTab({
 
         {searching && resultCount === 0 && otherTabs.length === 0 && (
           <div className="py-10 px-6 text-center flex flex-col items-center gap-2.5">
-            <IconTile className="!w-8 !h-8"><Search size={16} /></IconTile>
+            <IconMedallion><Search size={16} /></IconMedallion>
             <div className="space-y-1 max-w-[260px]">
               <p className="text-[13px] font-medium text-zinc-800 dark:text-zinc-100">
                 {t('set.searchNoResults', { q: query.trim() })}

@@ -23,7 +23,7 @@ import { toast } from 'sonner';
 import { Timer, X } from '../../ui/icons';
 import { t, fmtNumber } from '../../shared/i18n';
 import { getShadowRoot } from '../shadow-host';
-import { IconButton, IconTile, tx } from '../../ui/primitives/settings-primitives';
+import { IconButton, IconMedallion, tx } from '../../ui/primitives/settings-primitives';
 import { VocabCheck, VC_ITEMS_PER_ATTEMPT, type VcStep } from './VocabCheck';
 import type { VcChecks, VocabBank } from '../../shared/study/vocabCheck';
 import type { Estimator } from '../../shared/study/wordStatus';
@@ -159,7 +159,7 @@ export function VocabTestDialog({
         >
           <header className="shrink-0 px-5 pt-4 pb-3.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06] space-y-3.5">
             <div className="flex items-center gap-3">
-              <IconTile className="!w-9 !h-9 !rounded-xl [&>svg]:!size-[18px]"><Timer /></IconTile>
+              <IconMedallion><Timer /></IconMedallion>
               <div className="flex-1 min-w-0">
                 <h2 id="kivara-vocab-title" className={tx.title}>{t('vc.title')}</h2>
                 <p id="kivara-vocab-subtitle" data-vocab-steptext className={`${tx.small} mt-0.5 truncate`}>

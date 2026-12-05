@@ -17,6 +17,11 @@ import { t } from '../../src/shared/i18n';
 import { buildCardTags } from '../../src/shared/cards';
 import { SubtitleOverlay } from '../../src/content/ui/SubtitleOverlay';
 import {
+  OPEN_CARD_EDITOR_EVENT,
+  clearCardEditorRequest,
+  currentCardEditorRequest,
+} from '../../src/content/ui/card-editor-event';
+import {
   addSceneToNote,
   showCardSaved,
   showCardSaveError,
@@ -75,6 +80,25 @@ describe('saved toast undo', () => {
   it('offers Undo when the save returned a note id', () => {
     renderSavedToast(42);
     expect(undoButton()).not.toBeNull();
+  });
+
+  it('offers Adjust and opens the registry card, not the Anki note id', () => {
+    const opened: string[] = [];
+    const listener = (event: Event) => {
+      opened.push((event as CustomEvent<{ cardId: string }>).detail.cardId);
+    };
+    window.addEventListener(OPEN_CARD_EDITOR_EVENT, listener);
+    try {
+      renderSavedToast(42);
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(t('recent.edit')) }));
+      // showCardSaved carries cardId 'card-42' and noteId 42; the editor rows
+      // are keyed by the registry id, so sending '42' would open nothing.
+      expect(opened).toEqual(['card-42']);
+    } finally {
+      window.removeEventListener(OPEN_CARD_EDITOR_EVENT, listener);
+      const request = currentCardEditorRequest();
+      if (request) clearCardEditorRequest(request);
+    }
   });
 
   it('shows no Undo when the note id is unknown', () => {

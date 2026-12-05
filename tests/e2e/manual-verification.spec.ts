@@ -112,13 +112,15 @@ async function openSettingsAiKey(page: Page): Promise<ReturnType<Page['locator']
   // the eye/clear actions in an absolute row BESIDE it, so the input is no
   // longer a sibling of the toggle. Anchor on the toggle and walk up to the
   // wrapper's input: same element, same intent.
+  // TooltipHost owns every `title` on this page now: the eye button carries
+  // its copy in `data-kvl-tip` (and keeps aria-label "Ver"), so anchor there.
   return page.locator(
-    'xpath=//button[@title="Mostrar lo escrito"]/parent::div/parent::div/input',
+    'xpath=//button[@data-kvl-tip="Mostrar lo escrito"]/parent::div/parent::div/input',
   );
 }
 
 const SAVED_PLACEHOLDER = /guardada/;
-const CLEAR_TITLE = 'Quitar la clave guardada';
+const CLEAR_LABEL = 'Quitar';
 
 test('1 · keys survive an unusable chrome.storage.sync', async ({ context, extensionId }) => {
   const page = await context.newPage();
@@ -330,7 +332,7 @@ test('3 · Quitar on one tab, a change on the other: the key stays cleared', asy
   await expect(inputB).toHaveAttribute('placeholder', SAVED_PLACEHOLDER);
 
   // Tab A removes it.
-  const clearA = a.getByTitle(CLEAR_TITLE).first();
+  const clearA = a.getByRole('button', { name: CLEAR_LABEL, exact: true }).first();
   await expect(clearA).toBeVisible();
   await clearA.click();
   await a.waitForFunction(
@@ -357,5 +359,5 @@ test('3 · Quitar on one tab, a change on the other: the key stays cleared', asy
   await b.reload();
   const inputBAfter = await openSettingsAiKey(b);
   await expect(inputBAfter).not.toHaveAttribute('placeholder', SAVED_PLACEHOLDER);
-  await expect(b.getByTitle(CLEAR_TITLE).first()).toBeHidden();
+  await expect(b.getByRole('button', { name: CLEAR_LABEL, exact: true }).first()).toBeHidden();
 });

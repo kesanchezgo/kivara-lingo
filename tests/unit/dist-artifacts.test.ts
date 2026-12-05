@@ -93,7 +93,7 @@ const WORKLET_PLACEHOLDER = '/__PCM_WORKLET_URL__';
  * BASELINE constant in the same commit as the feature — that edit is the
  * conscious budget decision this test exists to force.
  */
-const CONTENT_SCRIPT_BASELINE_BYTES = 1_213_500;
+const CONTENT_SCRIPT_BASELINE_BYTES = 1_227_000;
 const SERVICE_WORKER_BASELINE_BYTES = 396_000;
 
 // The baseline above moved by +2 249 bytes for the Netflix household unlock:
@@ -139,6 +139,13 @@ const SERVICE_WORKER_BASELINE_BYTES = 396_000;
 //
 // Timeline parity: the shared lemma i+1 helper, dialogue bands and the hover
 // pill. Measured: 1 468 914 bytes; baseline 1 213 500 (ceiling 1 469 500).
+//
+// Audit follow-up: rounded-full primitives, the Kivara Select viewport fix,
+// the saved toast's Adjust action, light-DOM tooltip/toast hosts on the three
+// extension pages, the word-popover typography and the panel/rail headers.
+// Most of the growth is repeated Tailwind class strings inside the content
+// chunks; measured 1 482 542 bytes, +13 628 over the previous ceiling. The
+// baseline moves by +13 500 (1 227 000); ceiling 1 483 000, ~0.5 KB cushion.
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;

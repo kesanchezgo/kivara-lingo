@@ -178,7 +178,7 @@ export async function undoSavedNote(
 export function showCardSaved(card: SavedNote, notes: string[] = []): void {
   const noteId = card.noteId;
   showSavedToast(
-    { id: noteId != null ? String(noteId) : card.text, text: card.text, deck: card.deck },
+    { id: noteId != null ? String(noteId) : card.text, cardId: card.cardId, text: card.text, deck: card.deck },
     noteId != null
       ? () => {
           // The notice stays while the delete runs and closes ONLY when the

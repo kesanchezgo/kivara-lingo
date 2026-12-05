@@ -37,8 +37,8 @@ function sectionId(title: string, id?: string): string {
  *    Toggle                 on / off
  *    ↺ per row              appearance settings only, never personal data
  */
-const HAIR = 'divide-zinc-900/[0.06] dark:divide-white/[0.06]';
-const HAIR_B = 'border-zinc-900/[0.06] dark:border-white/[0.06]';
+const HAIR = 'divide-black/[0.06] dark:divide-white/[0.065]';
+const HAIR_B = 'border-black/[0.06] dark:border-white/[0.065]';
 export const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 export const tx = {
   display: 'text-[22px] leading-7 font-semibold tracking-[-0.015em] text-zinc-900 dark:text-white',
@@ -59,17 +59,17 @@ export const ui = {
   body: 'kvl-stagger px-4 pt-4 pb-10 space-y-6',
   scroll: 'kvl-scroll',
   card: `${surface.group} overflow-hidden`,
-  head: 'kvl-row flex items-center justify-between gap-3 px-3.5 min-h-[48px] py-2.5',
-  rowHover: 'hover:bg-zinc-900/[0.025] dark:hover:bg-white/[0.025] transition-colors duration-150',
-  title: `flex items-center gap-3 min-w-0 ${tx.label}`,
-  /** Onboarding icon tile (faint indigo), reused in row headers. */
-  tile: 'w-7 h-7 rounded-lg shrink-0 inline-flex items-center justify-center bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 [&>svg]:size-[15px]',
-  /** Section title outside the group: same weight as the onboarding header. */
-  label: 'flex items-center gap-1.5 min-w-0 px-0.5 mb-2.5 text-[13px] leading-[18px] font-semibold tracking-[-0.005em] text-zinc-900 dark:text-white',
-  /** Padded content: each child becomes a row with an inset hairline. */
-  inner: `ml-3.5 divide-y ${HAIR} [&>*:not(button)]:pr-3.5 [&>*:not(button)]:py-3 [&>button]:my-3`,
-  /** Bleed content: children (QuickRow...) set their own height. */
-  divide: `ml-3.5 divide-y ${HAIR} [&>*]:pr-3.5`,
+  head: 'kvl-row flex items-center justify-between gap-3 px-4 min-h-[46px] py-2.5',
+  rowHover: 'hover:bg-black/[0.025] dark:hover:bg-white/[0.035] transition-colors duration-150',
+  title: `flex items-center gap-2.5 min-w-0 ${tx.label}`,
+  /** Clean icon without a nested box (same language as the player menus). */
+  tile: 'w-5 h-5 shrink-0 inline-flex items-center justify-center text-indigo-600 dark:text-indigo-400 [&>svg]:size-[15px]',
+  /** Section title outside the group: same weight as "Field mapping" in onboarding. */
+  label: 'kvl-control-text flex items-center gap-1.5 min-w-0 px-0.5 mb-2 text-[11.5px] leading-[18px] font-semibold text-zinc-500 dark:text-zinc-400',
+  /** Content with symmetric 16px padding: pixel-aligned with headers and tabs. */
+  inner: `px-4 divide-y ${HAIR} [&>*:not(button)]:py-3 [&>button]:my-3`,
+  /** Bleed content with the canonical 16px side margin. */
+  divide: `px-4 divide-y ${HAIR}`,
   hair: HAIR_B,
   meta: 'text-[12px] text-zinc-500 dark:text-zinc-400',
   desc: 'text-[12px] leading-[17px] text-zinc-500 dark:text-zinc-400',
@@ -83,6 +83,15 @@ export function IconTile({ children, className = '' }: { children: React.ReactNo
   return <span aria-hidden="true" className={`${ui.tile} ${className}`}>{children}</span>;
 }
 
+/** Circular indigo medallion for empty states and dialog headers. */
+export function IconMedallion({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+  return (
+    <span aria-hidden="true" className={`w-9 h-9 rounded-full shrink-0 inline-flex items-center justify-center bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] ring-1 ring-inset ring-indigo-500/[0.16] dark:ring-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300 [&>svg]:size-[17px] ${className}`}>
+      {children}
+    </span>
+  );
+}
+
 function Chevron({ open }: { open: boolean }) {
   return <ChevronDown size={14} aria-hidden="true" className={`text-zinc-400 dark:text-zinc-400 transition-transform duration-[220ms] ease-[var(--kvl-ease)] ${open ? 'rotate-180' : ''}`} />;
 }
@@ -94,7 +103,7 @@ export function Collapse({ open, children, id, labelledBy }: { open: boolean; ch
       role={id ? 'region' : undefined}
       aria-labelledby={labelledBy}
       {...({ inert: open ? undefined : '' } as Record<string, string | undefined>)}
-      className={`grid transition-[grid-template-rows,opacity] duration-[280ms] ease-[var(--kvl-ease)] ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+      className={`grid transition-[grid-template-rows,opacity,margin] duration-[280ms] ease-[var(--kvl-ease)] ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0 !mt-0'}`}
     >
       <div className="overflow-hidden min-h-0">{children}</div>
     </div>
@@ -105,8 +114,8 @@ export function Collapse({ open, children, id, labelledBy }: { open: boolean; ch
 export function SectionLabel({ children, hint, right }: { icon?: React.ReactNode; children: React.ReactNode; hint?: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="kvl-row flex items-center justify-between gap-2">
-      <span className={ui.label}><span className="truncate">{children}</span>{hint && <InfoHint text={hint} size={12} />}</span>
-      {right && <span className="shrink-0 mb-2.5 flex items-center text-[12px] text-zinc-500 dark:text-zinc-400">{right}</span>}
+      <span className={`${ui.label} flex-1`}><span className="min-w-0">{children}</span>{hint && <InfoHint text={hint} size={12} />}</span>
+      {right && <span className="shrink-0 mb-2 flex items-center text-[12px] text-zinc-600 dark:text-zinc-400">{right}</span>}
     </div>
   );
 }
@@ -155,9 +164,9 @@ export function Group({
           type="button"
           aria-expanded={open}
           onClick={onToggle}
-          className={`flex-1 min-w-0 flex items-center gap-3 text-left rounded-md outline-none focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${FOCUS}`}
+          className={`flex-1 min-w-0 flex items-center gap-2.5 text-left rounded-md outline-none focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${FOCUS}`}
         >
-          <span className={ui.title}>{icon && <IconTile>{icon}</IconTile>}<span className="truncate">{title}</span></span>
+          <span className={ui.title}>{icon && <IconTile>{icon}</IconTile>}<span className="min-w-0">{title}</span></span>
         </button>
         {hint && <span className="shrink-0 inline-flex"><InfoHint text={hint} /></span>}
         <span className="flex items-center gap-2 shrink-0 text-[12px] text-zinc-500 dark:text-zinc-400">{right}<Chevron open={open} /></span>
@@ -202,11 +211,11 @@ export function Accordion({
         className={`${ui.head} w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${ui.rowHover}`}
       >
         <span className={ui.title}>
-          {icon && <IconTile>{icon}</IconTile>}<span className="truncate">{title}</span>
+          {icon && <IconTile>{icon}</IconTile>}<span className="min-w-0">{title}</span>
         </span>
         <span className="flex items-center gap-2 ml-auto shrink-0 min-w-0">
           {summary && !open && (
-            <span className={`text-[12px] truncate max-w-[132px] ${summaryColor ?? 'text-zinc-500 dark:text-zinc-400'}`}>{summary}</span>
+            <span className={`text-[12px] whitespace-nowrap overflow-hidden text-ellipsis max-w-[156px] ${summaryColor ?? 'text-zinc-500 dark:text-zinc-400'}`}>{summary}</span>
           )}
           <Chevron open={open} />
         </span>
@@ -214,7 +223,7 @@ export function Accordion({
       <Collapse open={open} id={`${sid}-panel`} labelledBy={`${sid}-button`}>
         <InGroupCtx.Provider value={false}>
           <div className={`border-t ${HAIR_B}`}>
-            {description && <p className={`${ui.desc} px-3.5 pt-3 ${noPadding ? 'pb-1' : '-mb-1'}`}>{description}</p>}
+            {description && <p className={`${ui.desc} px-4 pt-3 ${noPadding ? 'pb-1' : '-mb-1'}`}>{description}</p>}
             <div className={noPadding ? '' : ui.inner}>{children}</div>
           </div>
         </InGroupCtx.Provider>
@@ -268,7 +277,7 @@ export function ValueRow({ label, value, children, onReset, hint, description }:
               onClick={onReset}
               title={t('subs.resetValueTitle')}
               aria-label={t('subs.resetValueTitle')}
-              className="opacity-0 group-hover/row:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity w-6 h-6 inline-flex items-center justify-center rounded-md text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+              className="opacity-0 group-hover/row:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity w-6 h-6 inline-flex items-center justify-center rounded-full text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08]"
             >
               <RotateCcw size={12} />
             </button>
@@ -329,7 +338,7 @@ export function QuickRow({
         {info && <InfoHint text={info} className="shrink-0" />}
       </div>
       <div className="flex items-center gap-3 shrink-0 min-w-0">
-        {hint && <span className="text-[12px] text-zinc-400 dark:text-zinc-400 truncate max-w-[110px]">{hint}</span>}
+        {hint && <span className="text-[12px] text-zinc-500 dark:text-zinc-400 whitespace-nowrap overflow-hidden text-ellipsis max-w-[124px]">{hint}</span>}
         {children}
       </div>
     </div>
@@ -395,12 +404,12 @@ export function Field({ label, children, className = '', htmlFor }: { label: Rea
 
 /* ─── SegmentedControl ───────────────────────────────────────────────── */
 
-export const segTrack = 'flex bg-zinc-900/[0.05] dark:bg-white/[0.06] rounded-lg p-0.5';
+export const segTrack = 'flex bg-black/[0.05] dark:bg-white/[0.055] ring-1 ring-inset ring-black/[0.04] dark:ring-white/[0.05] rounded-full p-1';
 /** Option of a segmented control. `<SegPill/>` paints the active surface (it slides). */
-export const segItem = (active: boolean) => `kvl-press relative z-10 flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 truncate font-medium px-2.5 rounded-md ${FOCUS} ${
+export const segItem = (active: boolean) => `kvl-control-text kvl-press relative z-10 flex-1 min-w-0 inline-flex items-center justify-center gap-1.5 overflow-hidden whitespace-nowrap font-medium px-2.5 rounded-full ${FOCUS} ${
   active
-    ? 'text-zinc-900 dark:text-white'
-    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+    ? 'text-zinc-950 dark:text-white font-semibold'
+    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
 }`;
 
 /**
@@ -461,7 +470,7 @@ export function SegmentedControl<T extends string>({
           className={`${segItem(value === opt.v)} ${size === 'sm' ? 'h-6 text-[12px]' : 'h-7 text-[12px]'}`}
         >
           {opt.icon}
-          <span className="truncate">{opt.l}</span>
+          <span>{opt.l}</span>
         </button>
       ))}
     </div>
@@ -473,8 +482,8 @@ export function SegPill({ index, count }: { index: number; count: number }) {
   return (
     <span
       aria-hidden="true"
-      className="kvl-seg-pill absolute top-0.5 bottom-0.5 rounded-md bg-white dark:bg-zinc-700/70 shadow-[0_1px_2px_rgba(0,0,0,.08),0_0_0_0.5px_rgba(0,0,0,.05)] dark:shadow-[0_1px_2px_rgba(0,0,0,.3)] pointer-events-none"
-      style={{ width: `calc((100% - 4px) / ${count})`, left: `calc(2px + ${index} * (100% - 4px) / ${count})` }}
+      className="kvl-seg-pill absolute top-1 bottom-1 rounded-full bg-white dark:bg-[#22222d] ring-1 ring-black/[0.07] dark:ring-white/[0.12] shadow-[0_1px_2px_rgba(0,0,0,.06)] dark:shadow-[0_1px_3px_rgba(0,0,0,.4)] pointer-events-none"
+      style={{ width: `calc((100% - 8px) / ${count})`, left: `calc(4px + ${index} * (100% - 8px) / ${count})` }}
     />
   );
 }
@@ -486,10 +495,10 @@ export function SegPill({ index, count }: { index: number; count: number }) {
  * Multiple selection (vocabulary test): the same `filterChip` as an
  * `aria-pressed` button with ✓, not as a radio.
  */
-const filterChip = (on: boolean) => `kvl-press inline-flex items-center gap-1.5 h-7 pl-2.5 pr-2 rounded-full text-[12px] font-medium ring-1 ring-inset transition-colors ${FOCUS} ${
+const filterChip = (on: boolean) => `kvl-control-text kvl-press inline-flex items-center gap-1.5 h-7 pl-2.5 pr-2.5 rounded-full text-[11.5px] font-medium transition-colors ${FOCUS} ${
   on
-    ? 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-700 dark:text-indigo-200 ring-indigo-500/25 dark:ring-indigo-400/30'
-    : 'text-zinc-600 dark:text-zinc-300 ring-zinc-900/[0.1] dark:ring-white/[0.1] hover:bg-zinc-900/[0.04] dark:hover:bg-white/[0.05]'
+    ? 'bg-indigo-600 text-white dark:bg-indigo-500/[0.22] dark:text-indigo-100 dark:ring-1 dark:ring-inset dark:ring-indigo-400/35 font-semibold shadow-[0_2px_8px_-2px_rgba(79,70,229,.35)] dark:shadow-none'
+    : 'bg-black/[0.045] dark:bg-white/[0.05] ring-1 ring-inset ring-black/[0.05] dark:ring-white/[0.06] text-zinc-600 dark:text-zinc-300 hover:bg-black/[0.08] dark:hover:bg-white/[0.09]'
 }`;
 
 export function FilterChips<T extends string>({
@@ -536,11 +545,11 @@ export function Toggle({
       aria-disabled={disabled || undefined}
       title={disabled ? disabledTitle : undefined}
       className={`relative shrink-0 w-9 h-5 rounded-full p-0 border-0 transition-colors duration-200 ease-[var(--kvl-ease)] ${FOCUS} ${
-        on ? 'bg-indigo-500' : 'bg-zinc-900/[0.12] dark:bg-white/[0.14]'
+        on ? 'bg-indigo-600 dark:bg-indigo-500' : 'bg-zinc-300 hover:bg-zinc-400/80 dark:bg-white/[0.16] dark:hover:bg-white/[0.22]'
       } ${disabled ? 'cursor-not-allowed opacity-40' : 'cursor-pointer'}`}
     >
       <span
-        className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,.2),0_0_0_0.5px_rgba(0,0,0,.04)] transition-transform duration-[260ms] ease-[var(--kvl-spring)]"
+        className="absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,.22)] transition-transform duration-[260ms] ease-[var(--kvl-spring)]"
         style={{ transform: on ? 'translateX(16px)' : 'translateX(0)' }}
       />
     </button>
@@ -557,8 +566,8 @@ export const IconButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAt
         ref={ref}
         type="button"
         {...rest}
-        className={`${size === 'sm' ? 'w-6 h-6 rounded-md' : 'w-7 h-7 rounded-lg'} shrink-0 inline-flex items-center justify-center kvl-press ${FOCUS} disabled:opacity-40 disabled:cursor-not-allowed ${
-          active ? 'text-indigo-600 dark:text-indigo-400 bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12]' : 'text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07]'
+        className={`${size === 'sm' ? 'w-6 h-6 rounded-full' : 'w-7.5 h-7.5 rounded-full'} shrink-0 inline-flex items-center justify-center kvl-press ${FOCUS} disabled:opacity-40 disabled:cursor-not-allowed ${
+          active ? 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.12] dark:bg-indigo-400/[0.16]' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08]'
         } ${className}`}
       >
         {children}
@@ -568,7 +577,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAt
 );
 
 /* ─── Kbd ────────────────────────────────────────────────────────────── */
-export const kbdCls = 'inline-flex items-center h-5 px-1.5 rounded-md font-sans text-[11px] font-medium leading-none text-zinc-600 dark:text-zinc-300 bg-white dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08] shadow-[0_1px_0_rgba(0,0,0,.04)] whitespace-nowrap';
+export const kbdCls = 'kvl-control-text inline-flex items-center h-5 px-1.5 rounded-[7px] text-[10.5px] font-semibold leading-none text-zinc-600 dark:text-zinc-200 bg-zinc-50 dark:bg-white/[0.07] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] shadow-[0_1px_0_rgba(0,0,0,.05),inset_0_-1px_0_rgba(0,0,0,.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,.06)] whitespace-nowrap';
 export function Kbd({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return <kbd className={`${kbdCls} ${className}`}>{children}</kbd>;
 }
@@ -581,7 +590,7 @@ export function DonateBtn({ href, icon, label }: { href: string; icon: React.Rea
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] transition-colors ${FOCUS}`}
+      className={`w-7.5 h-7.5 inline-flex items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors ${FOCUS}`}
       title={t('common.donateVia', { label })}
       aria-label={t('common.donateVia', { label })}
     >
@@ -607,21 +616,21 @@ type ButtonVariant = 'primary' | 'secondary' | 'soft' | 'danger' | 'dangerSolid'
 
 const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   primary: 'bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white font-semibold dark:ring-1 dark:ring-inset dark:ring-indigo-400/25 shadow-[0_1px_2px_rgba(15,23,42,.14)] dark:shadow-[0_1px_2px_rgba(0,0,0,.38)]',
-  secondary: 'bg-white dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.1] dark:ring-white/[0.08] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-white/[0.09] shadow-[0_1px_1px_rgba(0,0,0,.03)]',
-  soft: 'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.13] dark:hover:bg-indigo-400/[0.18]',
-  danger: 'text-rose-600 dark:text-rose-400 bg-white dark:bg-white/[0.06] ring-1 ring-zinc-900/[0.1] dark:ring-white/[0.08] hover:bg-rose-500/[0.06] dark:hover:bg-rose-400/[0.1]',
+  secondary: 'bg-white dark:bg-white/[0.07] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] text-zinc-800 dark:text-zinc-100 hover:bg-zinc-50 dark:hover:bg-white/[0.11]',
+  soft: 'bg-indigo-500/[0.10] dark:bg-indigo-400/[0.14] ring-1 ring-inset ring-indigo-500/[0.16] dark:ring-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.16] dark:hover:bg-indigo-400/[0.20]',
+  danger: 'text-rose-600 dark:text-rose-400 bg-white dark:bg-white/[0.07] ring-1 ring-inset ring-black/[0.10] dark:ring-white/[0.10] hover:bg-rose-500/[0.06] dark:hover:bg-rose-400/[0.12]',
   dangerSolid: 'bg-rose-600 text-white hover:bg-rose-500 shadow-sm',
-  ghost: 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06]',
+  ghost: 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.055] dark:hover:bg-white/[0.08]',
 };
 
 const BUTTON_SIZES = {
-  sm: 'gap-1.5 h-7 px-2.5 text-[12px] [&>svg]:size-3.5 [&>svg]:shrink-0',
-  md: 'gap-1.5 h-8 px-3 text-[13px] [&>svg]:size-3.5 [&>svg]:shrink-0',
-  lg: 'gap-2 h-8 px-4 text-[13px] [&>svg]:size-3.5 [&>svg]:shrink-0',
+  sm: 'gap-1.5 h-7 px-3 text-[12px] rounded-full [&>svg]:size-3.5 [&>svg]:shrink-0',
+  md: 'gap-1.5 h-8 px-3.5 text-[12.5px] rounded-full [&>svg]:size-3.5 [&>svg]:shrink-0',
+  lg: 'gap-2 h-9 px-4.5 text-[13px] rounded-full [&>svg]:size-3.5 [&>svg]:shrink-0',
 } as const;
 
 export function buttonCls(variant: ButtonVariant = 'secondary', size: 'sm' | 'md' | 'lg' = 'md') {
-  return `inline-flex items-center justify-center whitespace-nowrap ${BUTTON_SIZES[size]} rounded-lg font-medium kvl-press ${FOCUS} disabled:opacity-40 disabled:cursor-not-allowed shrink-0 ${BUTTON_VARIANTS[variant]}`;
+  return `kvl-control-text inline-flex items-center justify-center whitespace-nowrap ${BUTTON_SIZES[size]} font-medium kvl-press ${FOCUS} disabled:opacity-40 disabled:cursor-not-allowed shrink-0 ${BUTTON_VARIANTS[variant]}`;
 }
 
 export function Button({
@@ -669,11 +678,12 @@ export function Callout({
   action?: React.ReactNode;
   role?: 'alert' | 'status';
 }) {
+  const inGroup = React.useContext(InGroupCtx);
   return (
-    <div role={role} className={`flex items-start gap-2.5 rounded-xl px-3 py-2.5 text-[12px] leading-[17px] bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] text-zinc-500 dark:text-zinc-400 ${className}`}>
+    <div role={role} className={`flex items-start gap-2.5 px-3.5 py-2.5 text-[12px] leading-[17px] ${inGroup ? surface.recessed : surface.group} text-zinc-600 dark:text-zinc-300 ${className}`}>
       {icon && <span className={`shrink-0 mt-px [&>svg]:size-3.5 ${CALLOUT_ICON[tone]}`}>{icon}</span>}
       <div className="flex-1 min-w-0 space-y-0.5">
-        {title && <div className="text-[12px] font-medium text-zinc-800 dark:text-zinc-100">{title}</div>}
+        {title && <div className="text-[12px] font-semibold text-zinc-900 dark:text-zinc-100">{title}</div>}
         {children && <div>{children}</div>}
       </div>
       {action && <div className="shrink-0 -my-1">{action}</div>}
@@ -687,7 +697,7 @@ export function Callout({
 export function SubLabel({ children, hint, right }: { children: React.ReactNode; hint?: React.ReactNode; right?: React.ReactNode }) {
   return (
     <div className="kvl-row flex items-center gap-1.5 px-0.5 min-h-[20px]">
-      <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 truncate">{children}</span>
+      <span className="text-[12px] font-semibold text-zinc-600 dark:text-zinc-400">{children}</span>
       {hint && <InfoHint text={hint} size={12} />}
       {right && <span className="ml-auto flex items-center gap-1.5 shrink-0 text-[12px] text-zinc-500 dark:text-zinc-400">{right}</span>}
     </div>
@@ -700,7 +710,7 @@ export function SubLabel({ children, hint, right }: { children: React.ReactNode;
  */
 export function ListGroup({ children }: { children: React.ReactNode }) {
   return (
-    <div className={`rounded-xl bg-white dark:bg-white/[0.03] ring-1 ring-zinc-900/[0.06] dark:ring-white/[0.06] divide-y ${HAIR} overflow-hidden [&>.kvl-row]:px-3.5`}>
+    <div className={`${surface.group} divide-y ${HAIR} overflow-hidden [&>.kvl-row]:px-3.5`}>
       {children}
     </div>
   );
@@ -712,17 +722,17 @@ export function ListGroup({ children }: { children: React.ReactNode }) {
 type BadgeTone = 'neutral' | 'indigo' | 'emerald' | 'amber' | 'rose' | 'fuchsia';
 
 const BADGE_TONES: Record<BadgeTone, string> = {
-  neutral: 'bg-zinc-900/[0.05] dark:bg-white/[0.07] text-zinc-500 dark:text-zinc-400',
-  indigo:  'bg-indigo-500/[0.08] dark:bg-indigo-400/[0.12] text-indigo-600 dark:text-indigo-300',
-  emerald: 'bg-emerald-500/[0.08] dark:bg-emerald-400/[0.1] text-emerald-700 dark:text-emerald-300',
-  amber:   'bg-amber-500/[0.1] dark:bg-amber-400/[0.1] text-amber-700 dark:text-amber-300',
-  rose:    'bg-rose-500/[0.08] dark:bg-rose-400/[0.1] text-rose-600 dark:text-rose-300',
-  fuchsia: 'bg-fuchsia-500/[0.08] dark:bg-fuchsia-400/[0.1] text-fuchsia-600 dark:text-fuchsia-300',
+  neutral: 'bg-black/[0.055] dark:bg-white/[0.08] text-zinc-600 dark:text-zinc-300',
+  indigo:  'bg-indigo-500/[0.10] dark:bg-indigo-400/[0.14] text-indigo-700 dark:text-indigo-300',
+  emerald: 'bg-emerald-500/[0.10] dark:bg-emerald-400/[0.14] text-emerald-700 dark:text-emerald-300',
+  amber:   'bg-amber-500/[0.12] dark:bg-amber-400/[0.14] text-amber-800 dark:text-amber-300',
+  rose:    'bg-rose-500/[0.10] dark:bg-rose-400/[0.14] text-rose-700 dark:text-rose-300',
+  fuchsia: 'bg-fuchsia-500/[0.10] dark:bg-fuchsia-400/[0.14] text-fuchsia-700 dark:text-fuchsia-300',
 };
 
 export function Badge({ tone = 'neutral', children, title, className = '' }: { tone?: BadgeTone; children: React.ReactNode; title?: string; className?: string }) {
   return (
-    <span title={title} className={`inline-flex items-center gap-1 shrink-0 whitespace-nowrap h-5 text-[11px] leading-none font-medium px-1.5 rounded-md [&>svg]:size-3 ${BADGE_TONES[tone]} ${className}`}>
+    <span title={title} className={`kvl-control-text inline-flex items-center gap-1 shrink-0 whitespace-nowrap h-5 text-[11px] leading-none font-medium px-2 rounded-full [&>svg]:size-3 ${BADGE_TONES[tone]} ${className}`}>
       {children}
     </span>
   );

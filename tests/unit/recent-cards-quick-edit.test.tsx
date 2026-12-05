@@ -11,12 +11,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React from 'react';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { toast } from 'sonner';
 import { sendMessage } from 'webext-bridge/content-script';
 import { t } from '../../src/shared/i18n';
 import type { RecentCard } from '../../src/shared/cards';
 import { RecentCards, RECENT_CARDS_KEY } from '../../src/app/components/tabs/RecentCards';
+import { openCardEditor } from '../../src/content/ui/card-editor-event';
 
 vi.mock('sonner', () => {
   const toast = vi.fn();
@@ -163,6 +164,22 @@ describe('RecentCards · inline quick edit', () => {
       window.removeEventListener('kivara-recapture-card', listener);
       host.remove();
     }
+  });
+
+  it('opens the requested row editor from the saved toast request', async () => {
+    installRegistry([
+      card(),
+      card({ id: 'card-2', word: 'other', sentence: 'Another line.', note: 'other sense' }),
+    ]);
+    // The toast was clicked while the panel was closed: the request waits in
+    // the one-slot queue and the first mount consumes it.
+    act(() => openCardEditor('card-2'));
+    render(<RecentCards />);
+
+    const note = await screen.findByLabelText(t('recent.noteLabel')) as HTMLInputElement;
+    expect(note.value).toBe('other sense');
+    // Only that row is open: one editor, not one per card.
+    expect(screen.getAllByLabelText(t('recent.noteLabel'))).toHaveLength(1);
   });
 
   it('explains instead of dispatching when no video tab owns a player', () => {

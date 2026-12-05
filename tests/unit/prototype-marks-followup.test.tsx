@@ -104,7 +104,7 @@ describe('prototype marks follow-up', () => {
     const group = screen.getByRole('radiogroup');
     const radios = screen.getAllByRole('radio');
     expect(radios).toHaveLength(3);
-    expectPanelInk(group.closest('[title]')!);
+    expectPanelInk(group.parentElement!);
     expectPanelInk(radios[0].querySelector('.kvl-glyph')!);
     expect(radios[0].querySelector('.kvl-glyph')?.getAttribute('data-ws')).toBe('new');
     expect(radios[1].querySelector('.kvl-glyph')?.getAttribute('data-ws')).toBe('learning');
@@ -126,7 +126,7 @@ describe('prototype marks follow-up', () => {
       />,
     );
 
-    const block = screen.getByTitle(t('ws.label'));
+    const block = screen.getByText(t('ws.label')).closest('div')!.parentElement as HTMLElement;
     expectPanelInk(block);
     expect(block.querySelectorAll('.kvl-glyph')).toHaveLength(1);
     expect(screen.queryAllByRole('radio')).toHaveLength(0);

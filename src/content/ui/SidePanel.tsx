@@ -18,7 +18,7 @@ import { SettingsTab } from '../../app/components/tabs/SettingsTab';
 import { VocabTab, VOCAB_TAB_ENABLED } from '../../app/components/tabs/VocabTab';
 import { useRecentCards, isPending } from '../../app/components/tabs/RecentCards';
 import { OPEN_CARDS_EVENT } from './save-actions';
-import { SegPill, FOCUS } from '../../ui/primitives/settings-primitives';
+import { SegPill, segTrack, FOCUS } from '../../ui/primitives/settings-primitives';
 import type { CardPreviewData } from '../../app/components/tabs/CardPreview';
 import type { EpisodeCue } from './EpisodeWords';
 
@@ -68,7 +68,7 @@ const POPUP_WIDTH = 440;
 const POPUP_HEIGHT = 640;
 const POPUP_PADDING = 8;
 
-const HEAD_BTN = 'w-7 h-7 inline-flex items-center justify-center rounded-lg text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+const HEAD_BTN = 'w-7.5 h-7.5 inline-flex items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 
 /** Default position with no stored one: top-right, inside the viewport. */
 function defaultPopupPosition(reserveRight = 0): PanelPosition {
@@ -315,18 +315,18 @@ export function SidePanel({
         e.stopPropagation();
         close();
       }}
-      className={`kvl-ui flex flex-col bg-white dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 shadow-2xl overflow-hidden ${
+      className={`kvl-ui flex flex-col text-zinc-900 dark:text-zinc-100 shadow-2xl overflow-hidden ${
         isDarkMode ? 'dark' : 'light'
       } ${
         isPopupMode
-          ? 'rounded-xl fixed z-50 ring-1 ring-zinc-900/[0.08] dark:ring-white/[0.08]'
-          : 'w-full h-full rounded-none border-l border-zinc-900/[0.06] dark:border-white/[0.06]'
+          ? 'rounded-2xl fixed z-50 bg-[#f5f6f9] dark:bg-[#111117] ring-1 ring-black/[0.09] dark:ring-white/[0.10]'
+          : 'w-full h-full rounded-none bg-[#f5f6f9] dark:bg-[#0c0c10] border-l border-black/[0.07] dark:border-white/[0.065] shadow-none'
       } ${isPopupMode ? 'kvl-pop-in' : ''} ${isDragging ? 'select-none' : ''}`}
       style={popupStyle}
     >
       {/* Header — drag handle in floating mode */}
       <div
-        className={`flex items-center justify-between h-16 shrink-0 pl-4 pr-3 ${
+        className={`flex items-center justify-between h-[54px] shrink-0 px-4 ${
           isPopupMode ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : ''
         }`}
         onMouseDown={handleDragStart}
@@ -334,20 +334,20 @@ export function SidePanel({
         <div className="flex items-center gap-2.5 min-w-0">
           {isPopupMode && (
             <span title={t('panel.dragHint')} className="shrink-0 -ml-1">
-              <GripVertical size={14} className="text-zinc-400 dark:text-zinc-600" aria-hidden="true" />
+              <GripVertical size={14} className="text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
             </span>
           )}
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0">
-            <BrandGlyph size={16} className="text-white" />
+          <div className="w-7.5 h-7.5 rounded-full bg-gradient-to-b from-indigo-500 to-indigo-600 shadow-[inset_0_1px_0_rgba(255,255,255,.26),0_4px_12px_-3px_rgba(79,70,229,.5)] flex items-center justify-center shrink-0">
+            <BrandGlyph size={14} className="text-white" />
           </div>
           <div className="min-w-0">
-            <div className="text-[15px] leading-5 font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white truncate">
-              Kivara <span className="text-indigo-500 dark:text-indigo-400">Lingo</span>
+            <div className="kvl-display text-[14.5px] leading-5 font-semibold text-zinc-900 dark:text-white whitespace-nowrap">
+              Kivara <span className="text-indigo-600 dark:text-indigo-400">Lingo</span>
             </div>
-            <div className="text-[12px] leading-tight text-zinc-500 dark:text-zinc-400 truncate">{t('panel.subtitle')}</div>
+            <div className="text-[11.5px] leading-tight text-zinc-500 dark:text-zinc-400 truncate mt-0.5">{t('panel.subtitle')}</div>
           </div>
         </div>
-        <div className="flex items-center gap-0.5">
+        <div className="flex items-center gap-0.5 -mr-1 shrink-0">
           {togglePopupMode && (
             <button
               type="button"
@@ -379,7 +379,9 @@ export function SidePanel({
             title={isDarkMode ? t('panel.lightMode') : t('panel.darkMode')}
             aria-label={isDarkMode ? t('panel.lightMode') : t('panel.darkMode')}
           >
-            {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
+            <span key={isDarkMode ? 'sun' : 'moon'} className="kvl-icon-spin inline-flex items-center justify-center">
+              {isDarkMode ? <Sun size={16} /> : <Moon size={16} />}
+            </span>
           </button>
           {close && (
             <button
@@ -397,7 +399,7 @@ export function SidePanel({
 
       {/* Tabs */}
       <div role="tablist" aria-label={t('a11y.panelTabs')} className="@container px-4 pb-3 shrink-0">
-        <div className="relative flex rounded-lg bg-zinc-900/[0.05] dark:bg-white/[0.06] p-0.5">
+        <div className={`relative ${segTrack}`}>
           <SegPill index={tabIndex} count={tabs.length} />
           {tabs.map((tab) => (
             <button
@@ -419,22 +421,22 @@ export function SidePanel({
                 selectTab(nextId);
                 requestAnimationFrame(() => tabRefs.current[nextId]?.focus());
               }}
-              className={`kvl-press relative z-10 flex-1 min-w-0 flex items-center justify-center gap-1.5 h-7 rounded-md text-[12px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+              className={`kvl-control-text kvl-press relative z-10 flex-1 min-w-0 flex items-center justify-center gap-1 px-1 h-7.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
                 activeTab === tab.id
-                  ? 'text-zinc-900 dark:text-white'
-                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
+                  ? 'text-zinc-950 dark:text-white'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
               <tab.icon
-                size={14}
+                size={13.5}
                 weight={activeTab === tab.id ? 'fill' : 'regular'}
                 aria-hidden="true"
-                className={`shrink-0 @max-[383px]:hidden ${activeTab === tab.id ? 'text-indigo-500 dark:text-indigo-400' : ''}`}
+                className={`shrink-0 transition-colors duration-150 @max-[412px]:hidden ${activeTab === tab.id ? 'text-indigo-600 dark:text-indigo-400' : ''}`}
               />
               <span className="truncate">{tab.label}</span>
               {tab.id === 'cards' && pendingCards > 0 && (
                 <span
-                  className="min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 dark:bg-amber-400 text-white dark:text-zinc-950 text-[9px] font-bold leading-[15px] text-center tabular-nums shrink-0 -ml-0.5"
+                  className="sl-animate-badge-pop min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 dark:bg-amber-400 text-white dark:text-zinc-950 text-[9px] font-bold leading-[15px] text-center tabular-nums shrink-0 -ml-0.5"
                   title={t('recent.queuedCount', { n: pendingCards })}
                   aria-label={t('recent.queuedCount', { n: pendingCards })}
                 >
@@ -456,7 +458,7 @@ export function SidePanel({
           aria-labelledby={`kivara-panel-tab-${tab.id}`}
           hidden={activeTab !== tab.id}
           tabIndex={0}
-          className={`flex-1 min-h-0 overflow-hidden ${FOCUS} border-t border-zinc-900/[0.06] dark:border-white/[0.06] bg-zinc-50/80 dark:bg-transparent`}
+          className={`kvl-view-enter flex-1 min-h-0 overflow-hidden ${FOCUS} border-t border-black/[0.06] dark:border-white/[0.065] bg-inherit`}
         >
           {tab.id === 'subtitles' && (
             <SubtitlesTab styles={styles} setStyles={setStyles} onOpenVocab={() => selectTab('vocab')} />

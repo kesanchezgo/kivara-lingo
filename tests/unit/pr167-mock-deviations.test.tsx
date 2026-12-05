@@ -167,7 +167,7 @@ describe('2 — the word card never flips its internal order', () => {
     expect(actions.classList.contains('border-t')).toBe(true);
     expect(inner.firstElementChild).toBe(header);
     expect(inner.lastElementChild).toBe(actions);
-    expect(actions.firstElementChild?.getAttribute('title')).toBe(t('ws.label'));
+    expect(actions.firstElementChild?.textContent).toContain(t('ws.label'));
 
     // Arrow + bridge follow the placement.
     expect(arrow.className).toContain('-top-1.5');

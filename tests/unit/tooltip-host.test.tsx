@@ -173,6 +173,40 @@ describe('TooltipHost inside a closed shadow root', () => {
   });
 });
 
+describe('TooltipHost over a light-DOM container', () => {
+  it('absorbs titles and paints the tip inside a plain element (Options / popup / onboarding)', async () => {
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    render(
+      <>
+        <button type="button" title="Abrir ajustes" data-testid="page-btn">
+          Ajustes
+        </button>
+        <TooltipHost roots={[root]} />
+      </>,
+      { container: root },
+    );
+
+    const trigger = root.querySelector<HTMLElement>('[data-testid="page-btn"]')!;
+    expect(trigger.hasAttribute('title')).toBe(false);
+    expect(trigger.getAttribute('data-kvl-tip')).toBe('Abrir ajustes');
+
+    stubLayout(trigger);
+    fireEvent.pointerOver(trigger, { clientX: 30, clientY: 30 });
+
+    const tip = await waitFor(() => {
+      const el = root.querySelector<HTMLElement>('[role="tooltip"]');
+      expect(el).not.toBeNull();
+      return el as HTMLElement;
+    });
+    // The portal target is the page's own root, not a detached body node: the
+    // page stylesheet (and its `.dark` scope) must reach the tip.
+    expect(root.contains(tip)).toBe(true);
+    expect(tip.textContent).toContain('Abrir ajustes');
+    root.remove();
+  });
+});
+
 describe('removeAttribute patch', () => {
   it('stays installed until the LAST host releases it', () => {
     const original = Element.prototype.removeAttribute;
