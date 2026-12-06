@@ -20,27 +20,32 @@ export interface AiModelOption {
   tag: string;
 }
 
+/** One picker entry with a LIVE tag (`t()` on read, not at import). */
+function modelOpt(value: string, label: string, tagKey: string): AiModelOption {
+  return { value, label, get tag() { return t(tagKey); } };
+}
+
 export const MODELS_BY_PROVIDER: Record<
   Exclude<AiProvider, 'disabled'>,
   AiModelOption[]
 > = {
   openai: [
-    { value: 'gpt-4o-mini',  label: 'GPT-4o mini',  tag: t('aimodel.fastCheap') },
-    { value: 'gpt-4o',       label: 'GPT-4o',       tag: t('aimodel.balanced') },
-    { value: 'gpt-4.1-mini', label: 'GPT-4.1 mini', tag: t('aimodel.latestLight') },
-    { value: 'gpt-4.1',      label: 'GPT-4.1',      tag: t('aimodel.topQuality') },
-    { value: 'o4-mini',      label: 'o4 mini',      tag: t('aimodel.reasoning') },
+    modelOpt('gpt-4o-mini',  'GPT-4o mini',  'aimodel.fastCheap'),
+    modelOpt('gpt-4o',       'GPT-4o',       'aimodel.balanced'),
+    modelOpt('gpt-4.1-mini', 'GPT-4.1 mini', 'aimodel.latestLight'),
+    modelOpt('gpt-4.1',      'GPT-4.1',      'aimodel.topQuality'),
+    modelOpt('o4-mini',      'o4 mini',      'aimodel.reasoning'),
   ],
   anthropic: [
-    { value: 'claude-haiku-4-5',         label: 'Claude Haiku 4.5',  tag: t('aimodel.fastStable') },
-    { value: 'claude-sonnet-4-6',        label: 'Claude Sonnet 4.6', tag: t('aimodel.recommended') },
-    { value: 'claude-opus-4-7',          label: 'Claude Opus 4.7',   tag: t('aimodel.topQuality') },
+    modelOpt('claude-haiku-4-5',  'Claude Haiku 4.5',  'aimodel.fastStable'),
+    modelOpt('claude-sonnet-4-6', 'Claude Sonnet 4.6', 'aimodel.recommended'),
+    modelOpt('claude-opus-4-7',   'Claude Opus 4.7',   'aimodel.topQuality'),
   ],
   'google-ai': [
-    { value: 'gemini-2.5-flash',      label: 'Gemini 2.5 Flash',      tag: t('aimodel.recommended1500') },
-    { value: 'gemini-2.5-flash-lite', label: 'Gemini 2.5 Flash-Lite', tag: t('aimodel.ultraLight') },
-    { value: 'gemini-2.5-pro',        label: 'Gemini 2.5 Pro',        tag: t('aimodel.topQuality') },
-    { value: 'gemini-flash-latest',   label: 'Gemini Flash latest',   tag: t('aimodel.latestRolling') },
+    modelOpt('gemini-2.5-flash',      'Gemini 2.5 Flash',      'aimodel.recommended1500'),
+    modelOpt('gemini-2.5-flash-lite', 'Gemini 2.5 Flash-Lite', 'aimodel.ultraLight'),
+    modelOpt('gemini-2.5-pro',        'Gemini 2.5 Pro',        'aimodel.topQuality'),
+    modelOpt('gemini-flash-latest',   'Gemini Flash latest',   'aimodel.latestRolling'),
   ],
   // Each endpoint hosts its own model ids, so the picker follows the selected
   // curated preset below and stays free-form everywhere else.

@@ -18,9 +18,36 @@ function detectLocale(): Locale {
   }
 }
 
-export const LOCALE: Locale = detectLocale();
+/**
+ * The locale as it looked the moment this module was imported.
+ *
+ * It is only the FALLBACK: `activeLocale()` prefers the live `chrome.i18n`
+ * answer. `navigator.language` is NOT re-read on every call on purpose — a mock
+ * without `chrome.i18n` (unit tests) would then answer 'en' from happy-dom's
+ * en-US and every assertion pinned in Spanish would flip.
+ */
+const INITIAL_LOCALE: Locale = detectLocale();
 
-/** Translate `key` into the detected locale with the given areas loaded.
+/**
+ * The UI language, resolved LIVE.
+ *
+ * `chrome.i18n.getUILanguage()` is consulted on every call, so a language
+ * change — and a test that flips it after the module graph was imported — is
+ * honoured. Module-scope `t(...)` calls used to freeze the import-time answer:
+ * a label built once at import stayed in the old language all session.
+ */
+export function activeLocale(): Locale {
+  try {
+    const fromChrome = (globalThis as { chrome?: { i18n?: { getUILanguage?: () => string } } })
+      .chrome?.i18n?.getUILanguage?.();
+    if (fromChrome) return /^en\b/i.test(fromChrome) ? 'en' : 'es';
+  } catch {
+    // fall through
+  }
+  return INITIAL_LOCALE;
+}
+
+/** Translate `key` into the ACTIVE locale with the given areas loaded.
  * Unknown keys fall back to the Spanish dictionary, then to the key itself. */
 export function makeT(areas: readonly AreaDict[]) {
   const messages: Record<Locale, StringMap> = {
@@ -28,7 +55,7 @@ export function makeT(areas: readonly AreaDict[]) {
     en: Object.assign({}, ...areas.map((a) => a.en)),
   };
   const t = (key: string, vars?: Record<string, string | number>): string => {
-    const dict = LOCALE === 'en' ? messages.en : messages.es;
+    const dict = activeLocale() === 'en' ? messages.en : messages.es;
     let out = dict[key] ?? messages.es[key] ?? key;
     if (vars) {
       for (const [name, value] of Object.entries(vars)) {

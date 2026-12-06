@@ -161,7 +161,11 @@ export function SessionHarvestCard({
       action: {
         label: t('recent.undo'),
         onClick: () => {
-          previous.forEach((status, key) => study.setStatus(key, status));
+          // Only words still marked «known» go back: if the user edited one by
+          // hand in the meantime (learning/new), that later choice wins.
+          previous.forEach((status, key) => {
+            if (study.userStatusOf(key) === 'known') study.setStatus(key, status);
+          });
         },
       },
     });

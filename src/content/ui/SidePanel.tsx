@@ -305,6 +305,15 @@ export function SidePanel({
   const close = onClose ?? (isPopupMode ? togglePopupMode : undefined);
 
   const selectTab = (id: PanelTab) => setActiveTab(id);
+  /**
+   * Cross-tab jumps inside the panel: switch AND move the keyboard with it.
+   * The tabpanel that owned the focus goes `hidden` on the switch, so without
+   * this the focus fell to <body> and Tab restarted at the top of the page.
+   */
+  const selectTabAndFocus = (id: PanelTab) => {
+    setActiveTab(id);
+    requestAnimationFrame(() => tabRefs.current[id]?.focus());
+  };
 
   return (
     <div
@@ -461,7 +470,7 @@ export function SidePanel({
           className={`kvl-view-enter flex-1 min-h-0 overflow-hidden ${FOCUS} border-t border-black/[0.06] dark:border-white/[0.065] bg-inherit`}
         >
           {tab.id === 'subtitles' && (
-            <SubtitlesTab styles={styles} setStyles={setStyles} onOpenVocab={() => selectTab('vocab')} />
+            <SubtitlesTab styles={styles} setStyles={setStyles} onOpenVocab={() => selectTabAndFocus('vocab')} />
           )}
           {tab.id === 'cards' && (
             <CardsTab
@@ -469,19 +478,19 @@ export function SidePanel({
               setMapping={setMapping}
               mockData={mockData}
               episodeLang={episodeLang}
-              onOpenVocab={() => selectTab('vocab')}
+              onOpenVocab={() => selectTabAndFocus('vocab')}
             />
           )}
           {tab.id === 'settings' && (
             <SettingsTab
               initialSection={deepLink.section}
               initialNonce={deepLink.nonce}
-              onOpenTab={(target) => selectTab(target === 'vocab' ? 'vocab' : target)}
+              onOpenTab={(target) => selectTabAndFocus(target === 'vocab' ? 'vocab' : target)}
             />
           )}
           {tab.id === 'vocab' && (
             <VocabTab
-              onOpenCards={() => selectTab('cards')}
+              onOpenCards={() => selectTabAndFocus('cards')}
               episode={episode}
               onOpenEpisodeWords={onOpenEpisodeWords}
             />

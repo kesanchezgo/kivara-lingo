@@ -103,6 +103,7 @@ export const ICON_MAP = {
   Upload: 'UploadSimple',
   Volume1: 'SpeakerLow',
   Volume2: 'SpeakerHigh',
+  VolumeX: 'SpeakerX',
   Wand2: 'MagicWand',
   X: 'X',
   Zap: 'Lightning',

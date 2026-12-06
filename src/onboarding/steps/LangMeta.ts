@@ -20,7 +20,8 @@ export type LangMeta = {
 function meta(l: LanguageInfo): LangMeta {
   return {
     code: l.code,
-    name: t(`lang.${l.code}`),
+    // LIVE name: resolved on every read, so a locale change after import shows.
+    get name() { return t(`lang.${l.code}`); },
     native: l.endonym,
     flag: l.flag,
     learn: l.learn,

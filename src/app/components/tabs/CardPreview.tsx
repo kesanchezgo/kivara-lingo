@@ -52,6 +52,9 @@ function fieldValue(
   src: FieldSource,
   card: CardPreviewData,
   aiOn: boolean,
+  /** False when the collection has no word-audio signal (no human recording,
+   *  no TTS): the preview must not promise a clip the card will not carry. */
+  wordAudio: boolean,
 ): FieldValue {
   switch (src) {
     case 'selection': return text(card.word);
@@ -73,7 +76,7 @@ function fieldValue(
     case 'sentence-audio':
     case 'tabCapture': return { kind: 'audio', what: 'sentence' };
     case 'word-audio':
-    case 'tts': return { kind: 'audio', what: 'word' };
+    case 'tts': return wordAudio ? { kind: 'audio', what: 'word' } : EMPTY;
     case 'synonyms': return list(card.synonyms);
     case 'antonyms': return list(card.antonyms);
     case 'collocations': return list(card.collocations);
@@ -202,7 +205,7 @@ function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
         )}
         {v('phonetic').kind === 'text' && (
           <span className="group/peek mt-1.5 cursor-help">
-            <span className={`block text-[14px] italic text-teal-600 dark:text-teal-400 ${peek}`}>
+            <span className={`block font-mono text-[13px] text-zinc-500 dark:text-zinc-400 ${peek}`}>
               <FieldNode value={v('phonetic')} card={card} side="front" />
             </span>
           </span>
@@ -232,11 +235,11 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <EyebrowTag>{t('cards.tplVocab')}</EyebrowTag>
-          <div className="mt-2 text-[22px] font-bold tracking-[-0.025em] leading-[1.15] text-zinc-900 dark:text-zinc-50 truncate">
+          <div className="kvl-display mt-2 text-[22px] font-bold leading-[1.15] text-zinc-900 dark:text-white truncate">
             <FieldNode value={v('word')} card={card} side="back" />
           </div>
           {v('phonetic').kind === 'text' && (
-            <div className="text-[13px] italic text-teal-600 dark:text-teal-400 mt-0.5">
+            <div className="font-mono text-[12.5px] text-zinc-500 dark:text-zinc-400 mt-0.5">
               <FieldNode value={v('phonetic')} card={card} side="back" />
             </div>
           )}
@@ -244,12 +247,12 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
         {v('word audio').kind === 'audio' && <AudioDot what="word" />}
       </div>
 
-      <div className="h-px bg-zinc-100 dark:bg-white/[0.06]" />
+      <div className="h-px bg-zinc-900/[0.06] dark:bg-white/[0.07]" />
 
       {!isEmpty(v('bilingual')) && (
         <div>
           <div className={`${tplLabel} mb-1`}>{t('cards.tplMeaning')}</div>
-          <div className="text-[15px] font-medium leading-snug text-zinc-700 dark:text-zinc-300">
+          <div className="text-[15px] font-semibold leading-snug text-zinc-800 dark:text-zinc-100">
             <FieldNode value={v('bilingual')} card={card} side="back" />
           </div>
         </div>
@@ -377,16 +380,18 @@ function GenericSide({
  * the same thing the mapping list shows.
  */
 export function CardFace({
-  side, mapping, fields, card, aiOn = false,
+  side, mapping, fields, card, aiOn = false, wordAudio = true,
 }: {
   side: 'front' | 'back';
   mapping: AnkiMapping;
   fields: string[];
   card: CardPreviewData;
   aiOn?: boolean;
+  /** Does the card carry word audio? Defaults to true (the optimistic path). */
+  wordAudio?: boolean;
 }) {
   const v: FieldOf = (field) => (fields.includes(field)
-    ? fieldValue(mapping.fieldSources[field] ?? detectFieldSource(field), card, aiOn)
+    ? fieldValue(mapping.fieldSources[field] ?? detectFieldSource(field), card, aiOn, wordAudio)
     : EMPTY);
   if (mapping.modelName === 'KivaraLingo') {
     return side === 'front' ? <KivaraFront v={v} card={card} /> : <KivaraBack v={v} card={card} />;

@@ -25,10 +25,6 @@ import { t } from '../i18n/core';
  *    languages get one of their own.
  */
 
-/** Factory deck name (the English `cards.deckDefault`). Computed through
- * `t()` so the migration compares like with like in every locale. */
-const DEFAULT_DECK_NAME = t('cards.deckDefault', { lang: t('lang.en') });
-
 export function defaultDeckName(lang: string): string {
   return t('cards.deckDefault', { lang: t(`lang.${lang}`) });
 }
@@ -41,7 +37,9 @@ export function defaultDeckName(lang: string): string {
  */
 export function migrateDecks<T extends AnkiMapping>(m: T, lang: string): T {
   if (m.decks) return m;
-  const chosen = !!m.deckName && m.deckName !== DEFAULT_DECK_NAME;
+  // Compared against the ENGLISH factory name, resolved here (not at import):
+  // the migration must compare like with like whatever the UI language is now.
+  const chosen = !!m.deckName && m.deckName !== defaultDeckName('en');
   return { ...m, decks: chosen ? { [lang]: m.deckName } : {} };
 }
 

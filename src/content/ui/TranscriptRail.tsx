@@ -17,6 +17,7 @@ import {
   AlignLeft,
   BookText,
   Check,
+  Clock,
   ChevronDown,
   ChevronUp,
   Eye,
@@ -43,6 +44,8 @@ import { normalizeIdentityKey } from '../../shared/word-identity';
 import { resolveCardTheme } from '../../shared/card-theme';
 import { markContainerAttrs, markOf, markAttrs, MARK_INK, StatusGlyph, isLearnableToken } from './wordMarks';
 import { oneNewLineIndices } from './line-marks';
+import { cardKindOf } from './save-actions';
+import { useQueuedWordKeys } from './queued-words';
 import {
   FilterChips,
   SegPill,
@@ -56,6 +59,8 @@ import {
 import { inputCls } from '../../ui/primitives/controls';
 import { useLongPress } from '../../ui/hooks/useLongPress';
 import { EpisodeWords, buildEpisodeVocabulary } from './EpisodeWords';
+import { normalizeStatusKey } from '../../shared/study/wordStatus';
+import type { CreateCardKind } from '../../shared/types';
 import { WordPopover } from './WordPopover';
 import { NoSubtitlesNotice } from './no-cues-notice';
 import { BrandGlyph } from '../../ui/BrandGlyph';
@@ -139,6 +144,12 @@ export interface TranscriptRailProps {
   onSeek(cueIndex: number): void;
   onReplay(): void;
   onReplaySlow(): void;
+  /** Replay ONE line slowly (the row's own button and the explain card). */
+  onReplaySlowLine?(cueIndex: number): void;
+  /** The word card's "see in Anki" action, when the host wires it. */
+  onSeeInAnki?(token: string): void;
+  /** The word card's "add context" action, when the host wires it. */
+  onAddContext?(token: string, sentence: string, kind: CreateCardKind): void;
   capturing?: boolean;
   autoPause: boolean;
   onToggleAutoPause(): void;
@@ -171,7 +182,8 @@ export interface TranscriptRailProps {
 export function TranscriptRail(props: TranscriptRailProps) {
   const {
     cues, noCuesNotice = false, noticePlatform, languageMismatch = null, activeIndex, lang, study, newMarks, savedWords, media, view, onViewChange,
-    onSeek, onReplay, onReplaySlow, capturing = false, autoPause, onToggleAutoPause,
+    onSeek, onReplay, onReplaySlow, onReplaySlowLine, onSeeInAnki, onAddContext,
+    capturing = false, autoPause, onToggleAutoPause,
     loop, onToggleLoop, loopRange = null, onLoopRangeChange, speed, onSpeed, playing, pauseOnExplain, onStudyPause,
     onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel,
     isDarkMode, onToggleDarkMode, onClose,
@@ -534,14 +546,40 @@ export function TranscriptRail(props: TranscriptRailProps) {
     [cues, onSaveWord],
   );
   /** Same truth the rows' saved mark uses: the deck set or the F5 cache. */
+  /**
+   * Words already waiting in the send queue (Anki unreachable). The rail reads
+   * the SAME hook the overlay and the word list use, so a card queued from the
+   * plate marks its line here too instead of offering a second save.
+   */
+  const queuedKeys = useQueuedWordKeys(lang);
+  const isWordQueued = useCallback(
+    (key: string) => queuedKeys.has(normalizeStatusKey(key)),
+    [queuedKeys],
+  );
+  /** Lines with a queued word: the row shows the amber clock and hides «+». */
+  const queuedLines = useMemo(() => {
+    const set = new Set<number>();
+    lineTokens.forEach((tokens, index) => {
+      if (savedLines.has(index)) return;
+      if (tokens.some((token) => isLearnableToken(token)
+        && (isWordQueued(token.lemma ?? token.key) || isWordQueued(token.key)))) set.add(index);
+    });
+    return set;
+  }, [lineTokens, savedLines, isWordQueued]);
+
   const isExpressionSaved = useCallback(
     (exprText: string) => {
       const key = normalizeIdentityKey(exprText);
       return savedWords.has(key)
-        || (typeof study.inAnki === 'function' && study.inAnki(key));
+        || (typeof study.inAnki === 'function' && study.inAnki(key))
+        || isWordQueued(key);
     },
-    [savedWords, study],
+    [savedWords, study, isWordQueued],
   );
+
+  /** The explain card pauses the video while it is open; its play buttons drop
+   * that pause before seeking (a stable identity: CueRow is memoised). */
+  const resumeExplainPause = useCallback(() => setExplainPaused(false), []);
 
   const closeExplain = useCallback((index: number) => {
     setExplainLine(null);
@@ -608,6 +646,22 @@ export function TranscriptRail(props: TranscriptRailProps) {
           lemma={openWord.lemma}
           isExpanded={false}
           isSaved={isWordSaved(openWord.lemma ?? openWord.key)}
+          isQueued={isWordQueued(openWord.lemma ?? openWord.key)}
+          // The card hands over the CLICK; the rail's own API takes the
+          // headword (same identity the saved check uses).
+          onSeeInAnki={onSeeInAnki
+            ? (event) => {
+              event.stopPropagation();
+              onSeeInAnki(openWord.lemma ?? openWord.key);
+            }
+            : undefined}
+          onAddContext={onAddContext
+            ? (event) => {
+              event.stopPropagation();
+              const token = openWord.lemma ?? openWord.key;
+              onAddContext(token, sentenceFor(openWord), cardKindOf(openWord.text));
+            }
+            : undefined}
           parentMWE={null}
           onToggleExpand={() => {}}
           onRejoinParent={() => {}}
@@ -754,6 +808,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
             study={study}
             onSeek={onSeek}
             lang={lang}
+            translation={translation}
             capturing={capturing}
             onSaveWord={onSaveWord
               ? (cueIndex, word) => {
@@ -894,6 +949,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 active={index === activeIndex}
                 past={index < activeIndex}
                 saved={savedLines.has(index)}
+                queued={queuedLines.has(index)}
                 inLoop={!!loopRange && index >= loopRange.start && index <= loopRange.end}
                 openTokIdx={openWord?.line === index ? openWord.tokIdx : null}
                 onOpenWord={toggleWord}
@@ -913,6 +969,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 onRevealExplain={revealExplain}
                 onReplay={onReplay}
                 onReplaySlow={onReplaySlow}
+                onReplaySlowLine={onReplaySlowLine}
+                onSeekCue={onSeek}
+                onResumeExplainPause={resumeExplainPause}
                 nativeText={nativeLines[index]}
                 nativeHits={nativeHits?.[index]}
                 nativeHidden={translation === 'hidden'}
@@ -920,7 +979,8 @@ export function TranscriptRail(props: TranscriptRailProps) {
                   translation === 'blur'
                   || (listenFirst && playing && index >= activeIndex)
                 }
-                saveWord={oneNewWord.get(index)}
+                // A queued line shows the amber clock instead of a second «+».
+                saveWord={queuedLines.has(index) ? undefined : oneNewWord.get(index)}
                 onSaveWord={onSaveWord}
                 onSaveExpr={onSaveWord ? saveExpression : undefined}
                 isExprSaved={isExpressionSaved}
@@ -991,7 +1051,13 @@ export function TranscriptRail(props: TranscriptRailProps) {
           title={withCombo(t('rail.speed'), `${combo('slower') ?? ''} / ${combo('faster') ?? ''}`)}
           onKeyDown={(event) => onRadioKeyDown(event, PLAYBACK_SPEEDS, speed, onSpeed)}
         >
-          <SegPill index={Math.max(0, PLAYBACK_SPEEDS.indexOf(speed))} count={PLAYBACK_SPEEDS.length} />
+          {/* Phantom pill guard: a speed the presets do not contain (the
+              platform's own rate, or one set elsewhere) used to clamp to slot 0
+              and paint a pill there, as if 0.75× were selected. No index, no
+              pill. */}
+          {PLAYBACK_SPEEDS.includes(speed) && (
+            <SegPill index={PLAYBACK_SPEEDS.indexOf(speed)} count={PLAYBACK_SPEEDS.length} />
+          )}
           {PLAYBACK_SPEEDS.map((value, index) => (
             <button
               key={value}
@@ -1041,6 +1107,14 @@ interface CueRowProps {
   onRevealExplain(index: number): void;
   onReplay(): void;
   onReplaySlow(): void;
+  /** Replay a cue slowly by index (the explain card's slow button). */
+  onReplaySlowLine?(cueIndex: number): void;
+  /** Seek a cue by index (the explain card's play button). */
+  onSeekCue(cueIndex: number): void;
+  /** Drop the explain card's study pause before replaying its line. */
+  onResumeExplainPause(): void;
+  /** This line has a word waiting in the send queue: amber clock, no «+». */
+  queued: boolean;
   /** The aligned native line, when the platform ships one. */
   nativeText: string | null | undefined;
   nativeHits: TextRange[] | undefined;
@@ -1076,14 +1150,33 @@ interface CueRowProps {
  * stable while they are skipped.
  */
 const CueRow = memo(function CueRow({
-  cue, index, tokens, starts, hits, active, past, saved, inLoop, openTokIdx, explaining, newMarks,
+  cue, index, tokens, starts, hits, active, past, saved, queued, inLoop, openTokIdx, explaining, newMarks,
   statusOf, prevText, nextText, lang, uiLang, nativeLang, ai, registerRow,
   onSelect, onOpenWord, onToggleExplain, onCloseExplain, onRevealExplain, onReplay, onReplaySlow,
+  onReplaySlowLine, onSeekCue, onResumeExplainPause,
   nativeText, nativeHits, nativeHidden, nativeBlurred, saveWord, onSaveWord,
   onSaveExpr, isExprSaved,
   replayCombo, replaySlowCombo, listenBlurred,
 }: CueRowProps) {
   const jump = t('rail.jumpTitle', { time: fmtTime(cue.start) });
+  // The pill exists while it has something to show: the row's own actions, the
+  // saved tick or the queued clock. A saved/queued line keeps its indicator
+  // VISIBLE at rest (`markedAtRest`) — with `ai={null}` and no hover the pill
+  // collapsed to nothing, so that state was invisible unless the pointer came.
+  const markedAtRest = (saved || queued) && !active;
+  const hasActions = active || saved || queued || Boolean(ai) || Boolean(saveWord && onSaveWord);
+  // Stable per ROW: the explain card replays the line it explains, and these
+  // identities must not change on a parent render or `memo` would rebuild all
+  // ~900 rows on every rail update.
+  const playLine = useCallback(() => {
+    onResumeExplainPause();
+    onSeekCue(index);
+  }, [onResumeExplainPause, onSeekCue, index]);
+  const playLineSlow = useCallback(() => {
+    onResumeExplainPause();
+    if (onReplaySlowLine) onReplaySlowLine(index);
+    else onReplaySlow();
+  }, [onResumeExplainPause, onReplaySlowLine, onReplaySlow, index]);
   // Stable per row: the explanation's save button must not defeat `memo`.
   const saveExpression = useCallback(
     (text: string) => onSaveExpr?.(index, text),
@@ -1137,9 +1230,14 @@ const CueRow = memo(function CueRow({
             {fmtTime(cue.start)}
             <span className="sr-only">{jump}</span>
           </span>
+          {/* Source text and the aligned native line share ONE column, and both
+              live INSIDE `[role="button"]`: the translated line used to be a
+              sibling of the clickable body, so clicking the translation (the
+              line the learner actually reads) selected nothing. */}
+          <div className="min-w-0 flex-1">
           <p
             {...markContainerAttrs(newMarks, newMarks === 'i1' && !!saveWord)}
-            className={`min-w-0 flex-1 text-[13px] leading-relaxed whitespace-pre-line transition-colors duration-200 ${
+            className={`text-[13px] leading-relaxed whitespace-pre-line transition-colors duration-200 ${
               listenBlurred ? 'blur-[3px] select-none' : ''
             } ${
               active
@@ -1166,7 +1264,6 @@ const CueRow = memo(function CueRow({
                   data-rail-tok={`${index}-${tokenIndex}`}
                   data-tok-idx={railTokId(index, tokenIndex)}
                   data-active={wordOpen || undefined}
-                  title={t('rail.wordLookupHint')}
                   // Shift+click is the A–B range gesture: let it reach the row.
                   onClick={(event) => {
                     if (event.shiftKey) return;
@@ -1185,25 +1282,29 @@ const CueRow = memo(function CueRow({
               );
             })}
           </p>
+          {nativeText && !nativeHidden && (
+            <p
+              data-kvl-native={index}
+              tabIndex={nativeBlurred ? 0 : undefined}
+              className={`mt-1 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400 whitespace-pre-line rounded outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                nativeBlurred
+                  ? 'blur-[3px] select-none group-hover/cue:blur-none group-focus-within/cue:blur-none'
+                  : ''
+              }`}
+            >
+              {nativeHits ? highlight(nativeText, 0, nativeHits) : nativeText}
+            </p>
+          )}
+          </div>
         </div>
       </div>
 
-      {nativeText && !nativeHidden && (
-        <p
-          data-kvl-native={index}
-          tabIndex={nativeBlurred ? 0 : undefined}
-          className={`mt-1 pl-[3.25rem] pr-3 text-[12px] leading-snug text-zinc-500 dark:text-zinc-400 whitespace-pre-line rounded outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-            nativeBlurred
-              ? 'blur-[3px] select-none group-hover/cue:blur-none group-focus-within/cue:blur-none'
-              : ''
-          }`}
-        >
-          {nativeHits ? highlight(nativeText, 0, nativeHits) : nativeText}
-        </p>
-      )}
-
-      {(active || ai || saveWord) && (
-        <div className="absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-full bg-white dark:bg-[#1b1b26] ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_4px_12px_-2px_rgba(0,0,0,.10)] dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,.55)] p-0.5 opacity-0 pointer-events-none group-hover/cue:opacity-100 group-hover/cue:pointer-events-auto group-focus-within/cue:opacity-100 group-focus-within/cue:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto">
+      {hasActions && (
+        <div className={`absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-full bg-white dark:bg-[#1b1b26] ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_4px_12px_-2px_rgba(0,0,0,.10)] dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,.55)] p-0.5 ${
+          markedAtRest
+            ? 'opacity-100'
+            : 'opacity-0 pointer-events-none group-hover/cue:opacity-100 group-hover/cue:pointer-events-auto group-focus-within/cue:opacity-100 group-focus-within/cue:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto'
+        }`}>
           {saveWord && onSaveWord && (
             <MiniButton
               title={t('rail.saveWordTitle', { word: saveWord })}
@@ -1231,11 +1332,22 @@ const CueRow = memo(function CueRow({
           )}
           {saved && (
             <span
+              data-rail-saved
               title={t('rail.saved')}
               aria-label={t('rail.saved')}
               className="w-6 h-6 flex items-center justify-center text-emerald-500 dark:text-emerald-400"
             >
               <Check size={11} weight="bold" className="kvl-check-pop" />
+            </span>
+          )}
+          {queued && (
+            <span
+              data-rail-queued
+              title={t('queue.alreadyQueued')}
+              aria-label={t('queue.alreadyQueued')}
+              className="w-6 h-6 flex items-center justify-center text-amber-500 dark:text-amber-400"
+            >
+              <Clock size={11} weight="bold" />
             </span>
           )}
         </div>
@@ -1253,8 +1365,10 @@ const CueRow = memo(function CueRow({
           ai={ai}
           onClose={() => onCloseExplain(index)}
           onReady={() => onRevealExplain(index)}
-          onPlayCue={onReplay}
-          onPlayCueSlow={onReplaySlow}
+          // The card explains THIS line: its play buttons replay it, not
+          // whatever the video happens to be on.
+          onPlayCue={playLine}
+          onPlayCueSlow={playLineSlow}
           onSaveExpr={onSaveExpr ? saveExpression : undefined}
           isExprSaved={isExprSaved}
         />

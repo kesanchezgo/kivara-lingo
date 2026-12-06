@@ -753,6 +753,9 @@ export function WordPopover({
       bodyCapRef.current = placement.bodyMaxHeight;
       el.style.maxHeight = `${geometryRef.current.chrome + placement.bodyMaxHeight}px`;
       body.style.maxHeight = `${placement.bodyMaxHeight}px`;
+      // The arrow has to keep pointing at the word after the clamp: `left-1/2`
+      // only works while the card is centred on it.
+      if (arrowRef.current) arrowRef.current.style.left = `${placement.arrowLeft}px`;
       if (bridgeRef.current) {
         if (placement.side === 'top') {
           bridgeRef.current.style.top = '100%';
@@ -1005,7 +1008,7 @@ export function WordPopover({
           <button
             type="button"
             onClick={handleSpeak}
-            title={t('popover.playPronunciation')}
+            title={t('popover.pronounceKeyHint')}
             aria-label={t('popover.playPronunciation')}
             className="w-7.5 h-7.5 rounded-full bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] hover:bg-indigo-500/[0.18] dark:hover:bg-indigo-400/[0.22] text-indigo-600 dark:text-indigo-300 flex items-center justify-center shrink-0 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >

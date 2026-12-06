@@ -2938,7 +2938,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onViewChange={(view) => railViewStore.set(view)}
               onSeek={(index) => studyPlayback.seekCue(index)}
               onReplay={studyPlayback.replay}
-              onReplaySlow={studyPlayback.replaySlow}
+              // Explicit wrappers: the raw callback would receive the click
+              // event as its cue index.
+              onReplaySlow={() => studyPlayback.replaySlow()}
+              onReplaySlowLine={(index) => studyPlayback.replaySlow(index)}
               capturing={captureView !== null}
               autoPause={study.autoPauseCue}
               onToggleAutoPause={() => {
@@ -2972,6 +2975,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 void Promise.resolve(gloss).then((g) =>
                   handleSaveCard(word, sentence, undefined, g, undefined, phrase));
               }}
+              onSeeInAnki={handleSeeInAnki}
+              onAddContext={handleAddContext}
               uiLang={currentLocale()}
               nativeLang={useKivaraStore.getState().translate.targetLanguage}
               panelOpen={panelOpen}

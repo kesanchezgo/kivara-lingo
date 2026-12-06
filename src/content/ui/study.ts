@@ -281,9 +281,13 @@ export function useWordStudy(langArg?: string): WordStudy {
     (tokenKey: string) => normalizeStatusKey(tokenKey) in anki,
     [anki],
   );
+  // LIVE read, not the render's `marks` snapshot: the Undo inside a toast
+  // fires seconds later (and after unmounts/re-renders), so a captured closure
+  // answered with the state as it was at click time and "did the user edit this
+  // word after we touched it?" was unanswerable.
   const userStatusOf = useCallback(
-    (tokenKey: string) => marks[normalizeStatusKey(tokenKey)],
-    [marks],
+    (tokenKey: string) => stores.status.get()[normalizeStatusKey(tokenKey)],
+    [stores],
   );
   const changeSelfLevel = useCallback((level: StudyLevel | null) => setSelfLevel(lang, level), [lang]);
   const saveTest = useCallback(

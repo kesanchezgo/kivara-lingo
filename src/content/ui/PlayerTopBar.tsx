@@ -137,7 +137,12 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
 
       {/* ── Right: the listen-first witness + the study badges ─────────── */}
       <div className={`flex items-center gap-1.5 shrink-0 ${capsulePointer}`}>
-        {(reading || condenseSilences) && (
+        {/* `interactive`, not just the mode flags: the inner wrapper claims
+            `pointer-events-auto` unconditionally, so with the bar faded out (or
+            while a native popup / capture owns the pointer) an INVISIBLE row
+            kept swallowing clicks meant for the video and Netflix's own menus.
+            The witness below keeps its own gate (`witness`) untouched. */}
+        {interactive && (reading || condenseSilences) && (
           <div className="pointer-events-auto flex items-center gap-1.5">
             {reading && (
               <button

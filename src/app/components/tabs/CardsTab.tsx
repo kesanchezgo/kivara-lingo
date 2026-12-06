@@ -44,7 +44,8 @@ interface CardsTabProps {
   onOpenVocab?: () => void;
 }
 
-const FALLBACK_DECKS = [t('cards.wordField'), 'Default'];
+/** Used when Anki answered with no decks: resolved in render, not at import. */
+const fallbackDecks = (): string[] => [t('cards.wordField'), 'Default'];
 const FALLBACK_MODELS = ['KivaraLingo', 'Basic'];
 const FALLBACK_FIELDS: Record<string, string[]> = {
   'KivaraLingo': ['word', 'phonetic', 'sentence', 'translation', 'bilingual', 'monolingual', 'picture', 'sentence audio', 'word audio'],
@@ -54,16 +55,17 @@ const FALLBACK_FIELDS: Record<string, string[]> = {
 // Use the shared detector — no duplicate regex here.
 const detectSource = detectFieldSource;
 
-/** Copy shown next to a ping failure. The code is the production enum; the
- * labels resolve through `t()` so nothing user-visible is a literal. */
-const PING_ERROR_LABEL: Record<AnkiPingErrorCode, string> = {
-  NETWORK:  t('cards.ankiDown'),
-  CORS:     t('cards.ankiCors'),
-  TIMEOUT:  t('cards.ankiTimeout'),
-  HTTP:     t('cards.ankiHttp'),
-  ANKI:     t('cards.ankiInternal'),
-  API_KEY:  t('cards.ankiApiKeyWrong'),
-  LOOPBACK_REFUSED: t('cards.ankiLoopbackRefused'),
+/** Copy shown next to a ping failure. The code is the production enum and the
+ * KEY is what lives here: the text resolves in render, so a locale change after
+ * import is honoured instead of freezing the import-time language. */
+const PING_ERROR_LABEL_KEY: Record<AnkiPingErrorCode, string> = {
+  NETWORK:  'cards.ankiDown',
+  CORS:     'cards.ankiCors',
+  TIMEOUT:  'cards.ankiTimeout',
+  HTTP:     'cards.ankiHttp',
+  ANKI:     'cards.ankiInternal',
+  API_KEY:  'cards.ankiApiKeyWrong',
+  LOOPBACK_REFUSED: 'cards.ankiLoopbackRefused',
 };
 
 /** Extra hint under the error: "open Anki" when it does not answer, the
@@ -323,11 +325,11 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
   }, [ankiFields, fieldFilter, onlyUnmapped, mapping.fieldSources]);
 
   const connError = conn === 'error'
-    ? (pingCode ? PING_ERROR_LABEL[pingCode] : pingError ?? t('cards.ankiUnknown'))
+    ? (pingCode ? t(PING_ERROR_LABEL_KEY[pingCode]) : pingError ?? t('cards.ankiUnknown'))
     : null;
   const pingHintKey = pingCode ? (PING_ERROR_HINT[pingCode] ?? 'cards.ankiNeedOpenHint') : 'cards.ankiNeedOpenHint';
 
-  const deckList = decks.length ? decks : FALLBACK_DECKS;
+  const deckList = decks.length ? decks : fallbackDecks();
   const deckOptionsFor = (d: string) => (d && !deckList.includes(d) ? [d, ...deckList] : deckList);
 
   return (
@@ -655,7 +657,16 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
                 className="[grid-area:1/1] min-w-0 rounded-2xl bg-white dark:bg-[#14141b] ring-1 ring-black/[0.07] dark:ring-white/[0.08] shadow-[0_1px_2px_rgba(0,0,0,.04),0_12px_32px_-16px_rgba(0,0,0,.22)] dark:shadow-[0_1px_0_rgba(255,255,255,.04)_inset,0_16px_40px_-20px_rgba(0,0,0,.8)] p-5 flex flex-col justify-center"
                 style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: side === 'back' ? 'rotateY(180deg)' : undefined }}
               >
-                <CardFace side={side} mapping={mapping} fields={ankiFields} card={mockData} aiOn={aiOn} />
+                <CardFace
+                  side={side}
+                  mapping={mapping}
+                  fields={ankiFields}
+                  card={mockData}
+                  aiOn={aiOn}
+                  // The preview must not draw a word-audio badge when the
+                  // collection has no recording and no TTS for this language.
+                  wordAudio={pron.kind !== null}
+                />
               </div>
             ))}
           </div>

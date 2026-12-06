@@ -27,7 +27,7 @@
  */
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, Plus, Search, X } from '../../ui/icons';
+import { Check, Clock, Plus, Search, X } from '../../ui/icons';
 import { t, useLocale } from '../../shared/i18n';
 import { foldForSearch } from '../../shared/study/textSearch';
 import { tokenizeSentence } from '../nlp/tokenize';
@@ -37,8 +37,10 @@ import { StatusGlyph, MARK_INK, isLearnableToken } from './wordMarks';
 import { FilterChips, FOCUS, buttonCls } from '../../ui/primitives/settings-primitives';
 import { inputCls } from '../../ui/primitives/controls';
 import { coverageVerdictKey, episodeCoverage } from '../../app/components/tabs/episodeCoverage';
-import type { CreateCardKind } from '../../shared/types';
+import type { CreateCardKind, TranslationMode } from '../../shared/types';
 import type { StudyBinding } from './study';
+import { useQueuedWordKeys } from './queued-words';
+import { useKivaraStore } from '../../shared/use-kivara-store';
 
 const PAGE_SIZE = 40;
 const FILTERS: readonly WordStatus[] = ['new', 'learning', 'known'];
@@ -170,12 +172,22 @@ export interface EpisodeWordsProps {
   capturing?: boolean;
   /** Episode language, for the i+1 check (the builder's value). */
   lang?: string;
+  /**
+   * Translation visibility for the inline gloss. Defaults to the shared study
+   * preference so the rail (which passes it) and this view never disagree.
+   */
+  translation?: TranslationMode;
 }
 
 function EpisodeWordsView({
-  words, study, onSeek, onSaveWord, capturing = false, lang = 'en',
+  words, study, onSeek, onSaveWord, capturing = false, lang = 'en', translation,
 }: EpisodeWordsProps) {
   const locale = useLocale();
+  const storeTranslation = useKivaraStore((state) => state.study.translation);
+  const mode = translation ?? storeTranslation;
+  // Words already waiting in the send queue for THIS language: their rows show
+  // the amber clock and hide the «+» instead of offering a duplicate save.
+  const queuedKeys = useQueuedWordKeys(lang);
   const [filter, setFilter] = useState<WordStatus>('new');
   const [shown, setShown] = useState(PAGE_SIZE);
   const [query, setQuery] = useState('');
@@ -263,7 +275,14 @@ function EpisodeWordsView({
     study.setStatus(word.key, status);
     toast(t(status === 'known' ? 'ws.ep.markedKnown' : 'ws.ep.markedNew', { word: word.label }), {
       duration: 5000,
-      action: { label: t('recent.undo'), onClick: () => study.setStatus(word.key, previous) },
+      action: {
+        label: t('recent.undo'),
+        // Undo only while the row still carries the mark we applied: a manual
+        // change made in between must not be reverted by this toast.
+        onClick: () => {
+          if (study.userStatusOf(word.key) === status) study.setStatus(word.key, previous);
+        },
+      },
     });
   };
 
@@ -449,6 +468,8 @@ function EpisodeWordsView({
                 : t('ws.ep.jumpTitle', { time: fmtTime(word.start) });
               const occurrenceText = t(word.count === 1 ? 'ws.ep.countOne' : 'ws.ep.count', { n: word.count });
               const saveLabel = t('ws.ep.saveWord', { word: word.label });
+              const inDeck = study.inAnki(word.key);
+              const inQueue = !inDeck && queuedKeys.has(normalizeStatusKey(word.key));
               return (
                 <li
                   key={word.key}
@@ -457,24 +478,46 @@ function EpisodeWordsView({
                   className="group/w flex items-center gap-2.5 min-h-[40px] pl-2.5 pr-1.5 rounded-xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
                 >
                   <span className="w-3 shrink-0 flex items-center justify-center"><StatusGlyph status={word.status} expr={word.expr} tint /></span>
-                  <button
-                    type="button"
-                    data-ep-word
-                    // The label's title advertises the occurrence CYCLE, so the
-                    // click walks it (the same gesture as the «×N» chip) instead
-                    // of jumping to the first cue and staying there.
-                    onClick={() => jumpOccurrence(word)}
-                    title={[jump, word.forms.join(', ')].filter(Boolean).join(' · ')}
-                    className={`min-w-0 truncate text-left text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-300 rounded px-0.5 -mx-0.5 ${FOCUS}`}
-                  >
-                    {word.label}
-                    <span className="sr-only">{` — ${jump}`}</span>
-                  </button>
+                  <div className="min-w-0 flex-1 flex items-baseline gap-2">
+                    <button
+                      type="button"
+                      data-ep-word
+                      // The label's title advertises the occurrence CYCLE, so the
+                      // click walks it (the same gesture as the «×N» chip) instead
+                      // of jumping to the first cue and staying there.
+                      onClick={() => jumpOccurrence(word)}
+                      title={[jump, word.forms.join(', ')].filter(Boolean).join(' · ')}
+                      className={`shrink-0 max-w-[50%] truncate text-left text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-300 rounded px-0.5 -mx-0.5 ${FOCUS}`}
+                    >
+                      {word.label}
+                      <span className="sr-only">{` — ${jump}`}</span>
+                    </button>
+                    {/* The learner-language gloss, muted next to the headword,
+                        following the same translation preference as the plate
+                        (blurred, visible or hidden). */}
+                    {mode !== 'hidden' && word.gloss && (
+                      <span
+                        data-ep-gloss
+                        className={`min-w-0 truncate text-[12px] leading-4 text-zinc-500 dark:text-zinc-400 ${
+                          mode === 'blur' ? 'blur-[3px] select-none' : ''
+                        }`}
+                      >
+                        {word.gloss}
+                      </span>
+                    )}
+                  </div>
                   {/* Green = in Anki, in any status (same as the word card). */}
-                  {study.inAnki(word.key) && (
+                  {inDeck && (
                     <span className="shrink-0 inline-flex text-emerald-600 dark:text-emerald-400" title={t('ws.ep.inAnki')} data-in-anki>
                       <Check size={12} weight="bold" aria-hidden="true" />
                       <span className="sr-only">{t('ws.ep.inAnki')}</span>
+                    </span>
+                  )}
+                  {/* Amber = already waiting in the send queue (Anki was down). */}
+                  {inQueue && (
+                    <span className="shrink-0 inline-flex text-amber-600 dark:text-amber-400" title={t('queue.alreadyQueued')} data-in-queue>
+                      <Clock size={12} weight="bold" aria-hidden="true" />
+                      <span className="sr-only">{t('queue.alreadyQueued')}</span>
                     </span>
                   )}
                   {word.level && <span className={META_BADGE} title={t('wp.cefrLevel', { level: word.level })}>{word.level}</span>}
@@ -484,19 +527,19 @@ function EpisodeWordsView({
                       data-ep-occ
                       onClick={() => jumpOccurrence(word)}
                       title={jump}
-                      className={`ml-auto shrink-0 h-5 px-1.5 rounded-full text-[11.5px] tabular-nums text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.08] dark:bg-indigo-400/[0.13] hover:bg-indigo-500/[0.16] dark:hover:bg-indigo-400/[0.20] ${FOCUS}`}
+                      className={`shrink-0 h-5 px-1.5 rounded-full text-[11.5px] tabular-nums text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.08] dark:bg-indigo-400/[0.13] hover:bg-indigo-500/[0.16] dark:hover:bg-indigo-400/[0.20] ${FOCUS}`}
                     >
                       <span aria-hidden="true">×{word.count}</span>
                       <span className="sr-only">{`${occurrenceText} — ${jump}`}</span>
                     </button>
                   ) : (
-                    <span className="ml-auto shrink-0 text-[12px] tabular-nums text-zinc-400 dark:text-zinc-400" title={occurrenceText}>
+                    <span className="shrink-0 text-[12px] tabular-nums text-zinc-400 dark:text-zinc-400" title={occurrenceText}>
                       <span aria-hidden="true">×{word.count}</span>
                       <span className="sr-only">{occurrenceText}</span>
                     </span>
                   )}
                   {/* Capture-flow save: without a handler it marks the word known. */}
-                  {word.status !== 'known' && !study.inAnki(word.key) && (
+                  {word.status !== 'known' && !inDeck && !inQueue && (
                     <button
                       type="button"
                       data-ep-save

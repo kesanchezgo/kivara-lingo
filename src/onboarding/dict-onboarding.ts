@@ -52,39 +52,45 @@ export interface OnboardingDictPack {
   disabledReason?: string;
 }
 
+/** One curated pack with LIVE copy (`t()` on read, not at import). */
+function pack(
+  file: string,
+  title: string,
+  descriptionKey: string,
+  size: string,
+  sizeMb: number,
+  defaultSelected: boolean,
+  tier: OnboardingDictPack['tier'],
+  benefitKey: string,
+  disabledKey?: string,
+): OnboardingDictPack {
+  const out: OnboardingDictPack = {
+    url: `${PACKS_BASE_URL}/${file}`,
+    title,
+    get description() { return t(descriptionKey); },
+    size,
+    sizeMb,
+    defaultSelected,
+    tier,
+    get benefit() { return t(benefitKey); },
+    disabledInOnboarding: Boolean(disabledKey),
+  };
+  // `defineProperty`, not a spread: spreading an object literal COPIES the
+  // getter's VALUE, which would freeze this string in the import-time language.
+  if (disabledKey) {
+    Object.defineProperty(out, 'disabledReason', {
+      enumerable: true,
+      configurable: true,
+      get: () => t(disabledKey),
+    });
+  }
+  return out;
+}
+
 export const CURATED_DICT_PACKS: OnboardingDictPack[] = [
-  {
-    url: `${PACKS_BASE_URL}/kty-en-es.zip`,
-    title: 'Wiktionary EN→ES',
-    description: t('dictob.enEsDesc'),
-    size: '≈1.5 MB',
-    sizeMb: 1.5,
-    defaultSelected: true,
-    tier: 'core',
-    benefit: t('onb.essential'),
-  },
-  {
-    url: `${PACKS_BASE_URL}/kty-en-ipa.zip`,
-    title: 'Wiktionary EN IPA',
-    description: t('dictob.enIpaDesc'),
-    size: '≈5 MB',
-    sizeMb: 5,
-    defaultSelected: true,
-    tier: 'recommended',
-    benefit: t('dictob.enIpaBenefit'),
-  },
-  {
-    url: `${PACKS_BASE_URL}/kty-en-en.zip`,
-    title: 'Wiktionary EN→EN',
-    description: t('dictob.enEnDesc'),
-    size: '≈127 MB',
-    sizeMb: 127,
-    defaultSelected: false,
-    tier: 'premium',
-    benefit: t('dictob.enEnBenefit'),
-    disabledInOnboarding: true,
-    disabledReason: t('dictob.enEnDisabled'),
-  },
+  pack('kty-en-es.zip', 'Wiktionary EN→ES', 'dictob.enEsDesc', '≈1.5 MB', 1.5, true, 'core', 'onb.essential'),
+  pack('kty-en-ipa.zip', 'Wiktionary EN IPA', 'dictob.enIpaDesc', '≈5 MB', 5, true, 'recommended', 'dictob.enIpaBenefit'),
+  pack('kty-en-en.zip', 'Wiktionary EN→EN', 'dictob.enEnDesc', '≈127 MB', 127, false, 'premium', 'dictob.enEnBenefit', 'dictob.enEnDisabled'),
 ];
 
 /**

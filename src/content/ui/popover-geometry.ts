@@ -50,6 +50,12 @@ interface PopoverPlacement {
    * card grows/shrinks upward from the far edge. Undefined on the bottom side.
    */
   bottomOffset?: number;
+  /**
+   * The little diamond's left edge, card-local px. It follows the WORD, not
+   * the card: when the card clamps against a frame edge the word is no longer
+   * under the card's centre, and a centred arrow would point at nothing.
+   */
+  arrowLeft: number;
   /** The word↔card gap the hover bridge must span, screen px. */
   gapPx: number;
   /** Hover-bridge geometry, relative to the card's own box (layout px). */
@@ -98,6 +104,9 @@ export function computePopoverPlacement(frame: PopoverFrame): PopoverPlacement {
   // hand travels. It must reach the word even when the clamp shifted the
   // card: from the card's near edge across to the word's centre (± 24 px).
   const tokenCenterLocal = parent.left - boundary.left + parent.width / 2 - leftEdge;
+  // The arrow tracks that same centre, kept inside the rounded corners.
+  const arrowInset = Math.min(18, cardWidth / 2);
+  const arrowLeft = Math.max(arrowInset, Math.min(cardWidth - arrowInset, tokenCenterLocal));
   const bridgeLeft = Math.min(0, tokenCenterLocal - 40);
   const bridgeWidth = Math.max(cardWidth, tokenCenterLocal + 40) - bridgeLeft;
 
@@ -115,5 +124,5 @@ export function computePopoverPlacement(frame: PopoverFrame): PopoverPlacement {
     ? Math.max(0, boundary.bottom - (parent.top - gapScreen))
     : undefined;
 
-  return { side, leftEdge, bodyMaxHeight: Math.max(0, cardHeight - chrome), topOffset, bottomOffset, gapPx, bridgeLeft, bridgeWidth };
+  return { side, leftEdge, bodyMaxHeight: Math.max(0, cardHeight - chrome), topOffset, bottomOffset, arrowLeft, gapPx, bridgeLeft, bridgeWidth };
 }

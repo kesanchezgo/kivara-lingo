@@ -26,52 +26,37 @@ export interface PermissionGroup {
   providers: readonly string[];
 }
 
+/** One group with LIVE copy: the labels are read on every access, so a
+ * locale change after import is honoured (a literal `t()` froze it). */
+function hostGroup(
+  id: string,
+  labelKey: string,
+  hintKey: string,
+  providers: readonly string[],
+): PermissionGroup {
+  return {
+    id,
+    get label() { return t(labelKey); },
+    get hint() { return t(hintKey); },
+    providers,
+  };
+}
+
 /** Translation, AI, TTS, media and packs each get their own switch: a user
  * who only wants DeepL never grants the other dictionary origins. */
 export const HOST_GROUPS: PermissionGroup[] = [
-  {
-    id: 'dict',
-    label: t('perm.groupDict'),
-    hint: t('perm.groupDictHint'),
-    // From the shared list: the popup grants this same set in one click, so the
-    // two sides cannot drift (see `shared/core-host-groups.ts`).
-    providers: CORE_DICT_PROVIDERS,
-  },
-  {
-    id: 'translate',
-    label: t('perm.groupTranslate'),
-    hint: t('perm.groupTranslateHint'),
-    providers: CORE_TRANSLATE_PROVIDERS,
-  },
-  {
-    id: 'ai',
-    label: t('perm.groupAi'),
-    hint: t('perm.groupAiHint'),
-    providers: ['ai:openai', 'ai:anthropic', 'ai:google-ai', 'ai:openai-compatible'],
-  },
-  {
-    id: 'tts',
-    label: t('perm.groupTts'),
-    hint: t('perm.groupTtsHint'),
-    providers: ['tts:google', 'tts:elevenlabs'],
-  },
-  {
-    id: 'media',
-    label: t('perm.groupMedia'),
-    hint: t('perm.groupMediaHint'),
-    providers: [
-      'vip:unsplash', 'vip:pixabay', 'vip:openverse', 'vip:bing', 'vip:ddg',
-      'vip:wikimedia', 'vip:forvo', 'vip:lingualibre', 'video:youglish',
-    ],
-  },
-  {
-    id: 'packs',
-    label: t('perm.groupPacks'),
-    hint: t('perm.groupPacksHint'),
-    providers: ['packs:cdn'],
-  },
+  // From the shared lists: the popup grants the same sets in one click, so the
+  // two sides cannot drift (see `shared/core-host-groups.ts`).
+  hostGroup('dict', 'perm.groupDict', 'perm.groupDictHint', CORE_DICT_PROVIDERS),
+  hostGroup('translate', 'perm.groupTranslate', 'perm.groupTranslateHint', CORE_TRANSLATE_PROVIDERS),
+  hostGroup('ai', 'perm.groupAi', 'perm.groupAiHint', ['ai:openai', 'ai:anthropic', 'ai:google-ai', 'ai:openai-compatible']),
+  hostGroup('tts', 'perm.groupTts', 'perm.groupTtsHint', ['tts:google', 'tts:elevenlabs']),
+  hostGroup('media', 'perm.groupMedia', 'perm.groupMediaHint', [
+    'vip:unsplash', 'vip:pixabay', 'vip:openverse', 'vip:bing', 'vip:ddg',
+    'vip:wikimedia', 'vip:forvo', 'vip:lingualibre', 'video:youglish',
+  ]),
+  hostGroup('packs', 'perm.groupPacks', 'perm.groupPacksHint', ['packs:cdn']),
 ];
-
 export function originsFor(providers: readonly string[]): string[] {
   const out = new Set<string>();
   for (const id of providers) for (const host of providerHosts(id)) out.add(host);
