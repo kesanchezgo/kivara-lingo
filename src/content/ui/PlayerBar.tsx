@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft, ChevronLeft, ChevronRight, Layers, Maximize, Pause, Play, Repeat,
-  RotateCcw, SkipForward, Subtitles, Volume1, Volume2,
+  RotateCcw, SkipForward, Subtitles, Volume1, Volume2, VolumeX,
 } from '../../ui/icons';
 import { BrandGlyph } from '../../ui/BrandGlyph';
 import { t } from '../../shared/i18n';
@@ -449,16 +449,20 @@ function VolumeControl({ video, onSetVolume, onSetMuted }: {
     else if (value === 0) applyMuted(true);
   };
   const level = muted ? 0 : volume;
+  // Three glyphs, not two: a speaker with an X reads as SILENT, the low-wave
+  // speaker as quiet, the high-wave one as loud. `key` re-mounts the span so
+  // `kvl-icon-morph` animates the swap instead of repainting in place.
+  const glyphKey = level === 0 ? 'mute' : level < 0.5 ? 'low' : 'high';
   return (
     <div className="flex items-center gap-1.5 group/volume">
       <button
         type="button"
         onClick={toggleMute}
-        aria-label={muted || volume === 0 ? t('player.unmute') : t('player.mute')}
+        aria-label={level === 0 ? t('player.unmute') : t('player.mute')}
         className={SMALL}
       >
-        <span key={muted || volume === 0 ? 'mute' : 'volume'} className="kvl-icon-morph inline-flex items-center justify-center">
-          {muted || volume === 0 ? <Volume1 size={18} /> : <Volume2 size={18} />}
+        <span key={glyphKey} className="kvl-icon-morph inline-flex items-center justify-center">
+          {level === 0 ? <VolumeX size={18} /> : level < 0.5 ? <Volume1 size={18} /> : <Volume2 size={18} />}
         </span>
       </button>
       {/* The Kivara track slides out on hover/focus; the REAL input lives on

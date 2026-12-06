@@ -29,33 +29,41 @@ export interface ShortcutDef {
   defaultCombo: string;
 }
 
+/**
+ * One entry with a LIVE label: `t()` runs on every read, so a locale change
+ * after import is honoured (a literal `label: t(key)` froze the import-time
+ * language for the whole session).
+ */
+function def(id: string, key: string, defaultCombo: string): ShortcutDef {
+  return { id, get label() { return t(key); }, defaultCombo };
+}
+
 export const SHORTCUT_DEFS: ShortcutDef[] = [
-  { id: 'save',    label: t('shortcut.save'),          defaultCombo: 'Ctrl+Shift+S' },
-  { id: 'toggle',  label: t('shortcut.toggleSubs'),    defaultCombo: 'Alt+C' },
-  { id: 'replay',  label: t('shortcut.replay'),        defaultCombo: 'Alt+R' },
-  { id: 'recap',   label: t('shortcut.recap'),         defaultCombo: 'Alt+V' },
-  { id: 'panel',   label: t('shortcut.panel'),         defaultCombo: 'Alt+K' },
+  def('save',    'shortcut.save',          'Ctrl+Shift+S'),
+  def('toggle',  'shortcut.toggleSubs',    'Alt+C'),
+  def('replay',  'shortcut.replay',        'Alt+R'),
+  def('recap',   'shortcut.recap',         'Alt+V'),
+  def('panel',   'shortcut.panel',         'Alt+K'),
   // ── F6: the nine page shortcuts (docs/REDESIGN-V2.md §3 H15) ───────────
   // Chrome allows at most four `suggested_key` entries per extension and the
   // manifest already uses all four, so these live only in the in-page keydown
   // handler (which honours `eventPathIsEditable`).
-  { id: 'prev',       label: t('shortcut.prev'),         defaultCombo: 'Alt+A' },
-  { id: 'replaySlow', label: t('shortcut.replaySlow'),   defaultCombo: 'Alt+Shift+R' },
+  def('prev',       'shortcut.prev',         'Alt+A'),
+  def('replaySlow', 'shortcut.replaySlow',   'Alt+Shift+R'),
   // D9: Alt+D is Chrome's "focus the address bar" on Windows and Linux and the
   // page never sees the keydown there. Alt+Z is the agreed replacement; a user
   // who prefers Alt+X rebinds it in Settings (their choice is preserved).
-  { id: 'next',       label: t('shortcut.next'),         defaultCombo: 'Alt+Z' },
-  { id: 'autoPause',  label: t('shortcut.autoPause'),    defaultCombo: 'Alt+Q' },
-  { id: 'loop',       label: t('shortcut.loop'),         defaultCombo: 'Alt+L' },
-  { id: 'slower',     label: t('shortcut.slower'),       defaultCombo: 'Alt+,' },
-  { id: 'faster',     label: t('shortcut.faster'),       defaultCombo: 'Alt+.' },
-  { id: 'listenFirst', label: t('shortcut.listenFirst'), defaultCombo: 'Alt+H' },
-  { id: 'translation', label: t('shortcut.translation'), defaultCombo: 'Alt+B' },
-  { id: 'peek',       label: t('shortcut.peek'),         defaultCombo: 'Alt+W' },
-  { id: 'condense',   label: t('shortcut.condense'),     defaultCombo: 'Alt+G' },
-  { id: 'rail',       label: t('shortcut.rail'),         defaultCombo: 'Alt+T' },
+  def('next',       'shortcut.next',         'Alt+Z'),
+  def('autoPause',  'shortcut.autoPause',    'Alt+Q'),
+  def('loop',       'shortcut.loop',         'Alt+L'),
+  def('slower',     'shortcut.slower',       'Alt+,'),
+  def('faster',     'shortcut.faster',       'Alt+.'),
+  def('listenFirst', 'shortcut.listenFirst', 'Alt+H'),
+  def('translation', 'shortcut.translation', 'Alt+B'),
+  def('peek',       'shortcut.peek',         'Alt+W'),
+  def('condense',   'shortcut.condense',     'Alt+G'),
+  def('rail',       'shortcut.rail',         'Alt+T'),
 ];
-
 export type ShortcutMap = Record<string, string>;
 
 export const DEFAULT_SHORTCUT_MAP: ShortcutMap = Object.fromEntries(
