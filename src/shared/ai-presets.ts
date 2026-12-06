@@ -55,52 +55,41 @@ export interface AiPreset {
   recommended: boolean;
 }
 
-export const AI_PRESETS: AiPreset[] = [
-  {
-    provider: 'google-ai',
-    label: 'Google Gemini',
-    tagline: t('aipreset.geminiTagline'),
-    defaultModel: 'gemini-2.5-flash',
-    getKeyUrl: 'https://aistudio.google.com/apikey',
-    pricingNote: t('aipreset.geminiPricing'),
-    hasFreeTier: true,
-    recommended: true,
-  },
-  {
-    provider: 'anthropic',
-    label: 'Anthropic Claude',
-    tagline: t('aipreset.claudeTagline'),
-    defaultModel: 'claude-haiku-4-5',
-    getKeyUrl: 'https://console.anthropic.com/settings/keys',
-    pricingNote: t('aipreset.claudePricing'),
-    hasFreeTier: true,
-    recommended: false,
-  },
-  {
-    provider: 'openai',
-    label: 'OpenAI',
-    tagline: t('aipreset.openaiTagline'),
-    defaultModel: 'gpt-4o-mini',
-    getKeyUrl: 'https://platform.openai.com/api-keys',
-    pricingNote: t('aipreset.openaiPricing'),
-    hasFreeTier: false,
-    recommended: false,
-  },
-  {
-    // F7 (H13/D7): the curated endpoint list. The tile fills `baseUrl` and
-    // `apiFormat` from `OPENAI_COMPATIBLE_PRESETS`; the key is optional on
-    // loopback servers.
-    provider: 'openai-compatible',
-    label: t('aipreset.compatibleLabel'),
-    tagline: t('aipreset.compatibleTagline'),
-    defaultModel: '',
-    getKeyUrl: '',
-    pricingNote: t('aipreset.compatiblePricing'),
-    hasFreeTier: true,
-    recommended: false,
-  },
-];
+/** One provider preset with LIVE copy: label/tagline/pricing resolve on every
+ * read, so a locale change after import is honoured. */
+function preset(
+  provider: AiPreset['provider'],
+  label: string,
+  taglineKey: string,
+  defaultModel: string,
+  getKeyUrl: string,
+  pricingKey: string,
+  hasFreeTier: boolean,
+  recommended: boolean,
+  /** Set only when the NAME itself is translated (the compatible tile). */
+  labelKey?: string,
+): AiPreset {
+  return {
+    provider,
+    get label() { return labelKey ? t(labelKey) : label; },
+    get tagline() { return t(taglineKey); },
+    defaultModel,
+    getKeyUrl,
+    get pricingNote() { return t(pricingKey); },
+    hasFreeTier,
+    recommended,
+  };
+}
 
+export const AI_PRESETS: AiPreset[] = [
+  preset('google-ai', 'Google Gemini', 'aipreset.geminiTagline', 'gemini-2.5-flash', 'https://aistudio.google.com/apikey', 'aipreset.geminiPricing', true, true),
+  preset('anthropic', 'Anthropic Claude', 'aipreset.claudeTagline', 'claude-haiku-4-5', 'https://console.anthropic.com/settings/keys', 'aipreset.claudePricing', true, false),
+  preset('openai', 'OpenAI', 'aipreset.openaiTagline', 'gpt-4o-mini', 'https://platform.openai.com/api-keys', 'aipreset.openaiPricing', false, false),
+  // F7 (H13/D7): the curated endpoint list. The tile fills `baseUrl` and
+  // `apiFormat` from `OPENAI_COMPATIBLE_PRESETS`; the key is optional on
+  // loopback servers.
+  preset('openai-compatible', '', 'aipreset.compatibleTagline', '', '', 'aipreset.compatiblePricing', true, false, 'aipreset.compatibleLabel'),
+];
 /**
  * Lookup helper used by the Settings tab and tests. Returns `undefined`
  * for the `disabled` provider since there's no preset for that case.

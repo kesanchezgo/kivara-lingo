@@ -128,8 +128,12 @@ export interface StudyPlayback {
   prev(): void;
   next(): void;
   replay(): void;
-  /** One pass of the active cue at 0.75×, ending paused; the general rate is restored. */
-  replaySlow(): void;
+  /**
+   * One pass of a cue at 0.75×, ending paused; the general rate is restored.
+   * Pass the cue index to replay THAT line (the rail's per-row button and the
+   * explain card), or nothing for the active one.
+   */
+  replaySlow(cueIndex?: number): void;
   togglePlay(): void;
   /** Pause that Kivara owns (auto-pause, explain, lookup). Safe to resume later. */
   pauseForStudy(): void;
@@ -463,9 +467,11 @@ export function useStudyPlayback({
   const next = useCallback(() => seekCue(getActiveIndex() + 1), [getActiveIndex, seekCue]);
   const replay = useCallback(() => seekCue(getActiveIndex()), [getActiveIndex, seekCue]);
 
-  const replaySlow = useCallback(() => {
+  const replaySlow = useCallback((cueIndex?: number) => {
     if (!controller) return;
-    const index = getActiveIndex();
+    // `typeof === 'number'`: the prop is handed to `onClick` in places, and a
+    // MouseEvent must not be read as an index.
+    const index = typeof cueIndex === 'number' ? cueIndex : getActiveIndex();
     if (index < 0) return;
     slowOnceRef.current = true;
     applyRateRef.current(SLOW_REPLAY_RATE);

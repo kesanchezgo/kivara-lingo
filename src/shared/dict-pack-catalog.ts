@@ -36,66 +36,43 @@ export interface RecommendedPack {
   license: string;
 }
 
+/** One recommended pack with LIVE copy (`t()` on every read, so a locale
+ * change after import is honoured). */
+function pack(
+  title: string,
+  descriptionKey: string,
+  file: string,
+  size: string,
+  tier: RecommendedPack['tier'],
+  group: RecommendedPack['group'],
+  langs: string,
+): RecommendedPack {
+  return {
+    title,
+    get description() { return t(descriptionKey); },
+    url: `${PACKS_BASE_URL}/${file}`,
+    size,
+    tier,
+    group,
+    langs,
+    license: 'CC-BY-SA · Wiktionary',
+  };
+}
+
 export const RECOMMENDED_PACKS: RecommendedPack[] = [
   // Only packs whose ZIP we've verified exists at the CDN (HEAD 200).
   // Variants without a published artifact (US/UK/AusE IPA, Tatoeba, freq)
   // are tracked in the README backlog and will be added when published.
   // Sizes are real HTTP `Content-Length` rounded — not estimates.
   // ── Bilingüe (traducción) ──────────────────────────────────────────────
-  {
-    title: 'Wiktionary EN→ES',
-    description: t('dictpack.enEsDesc'),
-    url: `${PACKS_BASE_URL}/kty-en-es.zip`,
-    size: '≈1.5 MB',
-    tier: 'core',
-    group: 'bilingual',
-    langs: 'EN → ES',
-    license: 'CC-BY-SA · Wiktionary',
-  },
-  {
-    title: 'Wiktionary ES→EN',
-    description: t('dictpack.esEnDesc'),
-    url: `${PACKS_BASE_URL}/kty-es-en.zip`,
-    size: '≈22 MB',
-    tier: 'recommended',
-    group: 'bilingual',
-    langs: 'ES → EN',
-    license: 'CC-BY-SA · Wiktionary',
-  },
+  pack('Wiktionary EN→ES', 'dictpack.enEsDesc', 'kty-en-es.zip', '≈1.5 MB', 'core', 'bilingual', 'EN → ES'),
+  pack('Wiktionary ES→EN', 'dictpack.esEnDesc', 'kty-es-en.zip', '≈22 MB', 'recommended', 'bilingual', 'ES → EN'),
   // ── Monolingüe (inmersión) ─────────────────────────────────────────────
-  {
-    title: 'Wiktionary EN→EN',
-    description: t('dictpack.enEnDesc'),
-    url: `${PACKS_BASE_URL}/kty-en-en.zip`,
-    size: '≈127 MB',
-    tier: 'premium',
-    group: 'monolingual',
-    langs: 'EN → EN',
-    license: 'CC-BY-SA · Wiktionary',
-  },
-  {
-    title: 'Wiktionary ES→ES',
-    description: t('dictpack.esEsDesc'),
-    url: `${PACKS_BASE_URL}/kty-es-es.zip`,
-    size: '≈38 MB',
-    tier: 'recommended',
-    group: 'monolingual',
-    langs: 'ES → ES',
-    license: 'CC-BY-SA · Wiktionary',
-  },
+  pack('Wiktionary EN→EN', 'dictpack.enEnDesc', 'kty-en-en.zip', '≈127 MB', 'premium', 'monolingual', 'EN → EN'),
+  pack('Wiktionary ES→ES', 'dictpack.esEsDesc', 'kty-es-es.zip', '≈38 MB', 'recommended', 'monolingual', 'ES → ES'),
   // ── IPA (pronunciación) ────────────────────────────────────────────────
-  {
-    title: 'Wiktionary EN IPA',
-    description: t('dictpack.enIpaDesc'),
-    url: `${PACKS_BASE_URL}/kty-en-ipa.zip`,
-    size: '≈5 MB',
-    tier: 'recommended',
-    group: 'phonetic',
-    langs: 'EN IPA',
-    license: 'CC-BY-SA · Wiktionary',
-  },
+  pack('Wiktionary EN IPA', 'dictpack.enIpaDesc', 'kty-en-ipa.zip', '≈5 MB', 'recommended', 'phonetic', 'EN IPA'),
 ];
-
 /**
  * Group label keys, resolved at RENDER time with `t(labelKey)` by the
  * consumer (DictPacksSection): the catalogue module is imported before the

@@ -38,8 +38,10 @@ import type {
 import { tokenizeSentence } from '../nlp/tokenize';
 import { lookupDictionary } from '../nlp/dictionary';
 import { resolveContextGloss } from '../resolve-context-gloss';
+import { useQueuedWordKeys } from './queued-words';
 import { isPhraseLevelSave, type PhraseSavePath } from '../../shared/word-identity';
 import { resolveCardTheme } from '../../shared/card-theme';
+import { normalizeStatusKey } from '../../shared/study/wordStatus';
 import { hoverHintSeenStore } from '../../shared/ui-prefs';
 import { useChromeLocal } from '../../ui/hooks/useChromeLocal';
 import { eventPathIsEditable } from '../utils/keyboard';
@@ -261,6 +263,9 @@ export function SubtitleOverlay({
   // PR #176: `||`, not `??` — the intercepted adapter emits '' when the
   // TTML declared no xml:lang, and '' must read as the default 'en'.
   const cueLanguage = cue?.language || 'en';
+  // Words already waiting in the send queue (Anki down): they must not be
+  // enqueued twice by "save the line" nor offered a second save.
+  const queuedKeys = useQueuedWordKeys(cueLanguage);
   const reading = mode === 'reading';
   const cardTheme = resolveCardTheme(subtitleStyles.cardTheme, isDarkMode);
 
@@ -670,10 +675,18 @@ export function SubtitleOverlay({
       if (tok.kind === 'punct' || tok.kind === 'ignored') continue;
       const key = tok.lemma ?? tok.key;
       if (study.detailOf(key).status !== 'new') continue;
+      // Already saved or already waiting in the queue: "know the rest" and the
+      // line shortcut must not enqueue a duplicate while Anki is unreachable.
+      if (
+        savedTokens.has(key.toLowerCase())
+        || study.inAnki(key)
+        || queuedKeys.has(normalizeStatusKey(key))
+        || queuedKeys.has(normalizeStatusKey(tok.key))
+      ) continue;
       seen.add(key);
     }
     return [...seen];
-  }, [tokens, study]);
+  }, [tokens, study, savedTokens, queuedKeys]);
 
   const selectionText = useMemo(() => {
     if (!selection) return '';
@@ -1096,7 +1109,10 @@ export function SubtitleOverlay({
       // its old position because the transition restarted every commit. The
       // lift is smooth on its own (the bar fades), so the transition stays
       // scoped to colour/opacity.
-      className={`absolute inset-x-0 ${hoveredKey ? 'z-[35]' : 'z-10'} flex flex-col items-center px-8 transition-[opacity,color] duration-300`}
+      // `shadowingOpen` keeps the raised layer too: the bar must not slide
+      // under PlayerBar (z-20) / StudyBar (z-30) while the pointer leaves the
+      // word to reach its controls.
+      className={`absolute inset-x-0 ${hoveredKey || shadowingOpen ? 'z-[35]' : 'z-10'} flex flex-col items-center px-8 transition-[opacity,color] duration-300`}
       // The lift is a second translate: the base centring stays, the extra
       // -Npx clears the owned bar. The transition makes it smooth as the bar
       // fades in/out, and it is 0 during a capture.
@@ -1376,6 +1392,10 @@ export function SubtitleOverlay({
                 // kivara::lemma tag; recordCardSaved stores the identity key),
                 // so an inflected form inherits the lemma's saved state.
                 const isSaved = savedTokens.has(studyKey.toLowerCase()) || !!study?.inAnki(studyKey);
+                const isQueued = !isSaved && (
+                  queuedKeys.has(normalizeStatusKey(studyKey))
+                  || queuedKeys.has(normalizeStatusKey(tok.key))
+                );
                 const mark = markOf(tok, study?.statusOf);
                 // The status mark draws the underline; here only hover,
                 // selection and the saved/learned accents.
@@ -1492,6 +1512,7 @@ export function SubtitleOverlay({
                         lemma={tok.lemma}
                         isExpanded={expandedMWEs.has(tok.key)}
                         isSaved={isSaved}
+                        isQueued={isQueued}
                         parentMWE={parentMWEForToken(tok.kind, tok.key)}
                         onClose={() => {
                           focusWord(i);

@@ -24,7 +24,10 @@ import { VocabTestDialog } from '../../../content/ui/VocabTestDialog';
 import { LevelLadder } from '../../../ui/LevelLadder';
 import { Select } from '../../../ui/primitives/controls';
 import { Badge, Button, Group, NavRow, Row, ui } from '../../../ui/primitives/settings-primitives';
-import { isPending, useRecentCards } from './RecentCards';
+// From the STORE, not `RecentCards.tsx`: this module is also reached by the
+// popup's graph in some builds, and RecentCards carries the content-script
+// transport (see tests/unit/popup-import-graph.test.ts).
+import { isPending, useRecentCards } from './recent-cards-store';
 import { MODEL, STUDY_LEVELS, type StudyLevel } from '../../../shared/study/lexicalModel';
 import { COMMITTED_BANK, scoreVocabCheck, withGlosses } from '../../../shared/study/vocabCheck';
 import { buildEpisodeVocabulary, type EpisodeCue } from '../../../content/ui/EpisodeWords';
@@ -77,7 +80,10 @@ export function VocabTab({ onOpenCards, episode, onOpenEpisodeWords }: VocabTabP
     [],
   );
 
-  const queued = useRecentCards().filter(isPending).length;
+  // Only THIS profile's language: a card queued for another language must not
+  // show up as pending work in the tab you are studying.
+  const queued = useRecentCards()
+    .filter((card) => isPending(card) && profileLangOf(card.lang) === lang).length;
   const test = profile.vocabTest;
   const testScore = useMemo(
     () => (test ? scoreVocabCheck(new Set(test.answers), l1, test.checks, test.shown, bank) : null),
