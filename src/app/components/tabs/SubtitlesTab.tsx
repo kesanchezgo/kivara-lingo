@@ -150,9 +150,12 @@ export function SubtitlesTab({
       : undefined;
 
   // Generic over every key: a new style field can't be forgotten here.
+  // `hoverBlur` is exempt: it has no control any more (the prototype dropped
+  // it), so a stored value must not keep «Restablecer» enabled by itself.
   const isDefault =
     study.newMarks === DEFAULT_STUDY.newMarks &&
     (Object.keys(DEFAULT_SUBTITLE_STYLES) as (keyof SubtitleStyles)[])
+      .filter((k) => k !== 'hoverBlur')
       .every((k) => (styles[k] ?? DEFAULT_SUBTITLE_STYLES[k]) === DEFAULT_SUBTITLE_STYLES[k]);
   const resetNewMarks =
     study.newMarks !== DEFAULT_STUDY.newMarks
@@ -254,7 +257,7 @@ export function SubtitlesTab({
         <Group icon={<Palette size={13} />} title={t('sub.background')}>
           <Row label={t('sub.color')} onReset={resetOf('backgroundColor')}>
             <div className="flex gap-3 pl-0.5 py-0.5">
-              {['#000000', '#18181B', '#1E3A8A', '#831843'].map((color) => {
+              {['#09090D', '#000000', '#1E293B', '#1E3A8A'].map((color) => {
                 const selected = styles.backgroundColor === color;
                 return (
                   <button
@@ -296,12 +299,8 @@ export function SubtitlesTab({
             />
           </Row>
 
-          <ToggleRow
-            label={t('sub.blurBgHover')}
-            checked={styles.hoverBlur}
-            onChange={(v) => updateStyle('hoverBlur', v)}
-            onReset={resetOf('hoverBlur')}
-          />
+          {/* `hoverBlur` has no control: the prototype dropped the toggle and
+              the field is kept only so a v3 snapshot still round-trips. */}
 
           <Row
             label={t('sub.cardTheme')}

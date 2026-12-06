@@ -460,7 +460,10 @@ function EpisodeWordsView({
                   <button
                     type="button"
                     data-ep-word
-                    onClick={() => onSeek?.(word.firstCue)}
+                    // The label's title advertises the occurrence CYCLE, so the
+                    // click walks it (the same gesture as the «×N» chip) instead
+                    // of jumping to the first cue and staying there.
+                    onClick={() => jumpOccurrence(word)}
                     title={[jump, word.forms.join(', ')].filter(Boolean).join(' · ')}
                     className={`min-w-0 truncate text-left text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-300 rounded px-0.5 -mx-0.5 ${FOCUS}`}
                   >

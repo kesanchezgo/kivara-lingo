@@ -170,6 +170,13 @@ const SERVICE_WORKER_BASELINE_BYTES = 396_000;
 // already in the graph — plus one small `shared/ui-prefs` store and refs
 // instead of `getElementById`. Measured 1 531 730 bytes (+228); the ceiling
 // holds, ~4.7 KB cushion.
+//
+// Prototype-parity audit: the onboarding wizard's functional AI patch, the
+// explicit `'manual'` mapping, the rail's capture wiring, the slider's fill
+// variable, the i+1 rule, the dialog's scroll reset. Measured 1 532 134 bytes
+// (+404 — the `--sl-fill` inline style and the re-chunked modules); the ceiling
+// is unchanged (1 536 500), ~4.3 KB cushion, and the baseline is not
+// re-anchored.
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;

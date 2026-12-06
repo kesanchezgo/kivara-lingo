@@ -312,8 +312,11 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
     return ankiFields.filter((f) => {
       if (q && !f.toLowerCase().includes(q)) return false;
       if (onlyUnmapped) {
-        const src = mapping.fieldSources[f];
-        if (src && src !== 'manual') return false;
+        // Same resolution as the rendered row and `mappedCount`: a field with
+        // no entry reads as its detected source, so it is only "unmapped" when
+        // that OR an explicit choice says `manual`.
+        const src = mapping.fieldSources[f] ?? detectSource(f);
+        if (src !== 'manual') return false;
       }
       return true;
     });

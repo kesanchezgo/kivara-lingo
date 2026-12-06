@@ -384,6 +384,14 @@ export interface SliderProps {
 /** Native `<input type="range">`, styled by theme.css `.sl-range`. */
 export function Slider({ value, min = 0, max = 100, step = 1, onChange, className = '', disabled, id, ...aria }: SliderProps) {
   const extra = className.split(/\s+/).filter((c) => c && c !== 'sl-range' && c !== 'w-full').join(' ');
+  // Chromium has no `::-moz-range-progress`, so the active stretch is painted by
+  // the track's own gradient, driven by `--sl-fill` (theme.css). Percentage of
+  // the value inside [min, max]; a zero-width range stays empty instead of NaN.
+  const lo = Number(min);
+  const span = Number(max) - lo;
+  const pct = span > 0
+    ? Math.round(Math.min(1, Math.max(0, (Number(value) - lo) / span)) * 100)
+    : 0;
   return (
     <input
       id={id}
@@ -395,6 +403,7 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
       disabled={disabled}
       onChange={(e) => onChange?.({ target: { value: e.target.value } })}
       className={`sl-range w-full ${extra}`}
+      style={{ '--sl-fill': `${pct}%` } as React.CSSProperties}
       {...aria}
     />
   );

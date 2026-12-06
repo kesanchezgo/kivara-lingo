@@ -12,7 +12,7 @@
  * list carries an id so a late reply from a superseded request cannot
  * overwrite a newer one, and only the latest request owns the busy flag.
  */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { t } from '../shared/i18n';
 import {
   STEPS as OB_STEPS,
@@ -43,7 +43,7 @@ import { useKivaraStore } from '../shared/use-kivara-store';
 import { autoMapFields } from '../shared/anki-field-detect';
 import { deckFor } from '../shared/study/decks';
 import { useWordStudy } from '../content/ui/study';
-import type { AnkiPingResponse, AnkiListsResponse, AnkiFieldsResponse } from '../shared/types';
+import type { AiSettings, AnkiPingResponse, AnkiListsResponse, AnkiFieldsResponse } from '../shared/types';
 
 export function Onboarding() {
   const {
@@ -57,6 +57,21 @@ export function Onboarding() {
   const [step, setStep] = useState<StepId>('welcome');
   const [rootEl, setRootEl] = useState<HTMLDivElement | null>(null);
   const [direction, setDirection] = useState<1 | -1>(1);
+  /**
+   * AIStep's handlers run several store writes inside ONE click
+   * (`chooseProvider` sets the provider and then the model; a compat preset
+   * sets url + model + wire format). Every `setAi({ ...ai, … })` closed over
+   * the render's snapshot, so the LAST write restored the fields the first one
+   * had just changed — picking a provider left `provider` where it was.
+   * A functional patch makes each write compose with the previous one.
+   */
+  const patchAi = useCallback(
+    (patch: Partial<AiSettings>) => setAi((prev) => ({ ...prev, ...patch })),
+    [setAi],
+  );
+  /** The wizard's scrollable body: each step starts at its top. */
+  const mainRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [step]);
   /** Furthest step the user has reached; the micro-pills only jump back to it
    *  (or forward through the steps whose gate is already satisfied). */
   const [maxVisited, setMaxVisited] = useState(0);
@@ -398,7 +413,7 @@ export function Onboarding() {
       </header>
 
       {/* Main content (animated step transition) */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden kvl-scroll bg-[radial-gradient(56%_42%_at_50%_0%,rgba(99,102,241,0.06),transparent)] dark:bg-[radial-gradient(56%_42%_at_50%_0%,rgba(129,140,248,0.075),transparent)]">
+      <main ref={mainRef} className="flex-1 overflow-y-auto overflow-x-hidden kvl-scroll bg-[radial-gradient(56%_42%_at_50%_0%,rgba(99,102,241,0.06),transparent)] dark:bg-[radial-gradient(56%_42%_at_50%_0%,rgba(129,140,248,0.075),transparent)]">
         <div key={step} className={direction === 1 ? 'sl-animate-step-fwd' : 'sl-animate-step-back'}>
           <div className="max-w-xl mx-auto px-6 py-7">
             {step === 'welcome' && <WelcomeStep steps={OB_STEPS.length} />}
@@ -440,21 +455,21 @@ export function Onboarding() {
             {step === 'ai' && (
               <AIStep
                 aiProvider={ai.provider}
-                setAiProvider={(v) => setAi({ ...ai, provider: v })}
+                setAiProvider={(v) => patchAi({ provider: v })}
                 aiApiKey={ai.apiKey}
-                setAiApiKey={(v) => setAi({ ...ai, apiKey: v })}
+                setAiApiKey={(v) => patchAi({ apiKey: v })}
                 aiModel={ai.model}
-                setAiModel={(v) => setAi({ ...ai, model: v })}
+                setAiModel={(v) => patchAi({ model: v })}
                 aiEnrichOnSave={ai.enrichOnSave}
-                setAiEnrichOnSave={(v) => setAi({ ...ai, enrichOnSave: v })}
+                setAiEnrichOnSave={(v) => patchAi({ enrichOnSave: v })}
                 aiEnrichOnHover={ai.enrichOnHover}
-                setAiEnrichOnHover={(v) => setAi({ ...ai, enrichOnHover: v })}
+                setAiEnrichOnHover={(v) => patchAi({ enrichOnHover: v })}
                 aiCacheTtlDays={ai.cacheTtlDays}
-                setAiCacheTtlDays={(v) => setAi({ ...ai, cacheTtlDays: v })}
+                setAiCacheTtlDays={(v) => patchAi({ cacheTtlDays: v })}
                 aiBaseUrl={ai.baseUrl ?? ''}
-                setAiBaseUrl={(v) => setAi({ ...ai, baseUrl: v })}
+                setAiBaseUrl={(v) => patchAi({ baseUrl: v })}
                 aiApiFormat={ai.apiFormat ?? 'openai-chat'}
-                setAiApiFormat={(v) => setAi({ ...ai, apiFormat: v })}
+                setAiApiFormat={(v) => patchAi({ apiFormat: v })}
               />
             )}
             {step === 'demo' && <DemoStep />}
