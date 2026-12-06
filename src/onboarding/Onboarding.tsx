@@ -43,7 +43,7 @@ import { useKivaraStore } from '../shared/use-kivara-store';
 import { autoMapFields } from '../shared/anki-field-detect';
 import { deckFor } from '../shared/study/decks';
 import { useWordStudy } from '../content/ui/study';
-import type { AiSettings, AnkiPingResponse, AnkiListsResponse, AnkiFieldsResponse } from '../shared/types';
+import type { AiSettings, AnkiPingResponse, AnkiListsResponse, AnkiFieldsResponse, TranslateSettings } from '../shared/types';
 
 export function Onboarding() {
   const {
@@ -68,6 +68,19 @@ export function Onboarding() {
   const patchAi = useCallback(
     (patch: Partial<AiSettings>) => setAi((prev) => ({ ...prev, ...patch })),
     [setAi],
+  );
+  /**
+   * The language pair is the same shape: LangStep's swap and its "pick the
+   * other slot's language" branch fire BOTH setters inside one click. Today
+   * `canSwap` is false (only `en` is learnable and only `es` speaks), so the
+   * branch is unreachable — but the moment a second language opens, a
+   * `setTranslate({ ...translate, … })` pair from the render's snapshot would
+   * have the second write undo the first, leaving the pair on the same
+   * language. The functional patch is correct whatever the registry says.
+   */
+  const patchTranslate = useCallback(
+    (patch: Partial<TranslateSettings>) => setTranslate((prev) => ({ ...prev, ...patch })),
+    [setTranslate],
   );
   /** The wizard's scrollable body: each step starts at its top. */
   const mainRef = useRef<HTMLElement>(null);
@@ -420,9 +433,9 @@ export function Onboarding() {
             {step === 'lang' && (
               <LangStep
                 sourceLang={sourceLang}
-                setSourceLang={(v) => setTranslate({ ...translate, sourceLang: v })}
+                setSourceLang={(v) => patchTranslate({ sourceLang: v })}
                 targetLang={targetLang}
-                setTargetLang={(v) => setTranslate({ ...translate, targetLanguage: v })}
+                setTargetLang={(v) => patchTranslate({ targetLanguage: v })}
               />
             )}
             {step === 'level' && <LevelStep sourceLang={sourceLang} />}
