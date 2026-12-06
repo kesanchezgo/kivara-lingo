@@ -268,16 +268,20 @@ export function AiByokSection() {
                     </div>
                   </div>
                 </button>
-                <a
-                  href={preset.getKeyUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
-                  title={t('ai.openKeyUrl')}
-                >
-                  {t('ai.getKey')}
-                  <ExternalLink size={14} />
-                </a>
+                {/* No `getKeyUrl` (the openai-compatible tile), no link: an
+                    `href=""` button reads as broken and reloads the page. */}
+                {preset.getKeyUrl && (
+                  <a
+                    href={preset.getKeyUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="shrink-0 inline-flex items-center gap-1.5 h-7 px-3 rounded-full text-[12px] font-medium text-indigo-600 dark:text-indigo-300 hover:bg-indigo-500/[0.08] dark:hover:bg-indigo-400/[0.12] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+                    title={t('ai.openKeyUrl')}
+                  >
+                    {t('ai.getKey')}
+                    <ExternalLink size={14} />
+                  </a>
+                )}
               </div>
             </li>
           );

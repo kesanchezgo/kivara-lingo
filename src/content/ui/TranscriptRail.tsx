@@ -746,7 +746,24 @@ export function TranscriptRail(props: TranscriptRailProps) {
           aria-labelledby="kivara-rail-tab-words"
           className="flex-1 min-h-0 flex flex-col"
         >
-          <EpisodeWords words={words} study={study} onSeek={onSeek} />
+          {/* The words view is the SAME capture flow as the lines view: without
+              these three the «+» fell back to a bare status write instead of
+              creating the Anki card, and the i+1 pick lost its language. */}
+          <EpisodeWords
+            words={words}
+            study={study}
+            onSeek={onSeek}
+            lang={lang}
+            capturing={capturing}
+            onSaveWord={onSaveWord
+              ? (cueIndex, word) => {
+                const sentence = contextSentence(contextCues, cueIndex, word.offset, lang).text
+                  || cues[cueIndex]?.text
+                  || '';
+                onSaveWord(word.text, sentence);
+              }
+              : undefined}
+          />
         </div>
       ) : (
         <div

@@ -23,7 +23,7 @@ import { ShadowingBar } from './ShadowingBar';
 import { getShadowRoot } from '../shadow-host';
 import { toast } from 'sonner';
 import {
-  Volume1, Mic, Copy, Check, Quote, MousePointerClick, BookOpenCheck, ListChecks, Timer,
+  Volume1, Mic, Copy, Check, Quote, MousePointerClick, Sparkles, ListChecks, Timer, X,
 } from '../../ui/icons';
 import { SLOW_REPLAY_RATE } from '../platform-adapters/playback';
 import type { PlaybackController } from '../platform-adapters/types';
@@ -248,9 +248,9 @@ export function SubtitleOverlay({
   const newMarks = useKivaraStore((s) => s.study.newMarks);
   const setStudy = useKivaraStore((s) => s.setStudy);
   const setMode = useKivaraStore((s) => s.setMode);
-  const includeAi = useKivaraStore(
-    (s) => s.ai.provider !== 'disabled' && !!s.ai.apiKey && s.ai.enrichOnHover,
-  );
+  // Same predicate the Explain action uses: a keyless curated loopback
+  // (Ollama, LM Studio) IS configured, and hover enrichment must work there.
+  const includeAi = useKivaraStore((s) => aiConfigured(s.ai) && s.ai.enrichOnHover);
   // Explain is a separate capability from hover enrichment: it is available
   // whenever the AI is configured (F7), even with enrichOnHover off.
   const explainReady = useKivaraStore((s) => aiConfigured(s.ai));
@@ -1199,7 +1199,7 @@ export function SubtitleOverlay({
               title={t('overlay.clearSelection')}
               aria-label={t('overlay.clearSelection')}
             >
-              ✕
+              <X size={12} weight="bold" />
             </button>
           </div>
         )}
@@ -1241,6 +1241,12 @@ export function SubtitleOverlay({
               tabIndex={toolbarOpen ? 0 : -1}
               onClick={(e) => {
                 e.stopPropagation();
+                // Same guard as `handleSaveToken`: a second click while the
+                // capture is in flight would queue a duplicate card, and the
+                // hover state must be cleared so the captured frame is clean.
+                if (capturing) return;
+                clearLookup();
+                setIsHovered(false);
                 void onSaveCard(undefined, targetSentence, undefined, undefined, true);
               }}
               className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
@@ -1279,7 +1285,8 @@ export function SubtitleOverlay({
               title={t('explain.action')}
               aria-label={t('explain.action')}
             >
-              <BookOpenCheck size={14} />
+              {/* Same ✦ the transcript rail's action wears. */}
+              <Sparkles size={14} />
             </button>
           )}
           {newKeys.length > 0 && (
@@ -1312,7 +1319,9 @@ export function SubtitleOverlay({
             edge. The children take 100% of THAT intrinsic width so
             `text-align` aligns the shorter line against the longer one. */}
         <div
-          className="w-fit max-w-full rounded-md px-4 py-2 transition-transform duration-300 cursor-pointer"
+          className={`w-fit max-w-full rounded-2xl px-5 py-2.5 transition-[transform,background-color,box-shadow] duration-200 cursor-pointer ${
+            learning ? 'ring-1 ring-white/[0.14]' : ''
+          }`}
           // Stable hook for the shared overlay geometry (`overlay-geometry.ts`):
           // StudyBar, these corner icons and the E2E map all measure THIS box
           // (the text plate). The hover zone above also wraps the toolbars, so
@@ -1328,7 +1337,7 @@ export function SubtitleOverlay({
             whiteSpace: subtitleStyles.keepNativeLineBreaks ? 'pre-line' : undefined,
             fontFamily: 'var(--kvl-font-sans)',
             textShadow,
-            transform: learning ? 'scale(1.05)' : 'scale(1)',
+            transform: learning ? 'scale(1.025)' : 'scale(1)',
             boxShadow: learning
               ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
               : 'none',

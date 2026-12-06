@@ -19,7 +19,7 @@
  * (`layout="dialog"`: header with the step via `onStep`, fixed footer). The
  * dialog itself lives in `VocabTestDialog`.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AlertTriangle, ArrowRight, Check, X } from '../../ui/icons';
 import { t, fmtNumber } from '../../shared/i18n';
 import {
@@ -73,9 +73,16 @@ export function VocabCheck({
   const [picks, setPicks] = useState<Record<string, string | null>>({});
   const [result, setResult] = useState<{ test: VcResult; after: Estimator; checks: VcChecks } | null>(null);
   const advance = useRef<number | undefined>(undefined);
+  /** The step's body: in the dialog it is the only scroller, so a step change
+   *  (or a retry, which resamples `items`) must return it to the top. */
+  const bodyRef = useRef<HTMLDivElement>(null);
   const dialog = layout === 'dialog';
   const withCheck = hasCheckGlosses(l1) && bank.items.some((it) => it.gloss);
   const shown = useMemo(() => items.map((it) => it.word), [items]);
+
+  useLayoutEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [step, items]);
 
   // Functional update: two quick taps before a paint do not overwrite each other.
   const toggle = (word: string) => setKnown((prev) => {
@@ -166,7 +173,7 @@ export function VocabCheck({
     const checked = Object.entries(checks);
     return (
       <div data-vocab-result role="group" aria-label={t('vc.title')} className={`${wrap} kvl-stage-swap`}>
-        <div className={`${body} kvl-stagger`}>
+        <div ref={bodyRef} className={`${body} kvl-stagger`}>
           {inlineHead(t('vc.resultStep'))}
           <section
             data-vocab-after={after.level}
@@ -264,7 +271,7 @@ export function VocabCheck({
     const word = checkWords[q];
     return (
       <div data-vocab-checkstep role="group" aria-label={t('vc.title')} className={`${wrap} kvl-stage-swap`}>
-        <div className={body}>
+        <div ref={bodyRef} className={body}>
           {inlineHead(t('vc.stepCheck'), 2)}
           <p className={`${tx.small} text-center`}>{t('vc.checkIntro')}</p>
           <CheckQuestion
@@ -290,7 +297,7 @@ export function VocabCheck({
   const realTicks = [...known].filter(isVcRealWord).length;
   return (
     <div data-vocab-check role="group" aria-label={t('vc.title')} className={`${wrap} kvl-stage-swap`}>
-      <div className={body}>
+      <div ref={bodyRef} className={body}>
         {inlineHead(t('vc.stepMark'), 1)}
         <p className={`${tx.body} text-center max-w-[520px] mx-auto !text-zinc-600 dark:!text-zinc-300`}>
           {t('vc.intro')}{'\u00a0'}
@@ -383,7 +390,7 @@ function CheckQuestion({ bank, word, index, total, avoid, value, onAnswer }: {
     radios[(i + dir + radios.length) % radios.length]?.focus();
   };
   return (
-    <div ref={ref} tabIndex={-1} onKeyDown={onKey} className="outline-none space-y-5" data-check-word={word}>
+    <div ref={ref} tabIndex={-1} onKeyDown={onKey} className="kvl-stage-swap outline-none space-y-5" data-check-word={word}>
       <div className="flex items-center justify-center gap-1.5" aria-hidden="true">
         {Array.from({ length: total }, (_, i) => (
           <span

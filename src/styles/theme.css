@@ -314,100 +314,92 @@
     background: transparent;
     cursor: pointer;
     outline: none;
+    /* The fill colors live here so ONE track rule serves both themes; the dark
+       overrides below only re-point the variables. */
+    --sl-range-track: rgba(0, 0, 0, 0.10);
+    --sl-range-fill-start: #4f46e5; /* indigo-600 */
+    --sl-range-fill-end: #6366f1;   /* indigo-500 */
+    --sl-range-ring: #4f46e5;
+  }
+  /* Dark arrives two ways: the class on an ancestor in the light DOM, or on the
+     HOST of the closed shadow root, where a descendant selector cannot reach. */
+  :host(.dark) input[type="range"].sl-range,
+  .dark input[type="range"].sl-range {
+    --sl-range-track: rgba(255, 255, 255, 0.14);
+    --sl-range-fill-start: #6366f1;
+    --sl-range-fill-end: #818cf8; /* indigo-400 — más suave en oscuro */
+    --sl-range-ring: #818cf8;
   }
 
-  /* Track — light */
+  /* Track. Chromium has no `::-moz-range-progress`, so the active stretch is a
+     gradient stop at `--sl-fill` (set inline per value by the component):
+     filled from 0 to --sl-fill, plain track from there to 100%. */
   input[type="range"].sl-range::-webkit-slider-runnable-track {
-    height: 4px;
+    height: 6px;
     border-radius: 9999px;
-    background: #e4e4e7; /* zinc-200 */
+    background: linear-gradient(
+      to right,
+      var(--sl-range-fill-start) 0%,
+      var(--sl-range-fill-end) var(--sl-fill, 0%),
+      var(--sl-range-track) var(--sl-fill, 0%),
+      var(--sl-range-track) 100%
+    );
   }
   input[type="range"].sl-range::-moz-range-track {
-    height: 4px;
+    height: 6px;
     border-radius: 9999px;
-    background: #e4e4e7;
+    background: var(--sl-range-track);
   }
-
-  /* Filled portion (Firefox only — webkit lacks native support) */
+  /* Firefox paints the filled part natively. */
   input[type="range"].sl-range::-moz-range-progress {
-    height: 4px;
+    height: 6px;
     border-radius: 9999px;
-    background: #6366f1; /* indigo-500 */
+    background: linear-gradient(to right, var(--sl-range-fill-start), var(--sl-range-fill-end));
   }
 
-  /* Thumb */
+  /* Thumb — 16px, white with the indigo ring in both themes. */
   input[type="range"].sl-range::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     border-radius: 9999px;
     background: #fff;
-    border: 1.5px solid #6366f1;
+    border: 2px solid var(--sl-range-ring);
     margin-top: -5px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12), 0 0 0 0 rgba(99, 102, 241, 0);
-    transition: transform 120ms ease, box-shadow 160ms ease, border-color 160ms ease;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    transition: transform 150ms ease, box-shadow 160ms ease;
   }
   input[type="range"].sl-range::-moz-range-thumb {
-    width: 14px;
-    height: 14px;
+    width: 16px;
+    height: 16px;
     border-radius: 9999px;
     background: #fff;
-    border: 1.5px solid #6366f1;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-    transition: transform 120ms ease, box-shadow 160ms ease, border-color 160ms ease;
+    border: 2px solid var(--sl-range-ring);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    transition: transform 150ms ease, box-shadow 160ms ease;
   }
 
   input[type="range"].sl-range:hover::-webkit-slider-thumb {
-    transform: scale(1.08);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 0 0 4px rgba(99, 102, 241, 0.12);
+    transform: scale(1.10);
   }
   input[type="range"].sl-range:hover::-moz-range-thumb {
-    transform: scale(1.08);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 0 0 4px rgba(99, 102, 241, 0.12);
+    transform: scale(1.10);
   }
 
   input[type="range"].sl-range:active::-webkit-slider-thumb,
   input[type="range"].sl-range:focus-visible::-webkit-slider-thumb {
-    border-color: #4f46e5; /* indigo-600 */
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 5px rgba(99, 102, 241, 0.18);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 0 0 5px rgba(99, 102, 241, 0.18);
   }
   input[type="range"].sl-range:active::-moz-range-thumb,
   input[type="range"].sl-range:focus-visible::-moz-range-thumb {
-    border-color: #4f46e5;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 0 0 5px rgba(99, 102, 241, 0.18);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28), 0 0 0 5px rgba(99, 102, 241, 0.18);
   }
-
-  /* Dark theme overrides */
-  .dark input[type="range"].sl-range::-webkit-slider-runnable-track {
-    background: #27272a; /* zinc-800 */
-  }
-  .dark input[type="range"].sl-range::-moz-range-track {
-    background: #27272a;
-  }
-  .dark input[type="range"].sl-range::-moz-range-progress {
-    background: #818cf8; /* indigo-400 — más suave en oscuro */
-  }
-  .dark input[type="range"].sl-range::-webkit-slider-thumb {
-    background: #18181b; /* zinc-900 */
-    border-color: #818cf8;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  }
-  .dark input[type="range"].sl-range::-moz-range-thumb {
-    background: #18181b;
-    border-color: #818cf8;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
-  }
-  .dark input[type="range"].sl-range:hover::-webkit-slider-thumb,
-  .dark input[type="range"].sl-range:hover::-moz-range-thumb {
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 4px rgba(129, 140, 248, 0.15);
-  }
+  :host(.dark) input[type="range"].sl-range:active::-webkit-slider-thumb,
+  :host(.dark) input[type="range"].sl-range:focus-visible::-webkit-slider-thumb,
   .dark input[type="range"].sl-range:active::-webkit-slider-thumb,
-  .dark input[type="range"].sl-range:focus-visible::-webkit-slider-thumb,
-  .dark input[type="range"].sl-range:active::-moz-range-thumb,
-  .dark input[type="range"].sl-range:focus-visible::-moz-range-thumb {
-    border-color: #a5b4fc; /* indigo-300 */
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(129, 140, 248, 0.22);
+  .dark input[type="range"].sl-range:focus-visible::-webkit-slider-thumb {
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4), 0 0 0 5px rgba(129, 140, 248, 0.22);
   }
 }
 
@@ -569,9 +561,12 @@
   letter-spacing: -0.003em;
 }
 
-/* Titulares editoriales (cabeceras de panel, lema en tarjeta de palabra y pasos de bienvenida). */
+/* Titulares editoriales (cabeceras de panel, lema en tarjeta de palabra y pasos de bienvenida).
+   `'Kivara Inter'` va PRIMERO: es la única familia que `ui/fonts.ts` registra
+   con la FontFace API para atravesar el Shadow DOM cerrado. Sin ella, un equipo
+   sin `Inter` instalada en el SO cae a `system-ui` dentro del panel. */
 .kvl-display {
-  font-family: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Kivara Inter', 'Inter', ui-sans-serif, system-ui, sans-serif;
   font-feature-settings: 'cv11', 'ss01';
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -580,7 +575,7 @@
 
 /* Tipografía calibrada de controles (Inter con variantes técnicas limpias, sin mezclar sans-serif en barras). */
 .kvl-control-text {
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: 'Kivara Inter', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-feature-settings: 'cv02' 1, 'cv03' 1, 'cv04' 1, 'cv11' 1, 'ss01' 1;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -590,7 +585,7 @@
 
 /* Cifras de instrumentación (tiempos, velocidades, contadores): Inter tabular esbelto con 1, 4, 6 y 9 abiertos. */
 .kvl-num {
-  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: 'Kivara Inter', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum' 1, 'cv01' 1, 'cv02' 1, 'cv03' 1, 'cv04' 1, 'ss01' 1;
   -webkit-font-smoothing: antialiased;
@@ -599,11 +594,17 @@
   line-height: 1;
 }
 .kvl-scroll { scrollbar-width: thin; scrollbar-color: rgb(0 0 0 / 0.14) transparent; }
-.dark .kvl-scroll { scrollbar-color: rgb(255 255 255 / 0.12) transparent; }
 .kvl-scroll::-webkit-scrollbar { width: 8px; }
 .kvl-scroll::-webkit-scrollbar-track { background: transparent; }
 .kvl-scroll::-webkit-scrollbar-thumb { background: rgb(0 0 0 / 0.14); border-radius: 9999px; border: 2px solid transparent; background-clip: content-box; }
-.dark .kvl-scroll::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / 0.12); }
+/* Oscuro: la clase puede estar en un ancestro del árbol de luz (`.dark`) o en el
+   HOST del shadow root cerrado (`:host(.dark)`), donde un selector descendiente
+   normal no llega. `.light` reafirma el claro para una isla clara dentro de un
+   documento oscuro (el orden importa: misma especificidad, gana el último). */
+:host(.dark) .kvl-scroll, .dark .kvl-scroll { scrollbar-color: rgb(255 255 255 / 0.12) transparent; }
+:host(.dark) .kvl-scroll::-webkit-scrollbar-thumb, .dark .kvl-scroll::-webkit-scrollbar-thumb { background-color: rgb(255 255 255 / 0.12); }
+.light .kvl-scroll { scrollbar-color: rgb(0 0 0 / 0.14) transparent; }
+.light .kvl-scroll::-webkit-scrollbar-thumb { background-color: rgb(0 0 0 / 0.14); }
 /* Hints (?) discretos: dentro de una fila sólo aparecen al pasar el ratón o con foco. */
 .kvl-row .kvl-hint { opacity: 0; transition: opacity 150ms ease; }
 .kvl-row:hover .kvl-hint, .kvl-row:focus-within .kvl-hint, .kvl-hint:focus-within { opacity: 1; }
@@ -827,6 +828,12 @@
 [data-new-marks="none"] .kvl-tok[data-ws="new"]:not([data-expr])::after { display: none; }
 [data-new-marks="none"] .kvl-tok[data-expr][data-ws="new"] { --kvl-mark: var(--kvl-ink-neutral, var(--kvl-ws-neutral)); }
 [data-new-marks="none"] .kvl-tok[data-expr][data-ws="new"]::after { border-style: solid; }
+/* «Palabras nuevas: Foco i+1»: resalta al 100% cuando la frase tiene una sola
+   palabra nueva (comprensión óptima por contexto) y atenúa el ruido cuando hay
+   varias. El contenedor marca con `data-i1-line` la frase que cumple i+1, así
+   que sólo se atenúa el resto. Sin esta regla el modo i1 pintaba igual que
+   «Punteadas». */
+[data-new-marks="i1"]:not([data-i1-line]) .kvl-tok[data-ws="new"]::after { opacity: 0.24; }
 /* Con hover o selección manda el índigo: la marca se aparta. */
 .kvl-tok[data-active]::after { opacity: 0; }
 /* Transcripción: en las frases ya pasadas la marca se atenúa con el texto. */

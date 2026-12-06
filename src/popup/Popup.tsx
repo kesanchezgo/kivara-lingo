@@ -400,7 +400,10 @@ export function Popup() {
                 <Collapse open={Boolean(captureError)}>
                   <p className="mt-1.5 ml-8 text-[12px] text-rose-600 dark:text-rose-400/90 leading-snug flex items-start gap-1">
                     <AlertTriangle size={12} className="shrink-0 mt-[2px]" />
-                    <span>{captureError ? t(captureError) : ''}</span>
+                    {/* `captureError` already holds translated copy (or the
+                        worker's own message): passing it through `t()` again
+                        rendered the raw key text. */}
+                    <span>{captureError ?? ''}</span>
                   </p>
                 </Collapse>
               </div>
