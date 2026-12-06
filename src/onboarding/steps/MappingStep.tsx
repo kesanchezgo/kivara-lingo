@@ -256,8 +256,13 @@ export function MappingStep({
 
       {/* Field mapping */}
       {fields && fields.length > 0 && (() => {
-        const totalMapped = fields.filter((f) => (mapping.fieldSources[f] ?? 'manual') !== 'manual').length;
-        const autoCount = fields.filter((f) => (mapping.fieldSources[f] ?? 'manual') !== 'manual' && mapping.fieldSources[f] === detectFieldSource(f)).length;
+        // The Cards tab's resolution, on purpose: a field the user never
+        // touched reads as its auto-detected source, and a field they set to
+        // «Manual» reads back as manual because the choice is STORED (it used
+        // to be deleted, so the Cards tab re-detected it on the next visit).
+        const srcOf = (f: string): FieldSource => mapping.fieldSources[f] ?? detectFieldSource(f);
+        const totalMapped = fields.filter((f) => srcOf(f) !== 'manual').length;
+        const autoCount = fields.filter((f) => srcOf(f) !== 'manual' && srcOf(f) === detectFieldSource(f)).length;
         return (
           <>
             <div className="flex items-end justify-between gap-3 px-1 pt-4">
@@ -274,7 +279,7 @@ export function MappingStep({
             <div className={`${surface.group} overflow-hidden`}>
               <div className="divide-y divide-black/[0.06] dark:divide-white/[0.065]">
                 {fields.map((field) => {
-                  const current: FieldSource = mapping.fieldSources[field] ?? 'manual';
+                  const current: FieldSource = srcOf(field);
                   const isAuto = current !== 'manual' && current === detectFieldSource(field);
                   const isManual = current === 'manual';
                   return (
@@ -293,13 +298,11 @@ export function MappingStep({
                         <Select
                           value={current}
                           onChange={(e) => {
-                            // The repo's rule: 'manual' deletes the key so the Cards
-                            // tab's auto-detection keeps the semantics it had.
+                            // 'manual' is written EXPLICITLY: `undefined` means
+                            // "never configured" and both tabs would auto-detect
+                            // the field again on their next pass.
                             const src = e.target.value as FieldSource;
-                            const next = { ...mapping.fieldSources };
-                            if (src === 'manual') delete next[field];
-                            else next[field] = src;
-                            setMapping({ ...mapping, fieldSources: next });
+                            setMapping({ ...mapping, fieldSources: { ...mapping.fieldSources, [field]: src } });
                           }}
                         >
                           {/* Same catalogue and labels as the Cards tab. */}

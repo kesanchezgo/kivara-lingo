@@ -144,14 +144,15 @@ export function DictPacksSection({
 
   const isPackInstalled = useCallback(
     (recommendedTitle: string, recommendedUrl: string): boolean => {
-      if (installedPackTitles.has(recommendedTitle)) return true;
-      const basename = recommendedUrl.split('/').pop()?.replace(/\.zip$/i, '') ?? '';
-      if (basename && installedPackTitles.has(basename)) return true;
-      for (const title of installedPackTitles) {
-        if (title.toLowerCase().includes(basename.toLowerCase())) return true;
-        if (recommendedTitle.toLowerCase().includes(title.toLowerCase())) return true;
-      }
-      return false;
+      // Normalized EXACT matches only. The old `.includes(...)` pair marked the
+      // whole catalogue as installed as soon as the user imported a CSV whose
+      // title happened to be a substring of a recommended one — "EN", "ES",
+      // "IPA", even "a" hit most rows.
+      const norm = (s: string) => s.trim().toLowerCase();
+      const installed = new Set([...installedPackTitles].map(norm));
+      if (installed.has(norm(recommendedTitle))) return true;
+      const basename = norm(recommendedUrl.split('/').pop()?.replace(/\.zip$/i, '') ?? '');
+      return basename !== '' && installed.has(basename);
     },
     [installedPackTitles],
   );

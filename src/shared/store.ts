@@ -25,23 +25,25 @@ import { setTelemetryEnabled } from './telemetry';
 import { DEFAULT_SHORTCUT_MAP, type ShortcutMap } from './shortcuts';
 
 export const DEFAULT_SUBTITLE_STYLES: SubtitleStyles = {
-  fontSize: 32,
-  color: '#FCD34D',
-  backgroundColor: '#000000',
-  backgroundOpacity: 60,
+  fontSize: 30,
+  color: '#FFFFFF',
+  backgroundColor: '#09090D',
+  backgroundOpacity: 68,
   position: 'bottom',
   verticalOffset: 85,
   fontWeight: 'bold',
-  textShadow: 80,
+  textShadow: 60,
   // Kivara replaces the platform's defaults with its own layout — single-line
   // wrap, centered. The user can opt back into the platform's defaults from
   // the Subtitles tab.
   keepNativeLineBreaks: false,
   keepNativeAlignment: false,
-  // Hover affordance defaults — match the design mock so the plate becomes
-  // clearly more opaque while the user reads, with a soft blur to drown out
-  // busy scenes.
-  hoverOpacity: 80,
+  // Hover affordance: the plate becomes clearly more opaque while the user
+  // reads. Values are the prototype's.
+  hoverOpacity: 86,
+  // No control renders this any more — the prototype dropped the toggle — but
+  // the field stays so a v3 snapshot keeps round-tripping, and `SubtitlesTab`'s
+  // `isDefault` ignores it.
   hoverBlur: true,
   // The word card follows the interface theme by default; an explicit
   // dark/light choice in Subtitles still wins.

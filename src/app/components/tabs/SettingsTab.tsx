@@ -21,6 +21,7 @@ import type {
   TranslationMode,
 } from '../../../shared/types';
 import { getAiPreset } from '../../../shared/ai-presets';
+import { aiConfigured } from '../../../shared/ai-configured';
 import { SHORTCUT_DEFS } from '../../../shared/shortcuts';
 import { SecretKeyInput } from '../SecretKeyInput';
 import { SyncWriteErrorBanner } from '../SyncWriteErrorBanner';
@@ -207,11 +208,15 @@ export function SettingsTab({
   const { map: shortcutMap } = useShortcuts();
   /** Enabled packs reported by DictPacksSection (it owns the pack listing). */
   const [packCount, setPackCount] = useState(0);
+  // `??` + filter, not `||`: an atajo the user deliberately cleared ("") must
+  // read as unassigned instead of falling back to its default combo.
   const keysSummary = SHORTCUT_DEFS
+    .map((s) => shortcutMap[s.id] ?? s.defaultCombo)
+    .filter(Boolean)
     .slice(0, 3)
-    .map((s) => shortcutMap[s.id] || s.defaultCombo)
     .join(' · ');
-  const comboOf = (id: string) => shortcutMap[id] || SHORTCUT_DEFS.find((s) => s.id === id)?.defaultCombo;
+  const comboOf = (id: string) =>
+    (shortcutMap[id] ?? SHORTCUT_DEFS.find((s) => s.id === id)?.defaultCombo) || undefined;
 
   const readingMode = mode === 'reading';
   const setReadingMode = (v: boolean) => setMode(v ? 'reading' : 'learning');
@@ -377,7 +382,7 @@ export function SettingsTab({
         )}
 
         {/* ── Quick access ─────────────────────────────────────────────── */}
-        {show('q-theme', 'q-reading', 'q-translation', 'q-pause', 'q-autopause', 'q-listen', 'q-condense', 'q-sounds') && (
+        {show('q-theme', 'q-reading', 'q-translation', 'q-pause', 'q-autopause', 'q-listen', 'q-condense', 'q-autotrack', 'q-sounds') && (
           <section>
             <SectionLabel icon={<Zap size={13} />}>{t('set.quickAccess')}</SectionLabel>
             <div className={ui.card}><div className={ui.divide}>
@@ -699,9 +704,12 @@ export function SettingsTab({
                 summary={
                   ai.provider === 'disabled'
                     ? t('set.summaryOffF')
-                    : ai.apiKey ? aiLabel : `${aiLabel} · ${t('set.summaryNoKey')}`
+                    // A keyless curated loopback (Ollama, LM Studio) IS usable:
+                    // the same predicate the rail, the overlay and the F7 client
+                    // read, instead of "has an apiKey".
+                    : aiConfigured(ai) ? aiLabel : `${aiLabel} · ${t('set.summaryNoKey')}`
                 }
-                summaryColor={ai.provider !== 'disabled' && ai.apiKey ? 'text-indigo-500 dark:text-indigo-400' : undefined}
+                summaryColor={aiConfigured(ai) ? 'text-indigo-500 dark:text-indigo-400' : undefined}
                 open={isOpen('ai')}
                 onToggle={() => toggle('ai')}
                 description={t('set.aiDesc')}

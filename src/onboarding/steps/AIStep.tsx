@@ -209,6 +209,9 @@ export function AIStep({
                         setAiBaseUrl?.(preset.baseUrl);
                         setPermError(null);
                         if (preset.model) setAiModel(preset.model);
+                        // The wire format is part of the endpoint: same trio the
+                        // Cards tab's chip writes (AiByokSection.selectPreset).
+                        if (preset.format) setAiApiFormat?.(preset.format);
                       }}
                       className={`inline-flex items-center h-6 px-2 rounded-full text-[11px] font-medium ring-1 kvl-press ${FOCUS} ${
                         active

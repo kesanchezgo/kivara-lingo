@@ -93,9 +93,9 @@ export type OtherTab = 'subtitles' | 'vocab' | 'cards';
 
 const OTHER_TABS: Record<OtherTab, Entry> = {
   subtitles: {
-    keys: ['panel.tabSubtitles', 'ws.sectionTitle', 'ws.sectionHint', 'ws.marks', 'ws.newMarks', 'ws.newMarksHint', 'ws.newMarksDotted', 'ws.newMarksNone', 'ws.learningMeta', 'ws.newMeta', 'ws.knownMeta', 'ws.exprMeta'],
+    keys: ['panel.tabSubtitles', 'ws.sectionTitle', 'ws.sectionHint', 'ws.marks', 'ws.newMarks', 'ws.newMarksHint', 'ws.newMarksDotted', 'ws.newMarksI1', 'ws.newMarksI1Hint', 'ws.newMarksNone', 'ws.learningMeta', 'ws.newMeta', 'ws.knownMeta', 'ws.exprMeta'],
     prefixes: ['subs.', 'sub.'],
-    extra: ['estilo', 'style', 'fuente', 'font'],
+    extra: ['estilo', 'style', 'fuente', 'font', 'i+1'],
   },
   vocab: {
     keys: ['panel.tabVocab', 'vc.title', 'ws.episodeTitle', 'ws.ankiTitle', 'ws.ankiHint', 'ws.evTestNone'],

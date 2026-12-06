@@ -60,8 +60,11 @@ const FOCUSABLE = [
 
 function focusables(root: HTMLElement | null): HTMLElement[] {
   if (!root) return [];
+  // Inside a CLOSED shadow root `document.activeElement` is the host, so the
+  // focused control was dropped by the `offsetParent` filter and Tab walked
+  // past it. `activeWithin` resolves the real node through the root.
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)]
-    .filter((el) => el.offsetParent !== null || el === document.activeElement);
+    .filter((el) => el.offsetParent !== null || el === activeWithin(root));
 }
 
 export interface VocabTestDialogProps {
