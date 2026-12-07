@@ -32,6 +32,7 @@ import { VocabTab } from '../../src/app/components/tabs/VocabTab';
 import { CardFace } from '../../src/app/components/tabs/CardPreview';
 import { RECENT_CARDS_KEY, type RecentCard } from '../../src/shared/cards';
 import { buildPreviewData } from '../../src/shared/preview-data';
+import { useQueuedWordKeys } from '../../src/content/ui/queued-words';
 import { t } from '../../src/shared/i18n';
 import { SHORTCUT_DEFS } from '../../src/shared/shortcuts';
 import { HOST_GROUPS } from '../../src/app/components/HostPermissionsRow';
@@ -314,18 +315,49 @@ describe('4 — the subtitle overlay', () => {
     await waitFor(() => expect(layer()).toContain('z-[35]'));
   });
 
-  it('does not enqueue a duplicate when the line shortcut fires with nothing new', async () => {
+  it('does not enqueue a duplicate when the line shortcut fires on a queued word', async () => {
+    // «rat» is the ONLY new word of the line AND it is already waiting in the
+    // send queue: the shortcut must find nothing to save. The pair with the
+    // control below is the differential — same line, same study, only the queue
+    // differs — and removing the `queuedKeys` exclusion flips THIS case into a
+    // save.
+    chromeStub({ [RECENT_CARDS_KEY]: [queuedCard('rat')] });
+    const study = binding((key) => (key.toLowerCase() === 'rat' ? 'new' : 'known'));
     const onSaveCard = vi.fn(async () => ({ ok: true, noteId: 1 }));
     const onNothingToSave = vi.fn();
-    const { rerender } = renderOverlay({ onSaveCard, onNothingToSave, saveRequestKey: 0 });
-    // Every word already known: there is nothing to save on this line.
-    rerender(
+
+    // An observable of the SAME hook the overlay reads: the shortcut may only
+    // fire once the queue has hydrated, and this is a deterministic gate for it
+    // (hovering the word is not: leaving the card is a timer).
+    function QueueProbe() {
+      return <span data-queue-probe={[...useQueuedWordKeys('en')].join(',')} />;
+    }
+    const tree = (key: number | null) => (
       <div data-popover-boundary>
-        <SubtitleOverlay {...overlayProps({ onSaveCard, onNothingToSave, saveRequestKey: 1, study: binding(() => 'known') })} />
-      </div>,
+        <SubtitleOverlay {...overlayProps({ onSaveCard, onNothingToSave, saveRequestKey: key, study })} />
+        <QueueProbe />
+      </div>
     );
+
+    // `null`, not 0: the shortcut fires on every NEW key, so a 0 here would save
+    // before the queue arrives.
+    const { rerender } = render(tree(null));
+    await waitFor(() =>
+      expect(document.querySelector('[data-queue-probe]')?.getAttribute('data-queue-probe')).toContain('rat'));
+
+    rerender(tree(1));
     await waitFor(() => expect(onNothingToSave).toHaveBeenCalledWith('none'));
     expect(onSaveCard).not.toHaveBeenCalled();
+  });
+
+  it('saves normally when the same line has a new word that is NOT queued (control)', async () => {
+    const study = binding((key) => (key.toLowerCase() === 'rat' ? 'new' : 'known'));
+    const onSaveCard = vi.fn(async () => ({ ok: true, noteId: 1 }));
+    const onNothingToSave = vi.fn();
+
+    renderOverlay({ onSaveCard, onNothingToSave, saveRequestKey: 1, study });
+    await waitFor(() => expect(onSaveCard).toHaveBeenCalled());
+    expect(onNothingToSave).not.toHaveBeenCalled();
   });
 });
 
@@ -442,6 +474,39 @@ describe('6 — the transcript rail', () => {
     expect(container.querySelector('[data-rail-tok][title]')).toBeNull();
   });
 
+  it('keeps only the tick at rest on a saved, non-active line, even with AI on', () => {
+    // Line 1 is the saved one (index 0 stays the active line, which keeps its
+    // replay controls on purpose).
+    const study: StudyBinding = { ...binding(() => 'known'), inAnki: (key) => key.toLowerCase() === 'rat' };
+    const { container } = render(
+      <TranscriptRail
+        {...railProps({
+          study,
+          ai: { explainSentence: vi.fn().mockResolvedValue({ meaning: '', grammar: '', expressions: [], sound: [] }) } as never,
+        })}
+      />,
+    );
+
+    const row = container.querySelector<HTMLElement>('[data-kvl-cue="1"]')!;
+    const tick = row.querySelector<HTMLElement>('[data-rail-saved]')!;
+    expect(tick, 'the tick is there').toBeTruthy();
+    expect(tick.className, 'and visible with no hover').not.toContain('hidden');
+
+    // The row's ACTIONS wait for hover/focus/touch: drawn at rest they covered
+    // the end of the line on every saved row.
+    const action = row.querySelector<HTMLElement>(`[title="${t('explain.action')}"]`)!;
+    expect(action, 'the action exists for hover').toBeTruthy();
+    expect(action.className).toContain('hidden');
+    expect(action.className).toContain('group-hover/cue:flex');
+    expect(action.className).toContain('group-focus-within/cue:flex');
+
+    // An OPEN explanation keeps its ✦ (it is the button that closes the card).
+    fireEvent.click(action);
+    const openAction = container.querySelector<HTMLElement>(`[data-kvl-cue="1"] [title="${t('explain.close')}"]`)!;
+    expect(openAction).toBeTruthy();
+    expect(openAction.className).not.toContain('hidden');
+  });
+
   it('marks a queued line with the amber clock and hides its + button', async () => {
     chromeStub({ [RECENT_CARDS_KEY]: [queuedCard('rat')] });
     const { container } = render(<TranscriptRail {...railProps({ onSaveWord: vi.fn() })} />);
@@ -456,6 +521,43 @@ describe('6 — the transcript rail', () => {
       container.querySelector(`[title="${t('rail.saveWordTitle', { word: 'rat' })}"]`),
       'a queued word is not offered a second save',
     ).toBeNull();
+  });
+
+  it('shows saved OR queued, never both, and closes the card on «add scene»', async () => {
+    chromeStub({ [RECENT_CARDS_KEY]: [queuedCard('rat')] });
+    const onAddContext = vi.fn();
+    // «rat» is in the deck AND in the queue: the saved state wins.
+    const study: StudyBinding = { ...binding(() => 'known'), inAnki: (key) => key.toLowerCase() === 'rat' };
+    const { container } = render(<TranscriptRail {...railProps({ study, onAddContext })} />);
+
+    const token = await waitFor(() => {
+      const el = [...container.querySelectorAll<HTMLElement>('[data-rail-tok]')]
+        .find((span) => span.textContent?.trim().toLowerCase() === 'rat');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    fireEvent.click(token);
+
+    const card = await waitFor(() => {
+      const el = container.querySelector<HTMLElement>('[data-kvl-card-body]');
+      expect(el).toBeTruthy();
+      return el!;
+    });
+    void card;
+    expect(container.textContent, 'no «En cola» next to «in your deck»').not.toContain(t('queue.inQueue'));
+
+    const addScene = await waitFor(() => {
+      const button = container.querySelector<HTMLButtonElement>(`[title="${t('popover.addSceneTitle')}"]`);
+      expect(button, 'the saved card offers «add scene»').toBeTruthy();
+      return button!;
+    });
+    fireEvent.click(addScene);
+
+    expect(onAddContext).toHaveBeenCalledTimes(1);
+    expect(onAddContext.mock.calls[0][0]).toBe('rat');
+    // The capture runs for a while: the card must not stay up (and keep the
+    // video parked) while it does.
+    await waitFor(() => expect(container.querySelector('[data-kvl-card-body]')).toBeNull());
   });
 
   it('keeps the native line inside the clickable row', () => {
@@ -551,7 +653,11 @@ describe('7 — the episode word list', () => {
     expect(gloss()!.className).not.toContain('blur-[3px]');
 
     rerender(<EpisodeWords words={words} study={study} translation="blur" />);
-    expect(gloss()!.className).toContain('blur-[3px]');
+    const blurred = gloss()!.className;
+    expect(blurred).toContain('blur-[3px]');
+    // …and legible again on hover/focus of the row (`group/w`), like the plate.
+    expect(blurred).toContain('group-hover/w:blur-none');
+    expect(blurred).toContain('group-focus-within/w:blur-none');
 
     rerender(<EpisodeWords words={words} study={study} translation="hidden" />);
     expect(gloss()).toBeNull();

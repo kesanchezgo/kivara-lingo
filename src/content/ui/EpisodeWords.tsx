@@ -499,7 +499,12 @@ function EpisodeWordsView({
                       <span
                         data-ep-gloss
                         className={`min-w-0 truncate text-[12px] leading-4 text-zinc-500 dark:text-zinc-400 ${
-                          mode === 'blur' ? 'blur-[3px] select-none' : ''
+                          // Blurred like the plate, and REVEALED by hovering or
+                          // focusing the row: the row is `group/w`, so the same
+                          // gesture that reveals a blurred caption works here.
+                          mode === 'blur'
+                            ? 'blur-[3px] select-none group-hover/w:blur-none group-focus-within/w:blur-none'
+                            : ''
                         }`}
                       >
                         {word.gloss}

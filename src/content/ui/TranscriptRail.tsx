@@ -646,7 +646,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
           lemma={openWord.lemma}
           isExpanded={false}
           isSaved={isWordSaved(openWord.lemma ?? openWord.key)}
-          isQueued={isWordQueued(openWord.lemma ?? openWord.key)}
+          // A word already in the deck must not read «En cola» as well: the
+          // saved state wins, same precedence the overlay and the word list use.
+          isQueued={!isWordSaved(openWord.lemma ?? openWord.key) && isWordQueued(openWord.lemma ?? openWord.key)}
           // The card hands over the CLICK; the rail's own API takes the
           // headword (same identity the saved check uses).
           onSeeInAnki={onSeeInAnki
@@ -658,8 +660,12 @@ export function TranscriptRail(props: TranscriptRailProps) {
           onAddContext={onAddContext
             ? (event) => {
               event.stopPropagation();
-              const token = openWord.lemma ?? openWord.key;
-              onAddContext(token, sentenceFor(openWord), cardKindOf(openWord.text));
+              // Close FIRST (like `onSave` below): the scene capture runs for a
+              // while, and leaving the card up kept `consulting` true — the
+              // video stayed parked behind a dialog the user had already used.
+              const req = openWord;
+              setOpenWord(null);
+              onAddContext(req.lemma ?? req.key, sentenceFor(req), cardKindOf(req.text));
             }
             : undefined}
           parentMWE={null}
@@ -1164,6 +1170,13 @@ const CueRow = memo(function CueRow({
   // VISIBLE at rest (`markedAtRest`) — with `ai={null}` and no hover the pill
   // collapsed to nothing, so that state was invisible unless the pointer came.
   const markedAtRest = (saved || queued) && !active;
+  /**
+   * At rest a saved/queued row shows ONLY its tick or clock: the «+» of another
+   * new word and the ✦ of the explanation were drawn next to it and covered the
+   * end of the line on every saved row with the AI configured. They come back
+   * on hover, on focus and on touch, exactly like the prototype's row actions.
+   */
+  const restHidden = 'hidden group-hover/cue:flex group-focus-within/cue:flex [@media(hover:none)]:flex';
   const hasActions = active || saved || queued || Boolean(ai) || Boolean(saveWord && onSaveWord);
   // Stable per ROW: the explain card replays the line it explains, and these
   // identities must not change on a parent render or `memo` would rebuild all
@@ -1307,6 +1320,7 @@ const CueRow = memo(function CueRow({
         }`}>
           {saveWord && onSaveWord && (
             <MiniButton
+              className={markedAtRest ? restHidden : ''}
               title={t('rail.saveWordTitle', { word: saveWord })}
               onClick={(event) => {
                 event.stopPropagation();
@@ -1319,6 +1333,8 @@ const CueRow = memo(function CueRow({
           {active && <ReplayButton onReplay={onReplay} onReplaySlow={onReplaySlow} combo={replayCombo} comboSlow={replaySlowCombo} />}
           {ai && (
             <MiniButton
+              // An OPEN explanation keeps its ✦: it is the button that closes it.
+              className={markedAtRest && !explaining ? restHidden : ''}
               title={explaining ? t('explain.close') : t('explain.action')}
               expanded={explaining}
               controls={explaining ? `kivara-explain-${index}` : undefined}
@@ -1340,7 +1356,7 @@ const CueRow = memo(function CueRow({
               <Check size={11} weight="bold" className="kvl-check-pop" />
             </span>
           )}
-          {queued && (
+          {queued && !saved && (
             <span
               data-rail-queued
               title={t('queue.alreadyQueued')}
@@ -1471,7 +1487,7 @@ function IconButton({
 }
 
 function MiniButton({
-  children, title, onClick, active, expanded, controls,
+  children, title, onClick, active, expanded, controls, className = '',
 }: {
   children: React.ReactNode;
   title: string;
@@ -1479,6 +1495,9 @@ function MiniButton({
   active?: boolean;
   expanded?: boolean;
   controls?: string;
+  /** Extra utilities, e.g. the `hidden … group-hover/cue:flex` set that keeps
+   *  an action out of the way while the row is only showing its state. */
+  className?: string;
 }) {
   return (
     <button
@@ -1488,7 +1507,7 @@ function MiniButton({
       onClick={onClick}
       aria-expanded={expanded}
       aria-controls={controls}
-      className={`w-6 h-6 rounded-full flex items-center justify-center kvl-press ${FOCUS} ${
+      className={`${className} w-6 h-6 rounded-full flex items-center justify-center kvl-press ${FOCUS} ${
         active || expanded
           ? 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/10'
           : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-900/[0.06] dark:hover:bg-white/10'
