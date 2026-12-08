@@ -244,10 +244,9 @@ describe('PR #173 · PatchedXHR never decodes media', () => {
 describe('PR #173 · the tray root is not a 10 Hz render surface', () => {
   it('only SeekBar and the two time readings subscribe to the playhead clock', () => {
     render(<PlayerBar {...barProps()} />);
-    // THREE leaves, not two: the clock is now split into the two fixed ends of
-    // the timeline (elapsed + total), and BOTH have to follow the playhead. The
-    // point of this test stands — the tray ROOT is still not a subscriber.
-    expect(__playbackClockListenerCount(), 'the root must not be a clock subscriber').toBe(3);
+    // TWO leaves: SeekBar and the ELAPSED reading. The total reading only
+    // subscribes once the user asks for `−mm:ss`, so it costs nothing over DRM.
+    expect(__playbackClockListenerCount(), 'the root must not be a clock subscriber').toBe(2);
   });
 
   it('the tray reads the playhead synchronously, and the buffer only on progress', () => {

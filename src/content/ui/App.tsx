@@ -2741,7 +2741,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               <SessionHarvestCard
                 open
                 words={harvestVocabulary}
-                lang={learningLang}
+                lang={cueLanguage}
                 study={studyBinding}
                 cardTheme={subtitleStyles.cardTheme}
                 isDarkMode={isDarkMode}

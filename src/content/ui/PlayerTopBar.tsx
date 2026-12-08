@@ -54,7 +54,7 @@ const CHIP =
 /** One witness chip. The four modes wear the same skin: same height, same
  *  ring, same ink — so the skin is stated once and the call sites say only what
  *  differs (label, icon, what it turns off). */
-function Chip({ label, name, title, icon, onClick, pressed = true, witness = false }: {
+function Chip({ label, name, title, icon, onClick, pressed, witness = false }: {
   label: string;
   /** The accessible name (it can differ from the visible label). */
   name: string;
@@ -69,7 +69,7 @@ function Chip({ label, name, title, icon, onClick, pressed = true, witness = fal
     <button
       type="button"
       onClick={onClick}
-      aria-pressed={pressed}
+      {...(pressed === undefined ? {} : { 'aria-pressed': pressed })}
       aria-label={name}
       title={title}
       {...(witness ? { 'data-kvl-listen-witness': '' } : {})}
@@ -177,8 +177,17 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
             while a native popup / capture owns the pointer) an INVISIBLE row
             kept swallowing clicks meant for the video and Netflix's own menus.
             The witness below keeps its own gate (`witness`) untouched. */}
-        {interactive && (reading || condenseSilences) && (
+        {interactive && (reading || condenseSilences || (expandedMWEs.size > 0 && !reading)) && (
           <div className="pointer-events-auto flex items-center gap-1.5">
+            {expandedMWEs.size > 0 && !reading && onRejoinAll && (
+              <Chip
+                label={t('ovl.joinMwe')}
+                name={t('ovl.joinMwe')}
+                title={t('overlay.rejoinAllTitle')}
+                icon={<Link2 size={13} className="text-indigo-300" />}
+                onClick={onRejoinAll}
+              />
+            )}
             {reading && (
               <Chip
                 label={t('set.readingMode')}
@@ -199,15 +208,6 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
             )}
           </div>
         )}
-        {expandedMWEs.size > 0 && !reading && onRejoinAll && (
-          <Chip
-                label={t('ovl.joinMwe')}
-                name={t('ovl.joinMwe')}
-                title={t('overlay.rejoinAllTitle')}
-                icon={<Link2 size={13} className="text-indigo-300" />}
-                onClick={onRejoinAll}
-              />
-        )}
         {witness && (
           <Chip
               label={t('player.modeListenChip')}
@@ -215,6 +215,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
               title={turnOffListenTitle}
               icon={<Ear size={13} className="text-indigo-300" />}
               onClick={() => setStudy((prev) => ({ ...prev, listenFirst: false }))}
+              pressed
               witness
             />
         )}
