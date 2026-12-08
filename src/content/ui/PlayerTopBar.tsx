@@ -195,6 +195,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
                 title={t('player.modeTurnOffTitle', { mode: t('set.readingMode') })}
                 icon={<BookOpenCheck size={13} className="text-indigo-300" />}
                 onClick={() => setMode('learning')}
+                pressed
               />
             )}
             {condenseSilences && (
@@ -204,6 +205,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
                 title={t('player.modeTurnOffTitle', { mode: t('condense.short') })}
                 icon={<Zap size={13} className="text-indigo-300" />}
                 onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: false }))}
+                pressed
               />
             )}
           </div>

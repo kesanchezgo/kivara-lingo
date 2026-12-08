@@ -95,6 +95,13 @@ interface RailWordLookup {
 const railTokId = (line: number, tokIdx: number): number => line * 10_000 + tokIdx;
 
 /** A line of the platform's own translated track, aligned by time. */
+/** Shared skin: one copy for every element that wears it (§8). */
+const CLS_TRANSC_1 =
+  'text-[12px] leading-4 text-zinc-500 dark:text-zinc-400';
+/** Shared skin: one copy for every element that wears it (§8). */
+const CLS_TRANSC_2 =
+  'px-6 py-10 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400';
+
 export interface NativeLineCue {
   start: number;
   end: number;
@@ -919,7 +926,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
               </div>
             )}
             {!searchOpen && lineFilter === 'oneNew' && (
-              <p className="text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">
+              <p className={CLS_TRANSC_1}>
                 {t('rail.oneNewCaption')}
               </p>
             )}
@@ -938,7 +945,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
             className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-3"
           >
             {shown.length === 0 && (searchHits || lineFilter !== 'all') && (
-              <p className="px-6 py-10 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400">
+              <p className={CLS_TRANSC_2}>
                 {searchHits
                   ? t('rail.searchEmpty', { q: query.trim() })
                   : t(lineFilter === 'saved' ? 'rail.emptySaved' : 'rail.emptyOneNew')}

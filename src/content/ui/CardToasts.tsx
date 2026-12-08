@@ -10,6 +10,13 @@ import { openCardEditor } from './card-editor-event';
  */
 
 /** The subset of a recent card this notice needs to render. */
+/** Shared skin: one copy for every element that wears it (§8). */
+const CLS_CARDTO_1 =
+  'kvl-control-text h-7 px-2.5 inline-flex items-center gap-1 rounded-full text-[11.5px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] hover:bg-indigo-500/[0.16] dark:hover:bg-indigo-400/[0.22] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+/** Shared skin: one copy for every element that wears it (§8). */
+const CLS_CARDTO_2 =
+  'w-7 h-7 inline-flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+
 export interface ToastCard {
   id: string;
   /** Registry id of the card (`id` may be the Anki note id for Undo). */
@@ -44,7 +51,7 @@ export function showNoticeToast(
           <button
             type="button"
             onClick={() => { toast.dismiss(id); action.onClick(); }}
-            className="kvl-control-text h-7 px-2.5 inline-flex items-center gap-1 rounded-full text-[11.5px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] hover:bg-indigo-500/[0.16] dark:hover:bg-indigo-400/[0.22] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className={CLS_CARDTO_1}
           >
             {action.label}
           </button>
@@ -54,7 +61,7 @@ export function showNoticeToast(
           onClick={() => toast.dismiss(id)}
           aria-label={t('common.close')}
           title={t('common.close')}
-          className="w-7 h-7 inline-flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+          className={CLS_CARDTO_2}
         >
           <X size={13} />
         </button>
@@ -113,7 +120,7 @@ export function showSavedToast(
           type="button"
           onClick={() => { toast.dismiss(id); openCardEditor(card.cardId ?? card.id); }}
           title={t('recent.editTitle')}
-          className="kvl-control-text h-7 px-2.5 inline-flex items-center gap-1 rounded-full text-[11.5px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] hover:bg-indigo-500/[0.16] dark:hover:bg-indigo-400/[0.22] kvl-press shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+          className={CLS_CARDTO_1}
         >
           <SlidersHorizontal size={12.5} /> {t('recent.edit')}
         </button>
@@ -131,7 +138,7 @@ export function showSavedToast(
           onClick={() => toast.dismiss(id)}
           aria-label={t('common.close')}
           title={t('common.close')}
-          className="w-7 h-7 inline-flex items-center justify-center rounded-full text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-100 hover:bg-black/[0.06] dark:hover:bg-white/[0.08] transition-colors shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+          className={CLS_CARDTO_2}
         >
           <X size={13} />
         </button>

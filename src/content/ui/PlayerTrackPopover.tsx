@@ -40,6 +40,16 @@ export interface PlayerTrackPopoverProps {
   availableAbovePx?: number;
 }
 
+/** Repeated skin: stated once so the file (and the bundle) carry one copy. */
+const ROW1 =
+  'px-1.5 pb-1 flex items-center gap-1.5 text-[11px] font-medium text-zinc-400';
+/** Repeated skin: stated once so the file (and the bundle) carry one copy. */
+const ROW2 =
+  'shrink-0 border-t border-white/[0.06] px-3.5 py-1.5 flex items-center justify-between gap-3';
+/** Repeated skin: stated once so the file (and the bundle) carry one copy. */
+const ROW3 =
+  'w-7 h-6 rounded-full text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+
 export function PlayerTrackPopover({
   onClose, onFallbackNative, onManualChoice, availableAbovePx,
 }: PlayerTrackPopoverProps) {
@@ -134,7 +144,7 @@ export function PlayerTrackPopover({
           {/* Radio rows need a radiogroup PARENT: inside a plain section
               axe reports aria-required-parent on every row. */}
           <div role="radiogroup" className="px-2 py-2" aria-label={t('player.audio')}>
-            <p className="px-1.5 pb-1 flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
+            <p className={ROW1}>
               <Volume2 size={12} /> {t('player.audio')}
             </p>
             {audio.map((track) => {
@@ -161,7 +171,7 @@ export function PlayerTrackPopover({
 
           {/* ── Subtitles ─────────────────────────────────────────────── */}
           <div role="radiogroup" className="px-2 py-2" aria-label={t('player.subtitles')}>
-            <p className="px-1.5 pb-1 flex items-center gap-1.5 text-[11px] font-medium text-zinc-400">
+            <p className={ROW1}>
               <Languages size={12} /> {t('player.subtitles')}
             </p>
             <button
@@ -202,7 +212,7 @@ export function PlayerTrackPopover({
 
       {/* ── Settings footer: scrolls so the track columns keep real room ── */}
       <div className="shrink-0 max-h-[45%] overflow-y-auto kvl-scroll">
-      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-1.5 flex items-center justify-between gap-3">
+      <div className={ROW2}>
         <span className="text-[11px] font-medium text-zinc-300">{t('player.fontSize')}</span>
         <span className="flex items-center gap-1">
           <button
@@ -211,7 +221,7 @@ export function PlayerTrackPopover({
             onClick={() => setSubtitleStyles((prev) => ({
               ...prev, fontSize: Math.max(20, prev.fontSize - 2),
             }))}
-            className="w-7 h-6 rounded-full text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className={ROW3}
           >
             <span>A−</span>{' '}
             <span className="sr-only">{t('player.fontSmaller')}</span>
@@ -223,14 +233,14 @@ export function PlayerTrackPopover({
             onClick={() => setSubtitleStyles((prev) => ({
               ...prev, fontSize: Math.min(52, prev.fontSize + 2),
             }))}
-            className="w-7 h-6 rounded-full text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className={ROW3}
           >
             <span>A+</span>{' '}
             <span className="sr-only">{t('player.fontLarger')}</span>
           </button>
         </span>
       </div>
-      <div className="shrink-0 border-t border-white/[0.06] px-3.5 py-1.5 flex items-center justify-between gap-3">
+      <div className={ROW2}>
         <span className="text-[11px] font-medium text-zinc-400">{t('tr.title')}</span>
         <div
           role="radiogroup"
