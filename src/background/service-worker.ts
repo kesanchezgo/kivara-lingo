@@ -1632,7 +1632,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
         // armed timer that fires after a finished install aborts a controller
         // nobody is listening to — and, in the reject case, arms a second
         // deadline that keeps the SW alive for a minute for nothing.
-        let res: Response = new Response(null, { status: 0 });
+        // `res` is assigned ONLY by a successful `fetchGuarded`. The old
+        // placeholder — `new Response(null, { status: 0 })` — is not a valid
+        // Response at all: Chromium rejects any status outside [200, 599], so
+        // the constructor threw and the install died before a single byte was
+        // read (measured on Chrome 158 against the real pack CDN). A fetch that
+        // fails now answers with its own message instead.
+        let res: Response;
         let downloadDone: () => void = () => {};
         try {
           const guarded = await fetchGuarded(url, {
@@ -1642,6 +1648,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           });
           res = guarded.response;
           downloadDone = guarded.done;
+        } catch (err) {
+          const message = t('dictpack.downloadFailed', { reason: (err as Error)?.message ?? '' });
+          reportProgress({ stage: 'error', error: message });
+          sendResponse({ ok: false, error: message });
+          return;
         } finally {
           // The deadline has done its job the moment the response resolves:
           // the stream itself is bounded by `downloadGuarded`'s own aborters.
