@@ -34,6 +34,10 @@ import { InfoHint } from '../../app/components/InfoHint';
 
 export type VcStep = 'mark' | 'check' | 'result';
 
+/** Shared skin: one copy for every element that wears it (§8). */
+const CLS_VOCABC_1 =
+  'text-[12px] leading-4 text-zinc-500 dark:text-zinc-400';
+
 export interface VocabCheckProps {
   bank: VocabBank;
   /** The learner's language (glosses, cognates). */
@@ -158,7 +162,7 @@ export function VocabCheck({
     <div className="flex items-center justify-between gap-3">
       {showTitle && <p className={tx.label}>{t('vc.title')}</p>}
       {withCheck && n && (
-        <p className="text-[12px] leading-4 text-zinc-500 dark:text-zinc-400" data-vocab-step={n}>
+        <p className={CLS_VOCABC_1} data-vocab-step={n}>
           {t('vc.stepOf', { n, total: 2 })} · {label}
         </p>
       )}
@@ -400,7 +404,7 @@ function CheckQuestion({ bank, word, index, total, avoid, value, onAnswer }: {
         ))}
       </div>
       <div className="text-center space-y-1">
-        <p className="text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">{t('vc.questionOf', { n: index + 1, total })}</p>
+        <p className={CLS_VOCABC_1}>{t('vc.questionOf', { n: index + 1, total })}</p>
         <p id={`vc-q-${word}`} className="text-[28px] leading-9 font-semibold tracking-[-0.02em] text-zinc-900 dark:text-white" aria-live="polite">
           {word}
         </p>

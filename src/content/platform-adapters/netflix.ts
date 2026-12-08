@@ -187,6 +187,30 @@ function readNetflixMedia(): MediaInfo {
   }
   const fromGraph = episodeFromCatalog(catalogByVideo.get(video) ?? null);
 
+  // The catalog names the EPISODE; the page's own title is the SERIES. With a
+  // real series name in hand, cache the pair.
+  //
+  // `seriesName` reads `cached.series`, never `cached.title`, so this is
+  // IDEMPOTENT on every later read: read 2 writes {series, Chapter Three},
+  // read 3 recomputes the same pair and writes it again — the old
+  // `cached?.title !== graphEpisode` guard made odd/even reads fight and the
+  // episode title blink in and out (and vanish for good if the controls hid
+  // right after an odd one).
+  const seriesName = info.series ?? cached?.series ?? info.title;
+  const domEpisode = info.series && info.title && info.title !== info.series ? info.title : undefined;
+  const episodeTitle = domEpisode ?? fromGraph?.title;
+  if (seriesName && seriesName !== 'Netflix' && episodeTitle && episodeTitle !== seriesName) {
+    const promoted: CachedNetflixMedia = {
+      url: info.url,
+      title: episodeTitle,
+      series: seriesName,
+      season: info.season ?? cached?.season ?? fromGraph?.season,
+      episode: info.episode ?? cached?.episode ?? fromGraph?.episode,
+    };
+    mediaByVideo.set(video, promoted);
+    return { ...info, title: promoted.title, series: promoted.series, season: promoted.season, episode: promoted.episode };
+  }
+
   if (info.title) {
     const merged: CachedNetflixMedia = {
       url: info.url,

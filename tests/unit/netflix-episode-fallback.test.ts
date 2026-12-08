@@ -84,10 +84,16 @@ describe('the Falcor catalog completes MediaInfo', () => {
     try {
       adapter.getMediaInfo?.(); // asks the graph for the video
       await tick();
-      expect(adapter.getMediaInfo?.()).toMatchObject({
-        season: 4,
-        episode: 3,
-      });
+      // TWICE in a row: the pair must be idempotent (the odd/even read bug
+      // rewrote it back to the series name on every other call).
+      for (let read = 0; read < 2; read += 1) {
+        expect(adapter.getMediaInfo?.()).toMatchObject({
+          series: 'Mindhunter',
+          title: 'Chapter Three',
+          season: 4,
+          episode: 3,
+        });
+      }
     } finally {
       adapter.destroy?.();
     }
@@ -102,10 +108,16 @@ describe('the Falcor catalog completes MediaInfo', () => {
       document.querySelector('[data-uia="video-title"]')?.remove();
       document.title = 'Netflix';
 
-      expect(adapter.getMediaInfo?.()).toMatchObject({
-        season: 4,
-        episode: 3,
-      });
+      // TWICE in a row: the pair must be idempotent (the odd/even read bug
+      // rewrote it back to the series name on every other call).
+      for (let read = 0; read < 2; read += 1) {
+        expect(adapter.getMediaInfo?.()).toMatchObject({
+          series: 'Mindhunter',
+          title: 'Chapter Three',
+          season: 4,
+          episode: 3,
+        });
+      }
     } finally {
       adapter.destroy?.();
     }
