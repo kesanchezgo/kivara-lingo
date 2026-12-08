@@ -11,7 +11,7 @@
  *    subtitle rendering containers
  */
 import { createInterceptedAdapter } from './intercepted-adapter';
-import { listSubtitleTracks, mediaThroughMainWorld } from './netflix-main-bridge';
+import { listSubtitleTracks, mediaThroughMainWorld, listEpisodesThroughMainWorld } from './netflix-main-bridge';
 import { switchSubtitleToLanguage } from './subtitle-switch';
 import { createSubtitleTrackWatcher } from './subtitle-track-watcher';
 import { getTrackByLanguage, onTrack } from './intercepted-bus';
@@ -20,6 +20,7 @@ import { useKivaraStore } from '../../shared/use-kivara-store';
 import { devLog } from '../../shared/logger';
 import { getDomMediaInfo } from './media-info';
 import type { MediaInfo } from '../../shared/types';
+import type { NetflixEpisodesCatalog } from './netflix-episodes';
 import type { SubtitleSource } from './types';
 
 const HIDE_NATIVE_CSS = `
@@ -103,6 +104,31 @@ const mediaByVideo = new WeakMap<HTMLVideoElement, CachedNetflixMedia>();
 let mainMedia: NetflixMainMedia | null = null;
 const mainMediaByVideo = new WeakMap<HTMLVideoElement, NetflixMainMedia>();
 
+/**
+ * The page's own Falcor catalog per video, and whether a read is in flight.
+ *
+ * Netflix unmounts `[data-uia="video-title"]` the moment its controls hide, so
+ * the catalog the player itself shows in its episode menu is the second source
+ * for the same facts: which season and episode are playing, and what the
+ * episode is called. Read once per video, on demand — never on frame 0, where
+ * walking a real falcorCache steals time from the decoder.
+ */
+const catalogByVideo = new WeakMap<HTMLVideoElement, NetflixEpisodesCatalog | null>();
+const catalogInFlight = new WeakSet<HTMLVideoElement>();
+
+/** The facts the catalog holds for the video playing right now, if any. */
+function episodeFromCatalog(
+  catalog: NetflixEpisodesCatalog | null,
+): { season: number; episode: number; title?: string } | null {
+  const current = catalog?.currentVideoId;
+  if (!catalog || !current) return null;
+  for (const season of catalog.seasons) {
+    const episode = season.episodes.find((item) => item.id === current);
+    if (episode) return { season: season.number, episode: episode.number, title: episode.title };
+  }
+  return null;
+}
+
 function findNetflixVideo(): HTMLVideoElement | null {
   // Prefer the in-watch container video; fall back to the first <video>.
   const watch = document.querySelector('.watch-video');
@@ -147,25 +173,40 @@ function readNetflixMedia(): MediaInfo {
   if (previous && !sameUrl) mediaByVideo.delete(video);
   const cached = sameUrl ? previous : undefined;
 
+  // The DOM only carries season/episode while the controls are up. With them
+  // gone, ask the page's own catalog — once per video, and the answer lands in
+  // the cache for the next read (this function runs on the adapter's own
+  // timer, so a late graph is picked up without a render-path request).
+  const knowsEpisode = Boolean(info.season && info.episode);
+  if (!knowsEpisode && !catalogByVideo.has(video) && !catalogInFlight.has(video)) {
+    catalogInFlight.add(video);
+    void listEpisodesThroughMainWorld()
+      .then((catalog) => { catalogByVideo.set(video, catalog ?? null); })
+      .catch(() => { catalogByVideo.set(video, null); })
+      .then(() => { catalogInFlight.delete(video); });
+  }
+  const fromGraph = episodeFromCatalog(catalogByVideo.get(video) ?? null);
+
   if (info.title) {
     const merged: CachedNetflixMedia = {
       url: info.url,
       title: info.title,
       series: info.series ?? cached?.series,
-      season: info.season ?? cached?.season,
-      episode: info.episode ?? cached?.episode,
+      season: info.season ?? cached?.season ?? fromGraph?.season,
+      episode: info.episode ?? cached?.episode ?? fromGraph?.episode,
     };
     mediaByVideo.set(video, merged);
     return { ...info, series: merged.series, season: merged.season, episode: merged.episode };
   }
 
-  if (!cached) return info;
+  const title = cached?.title ?? fromGraph?.title;
+  if (!title) return info;
   return {
     ...info,
-    title: cached.title,
-    series: cached.series,
-    season: cached.season,
-    episode: cached.episode,
+    title,
+    series: cached?.series ?? info.series,
+    season: info.season ?? cached?.season ?? fromGraph?.season,
+    episode: info.episode ?? cached?.episode ?? fromGraph?.episode,
   };
 }
 

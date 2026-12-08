@@ -574,6 +574,27 @@ const BASELINE_CSS = `
     box-sizing: border-box;
   }
 
+  /* The font stack, re-applied BELOW the host.
+   *
+   * The inline 'all: initial' set by ShadowHost.mount is an inline
+   * declaration, so it beats the non-important font-family declared on
+   * ':host' above — and it resets the host's own font-family to the UA
+   * default, which is a SERIF face. Every descendant that inherits it renders
+   * in Times: measured on Netflix with PlayerTopBar and
+   * LanguageMismatchNotice, the two surfaces that carry no font utility of
+   * their own. The React roots AREN'T '.kvl-ui', and form controls never
+   * inherit font-family from their parent (the UA stylesheet gives them
+   * their own 'font' shorthand), so both halves have to be named here: the
+   * roots that inherit, and the controls that don't. */
+  :host > div,
+  .kvl-ui,
+  button,
+  input,
+  select,
+  textarea {
+    font-family: var(--kvl-font-sans);
+  }
+
   /* Thin, unobtrusive scrollbar for the word-popover body when a long
    * (VIP + image + etymology) card has to scroll. Matches the dark glass
    * aesthetic of the popover so it never looks like the host page's

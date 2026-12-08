@@ -38,6 +38,7 @@ import type {
 import { tokenizeSentence } from '../nlp/tokenize';
 import { lookupDictionary } from '../nlp/dictionary';
 import { resolveContextGloss } from '../resolve-context-gloss';
+import { speechText } from '../../shared/study/subtitleText';
 import { useQueuedWordKeys } from './queued-words';
 import { isPhraseLevelSave, type PhraseSavePath } from '../../shared/word-identity';
 import { resolveCardTheme } from '../../shared/card-theme';
@@ -65,10 +66,41 @@ import {
   toBox,
 } from './overlay-geometry';
 
-/** One text rule for BOTH caption surfaces, exactly as in the prototype. */
-function normalizeCaptionText(text: string, keepBreaks: boolean): string {
+/**
+ * The sentence toolbar's button skin. Seven actions wear the exact same
+ * string; stating it once keeps the seven buttons in lock-step and the bundle
+ * free of six copies of it.
+ */
+const TB45 =
+  'w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+const TB50 =
+  'w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50';
+
+/** A line that OPENS a speaker's turn: a dialogue dash or a `NAME:` tag. */
+const TURN_LINE = /^[-–—][ \t]*\S|^[\p{Lu}\p{N}][\p{Lu}\p{M}\p{N} .'’&#-]{0,30}:/u;
+
+/**
+ * One text rule for BOTH caption surfaces, exactly as in the prototype.
+ *
+ * `keepNativeLineBreaks` off collapses the track's own wrapping — but a break
+ * that starts a SECOND SPEAKER is not wrapping, it is who is talking. Measured
+ * on Netflix, one cue holding two turns came out as
+ *
+ *   -Hands behind your back. You're okay. -Get down. Get down.
+ *
+ * i.e. two people glued into one sentence, which is also the phrase that got
+ * saved. Only those breaks survive; every other one becomes a space.
+ */
+export function normalizeCaptionText(text: string, keepBreaks: boolean): string {
   if (keepBreaks) return text.replace(/\r\n?/g, '\n');
-  return text.replace(/\r?\n+/g, ' ').replace(/\s{2,}/g, ' ');
+  return text
+    .split(/\r?\n+/)
+    .map((line) => line.replace(/[ \t]{2,}/g, ' ').trim())
+    .filter(Boolean)
+    // The separator is the break itself when a turn opens, a space otherwise:
+    // joining with a space first would leave one before the newline.
+    .map((line, index) => (index === 0 ? line : `${TURN_LINE.test(line) ? '\n' : ' '}${line}`))
+    .join('');
 }
 
 export interface SubtitleOverlayProps {
@@ -644,10 +676,16 @@ export function SubtitleOverlay({
     return keys.size === 1;
   })();
 
-  // Which member line of an overlapping plate a token belongs to. The plate
-  // joins the lines (space, or a native break), so the line spans and the
-  // token offsets are computed over the same collapsed text; the save path
-  // then carries THAT line as the card's phrase instead of both.
+  // Which member line of an overlapping plate a token belongs to.
+  //
+  // The spans come from the CUE'S OWN lines, and their offsets are valid
+  // indexes into what the plate renders: normalizeCaptionText replaces each
+  // break with exactly one character (a space, or the `\n` a speaker turn
+  // keeps) and trims/collapses each line exactly the way cueLineSpans does —
+  // so a span measured over the raw cue slices the RENDERED string and the
+  // second speaker's word still saves ITS line. Measuring over sourceText
+  // instead throws away the boundaries it just collapsed: one span, and every
+  // click saved the first line (pinned by overlap-save.spec.ts).
   const lineSpans = useMemo(
     () => subtitleStyles.keepNativeLineBreaks
       ? cueLineSpansExact(sourceText)
@@ -1006,11 +1044,14 @@ export function SubtitleOverlay({
   };
 
   // ── Sentence actions.
+  // Both speak what a PERSON would say: `speechText` drops the descriptions
+  // ([door slams]), the speaker names and the dialogue dashes, and puts the
+  // line on one line. Reading the plate aloud used to include the brackets.
   const handleSpeak = (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
       if (!('speechSynthesis' in window)) return;
-      const utter = new SpeechSynthesisUtterance(sourceText);
+      const utter = new SpeechSynthesisUtterance(speechText(sourceText));
       utter.lang = cueLanguage || 'en-US';
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(utter);
@@ -1021,7 +1062,7 @@ export function SubtitleOverlay({
 
   const handleCopy = (e: React.MouseEvent) => {
     e.stopPropagation();
-    void copyText(sourceText).then((ok) => {
+    void copyText(speechText(sourceText)).then((ok) => {
       if (!ok) {
         // Copy failure is non-fatal, but a silent failure reads as a dead
         // button — the prototype says so out loud.
@@ -1035,6 +1076,34 @@ export function SubtitleOverlay({
     });
   };
 
+  // ── The two notices belong to the FRAME, not to the caption layer ───────
+  // The layer is parked at `verticalPercent` and its box is only as tall as
+  // the plate, so a percentage inside it resolved against the PLATE: measured
+  // on Netflix, `top-[12%]` put "your track is in French" ON the caption it
+  // was apologising about. This band is anchored to the overlay's own box —
+  // the full player frame — starting below PlayerTopBar (16px + its ~48px row)
+  // and a quarter of the frame above the plate, whatever position the user
+  // picked. In the `position: 'top'` case the band sits just under the bar,
+  // which is the only place left once the caption is up there.
+  const notice = languageMismatch ? (
+    <LanguageMismatchNotice
+      track={languageMismatch.track}
+      learning={languageMismatch.learning}
+      platform={noticePlatform}
+    />
+  ) : noCuesNotice ? (
+    <NoSubtitlesNotice platform={noticePlatform} />
+  ) : null;
+  const noticeBand = notice && (
+    <div
+      data-kvl-notice-band=""
+      className="absolute inset-x-0 z-20 flex justify-center px-6 pointer-events-none"
+      style={{ top: `max(84px, ${verticalPercent - 26}%)` }}
+    >
+      {notice}
+    </div>
+  );
+
   if (!cue || !targetSentence.trim()) {
     // Point 2: with zero cues the caption area is BLANK — exactly the moment
     // the notice must speak. The hooks above have all run, so this early
@@ -1042,22 +1111,7 @@ export function SubtitleOverlay({
     // A language mismatch is also an answer to a blank caption, and it is the
     // one that applies when a track exists but is in the wrong language (the
     // no-cues notice would be false there).
-    if (!noCuesNotice && !languageMismatch) return null;
-    return (
-      <div className="absolute inset-0" aria-live="polite">
-        <div className="absolute inset-x-0 top-[12%] flex justify-center px-6">
-          {languageMismatch ? (
-            <LanguageMismatchNotice
-              track={languageMismatch.track}
-              learning={languageMismatch.learning}
-              platform={noticePlatform}
-            />
-          ) : (
-            <NoSubtitlesNotice platform={noticePlatform} />
-          )}
-        </div>
-      </div>
-    );
+    return noticeBand || null;
   }
 
   const rgb = hexToRgb(subtitleStyles.backgroundColor);
@@ -1099,9 +1153,11 @@ export function SubtitleOverlay({
   const fontSize = subtitleStyles.fontSize ?? 24;
 
   return (
-    <div
-      ref={layerRef}
-      data-kvl-caption-layer=""
+    <>
+      {noticeBand}
+      <div
+        ref={layerRef}
+        data-kvl-caption-layer=""
       data-kvl-lift={liftPx}
       // With a card open the layer rises above the player controls (z-20/30).
       // An all-properties transition would animate the lift's transform too, and a lift
@@ -1121,20 +1177,6 @@ export function SubtitleOverlay({
         transform: liftPx > 0 ? `translateY(calc(-50% - ${liftPx}px))` : 'translateY(-50%)',
       }}
     >
-      {noCuesNotice && (
-        <div className="absolute inset-x-0 top-[12%] flex justify-center px-10" aria-live="polite">
-          <NoSubtitlesNotice platform={noticePlatform} />
-        </div>
-      )}
-      {languageMismatch && (
-        <div className="absolute inset-x-0 top-[12%] flex justify-center px-6" aria-live="polite">
-          <LanguageMismatchNotice
-            track={languageMismatch.track}
-            learning={languageMismatch.learning}
-            platform={noticePlatform}
-          />
-        </div>
-      )}
       {/* Extension badge + study toggles. Placed OUTSIDE the caption plate:
           the sentence toolbar opens above it and, with a caption that reaches
           the right edge, the top-right corner is inside the text. */}
@@ -1233,7 +1275,7 @@ export function SubtitleOverlay({
             type="button"
             tabIndex={toolbarOpen ? 0 : -1}
             onClick={handleSpeak}
-            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className={TB45}
             title={t('overlay.playSentenceTitle')}
             aria-label={t('overlay.playSentenceTitle')}
           >
@@ -1244,13 +1286,27 @@ export function SubtitleOverlay({
               type="button"
               tabIndex={toolbarOpen ? 0 : -1}
               onClick={(e) => { e.stopPropagation(); onReplaySlow(); }}
-              className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              className={TB50}
               title={t('player.slowBtnTitle', { speed: `${SLOW_REPLAY_RATE}×` })}
               aria-label={t('player.slowBtnTitle', { speed: `${SLOW_REPLAY_RATE}×` })}
             >
               <Timer size={14} />
             </button>
           )}
+          {/* The prototype's order: listen, slow, shadow, save-line, copy,
+              explain, know-the-rest. Mic sits before the Quote it used to
+              follow — shadowing is speaking the line, saving it is the other
+              direction. */}
+          <button
+            type="button"
+            tabIndex={toolbarOpen ? 0 : -1}
+            onClick={(e) => { e.stopPropagation(); setShadowingOpen(true); }}
+            className={TB45}
+            title={t('shadow.btnTitle')}
+            aria-label={t('shadow.btnTitle')}
+          >
+            <Mic size={14} />
+          </button>
           {!reading && targetSentence.trim() && (
             <button
               type="button"
@@ -1265,7 +1321,7 @@ export function SubtitleOverlay({
                 setIsHovered(false);
                 void onSaveCard(undefined, targetSentence, undefined, undefined, true);
               }}
-              className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+              className={TB50}
               title={t('player.saveLineTitle')}
               aria-label={t('player.saveLine')}
             >
@@ -1275,18 +1331,8 @@ export function SubtitleOverlay({
           <button
             type="button"
             tabIndex={toolbarOpen ? 0 : -1}
-            onClick={(e) => { e.stopPropagation(); setShadowingOpen(true); }}
-            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
-            title={t('shadow.btnTitle')}
-            aria-label={t('shadow.btnTitle')}
-          >
-            <Mic size={14} />
-          </button>
-          <button
-            type="button"
-            tabIndex={toolbarOpen ? 0 : -1}
             onClick={handleCopy}
-            className="w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className={TB45}
             title={t('overlay.copySentenceTitle')}
             aria-label={t('overlay.copySentenceTitle')}
           >
@@ -1350,7 +1396,12 @@ export function SubtitleOverlay({
             backgroundColor: `rgba(${rgb}, ${learning ? hoverBgOpacity : bgOpacity})`,
             fontWeight: subtitleStyles.fontWeight,
             textAlign: plateAlign,
-            whiteSpace: subtitleStyles.keepNativeLineBreaks ? 'pre-line' : undefined,
+            // `pre-line` whenever the normalized text still carries a break —
+            // with `keepNativeLineBreaks` on, and also when one survived
+            // because it starts a second speaker (see normalizeCaptionText):
+            // without it the browser collapses that break and the two turns
+            // read as one sentence again.
+            whiteSpace: sourceText.includes('\n') ? 'pre-line' : undefined,
             fontFamily: 'var(--kvl-font-sans)',
             textShadow,
             transform: learning ? 'scale(1.025)' : 'scale(1)',
@@ -1566,7 +1617,10 @@ export function SubtitleOverlay({
               data-kivara-dual=""
               className="mt-2 w-full text-[0.65em] transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
               style={{
-                whiteSpace: subtitleStyles.keepNativeLineBreaks ? 'pre-line' : undefined,
+                // A turn break can survive inside a dual line too (see
+                // normalizeCaptionText): without `pre-line` the browser
+                // collapses it and two speakers read as one.
+                whiteSpace: dualCaptionLines.some((line) => line.includes('\n')) ? 'pre-line' : undefined,
                 textAlign: dualAlign,
                 ...blurText(listenHide || (translation === 'blur' && !isHovered && !peek)),
               }}
@@ -1578,7 +1632,8 @@ export function SubtitleOverlay({
           )}
         </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 
   function parentMWEForToken(kind: string, key: string): string | null {

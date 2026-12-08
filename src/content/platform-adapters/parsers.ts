@@ -276,15 +276,16 @@ export function detectTrackLanguage(url: string, body: string): string | null {
   const vttLang = /^\s*WEBVTT[\s\S]*?^\s*Language\s*:\s*([A-Za-z][A-Za-z0-9-]*)/im.exec(body);
   if (vttLang) return normalizeLang(vttLang[1]);
 
-  // 2. TTML / DFXP `xml:lang="es"` on the root.
-  const xmlLang = /<tt[^>]*\bxml:lang\s*=\s*"([^"]+)"/i.exec(body);
-  if (xmlLang) return normalizeLang(xmlLang[1]);
+  // 2. TTML / DFXP `xml:lang` on the container that declares it — `<tt>`,
+  //    `<body>` or a `<div>` — with single OR double quotes. The first one in
+  //    document order is the document's own declaration, so `<tt>` wins over
+  //    anything nested. Netflix ships this; a file without it declares
+  //    nothing and step 3 is the only thing left to consult.
+  const xmlLang = /<(?:tt|body|div)\b[^>]*\bxml:lang\s*=\s*(["'])([A-Za-z][A-Za-z0-9-]*)\1/i.exec(body);
+  if (xmlLang) return normalizeLang(xmlLang[2]);
 
-  // 3. URL hints — order matters; the most specific patterns win.
-  const fromUrl = languageFromUrl(url);
-  if (fromUrl) return fromUrl;
-
-  return null;
+  // 3. URL hints — explicit parameters and subtitle routes only.
+  return languageFromUrl(url);
 }
 
 function normalizeLang(raw: string): string | null {
@@ -296,44 +297,57 @@ function normalizeLang(raw: string): string | null {
   return trimmed.split(/[-_]/)[0] || null;
 }
 
+/** Path segments that ANNOUNCE a language in the segment after them. */
+const SUBTITLE_ROUTE = /^(?:t|sub|subs|subtitle|subtitles|caption|captions|cc|ttml|dfxp|vtt)$/i;
+
+/** The 3-letter ISO 639-2 codes real subtitle pipelines actually ship. */
+const ISO3_TO_PRIMARY: Record<string, string> = {
+  spa: 'es', eng: 'en', por: 'pt', fre: 'fr', fra: 'fr', ger: 'de', deu: 'de',
+  ita: 'it', jpn: 'ja', kor: 'ko', chi: 'zh', zho: 'zh',
+};
+
+/**
+ * One token → a primary language tag, or null when the token is not one.
+ *
+ * Closed list on purpose: `es`, `es-419`, `spa` are languages; `segment-1.vtt`,
+ * `muxed`, `index` and `AQE-fra-token` are not — and neither is the `fra` in
+ * a Netflix CDN hostname, which is a Frankfurt datacentre code. Only the
+ * two-letter form (optionally regioned) and a mapped 3-letter ISO form pass.
+ */
+function codeFromToken(raw: string): string | null {
+  const token = raw.trim().toLowerCase().replace(/\.[a-z0-9]{1,8}$/, '');
+  const two = /^([a-z]{2})(?:[-_][a-z0-9]{1,8})?$/.exec(token);
+  if (two) return two[1];
+  const three = /^([a-z]{3})$/.exec(token);
+  return three ? (ISO3_TO_PRIMARY[three[1]] ?? null) : null;
+}
+
 function languageFromUrl(url: string): string | null {
   try {
     const u = new URL(url, 'https://x.invalid/');
-    // a) YouTube auto-translate: `?lang=en&tlang=es` — the actual content
-    //    of the response IS in `tlang`, not `lang`. Check `tlang` first
-    //    so the bus stores translated tracks under the right key.
-    const tlang = u.searchParams.get('tlang');
-    if (tlang) {
-      const n = normalizeLang(tlang);
-      if (n && /^[a-z]{2}$/.test(n)) return n;
+    // a) Explicit query parameters. `tlang` first: on YouTube auto-translate
+    //    the RESPONSE is in the translation, not in `lang`, so the bus has to
+    //    file the track under the translated key.
+    for (const key of ['tlang', 'lang', 'language', 'l', 'locale']) {
+      const value = u.searchParams.get(key);
+      if (!value) continue;
+      const primary = codeFromToken(value);
+      if (primary) return primary;
     }
-    // b) Query strings: ?lang=es / ?language=es-419 / ?l=es
-    for (const key of ['lang', 'language', 'l', 'locale']) {
-      const v = u.searchParams.get(key);
-      if (v) {
-        const n = normalizeLang(v);
-        if (n && /^[a-z]{2}$/.test(n)) return n;
-      }
-    }
-    // c) Path segments — match `/<lang>/` where <lang> is xx or xx-yy.
-    //    Examples from real streams:
+    // b) Subtitle ROUTES only: `/<marker>/<lang>/…`. Real streams:
     //      .../t/sub/es-419/segment-1.vtt   (HBO Max)
-    //      .../subtitles/spa/...            (3-letter ISO; map below)
+    //      .../subtitles/spa/...            (3-letter ISO)
     //      .../subs/es/...                  (Disney+)
-    const segs = u.pathname.split('/').filter(Boolean);
-    for (const seg of segs) {
-      const exact = /^([a-z]{2})(?:[-_][a-z0-9]{2,4})?$/i.exec(seg);
-      if (exact) return exact[1].toLowerCase();
-    }
-    // d) 3-letter ISO 639-2 fallback for a handful of common languages.
-    const iso3 = /\b(spa|eng|por|fre|fra|ger|deu|ita|jpn|kor|chi|zho)\b/i.exec(url);
-    if (iso3) {
-      const map: Record<string, string> = {
-        spa: 'es', eng: 'en', por: 'pt', fre: 'fr', fra: 'fr',
-        ger: 'de', deu: 'de', ita: 'it', jpn: 'ja', kor: 'ko',
-        chi: 'zh', zho: 'zh',
-      };
-      return map[iso3[1].toLowerCase()] ?? null;
+    //    The hostname and any opaque query are deliberately NOT consulted: on
+    //    Netflix the URL of a perfectly English track looks like
+    //    `https://ipv4-c042-fra001-ix.1.oca.nflxvideo.net/?o=AQE-fra-token`
+    //    — reading `fra` out of that named a Frankfurt node and shipped a
+    //    false "your track is in French" notice.
+    const segments = u.pathname.split('/').filter(Boolean);
+    for (let i = 0; i < segments.length - 1; i += 1) {
+      if (!SUBTITLE_ROUTE.test(segments[i])) continue;
+      const primary = codeFromToken(segments[i + 1]);
+      if (primary) return primary;
     }
   } catch {
     // ignore — malformed URL

@@ -352,7 +352,7 @@ export function Select({
         style={style}
         className={`${fieldBase} ${lg ? lgSize : mdSize} w-full inline-flex items-center justify-between gap-1.5 text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed data-[state=open]:ring-2 data-[state=open]:ring-indigo-500/45 data-[state=open]:bg-white dark:data-[state=open]:bg-[#181822] ${extra}`}
       >
-        <span className={`truncate min-w-0 ${selected ? '' : 'text-zinc-400 dark:text-zinc-500'}`}>
+        <span className={`truncate min-w-0 ${selected ? '' : 'text-zinc-500 dark:text-zinc-400'}`}>
           {selected ? selected.label : (placeholder ?? '')}
         </span>
         <ChevronDown
