@@ -85,6 +85,9 @@ describe('the Falcor catalog completes MediaInfo', () => {
       adapter.getMediaInfo?.(); // asks the graph for the video
       await tick();
       expect(adapter.getMediaInfo?.()).toMatchObject({
+        // The catalog names the EPISODE, `document.title` names the SERIES.
+        series: 'Mindhunter',
+        title: 'Chapter Three',
         season: 4,
         episode: 3,
       });
@@ -103,6 +106,9 @@ describe('the Falcor catalog completes MediaInfo', () => {
       document.title = 'Netflix';
 
       expect(adapter.getMediaInfo?.()).toMatchObject({
+        // The catalog names the EPISODE, `document.title` names the SERIES.
+        series: 'Mindhunter',
+        title: 'Chapter Three',
         season: 4,
         episode: 3,
       });

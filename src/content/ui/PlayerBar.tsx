@@ -132,20 +132,27 @@ const TEN_SECONDS_MS = 10_000;
  * is the kind of thing a video player never does.
  */
 /**
- * ±10 — the count sits INSIDE the arc, on tabular figures so both directions
- * stay optically centred. The sign is the arc's direction, and the button's own
- * label/title carry the words for assistive tech.
- *
- * NOTE: the prototype draws this with its own 21px SVG (open arc + arrowhead).
- * That glyph costs ~600 B of the content bundle and §8 has none to spare, so
- * the owned bar keeps the rotated-arc form until bytes are recovered.
+ * ±10 — the prototype's own glyph: one open arc, the arrowhead at its head, and
+ * the count on tabular figures inside. A single path plus a mirror for the
+ * forward direction: the old rotated `RotateCcw` kept turning counter-clockwise
+ * and collided with the digits.
  */
 function SeekStep10Glyph({ forward = false }: { forward?: boolean }) {
   return (
-    <span className="relative inline-flex items-center justify-center w-4 h-4">
-      <RotateCcw size={16} weight="bold" className={forward ? 'rotate-180' : undefined} />
-      <span className="absolute text-[7px] font-bold leading-none tabular-nums pt-px">10</span>
-    </span>
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <g transform={forward ? 'translate(24) scale(-1 1)' : undefined}>
+        <path
+          d="M12 4.2A8.1 8.1 0 1 1 3.9 12.3M12 1.8L9.1 4.2 12 6.6"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
+      <text x="12" y="15.2" textAnchor="middle" fill="currentColor" className="text-[7.8px] font-semibold tabular-nums">
+        10
+      </text>
+    </svg>
   );
 }
 
