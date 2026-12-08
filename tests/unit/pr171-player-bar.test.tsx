@@ -52,7 +52,11 @@ describe('PR #171 · the floating tray', () => {
     // PR #173: backdrop-filter over a Widevine <video> forces GPU readbacks
     // that end in TDR on Windows — the tray is a clean translucent panel.
     expect(bar.className).not.toContain('backdrop-blur');
-    expect(bar.className).toContain('bg-zinc-950/92');
+    // The prototype's surface: a clean cinematic gradient that darkens towards
+    // the controls, not an opaque slate plate. Still a surface (the text has to
+    // read over the video) and still inside the inset/rounded tray the rest of
+    // this test pins.
+    expect(bar.querySelector('.bg-gradient-to-t')).not.toBeNull();
     // The caption needs to clear the 12px gap under the tray: App adds it, and
     // the constant is exported so App and the tests share one number.
     expect(OWNED_BAR_BOTTOM_OFFSET_PX).toBe(12);
@@ -101,16 +105,16 @@ describe('PR #171 · the seek bar', () => {
     expect(track.querySelector('[data-kvl-seek-progress]'), 'and the progress fill').not.toBeNull();
   });
 
-  it('reads hours when the media is over an hour, and toggles total ⇄ remaining', () => {
+  it('reads hours in the total reading, with the elapsed one beside it', () => {
     render(<PlayerBar {...barProps()} />);
-    const readout = screen.getByRole('button', { name: /0:00/ });
-    expect(readout.textContent, 'hours fold, minutes do not').toContain('1:02:05');
-    // WCAG 2.5.3: the accessible name CONTAINS the visible text, so dictation
-    // and voice control can name the control the user is reading.
-    expect(readout.getAttribute('aria-label')).toContain(readout.textContent!);
-    fireEvent.click(readout);
-    expect(readout.textContent, 'the second click shows the time left').toMatch(/-\d/);
-    expect(readout.getAttribute('aria-label'), 'and the name follows the visible text').toContain(readout.textContent!);
+    const elapsed = document.querySelector('[data-kvl-time="elapsed"]')!;
+    const total = document.querySelector('[data-kvl-time="total"]')!;
+    expect(elapsed.textContent, 'the playhead starts at zero').toBe('0:00');
+    expect(total.textContent, 'hours fold, minutes do not').toContain('1:02:05');
+    // WCAG 2.5.3: each reading names what it shows, so dictation can address it.
+    expect(elapsed.getAttribute('aria-label')).toBe(t('player.elapsed'));
+    // The name carries what the reading SHOWS (plus the number, for voice control).
+    expect(total.getAttribute('aria-label')).toContain(t('player.total'));
   });
 });
 

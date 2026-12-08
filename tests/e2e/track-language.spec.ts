@@ -22,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from './fixtures';
 import type { Worker } from '@playwright/test';
-import { readFixture, stateOf, waitForState, VIDEO_HOST, PANEL_HOST } from './helpers';
+import { readFixture, stateOf, waitForState, VIDEO_HOST, PANEL_HOST, VIDEO_REACT_ROOT_ID, inClosedRoot } from './helpers';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURE = readFixture('player-netflix.html');
@@ -129,6 +129,57 @@ test('a Spanish TTML with xml:lang="es" is shown and explained, never hidden', a
     const live = (await stateOf(page, VIDEO_HOST)).live;
     expect(live.join(' ')).not.toMatch(/no hay subtítulos activos/i);
     expect(live.join(' ')).toMatch(/español/i);
+  } finally {
+    await page.close();
+  }
+});
+
+test('the mismatch notice sits ABOVE the caption, never on top of it', async ({ context }) => {
+  const page = await openNetflix(context, ttml(SPANISH, 'es'));
+  try {
+    await waitForState(
+      page,
+      VIDEO_HOST,
+      (state) => state.live.some((t) => /no pude cambiarlos/i.test(t)),
+      'the mismatch notice is on screen',
+      20_000,
+    );
+    // The regression this pins: the notice used to live INSIDE the caption
+    // layer, whose box is only as tall as the plate it centres — so its
+    // `top-12%` resolved against the PLATE and the notice was painted over the
+    // very sentence it was explaining. Real layout, real rects: both roots are
+    // closed, so the measurement runs through CDP. The anchor is the React root
+    // INSIDE the shadow tree (querying from the host would see neither node).
+    const geo = await inClosedRoot(page, VIDEO_REACT_ROOT_ID, function () {
+      const band = this.querySelector('[data-kvl-notice-band]') as HTMLElement | null;
+      const plate = this.querySelector('[data-kvl-caption-box]') as HTMLElement | null;
+      if (!band) return null;
+      const notice = band.getBoundingClientRect();
+      const caption = plate?.getBoundingClientRect();
+      const frame = (this as unknown as HTMLElement).getBoundingClientRect();
+      return {
+        noticeTop: notice.top,
+        noticeBottom: notice.bottom,
+        frameTop: frame.top,
+        frameHeight: frame.height,
+        plateTop: caption?.top ?? null,
+        plateBottom: caption?.bottom ?? null,
+      };
+    });
+    expect(geo, 'the notice band is rendered').not.toBeNull();
+    // The two relations the band owes, measured against the frame it is
+    // anchored to: it starts BELOW PlayerTopBar (top-4 + its own row)…
+    expect(geo!.noticeTop).toBeGreaterThanOrEqual(geo!.frameTop + 64);
+    // …and ends ABOVE the plate's band. Inside the caption layer the notice was
+    // anchored to the PLATE's own box instead (a `top-12%` of it), which put it
+    // straight over the caption at the bottom position.
+    expect(geo!.noticeBottom).toBeLessThanOrEqual(geo!.frameTop + geo!.frameHeight * 0.85);
+    // This fixture draws the notice INSTEAD of the foreign caption (no plate);
+    // whenever both are on screen the strict relation is the real contract.
+    if (geo!.plateTop !== null) {
+      expect(geo!.noticeBottom, 'the notice clears the caption top edge').toBeLessThanOrEqual(geo!.plateTop);
+      expect(geo!.noticeBottom).toBeLessThan(geo!.plateBottom!);
+    }
   } finally {
     await page.close();
   }

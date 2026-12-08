@@ -130,15 +130,16 @@ describe('P2 — duration stays live and volume/mute stay coherent', () => {
     // A `<video>` that mounts before metadata: NaN until the event arrives.
     Object.defineProperty(video, 'duration', { value: Number.NaN, writable: true, configurable: true });
     render(<PlayerBar {...barProps()} duration={0} video={video} />);
-    expect(screen.getByText(/0:00 \/ 0:00/)).toBeTruthy();
+    const total = () => document.querySelector('[data-kvl-time="total"]')!.textContent;
+    expect(total()).toBe('0:00');
 
     Object.defineProperty(video, 'duration', { value: 754.4, writable: true, configurable: true });
     fireEvent(video, new Event('loadedmetadata'));
-    expect(screen.getByText(/0:00 \/ 12:34/)).toBeTruthy();
+    expect(total()).toBe('12:34');
 
     Object.defineProperty(video, 'duration', { value: 60, writable: true, configurable: true });
     fireEvent(video, new Event('durationchange'));
-    expect(screen.getByText(/0:00 \/ 1:00/)).toBeTruthy();
+    expect(total()).toBe('1:00');
   });
 
   it('raising the volume while muted unmutes the player', () => {
@@ -356,13 +357,17 @@ describe('P5 — PlayerBar matches the mock chrome', () => {
     expect(screen.getByRole('radio', { name: '1×' }).className).toContain('kvl-press');
   });
 
-  it('marks the CC button with the indigo dot', () => {
+  it('marks the CC button with the quiet indicator below the glyph', () => {
     const { container } = render(<PlayerBar {...barProps()} />);
     const cc = screen.getByRole('button', { name: t('player.netflixSubtitles') });
     expect(cc.className).toContain('relative');
     const dot = cc.querySelector<HTMLElement>('[aria-hidden="true"]');
     expect(dot).not.toBeNull();
-    expect(dot!.className).toContain('bg-indigo-500');
+    // The prototype's indicator: 4px, at the bottom of the button and in the
+    // bar's own ink — the old top-right indigo dot shouted over the glyph.
+    expect(dot!.className).toContain('bottom-0');
+    expect(dot!.className).toContain('bg-white/70');
+    expect(dot!.className).toContain('w-1');
     expect(dot!.className).toContain('rounded-full');
     // It must not eat the click.
     expect(dot!.className).toContain('pointer-events-none');

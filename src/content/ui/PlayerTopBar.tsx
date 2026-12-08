@@ -11,12 +11,11 @@
  * chrome: resting pointer and no focus means both fade out together.
  */
 import { useCallback, useEffect, useRef } from 'react';
-import { BookOpenCheck, ChevronLeft, Ear, Zap } from '../../ui/icons';
+import { BookOpenCheck, ChevronLeft, Ear, Link2, Zap } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { wakeNativeRow } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
-import { StudyBadges } from './StudyBadges';
 
 export interface PlayerTopBarProps {
   /** Same flag the bottom tray reports: on screen and not capturing. */
@@ -24,6 +23,9 @@ export interface PlayerTopBarProps {
   capturing?: boolean;
   /** A native popup owns the pointer: our chrome steps out of its way. */
   popupOpen?: boolean;
+  /** Joined multi-word expressions: the fourth witness chip, when there are. */
+  expandedMWEs?: ReadonlySet<string>;
+  onRejoinAll?: () => void;
   /** Main title: the series on a series, the title on a film. */
   title?: string | null;
   /** The detail line: `T1 E8 · Chapter Eight`. */
@@ -33,8 +35,6 @@ export interface PlayerTopBarProps {
    * else the badges need — listen-first, the mode — lives in the store, so the
    * two hosts read one source of truth instead of a copy.
    */
-  expandedMWEs: Set<string>;
-  onRejoinAll: () => void;
   /**
    * The Kivara side panel is the only study surface on screen: there is no
    * player chrome left for the listen-first witness to belong to.
@@ -46,7 +46,42 @@ const NATIVE_BACK = '[data-uia="control-nav-back"]';
 /** How long the site gets to react before we fall back to history. */
 const BACK_FALLBACK_MS = 180;
 
-export function PlayerTopBar({ visible, capturing = false, popupOpen = false, title, subtitle, expandedMWEs, onRejoinAll, panelOnly = false }: PlayerTopBarProps) {
+const NO_MWES: ReadonlySet<string> = new Set();
+
+const CHIP =
+  'pointer-events-auto kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]';
+
+/** One witness chip. The four modes wear the same skin: same height, same
+ *  ring, same ink — so the skin is stated once and the call sites say only what
+ *  differs (label, icon, what it turns off). */
+function Chip({ label, name, title, icon, onClick, pressed = true, witness = false }: {
+  label: string;
+  /** The accessible name (it can differ from the visible label). */
+  name: string;
+  title: string;
+  icon: React.ReactNode;
+  onClick: () => void;
+  pressed?: boolean;
+  /** The listen witness keeps its own hook (the E2E map reads it). */
+  witness?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={pressed}
+      aria-label={name}
+      title={title}
+      {...(witness ? { 'data-kvl-listen-witness': '' } : {})}
+      className={CHIP}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
+}
+
+export function PlayerTopBar({ visible, capturing = false, popupOpen = false, title, subtitle, panelOnly = false, expandedMWEs = NO_MWES, onRejoinAll }: PlayerTopBarProps) {
   // One flag for "the user can touch this bar". The ROOT stays
   // `pointer-events-none` on purpose: it spans the whole top band, and the
   // empty middle of that band must let clicks through to the video (the
@@ -145,57 +180,44 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
         {interactive && (reading || condenseSilences) && (
           <div className="pointer-events-auto flex items-center gap-1.5">
             {reading && (
-              <button
-                type="button"
-                onClick={() => setMode('learning')}
-                aria-pressed={true}
-                aria-label={t('set.readingMode')}
+              <Chip
+                label={t('set.readingMode')}
+                name={t('set.readingMode')}
                 title={t('player.modeTurnOffTitle', { mode: t('set.readingMode') })}
-                className="kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
-              >
-                <BookOpenCheck size={13} className="text-indigo-300" />
-                <span>{t('set.readingMode')}</span>
-              </button>
+                icon={<BookOpenCheck size={13} className="text-indigo-300" />}
+                onClick={() => setMode('learning')}
+              />
             )}
             {condenseSilences && (
-              <button
-                type="button"
-                onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: false }))}
-                aria-pressed={true}
-                aria-label={t('condense.title')}
+              <Chip
+                label={t('condense.short')}
+                name={t('condense.title')}
                 title={t('player.modeTurnOffTitle', { mode: t('condense.short') })}
-                className="kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
-              >
-                <Zap size={13} className="text-indigo-300" />
-                <span>{t('condense.short')}</span>
-              </button>
+                icon={<Zap size={13} className="text-indigo-300" />}
+                onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: false }))}
+              />
             )}
           </div>
         )}
-        {witness && (
-          <button
-            type="button"
-            onClick={() => setStudy((prev) => ({ ...prev, listenFirst: false }))}
-            aria-pressed={true}
-            aria-label={turnOffListenTitle}
-            title={turnOffListenTitle}
-            data-kvl-listen-witness=""
-            className="pointer-events-auto kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]"
-          >
-            <Ear size={13} className="text-indigo-300" />
-            <span>{t('player.modeListenChip')}</span>
-          </button>
+        {expandedMWEs.size > 0 && !reading && onRejoinAll && (
+          <Chip
+                label={t('ovl.joinMwe')}
+                name={t('ovl.joinMwe')}
+                title={t('overlay.rejoinAllTitle')}
+                icon={<Link2 size={13} className="text-indigo-300" />}
+                onClick={onRejoinAll}
+              />
         )}
-        <div className={`flex items-center gap-1.5 transition-opacity duration-300 focus-within:opacity-100 ${capsulePointer} ${shown ? 'opacity-100' : 'opacity-0'}`}>
-          <StudyBadges
-            expandedMWEs={expandedMWEs}
-            onRejoinAll={onRejoinAll}
-            listenFirst={listenFirst}
-            onToggleListenFirst={() => setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }))}
-            reading={reading}
-            onToggleMode={() => setMode(reading ? 'learning' : 'reading')}
-          />
-        </div>
+        {witness && (
+          <Chip
+              label={t('player.modeListenChip')}
+              name={turnOffListenTitle}
+              title={turnOffListenTitle}
+              icon={<Ear size={13} className="text-indigo-300" />}
+              onClick={() => setStudy((prev) => ({ ...prev, listenFirst: false }))}
+              witness
+            />
+        )}
       </div>
     </div>
   );

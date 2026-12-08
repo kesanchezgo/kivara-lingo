@@ -24,6 +24,7 @@ import { useChromeLocal } from '../../../ui/hooks/useChromeLocal';
 import { deckFor, withDeck } from '../../../shared/study/decks';
 import { getGrantedOrigins, subscribeHostPermissions } from '../../../shared/host-permissions-store';
 import { CardFace, type CardPreviewData } from './CardPreview';
+import { useWordRank } from '../../../content/ui/FrequencyBadge';
 import { RecentCards } from './RecentCards';
 import {
   Button, Callout, Collapse, Group, ui, SegmentedControl, IconButton, IconMedallion, IconTile, Badge, FOCUS,
@@ -188,6 +189,12 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
   const endDetect = useKivaraStore((s) => s.capture.endDetect);
   const aiOn = aiConfigured(ai);
   const granted = useSyncExternalStore(subscribeHostPermissions, getGrantedOrigins, () => NO_ORIGINS);
+  // F5: the preview's `frequency` field paints the real subtitle band — the
+  // same list FrequencyBadge reads — instead of staying empty.
+  const previewRank = useWordRank(mockData.word, episodeLang ?? 'en');
+  const previewCard: CardPreviewData = previewRank
+    ? { ...mockData, frequencyRank: previewRank }
+    : mockData;
   const pron = useMemo<WordAudioStatus>(
     () => resolveWordAudio(mockData.word, { vip, tts, ai }),
     // The granted list guards the subscription: `hasOrigin()` reads the same
@@ -661,7 +668,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
                   side={side}
                   mapping={mapping}
                   fields={ankiFields}
-                  card={mockData}
+                  card={previewCard}
                   aiOn={aiOn}
                   // The preview must not draw a word-audio badge when the
                   // collection has no recording and no TTS for this language.

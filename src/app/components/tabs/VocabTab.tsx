@@ -16,7 +16,6 @@
  * Button). Everything is the profile of the active language.
  */
 import { useMemo, useState } from 'react';
-import { GraduationCap } from '../../../ui/icons';
 import { t, fmtDate, fmtNumber, useLocale } from '../../../shared/i18n';
 import { lookupDictionary } from '../../../content/nlp/dictionary';
 import { useWordStudy, profileLangOf } from '../../../content/ui/study';
@@ -204,11 +203,6 @@ export function VocabTab({ onOpenCards, episode, onOpenEpisodeWords }: VocabTabP
           </div>
         )}
 
-        {/* 3 · The precedence, in one line. The word card is where it acts; the
-            tab explains what the numbers are made of. */}
-        <Group icon={<GraduationCap size={13} />} title={t('ws.sectionTitle')} hint={t('ws.sectionHint')}>
-          <p className={`${ui.desc} px-0.5`} data-precedence-note>{t('ws.precedenceNote')}</p>
-        </Group>
       </div>
 
       {canTest && (

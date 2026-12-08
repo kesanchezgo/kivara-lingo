@@ -242,9 +242,12 @@ describe('PR #173 · PatchedXHR never decodes media', () => {
 });
 
 describe('PR #173 · the tray root is not a 10 Hz render surface', () => {
-  it('only SeekBar and TimeReadout subscribe to the playhead clock', () => {
+  it('only SeekBar and the two time readings subscribe to the playhead clock', () => {
     render(<PlayerBar {...barProps()} />);
-    expect(__playbackClockListenerCount(), 'the root must not be a clock subscriber').toBe(2);
+    // THREE leaves, not two: the clock is now split into the two fixed ends of
+    // the timeline (elapsed + total), and BOTH have to follow the playhead. The
+    // point of this test stands — the tray ROOT is still not a subscriber.
+    expect(__playbackClockListenerCount(), 'the root must not be a clock subscriber').toBe(3);
   });
 
   it('the tray reads the playhead synchronously, and the buffer only on progress', () => {
@@ -259,11 +262,13 @@ describe('PR #173 · the tray root is not a 10 Hz render surface', () => {
 
   it('the clock still drives the leaves', () => {
     render(<PlayerBar {...barProps()} />);
-    const readout = screen.getByRole('button', { name: /0:00/ });
+    // The elapsed reading is the one that follows the playhead (the total one
+    // shows the duration); both are plain readings now, not a toggle button.
+    const elapsed = () => document.querySelector('[data-kvl-time="elapsed"]')!.textContent;
     act(() => __publishPlaybackTimeForTests(3_725_000));
-    expect(readout.textContent, 'the leaf re-rendered with the tick').toContain('1:02:05');
+    expect(elapsed(), 'the leaf re-rendered with the tick').toContain('1:02:05');
     act(() => __publishPlaybackTimeForTests(62_000));
-    expect(readout.textContent).toContain('1:02');
+    expect(elapsed()).toContain('1:02');
   });
 });
 

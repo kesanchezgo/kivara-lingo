@@ -34,7 +34,7 @@ import { tokenizeSentence } from '../nlp/tokenize';
 import { lookupDictionary } from '../nlp/dictionary';
 import { normalizeStatusKey, type WordStatus } from '../../shared/study/wordStatus';
 import { StatusGlyph, MARK_INK, isLearnableToken } from './wordMarks';
-import { FilterChips, FOCUS, buttonCls } from '../../ui/primitives/settings-primitives';
+import { Badge, FilterChips, FOCUS, buttonCls } from '../../ui/primitives/settings-primitives';
 import { inputCls } from '../../ui/primitives/controls';
 import { coverageVerdictKey, episodeCoverage } from '../../app/components/tabs/episodeCoverage';
 import type { CreateCardKind, TranslationMode } from '../../shared/types';
@@ -189,6 +189,8 @@ function EpisodeWordsView({
   // the amber clock and hide the «+» instead of offering a duplicate save.
   const queuedKeys = useQueuedWordKeys(lang);
   const [filter, setFilter] = useState<WordStatus>('new');
+  /** Row 1 shows the chips by default; the magnifier swaps the field in. */
+  const [searchOpen, setSearchOpen] = useState(false);
   const [shown, setShown] = useState(PAGE_SIZE);
   const [query, setQuery] = useState('');
   const [occStep, setOccStep] = useState<Record<string, number>>({});
@@ -358,9 +360,46 @@ function EpisodeWordsView({
 
   return (
     <div data-episode-words className={`${MARK_INK} flex-1 min-h-0 flex flex-col @container`}>
-      {/* Fixed filter: the list may have hundreds of rows. */}
-      <div className="shrink-0 px-4 pt-3 pb-3 space-y-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
-        <div className="relative">
+      {/* Two fixed rows, as in the prototype: the filters (and the magnifier
+          that swaps the field in), then ONE line of comprehensibility. The list
+          below may have hundreds of rows, so both rows stay pinned. */}
+      <div className="shrink-0 px-4 pt-3 pb-3 space-y-2 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
+        <div className="flex items-center gap-1.5">
+          <div ref={filterRef} className="min-w-0 flex-1">
+            <FilterChips
+              ariaLabel={t('ws.ep.filterAria')}
+              value={filter}
+              onChange={changeFilter}
+              options={FILTERS.map((status) => ({
+                v: status,
+                l: t(FILTER_LABEL[status]),
+                count: counts[status],
+                // Glyph only when it fits: in the narrowest column the three chips would wrap.
+                icon: status === 'known' ? undefined : <span className="inline-flex @max-[380px]:hidden"><StatusGlyph status={status} /></span>,
+              }))}
+            />
+          </div>
+          <button
+            type="button"
+            data-ep-search-toggle=""
+            onClick={() => setSearchOpen((open) => !open)}
+            aria-expanded={searchOpen}
+            aria-label={t('ws.ep.search')}
+            title={t('ws.ep.search')}
+            className={`shrink-0 w-7 h-7 rounded-full inline-flex items-center justify-center transition-colors ${FOCUS} ${
+              searchOpen
+                ? 'text-zinc-900 dark:text-white bg-zinc-900/[0.08] dark:bg-white/[0.1]'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.06] dark:hover:bg-white/[0.08]'
+            }`}
+          >
+            <Search size={14} />
+          </button>
+        </div>
+        {/* The field exists only while the magnifier is on: nothing hidden
+            stays mounted, so there is no ghost field in the focus order nor in
+            the accessibility tree (`hidden` keeps both, a mount does not). */}
+        {searchOpen && (
+        <div className="kvl-toolbar-swap relative">
           <Search
             size={14}
             aria-hidden="true"
@@ -389,30 +428,15 @@ function EpisodeWordsView({
             </button>
           )}
         </div>
-        <div ref={filterRef}>
-          <FilterChips
-            ariaLabel={t('ws.ep.filterAria')}
-            value={filter}
-            onChange={changeFilter}
-            options={FILTERS.map((status) => ({
-              v: status,
-              l: t(FILTER_LABEL[status]),
-              count: counts[status],
-              // Glyph only when it fits: in the narrowest column the three chips would wrap.
-              icon: status === 'known' ? undefined : <span className="inline-flex @max-[380px]:hidden"><StatusGlyph status={status} /></span>,
-            }))}
-          />
-        </div>
-        <p className="text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">{t('ws.ep.caption')}</p>
-        {/* Comprehension bar: same shares and verdict buckets as the episode group. */}
+        )}
+        {/* Comprehension in ONE line: the share, the bar and the verdict. The
+            hooks under test (`data-coverage-pct` / `-bar` / `-segment` /
+            `-verdict`) and the verdict's exact text survive the compaction. */}
         {coverage.total > 0 && (
-          <div className="space-y-1 pt-0.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">{t('ws.coverage')}</span>
-              <span data-coverage-pct className="text-[11.5px] font-semibold tabular-nums text-zinc-700 dark:text-zinc-200">
-                {coverage.knownPct}%
-              </span>
-            </div>
+          <div className="flex items-center gap-2 min-w-0">
+            <Badge tone="neutral">
+              <span data-coverage-pct className="tabular-nums">{coverage.knownPct}%</span>
+            </Badge>
             <div
               data-coverage-bar
               role="img"
@@ -422,7 +446,7 @@ function EpisodeWordsView({
                 fresh: coverage.pct('new'),
               })}
               title={t('ws.coverageHint')}
-              className="h-1.5 w-full rounded-full overflow-hidden flex bg-zinc-900/[0.07] dark:bg-white/[0.08]"
+              className="h-1.5 flex-1 min-w-0 rounded-full overflow-hidden flex bg-zinc-900/[0.07] dark:bg-white/[0.08]"
             >
               {FILTERS.map((status) => (
                 <span
@@ -433,9 +457,9 @@ function EpisodeWordsView({
                 />
               ))}
             </div>
-            <p data-coverage-verdict className={`text-[11.5px] leading-4 ${VERDICT_TONE[coverageVerdict]}`}>
+            <span data-coverage-verdict className={`shrink-0 text-[11.5px] leading-4 ${VERDICT_TONE[coverageVerdict]}`}>
               {t(coverageVerdict)}
-            </p>
+            </span>
           </div>
         )}
       </div>

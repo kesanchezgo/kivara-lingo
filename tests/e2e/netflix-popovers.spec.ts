@@ -188,7 +188,7 @@ test('the menus use the real height above the tray, scroll and return the focus'
         columnsScroll: !!scroll && scroll.scrollHeight > scroll.clientHeight,
       };
     });
-    expect(tracks.height, 'the menu is not pinned to the 180px floor').toBeGreaterThan(220);
+        expect(tracks.height, 'the menu is not pinned to the 180px floor').toBeGreaterThan(220);
     expect(tracks.radios, 'seven dubs plus the subtitle and Traduccion rows').toBeGreaterThanOrEqual(10);
     expect(tracks.groups, 'audio, subtitles and Traduccion are radio groups').toBe(3);
     expect(tracks.footerInside, 'the Traduccion footer stays inside the menu').toBe(true);
