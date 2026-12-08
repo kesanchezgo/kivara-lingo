@@ -53,9 +53,10 @@ describe('owned Netflix player bar', () => {
     // their own capsule inside it.
     expect(bar!.className).toContain('rounded-2xl');
     // PR #173: no backdrop-filter over the DRM video — the tray reads through
-    // its own opaque-enough background instead.
+    // its own background instead, now the prototype's cinematic gradient
+    // (it darkens towards the controls; still opaque enough at the bottom).
     expect(bar!.className).not.toContain('backdrop-blur');
-    expect(bar!.className).toContain('bg-zinc-950/92');
+    expect(bar!.querySelector('.bg-gradient-to-t')).not.toBeNull();
     expect(bar!.querySelector('[data-kvl-study-capsule]')).not.toBeNull();
     expect(bar!.querySelectorAll('[role="radio"]')).toHaveLength(3);
     expect(document.getElementById('kivara-lingo-bar-slot')).toBeNull();

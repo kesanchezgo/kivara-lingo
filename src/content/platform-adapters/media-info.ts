@@ -33,6 +33,10 @@ export interface MediaInfoOptions {
 const EPISODE_PATTERNS: Array<{ re: RegExp; season: number; episode: number }> = [
   { re: /\bs(?:eason)?\s*0*(\d{1,3})\s*[:·\-]?\s*e(?:p(?:isode)?)?\s*0*(\d{1,4})\b/i, season: 1, episode: 2 },
   { re: /\b(?:season|temporada)\s*0*(\d{1,3})\s*[,·\-:]?\s*(?:episode|episodio|ep\.?)\s*0*(\d{1,4})\b/i, season: 1, episode: 2 },
+  // Localized SHORT forms the platforms ship in their own menus: `T1:E1` /
+  // `T1 E1` (Temporada) and `P1:E1` (Parte / Part). Both halves are required,
+  // so an unrelated `T1` or `P2` never reads as an episode.
+  { re: /\b(?:t|p)\s*0*(\d{1,3})\s*[:·\-–—]?\s*e\s*0*(\d{1,4})\b/i, season: 1, episode: 2 },
   { re: /\b0*(\d{1,3})x0*(\d{1,4})\b/, season: 1, episode: 2 },
 ];
 

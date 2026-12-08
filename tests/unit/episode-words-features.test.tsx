@@ -68,6 +68,7 @@ describe('EpisodeWords — search', () => {
   it('filters by gloss, by surface form and folds case and accents', () => {
     const { study } = binding();
     const { container } = render(<EpisodeWords words={words} study={study} />);
+    fireEvent.click(container.querySelector('[data-ep-search-toggle]')!);
     const input = container.querySelector<HTMLInputElement>('[data-ep-search]');
     expect(input).toBeTruthy();
     expect(rows(container)).toEqual(['run', 'song', 'cat']);
@@ -87,6 +88,7 @@ describe('EpisodeWords — search', () => {
   it('shows the empty state with the query when nothing matches', () => {
     const { study } = binding();
     const { container } = render(<EpisodeWords words={words} study={study} />);
+    fireEvent.click(container.querySelector('[data-ep-search-toggle]')!);
     fireEvent.change(container.querySelector('[data-ep-search]')!, { target: { value: 'zzz' } });
 
     expect(rows(container)).toEqual([]);

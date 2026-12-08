@@ -49,6 +49,38 @@ describe('ShadowHost.mount', () => {
     expect(el.style.pointerEvents).toBe('none');
     expect(el.style.zIndex).toBe('2147483647');
   });
+
+  /**
+   * The other half of the same shorthand: `all: initial` is INLINE, so it also
+   * beats the `font-family` declared on `:host` above it and resets the host's
+   * own stack to the UA default (a serif face). Anything that merely inherits —
+   * nodes with no `.kvl-ui` and no font utility of their own, which is exactly
+   * PlayerTopBar and LanguageMismatchNotice — then renders in Times. The stack
+   * has to be re-declared BELOW the host, and form controls need naming too:
+   * the UA stylesheet gives them their own `font:` shorthand, so they never
+   * inherit it from a parent.
+   */
+  it('keeps the Kivara font stack below the host, where `all: initial` cannot reach', () => {
+    const { hostElement, shadowRoot, reactRoot } = ShadowHost.mount(document.body);
+    expect(hostElement.style.all).toBe('initial');
+
+    const button = document.createElement('button');
+    const label = document.createElement('span');
+    button.appendChild(label);
+    reactRoot.appendChild(button);
+
+    for (const node of [reactRoot, button, label]) {
+      const where = node.tagName.toLowerCase();
+      const family = getComputedStyle(node).fontFamily;
+      expect(family, `${where} lost the Kivara stack`).toContain('Kivara Inter');
+      expect(family, `${where} fell back to the UA default font`).not.toBe('initial');
+    }
+
+    // None of those nodes carries `.kvl-ui`, so it is this rule — declared in
+    // the baseline stylesheet, below `:host` — that hands them the stack.
+    const baseline = shadowRoot.querySelector('style[data-kivara-lingo="baseline"]');
+    expect(baseline?.textContent).toContain('font-family: var(--kvl-font-sans)');
+  });
 });
 
 describe('the intercepted adapter poll survives native-subtitle toggles', () => {

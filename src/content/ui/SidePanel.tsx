@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Subtitles, LayoutGrid, Settings, X, ExternalLink, Moon, Sun, GripVertical, GraduationCap,
+  Subtitles, LayoutGrid, SlidersHorizontal, X, ExternalLink, Moon, Sun, GripVertical, GraduationCap,
   AlignLeft,
 } from '../../ui/icons';
 import { BrandGlyph } from '../../ui/BrandGlyph';
@@ -184,7 +184,7 @@ export function SidePanel({
       ? [{ id: 'vocab' as PanelTab, label: t('panel.tabVocab'), icon: GraduationCap }]
       : []),
     { id: 'cards', label: t('panel.tabCards'), icon: LayoutGrid },
-    { id: 'settings', label: t('panel.tabSettings'), icon: Settings },
+    { id: 'settings', label: t('panel.tabSettings'), icon: SlidersHorizontal },
   ];
   const tabIndex = tabs.findIndex((tab) => tab.id === activeTab);
   const pendingCards = useRecentCards().filter(isPending).length;
@@ -444,12 +444,9 @@ export function SidePanel({
               />
               <span className="truncate">{tab.label}</span>
               {tab.id === 'cards' && pendingCards > 0 && (
-                <span
-                  className="sl-animate-badge-pop min-w-[15px] h-[15px] px-1 rounded-full bg-amber-500 dark:bg-amber-400 text-white dark:text-zinc-950 text-[9px] font-bold leading-[15px] text-center tabular-nums shrink-0 -ml-0.5"
-                  title={t('recent.queuedCount', { n: pendingCards })}
-                  aria-label={t('recent.queuedCount', { n: pendingCards })}
-                >
-                  {pendingCards}
+                <span className="shrink-0 -ml-0.5 inline-flex items-center" title={t('recent.queuedCount', { n: pendingCards })}>
+                  <span className="sr-only">{t('recent.queuedCount', { n: pendingCards })}</span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
                 </span>
               )}
             </button>

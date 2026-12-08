@@ -131,6 +131,24 @@ const TEN_SECONDS_MS = 10_000;
  * `M:SS` up to an hour, `H:MM:SS` past it. A 62-minute episode reading "62:15"
  * is the kind of thing a video player never does.
  */
+/**
+ * ±10 — the count sits INSIDE the arc, on tabular figures so both directions
+ * stay optically centred. The sign is the arc's direction, and the button's own
+ * label/title carry the words for assistive tech.
+ *
+ * NOTE: the prototype draws this with its own 21px SVG (open arc + arrowhead).
+ * That glyph costs ~600 B of the content bundle and §8 has none to spare, so
+ * the owned bar keeps the rotated-arc form until bytes are recovered.
+ */
+function SeekStep10Glyph({ forward = false }: { forward?: boolean }) {
+  return (
+    <span className="relative inline-flex items-center justify-center w-4 h-4">
+      <RotateCcw size={16} weight="bold" className={forward ? 'rotate-180' : undefined} />
+      <span className="absolute text-[7px] font-bold leading-none tabular-nums pt-px">10</span>
+    </span>
+  );
+}
+
 function fmtTime(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return '0:00';
   const totalSeconds = Math.floor(ms / 1000);
@@ -141,8 +159,11 @@ function fmtTime(ms: number): string {
   return `${hours > 0 ? `${hours}:` : ''}${mm}:${String(seconds).padStart(2, '0')}`;
 }
 
-function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [] }: {
+function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [], timeLeft = null, timeRight = null }: {
   duration: number;
+  /** Fixed readings flanking the track (prototype: elapsed … total). */
+  timeLeft?: React.ReactNode;
+  timeRight?: React.ReactNode;
   onSeek: (ms: number) => void;
   /** The bar is on screen and no native popup owns the pointer. */
   interactive: boolean;
@@ -233,6 +254,8 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         window.addEventListener('mouseup', up);
       }}
     >
+      <div className="flex items-center gap-3">
+      {timeLeft}
       <div
         ref={trackRef}
         role="slider"
@@ -263,7 +286,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         />
         <div
           data-kvl-seek-progress=""
-          className="absolute top-0 left-0 h-full bg-indigo-500 rounded-full pointer-events-none"
+          className="absolute top-0 left-0 h-full bg-white rounded-full pointer-events-none"
           style={{ width: `${pct}%` }}
         />
         {loopRangeMs && duration > 0 && loopRangeMs.end > loopRangeMs.start && (() => {
@@ -301,7 +324,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
               key={`saved-${index}`}
               data-kvl-saved-dot=""
               aria-hidden="true"
-              className="absolute -top-[3px] w-[3px] h-[3px] rounded-full bg-emerald-400/90 pointer-events-none"
+              className="absolute top-1/2 -translate-y-1/2 w-[3px] h-[3px] rounded-full bg-emerald-400/90 pointer-events-none"
               style={{ left: `calc(${Math.max(0, Math.min(100, (cue.start / duration) * 100))}% - 1.5px)` }}
             />
           );
@@ -314,7 +337,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
               key={`i1-${index}`}
               data-kvl-i1-dot=""
               aria-hidden="true"
-              className="absolute -top-[3px] w-[3px] h-[3px] rounded-full bg-indigo-400/90 pointer-events-none"
+              className="absolute top-1/2 -translate-y-1/2 w-[3px] h-[3px] rounded-full bg-indigo-400/90 pointer-events-none"
               style={{ left: `calc(${Math.max(0, Math.min(100, (cue.start / duration) * 100))}% - 1.5px)` }}
             />
           );
@@ -357,6 +380,8 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
           );
         })()}
       </div>
+      {timeRight}
+      </div>
     </div>
   );
 }
@@ -365,24 +390,41 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
  * The clock, and the total/remaining switch Netflix has: one click flips
  * between "how long is this" and "how much is left".
  */
-function TimeReadout({ duration, compact = false, visible = true }: { duration: number; compact?: boolean; visible?: boolean }) {
-  const time = usePlaybackTimeMs(visible);
-  const [remaining, setRemaining] = useState(false);
-  const left = Math.max(0, duration - time);
-  // WCAG 2.5.3: the accessible name CONTAINS the visible text, so dictation and
-  // voice control can name the control the user reads. The clock also keeps its
-  // "0:00 / 1:02:05" shape for the older specs.
-  const text = remaining
-    ? `${fmtTime(time)} · -${fmtTime(left)}`
-    : `${fmtTime(time)} / ${fmtTime(duration)}`;
+/**
+ * The clock. `variant` decides WHICH reading it shows:
+ *   - 'elapsed' / 'total' — the two fixed ends of the timeline, as in the
+ *     prototype (left: where we are, right: how long the episode is);
+ *   - 'toggle' (default) — the old single readout that flips between
+ *     `0:00 / 1:02:05` and `0:00 · -1:02:05` on click.
+ */
+function TimeReadout({ duration, variant, visible = true }: { duration: number; variant: 'elapsed' | 'total'; visible?: boolean }) {
+  const [showLeft, setShowLeft] = useState(false);
+  // `variant="total"` at rest shows the DURATION: subscribing it to a 10 Hz
+  // clock would re-render the tray over the DRM plane for a number that does
+  // not change. It only follows the playhead once the user asks for `−mm:ss`.
+  const time = usePlaybackTimeMs(visible && (variant === 'elapsed' || showLeft));
+  const remaining = Math.max(0, duration - time);
+  const elapsed = fmtTime(time);
+  // Left end: the fixed elapsed reading. Right end: the prototype's toggle —
+  // total duration ⇄ `−mm:ss` of what is left (PlayerTimeline.tsx, 343-352).
+  if (variant === 'elapsed') {
+    return (
+      <span data-kvl-time-readout="" data-kvl-time="elapsed" aria-label={t('player.elapsed')}
+        className="px-1 text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200">
+        {elapsed}
+      </span>
+    );
+  }
+  const text = showLeft ? `−${fmtTime(remaining)}` : fmtTime(duration);
   return (
     <button
       type="button"
       data-kvl-time-readout=""
-      onClick={() => setRemaining((value) => !value)}
-      title={remaining ? t('player.timeTotal') : t('player.timeLeft')}
-      aria-label={`${text} · ${remaining ? t('player.timeTotal') : t('player.timeLeft')}`}
-      className={`${compact ? '' : 'px-1'} text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200 hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-full`}
+      data-kvl-time="total"
+      onClick={() => setShowLeft((value) => !value)}
+      title={showLeft ? t('player.total') : t('player.timeLeft')}
+      aria-label={`${text} · ${showLeft ? t('player.timeLeft') : t('player.total')}`}
+      className="px-1 text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200 hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-full"
     >
       {text}
     </button>
@@ -641,7 +683,6 @@ export function PlayerBar({
     hideTimer.current = window.setTimeout(() => setVisible(false), HIDE_AFTER_MS);
   }, [capturing, playing]);
   const compact = width < 860;
-  const tight = width < 740;
   const speedIndex = PLAYBACK_SPEEDS.indexOf(speed);
   // Wheel over the speed control steps it, like the mock. The listener is
   // native and non-passive: React's onWheel cannot preventDefault.
@@ -849,11 +890,21 @@ export function PlayerBar({
       role="toolbar"
       aria-label={t('rail.title')}
       onFocusCapture={wakeOnFocus}
-      className={`absolute inset-x-4 bottom-3 px-4 pt-2.5 pb-2.5 rounded-2xl z-20 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_16px_40px_-12px_rgba(0,0,0,0.75)] flex flex-col gap-2 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
+      className={`absolute inset-x-4 bottom-3 px-4 pt-1 pb-2 rounded-2xl z-20 flex flex-col gap-2 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
-      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} timelineCues={timelineCues} iPlusOneCueIndices={iPlusOneCueIndices} savedCueIndices={savedCueIndices} />
+      {/* The cinematic fade lives in its OWN layer: it grows upward past the
+          controls and takes no space in the box `barRef` measures — the box is
+          what `availableAbovePx` and `captionLiftPx` read, so painting the
+          gradient here must not eat the menu's room. */}
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 -top-6 bottom-0 rounded-2xl bg-gradient-to-t from-black/85 via-black/50 to-transparent pointer-events-none"
+      />
+      <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} timelineCues={timelineCues} iPlusOneCueIndices={iPlusOneCueIndices} savedCueIndices={savedCueIndices}
+        timeLeft={<TimeReadout duration={duration} variant="elapsed" visible={reportedVisible} />}
+        timeRight={<TimeReadout duration={duration} variant="total" visible={reportedVisible} />} />
       <div
         data-kvl-player-row=""
         className={`grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
@@ -870,12 +921,10 @@ export function PlayerBar({
           {!compact && (
             <>
               <button type="button" onClick={() => seekBy(-TEN_SECONDS_MS)} aria-label={t('player.back10')} title={t('player.back10')} className={SMALL}>
-                <RotateCcw size={16} weight="bold" />
-                <span className="sr-only">-10</span>
+                <SeekStep10Glyph />
               </button>
               <button type="button" onClick={() => seekBy(TEN_SECONDS_MS)} aria-label={t('player.forward10')} title={t('player.forward10')} className={SMALL}>
-                <RotateCcw size={16} weight="bold" className="rotate-180" />
-                <span className="sr-only">+10</span>
+                <SeekStep10Glyph forward />
               </button>
             </>
           )}
@@ -898,7 +947,6 @@ export function PlayerBar({
             </button>
           )}
           <VolumeControl video={video} onSetVolume={onSetVolume} onSetMuted={onSetMuted} />
-          {!tight && <TimeReadout duration={duration} visible={reportedVisible} />}
         </div>
 
         {/* ── Centre: the Kivara study capsule ───────────────────────────── */}
@@ -959,7 +1007,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               <Subtitles size={18} />
               {/* The dot means Kivara's subtitles are ON (the store's flag). */}
               {subtitlesVisible && (
-                <span aria-hidden="true" className="absolute top-0.5 right-0.5 w-2 h-2 bg-indigo-500 rounded-full pointer-events-none" />
+                <span aria-hidden="true" className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white/70 pointer-events-none" />
               )}
             </button>
             {(episodes || isSeries || (catalog?.seasons.length ?? 0) > 0) && (

@@ -111,6 +111,12 @@ export interface SentenceExplainProps {
   isExprSaved?: (exprText: string) => boolean;
   /** Save one detected expression. Absent keeps the list read-only. */
   onSaveExpr?: (exprText: string, gloss: string) => void;
+  /**
+   * A card capture is in flight. The screenshot needs a still, clean frame,
+   * so every save button stays disabled until it lands — an expression saved
+   * mid-capture produced a card whose picture was taken of the WRONG frame.
+   */
+  capturing?: boolean;
 }
 
 type ExplainState =
@@ -134,6 +140,7 @@ export function SentenceExplain({
   onPlayCueSlow,
   isExprSaved,
   onSaveExpr,
+  capturing = false,
 }: SentenceExplainProps) {
   const [state, setState] = useState<ExplainState>({ status: 'loading' });
 
@@ -265,8 +272,10 @@ export function SentenceExplain({
                       ) : onSaveExpr ? (
                         <button
                           type="button"
+                          disabled={capturing}
                           onClick={(event) => {
                             event.stopPropagation();
+                            if (capturing) return;
                             onSaveExpr(expression.text, expression.gloss);
                           }}
                           className={SAVE_BTN}

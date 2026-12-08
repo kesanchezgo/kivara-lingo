@@ -25,15 +25,18 @@ import {
   Button, FOCUS, IconButton, IconMedallion, surface, tx,
 } from '../../ui/primitives/settings-primitives';
 import { MARK_INK } from './wordMarks';
+import { useQueuedWordKeys } from './queued-words';
 import { episodeCoverage } from '../../app/components/tabs/episodeCoverage';
 import type { EpisodeWord } from './EpisodeWords';
 import type { StudyBinding } from './study';
-import type { WordStatus } from '../../shared/study/wordStatus';
+import { normalizeStatusKey, type WordStatus } from '../../shared/study/wordStatus';
 
 export interface SessionHarvestCardProps {
   open: boolean;
   /** Full vocabulary of the episode (`buildEpisodeVocabulary`). */
   words: readonly EpisodeWord[];
+  /** Language the words belong to: the queue is read for THAT language. */
+  lang?: string;
   study: StudyBinding;
   cardTheme?: 'dark' | 'light' | 'auto';
   isDarkMode?: boolean;
@@ -65,6 +68,7 @@ const COVERAGE_MARKS = [80, 95] as const;
 export function SessionHarvestCard({
   open,
   words,
+  lang,
   study,
   cardTheme = 'auto',
   isDarkMode = true,
@@ -74,6 +78,10 @@ export function SessionHarvestCard({
 }: SessionHarvestCardProps) {
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
   const dialogRef = useRef<HTMLDivElement>(null);
+  // A word already QUEUED (saved earlier this session, not yet in Anki) is not
+  // a new find any more: offering it again is how the harvest card asked for
+  // the same card twice.
+  const queuedKeys = useQueuedWordKeys(lang);
 
   const resolvedTheme = resolveCardTheme(cardTheme, isDarkMode);
 
@@ -101,7 +109,12 @@ export function SessionHarvestCard({
     const knownInDeck = words.filter((word) => study.inAnki(word.key)).length;
     const learning = words.filter((word) => study.statusOf(word.key) === 'learning').length;
     const fresh: HarvestWord[] = words
-      .filter((word) => study.statusOf(word.key) === 'new' && !study.inAnki(word.key))
+      .filter(
+        (word) =>
+          study.statusOf(word.key) === 'new' &&
+          !study.inAnki(word.key) &&
+          !queuedKeys.has(normalizeStatusKey(word.key)),
+      )
       .map((word) => ({
         key: word.key,
         label: word.label,
@@ -115,7 +128,7 @@ export function SessionHarvestCard({
       savedCount: knownInDeck,
       learningCount: learning,
     };
-  }, [words, study]);
+  }, [words, study, queuedKeys]);
 
   if (!open) return null;
 
