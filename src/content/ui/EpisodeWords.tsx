@@ -45,6 +45,10 @@ import { useKivaraStore } from '../../shared/use-kivara-store';
 const PAGE_SIZE = 40;
 const FILTERS: readonly WordStatus[] = ['new', 'learning', 'known'];
 
+/** Shared skin: one copy for every element that wears it (§8). */
+const CLS_EPISOD_1 =
+  'px-6 py-10 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400';
+
 export interface EpisodeWord {
   /** Status key of the first appearance (the lemma). */
   key: string;
@@ -466,7 +470,7 @@ function EpisodeWordsView({
 
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2">
         {list.length === 0 ? (
-          <p className="px-6 py-10 text-center text-[12px] leading-[18px] text-zinc-500 dark:text-zinc-400">
+          <p className={CLS_EPISOD_1}>
             {searching ? t('ws.ep.searchEmpty', { q: trimmedQuery }) : t(EMPTY_LABEL[filter])}
           </p>
         ) : (

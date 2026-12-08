@@ -40,6 +40,13 @@ import { eventPathIsEditable } from '../utils/keyboard';
 import { eventClosedRoot } from '../shadow-host';
 type CompactStatus = 'new' | 'learning' | 'known';
 
+/** Shared skin: one copy for every element that wears it (§8). */
+const CLS_WORDPO_1 =
+  'text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case';
+/** Shared skin: one copy for every element that wears it (§8). */
+const CLS_WORDPO_2 =
+  'text-indigo-600 dark:text-indigo-400 shrink-0';
+
 export interface WordPopoverProps {
   cardTheme?: 'dark' | 'light' | 'auto';
   visible: boolean;
@@ -1079,7 +1086,7 @@ export function WordPopover({
                   {sceneSense && (
                     <div className="space-y-1">
                       <div className="flex items-center gap-1.5">
-                        <Sparkles size={11.5} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                        <Sparkles size={11.5} className={CLS_WORDPO_2} />
                         <span className={SECTION_LABEL}>{t('popover.inThisScene')}</span>
                       </div>
                       <div className="text-[13px] leading-[18px] font-semibold text-zinc-900 dark:text-zinc-50">
@@ -1219,22 +1226,22 @@ export function WordPopover({
             ) : (
               <>
                 {ai?.synonyms && ai.synonyms.length > 0 && (
-                  <div className="text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case">
+                  <div className={CLS_WORDPO_1}>
                     <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('popover.synonymsPrefix')}</span>{ai.synonyms.join(', ')}
                   </div>
                 )}
                 {ai?.collocations && ai.collocations.length > 0 && (
-                  <div className="text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case">
+                  <div className={CLS_WORDPO_1}>
                     <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.collocations')}: </span>{ai.collocations.join(', ')}
                   </div>
                 )}
                 {ai?.nuancedTranslation && (
-                  <div className="text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case">
+                  <div className={CLS_WORDPO_1}>
                     <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.nuance')}: </span>{ai.nuancedTranslation}
                   </div>
                 )}
                 {ai?.register && (
-                  <div className="text-[11.5px] leading-[17px] text-zinc-600 dark:text-zinc-300 normal-case">
+                  <div className={CLS_WORDPO_1}>
                     <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.register')}: </span>{ai.register}
                   </div>
                 )}
@@ -1274,7 +1281,7 @@ export function WordPopover({
             className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-between gap-2 px-4 h-9 text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.025] dark:hover:bg-white/[0.035] border-t border-black/[0.06] dark:border-white/[0.065] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45"
           >
             <span className="flex items-center gap-1.5">
-              <ChevronsLeftRight size={13} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+              <ChevronsLeftRight size={13} className={CLS_WORDPO_2} />
               <span className="normal-case">{isExpanded ? t('popover.joinPhrase') : t('popover.splitWords')}</span>
             </span>
             <span aria-hidden="true" className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 normal-case">
@@ -1291,7 +1298,7 @@ export function WordPopover({
             onClick={(e) => { e.stopPropagation(); onRejoinParent(parentMWE); }}
             className="-mx-4 w-[calc(100%+2rem)] flex items-center justify-center gap-1.5 px-4 h-9 text-[12px] font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.025] dark:hover:bg-white/[0.035] border-t border-black/[0.06] dark:border-white/[0.065] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45"
           >
-            <Link2 size={13} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+            <Link2 size={13} className={CLS_WORDPO_2} />
             <span className="normal-case">{t('popover.joinWith', { phrase: parentMWE })}</span>
           </button>
         )}
