@@ -29,12 +29,11 @@ afterEach(() => {
   useKivaraStore.setState({ mode: 'learning', study: { ...useKivaraStore.getState().study, listenFirst: false } });
 });
 
-const badgesProps = () => ({ expandedMWEs: new Set<string>(), onRejoinAll: vi.fn() });
 
 describe('PR #171 · the top bar', () => {
-  it('carries the way back, the title and the study badges', () => {
+  it('carries the way back and the title, and leaves the badges to the overlay', () => {
     const { container } = render(
-      <PlayerTopBar visible title="Stranger Things" subtitle="T1 E8 · Chapter Eight" {...badgesProps()} />,
+      <PlayerTopBar visible title="Stranger Things" subtitle="T1 E8 · Chapter Eight" />,
     );
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
     expect(bar).not.toBeNull();
@@ -42,18 +41,19 @@ describe('PR #171 · the top bar', () => {
     expect(back.getAttribute('data-kvl-top-back')).not.toBeNull();
     expect(bar.textContent).toContain('Stranger Things');
     expect(bar.textContent).toContain('T1 E8');
-    // The three badges (by the name a user reads; the E2E marker rides along
-    // in the instrumented build only).
-    expect(screen.getByRole('button', { name: t('listen.title') })).not.toBeNull();
-    expect(screen.getByRole('button', { name: t('subs.modeLearning') })).not.toBeNull();
+    // ONE implementation: the study badges render in the overlay's corner
+    // group and the bar only PLACES them, so the tray is NOT duplicated here
+    // (the duplicate is what this test now pins out).
+    expect(screen.queryByRole('button', { name: t('listen.title') })).toBeNull();
+    expect(screen.queryByRole('button', { name: t('subs.modeLearning') })).toBeNull();
   });
 
   it('fades out with the tray and comes back with it', () => {
-    const { container, rerender } = render(<PlayerTopBar visible={false} title="X" {...badgesProps()} />);
+    const { container, rerender } = render(<PlayerTopBar visible={false} title="X" />);
     const bar = () => container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
     expect(bar().className).toContain('opacity-0');
     expect(bar().hasAttribute('data-kvl-top-hidden')).toBe(true);
-    rerender(<PlayerTopBar visible title="X" {...badgesProps()} />);
+    rerender(<PlayerTopBar visible title="X" />);
     expect(bar().className).toContain('opacity-100');
     expect(bar().hasAttribute('data-kvl-top-hidden')).toBe(false);
   });
@@ -67,7 +67,7 @@ describe('PR #171 · the top bar', () => {
     document.body.appendChild(native);
     const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
 
-    render(<PlayerTopBar visible title="X" {...badgesProps()} />);
+    render(<PlayerTopBar visible title="X" />);
     fireEvent.click(screen.getByRole('button', { name: t('player.back') }));
     expect(nativeClicked, 'the site control is the first path').toHaveBeenCalledTimes(1);
     // The URL did not move: 180 ms later we take over.
@@ -75,12 +75,11 @@ describe('PR #171 · the top bar', () => {
     expect(back).toHaveBeenCalledTimes(1);
   });
 
-  it('keeps the badges even when the title is unknown', () => {
-    const { container } = render(<PlayerTopBar visible title={null} {...badgesProps()} />);
+  it('drops the detail line without leaving a stray separator', () => {
+    const { container } = render(<PlayerTopBar visible title={null} />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
-    expect(screen.getByRole('button', { name: t('subs.modeLearning') })).not.toBeNull();
-    // No stray separator when there is no detail line.
     expect(bar.textContent).not.toContain('·');
+    expect(screen.queryByRole('button', { name: t('subs.modeLearning') })).toBeNull();
   });
 });
 
@@ -88,7 +87,7 @@ describe('PR #171 · the top bar never blocks the picture', () => {
   const autoTakers = (bar: HTMLElement) => bar.querySelectorAll('.pointer-events-auto').length;
 
   it('keeps the empty middle band click-through when the bar is hidden', () => {
-    const { container } = render(<PlayerTopBar visible={false} title="X" {...badgesProps()} />);
+    const { container } = render(<PlayerTopBar visible={false} title="X" />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
     // The root spans the whole top band: it must never take the pointer, or a
     // click on the picture up there lands on our invisible chrome.
@@ -98,7 +97,7 @@ describe('PR #171 · the top bar never blocks the picture', () => {
   });
 
   it('goes strictly pointer-events-none while a native popup is open', () => {
-    const { container } = render(<PlayerTopBar visible popupOpen title="X" {...badgesProps()} />);
+    const { container } = render(<PlayerTopBar visible popupOpen title="X" />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
     expect(bar.className).toContain('pointer-events-none');
     expect(autoTakers(bar), 'the native menu keeps the pointer').toBe(0);
@@ -106,17 +105,17 @@ describe('PR #171 · the top bar never blocks the picture', () => {
   });
 
   it('gives the pointer back when it is on screen and nothing else owns it', () => {
-    const { container } = render(<PlayerTopBar visible title="X" {...badgesProps()} />);
+    const { container } = render(<PlayerTopBar visible title="X" />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
     expect(autoTakers(bar), 'the capsules are clickable again').toBeGreaterThan(0);
   });
 
   it('hides the separator when there is no detail line, and keeps the capsule tight', () => {
-    const { container } = render(<PlayerTopBar visible title="Only a title" {...badgesProps()} />);
+    const { container } = render(<PlayerTopBar visible title="Only a title" />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
     expect(bar.textContent).not.toContain('·');
     expect(bar.querySelector('[class*="pl-1.5 pr-3"]'), 'the capsule keeps its padding with a title').not.toBeNull();
-    const bare = render(<PlayerTopBar visible title={null} {...badgesProps()} />);
+    const bare = render(<PlayerTopBar visible title={null} />);
     expect(bare.container.querySelector('[class*="px-1"]'), 'and tightens without one').not.toBeNull();
   });
 });

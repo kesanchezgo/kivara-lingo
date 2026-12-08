@@ -2584,6 +2584,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             onSaveCard={handleSaveCard}
             onReplaySlow={studyPlayback.replaySlow}
             onSeeInAnki={handleSeeInAnki}
+            hideCornerBadges={ownedBar}
             onAddContext={handleAddContext}
             onTokenHoverChange={handleTokenHoverChange}
             onNothingToSave={handleNothingToSave}
@@ -2592,7 +2593,6 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             expandedMWEs={expandedMWEs}
             setExpandedMWEs={setExpandedMWEs}
             // The owned bar hosts the badges on its top tray instead.
-            hideCornerBadges={ownedBar}
             capturing={captureView !== null}
             barHeightPx={captionBarHeight}
             study={studyBinding}
@@ -2741,6 +2741,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               <SessionHarvestCard
                 open
                 words={harvestVocabulary}
+                lang={learningLang}
                 study={studyBinding}
                 cardTheme={subtitleStyles.cardTheme}
                 isDarkMode={isDarkMode}

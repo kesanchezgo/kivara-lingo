@@ -1,6 +1,7 @@
 import React from 'react';
 import { Volume2, Info, Eye, AlertTriangle, FilmSlate } from '../../../ui/icons';
 import { t } from '../../../shared/i18n';
+import { formatRankBand } from '../../../shared/frequency';
 import type { AnkiMapping, FieldSource } from '../../../shared/types';
 import type { PreviewData } from '../../../shared/preview-data';
 import { detectFieldSource } from '../../../shared/anki-field-detect';
@@ -35,6 +36,10 @@ export interface CardPreviewData extends PreviewData {
   collocations?: string[];
   etymology?: string;
   imageUrl?: string;
+  /** Subtitle rank from the bundled frequency list (F5), when it has one. */
+  frequencyRank?: number;
+  /** AI association for the word — NOT its definition (`monolingual`). */
+  mnemonic?: string;
   ai?: {
     synonyms?: string[];
     collocations?: string[];
@@ -80,13 +85,15 @@ function fieldValue(
     case 'synonyms': return list(card.synonyms);
     case 'antonyms': return list(card.antonyms);
     case 'collocations': return list(card.collocations);
-    // Frequency needs the bundled frequency list (F5); the field stays empty
-    // until then instead of inventing a band.
-    case 'frequency': return EMPTY;
+    // The real F5 band (the same ladder FrequencyBadge paints), and empty
+    // while the list has no entry instead of inventing one.
+    case 'frequency': return card.frequencyRank ? text(formatRankBand(card.frequencyRank)) : EMPTY;
     case 'etymology': return text(card.etymology);
     case 'video-link': return text(`YouGlish · ${card.word}`);
-    // Only with AI configured (Preferences › AI premium).
-    case 'mnemonic': return aiOn ? text(card.monolingual) : EMPTY;
+    // Only with AI configured (Preferences › AI premium). The MONOLINGUAL
+    // field is the definition, not a mnemonic: reading it here showed the
+    // dictionary line under the mnemonic's label.
+    case 'mnemonic': return aiOn ? text(card.mnemonic) : EMPTY;
     case 'ai-definition': return aiOn ? text(card.monolingual) : EMPTY;
     case 'ai-synonyms': return aiOn ? list(card.ai?.synonyms) : EMPTY;
     case 'ai-collocations': return aiOn ? list(card.ai?.collocations) : EMPTY;

@@ -960,6 +960,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 openTokIdx={openWord?.line === index ? openWord.tokIdx : null}
                 onOpenWord={toggleWord}
                 explaining={explainLine === index && ai !== null}
+                capturing={capturing}
                 newMarks={newMarks}
                 statusOf={study.statusOf}
                 prevText={cues[index - 1]?.text}
@@ -1097,6 +1098,8 @@ interface CueRowProps {
   /** Index of the line's token whose card is open, if any. */
   openTokIdx: number | null;
   explaining: boolean;
+  /** A card capture is in flight: the explain card's save buttons wait. */
+  capturing: boolean;
   newMarks: 'dotted' | 'i1' | 'none';
   statusOf: StudyBinding['statusOf'];
   prevText: string | undefined;
@@ -1156,7 +1159,7 @@ interface CueRowProps {
  * stable while they are skipped.
  */
 const CueRow = memo(function CueRow({
-  cue, index, tokens, starts, hits, active, past, saved, queued, inLoop, openTokIdx, explaining, newMarks,
+  cue, index, tokens, starts, hits, active, past, saved, queued, inLoop, openTokIdx, explaining, capturing, newMarks,
   statusOf, prevText, nextText, lang, uiLang, nativeLang, ai, registerRow,
   onSelect, onOpenWord, onToggleExplain, onCloseExplain, onRevealExplain, onReplay, onReplaySlow,
   onReplaySlowLine, onSeekCue, onResumeExplainPause,
@@ -1379,6 +1382,7 @@ const CueRow = memo(function CueRow({
           uiLang={uiLang}
           nativeLang={nativeLang}
           ai={ai}
+          capturing={capturing}
           onClose={() => onCloseExplain(index)}
           onReady={() => onRevealExplain(index)}
           // The card explains THIS line: its play buttons replay it, not
