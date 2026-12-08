@@ -132,10 +132,13 @@ const TEN_SECONDS_MS = 10_000;
  * is the kind of thing a video player never does.
  */
 /**
- * ±10 — the prototype's glyph: the count sits INSIDE the arc, on tabular
- * figures so both directions stay optically centred. The sign is the arc's
- * direction (the same shape turns for back and forward), and the button's own
+ * ±10 — the count sits INSIDE the arc, on tabular figures so both directions
+ * stay optically centred. The sign is the arc's direction, and the button's own
  * label/title carry the words for assistive tech.
+ *
+ * NOTE: the prototype draws this with its own 21px SVG (open arc + arrowhead).
+ * That glyph costs ~600 B of the content bundle and §8 has none to spare, so
+ * the owned bar keeps the rotated-arc form until bytes are recovered.
  */
 function SeekStep10Glyph({ forward = false }: { forward?: boolean }) {
   return (
@@ -395,8 +398,11 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
  *     `0:00 / 1:02:05` and `0:00 · -1:02:05` on click.
  */
 function TimeReadout({ duration, variant, visible = true }: { duration: number; variant: 'elapsed' | 'total'; visible?: boolean }) {
-  const time = usePlaybackTimeMs(visible);
   const [showLeft, setShowLeft] = useState(false);
+  // `variant="total"` at rest shows the DURATION: subscribing it to a 10 Hz
+  // clock would re-render the tray over the DRM plane for a number that does
+  // not change. It only follows the playhead once the user asks for `−mm:ss`.
+  const time = usePlaybackTimeMs(visible && (variant === 'elapsed' || showLeft));
   const remaining = Math.max(0, duration - time);
   const elapsed = fmtTime(time);
   // Left end: the fixed elapsed reading. Right end: the prototype's toggle —
@@ -409,14 +415,14 @@ function TimeReadout({ duration, variant, visible = true }: { duration: number; 
       </span>
     );
   }
-  const text = showLeft ? `-${fmtTime(remaining)}` : fmtTime(duration);
+  const text = showLeft ? `−${fmtTime(remaining)}` : fmtTime(duration);
   return (
     <button
       type="button"
       data-kvl-time-readout=""
       data-kvl-time="total"
       onClick={() => setShowLeft((value) => !value)}
-      title={showLeft ? t('player.timeLeft') : t('player.total')}
+      title={showLeft ? t('player.total') : t('player.timeLeft')}
       aria-label={`${text} · ${showLeft ? t('player.timeLeft') : t('player.total')}`}
       className="px-1 text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200 hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-full"
     >

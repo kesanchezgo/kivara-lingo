@@ -83,6 +83,20 @@ describe('PR #171 · the top bar', () => {
   });
 });
 
+  it('leaves no invisible chip swallowing clicks while a popup owns the pointer', () => {
+    // The join chip is a mode chip: it must live under the SAME `interactive`
+    // gate as reading/condense, or a `pointer-events-auto` button stays in the
+    // DOM while the bar is invisible or a native popup has the pointer.
+    const { container } = render(
+      <PlayerTopBar visible popupOpen expandedMWEs={new Set(['get down'])} onRejoinAll={vi.fn()} />,
+    );
+    const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
+    expect(
+      bar.querySelectorAll('.pointer-events-auto').length,
+      'nothing interactive while the popup owns the pointer',
+    ).toBe(0);
+  });
+
 describe('PR #171 · the top bar never blocks the picture', () => {
   const autoTakers = (bar: HTMLElement) => bar.querySelectorAll('.pointer-events-auto').length;
 

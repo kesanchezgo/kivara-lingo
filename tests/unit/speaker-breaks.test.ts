@@ -72,16 +72,19 @@ describe('the line map stays valid on the rendered text', () => {
   });
 
   it('maps a three-line cue: start, bare continuation, and a dashed reply', () => {
-    const mixed = 'Hello there. I was saying something\n-Get down. Get down.';
-    expect(normalizeCaptionText(mixed, false)).toBe(mixed);
-    const spans = cueLineSpans(mixed);
+    const mixed = ['Hello there.', 'I was saying something', '-Get down. Get down.'].join(String.fromCharCode(10));
+    // La línea 2 no abre turno: su salto se colapsa, así que el texto que
+    // dibuja la placa NO es el crudo.
     const rendered = normalizeCaptionText(mixed, false);
-    expect(spans.map((span) => span.text)).toEqual(['Hello there. I was saying something', '-Get down. Get down.']);
+    expect(rendered).toBe(['Hello there. I was saying something', '-Get down. Get down.'].join(String.fromCharCode(10)));
+    const spans = cueLineSpans(mixed);
+    expect(spans).toHaveLength(3);
+    expect(spans.map((span) => span.text)).toEqual(['Hello there.', 'I was saying something', '-Get down. Get down.']);
     for (const span of spans) {
       expect(rendered.slice(span.start, span.end).trim()).toBe(span.text);
     }
     // The LAST word of the dashed reply resolves to the LAST line: this is what
     // the per-line save carries into the card.
-    expect(lineIndexOfOffset(spans, rendered.lastIndexOf('down'))).toBe(1);
+    expect(lineIndexOfOffset(spans, rendered.lastIndexOf('down'))).toBe(2);
   });
 });

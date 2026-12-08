@@ -314,8 +314,8 @@ describe('PR #174 · the hidden tray subscribes to nothing', () => {
         window.dispatchEvent(new Event('pointermove'));
         await vi.advanceTimersByTimeAsync(0);
       });
-      // SeekBar + the two fixed readings (elapsed/total) at the timeline's ends.
-      expect(__playbackClockListenerCount(), 'the leaves follow the playhead again').toBe(3);
+      // SeekBar + the elapsed reading (the total one subscribes on demand).
+      expect(__playbackClockListenerCount(), 'the leaves follow the playhead again').toBe(2);
       const elapsed = document.querySelector('[data-kvl-time="elapsed"]')!;
       expect(elapsed.textContent, 'the time shown is the live clock, not a stale zero').toContain('1:02');
     } finally {
