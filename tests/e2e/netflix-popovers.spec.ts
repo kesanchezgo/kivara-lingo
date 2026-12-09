@@ -79,7 +79,7 @@ test('our own audio and subtitles menu drives the player', async ({ context }) =
   test.setTimeout(150_000);
   const page = await openNetflix(context);
   try {
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     // Our menu, not Netflix's drawer: the Off row and the audio list are ours.
     const open = await labels(page);
     expect(open, 'the menu opened with the Off row').toContain('Desactivados');
@@ -104,11 +104,11 @@ test('our own audio and subtitles menu drives the player', async ({ context }) =
     expect(await subtitleSwitches(page), 'the Off track is selected on the player').toContain('T:none');
 
     // The trigger toggles: pressing it again closes the menu.
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     expect(await labels(page), 'the second press closes it').not.toContain('Desactivados');
 
     // And Escape closes it too (without touching fullscreen handling).
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     expect(await labels(page), 'the menu is gone').not.toContain('Desactivados');
@@ -145,7 +145,7 @@ test('the overlay with our menu open has no WCAG A/AA violations', async ({ cont
   test.setTimeout(150_000);
   const page = await openNetflix(context);
   try {
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     // Two audits, because our menu lives in a CLOSED root that axe cannot walk
     // from the page: the page itself, and the OPEN menu inside the root. The
     // runner clones the root into a temporary open shadow root over CDP, so the
@@ -172,7 +172,7 @@ test('the menus use the real height above the tray, scroll and return the focus'
   const page = await openNetflix(context);
   try {
     // ── The tracks menu: seven dubs do not fit in a 180px box ──────────────
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     const tracks = await inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode) {
       const pop = this.querySelector('[data-kvl-track-popover]') as HTMLElement | null;
       const scroll = pop?.querySelector('.kvl-popover-scroll') as HTMLElement | null;
