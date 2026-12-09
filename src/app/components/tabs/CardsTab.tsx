@@ -32,6 +32,9 @@ import {
 import { Select, inputCls } from '../../../ui/primitives/controls';
 import { resolveWordAudio, type WordAudioStatus } from './word-audio-status';
 
+/** Anki needs the desktop app open; one key for the whole failure map. */
+const NEED_HINT = 'cards.ankiNeedOpenHint';
+
 interface CardsTabProps {
   mapping: AnkiMapping;
   /** Accepts a value OR an updater, so effects can re-merge against the
@@ -72,9 +75,9 @@ const PING_ERROR_LABEL_KEY: Record<AnkiPingErrorCode, string> = {
 /** Extra hint under the error: "open Anki" when it does not answer, the
  * "free add-on" advice when the add-on is the problem. */
 const PING_ERROR_HINT: Partial<Record<AnkiPingErrorCode, string>> = {
-  NETWORK: 'cards.ankiNeedOpenHint',
-  TIMEOUT: 'cards.ankiNeedOpenHint',
-  ANKI:    'cards.ankiNeedOpenHint',
+  NETWORK: NEED_HINT,
+  TIMEOUT: NEED_HINT,
+  ANKI:    NEED_HINT,
   CORS:    'cards.ankiAddonFreeHint',
   HTTP:    'cards.ankiAddonFreeHint',
 };
@@ -334,7 +337,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
   const connError = conn === 'error'
     ? (pingCode ? t(PING_ERROR_LABEL_KEY[pingCode]) : pingError ?? t('cards.ankiUnknown'))
     : null;
-  const pingHintKey = pingCode ? (PING_ERROR_HINT[pingCode] ?? 'cards.ankiNeedOpenHint') : 'cards.ankiNeedOpenHint';
+  const pingHintKey = pingCode ? (PING_ERROR_HINT[pingCode] ?? NEED_HINT) : NEED_HINT;
 
   const deckList = decks.length ? decks : fallbackDecks();
   const deckOptionsFor = (d: string) => (d && !deckList.includes(d) ? [d, ...deckList] : deckList);

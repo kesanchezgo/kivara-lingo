@@ -732,6 +732,9 @@ export function SubtitleOverlay({
     const hi = Math.max(selection.a, selection.b);
     return tokens
       .slice(lo, hi + 1)
+      // A note is shown but never quoted: the range can span one when the two
+      // words around it are selected.
+      .filter((tk) => !tk.note)
       .map((tk) => tk.text)
       .join('')
       .replace(/[ \t]+/g, ' ')
@@ -1391,7 +1394,13 @@ export function SubtitleOverlay({
           data-kivara-caption-box="true"
           {...markContainerAttrs(newMarks, oneNewOnPlate)}
           style={{
-            fontSize: `${fontSize}px`,
+            // Scales with the player like the native captions do (the
+            // prototype clamps against a 960 px reference width): on a big
+            // player the configured size stands, on a small one the plate
+            // shrinks so a long cue still fits. `cqw` resolves against the
+            // video host, which is exactly the player's box
+            // (`container-type: inline-size`, ShadowHost.mount).
+            fontSize: `min(${fontSize}px, ${(fontSize / 9.6).toFixed(2)}cqw)`,
             color: subtitleStyles.color,
             backgroundColor: `rgba(${rgb}, ${learning ? hoverBgOpacity : bgOpacity})`,
             fontWeight: subtitleStyles.fontWeight,
@@ -1413,10 +1422,15 @@ export function SubtitleOverlay({
           }}
         >
           {reading ? (
-            <span className="block w-full" style={blurText(listenHide)}>{sourceText}</span>
+            <span key={sourceText} className="kvl-cue-fade block w-full" style={blurText(listenHide)}>{sourceText}</span>
           ) : (
-            <span className="block w-full" style={blurText(listenHide)}>
+            <span key={sourceText} className="kvl-cue-fade block w-full" style={blurText(listenHide)}>
               {tokens.map((tok, i) => {
+                // Non-speech: a description ([door slams]), a speaker tag
+                // (JOHN:) or music (♪ … ♪). It is SEEN — dimmed, exactly like
+                // the prototype — but it is not vocabulary: no status mark, no
+                // card, no hover, no keyboard stop, never saved.
+                if (tok.note) return <span key={`${tok.key}${i}`} data-note className="opacity-60">{tok.text}</span>;
                 // Pure punctuation: plain text, no mark, no card.
                 if (tok.kind === 'punct') return <React.Fragment key={`${tok.key}${i}`}>{tok.text}</React.Fragment>;
                 const inSelection = !!selection
@@ -1614,8 +1628,15 @@ export function SubtitleOverlay({
               host's published box map (the root is closed); inert in production. */}
           {translationVisible && dualCaptionLines.length > 0 && (
             <div
+              // The prototype also re-keys this line to replay `kvl-cue-fade` on
+              // it. Here the fade stays OFF: that animation opens at
+              // `opacity: 0.42`, and this is the DIMMED line (zinc-300 over the
+              // plate's own black), so a sample taken mid-flight fails the WCAG
+              // AA contrast check the a11y spec runs (needs 4.5:1, measures
+              // 3.15:1). The line still fades in through `transition-opacity`,
+              // and the plate above it carries the cue fade.
               data-kivara-dual=""
-              className="mt-2 w-full text-[0.65em] transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
+              className="mt-1 w-full text-[0.62em] font-normal tracking-[-0.005em] leading-snug transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
               style={{
                 // A turn break can survive inside a dual line too (see
                 // normalizeCaptionText): without `pre-line` the browser

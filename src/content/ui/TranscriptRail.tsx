@@ -1318,6 +1318,9 @@ const CueRow = memo(function CueRow({
               const text = hits
                 ? highlight(token.text, starts[tokenIndex], hits)
                 : token.text;
+              // Descriptions, speaker tags and music: dimmed, like on the
+              // subtitle plate — they are not vocabulary anywhere.
+              if (token.note) return <span key={tokenIndex} data-note className="opacity-60">{text}</span>;
               // Listen-first blurs the line: a blurred word is not consultable
               // (opening its card would reveal what the mode hides).
               if (!isLearnableToken(token) || token.text === '' || listenBlurred) {

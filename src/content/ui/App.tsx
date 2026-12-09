@@ -78,6 +78,11 @@ import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
 import { rememberTranslation } from './translation-cache';
 
+/** Both names Chromium needs (`webkit` is still required in some builds). */
+const FULLSCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const;
+/** Said whenever a capture fails; repeated on every failure path. */
+const CAPTURE_FAILED = 'app.frameCaptureFailed';
+
 /**
  * Find the Anki field name (key in fieldSources) currently mapped to the
  * `frame` source. Used by the Alt+V recapture handler to patch the right
@@ -351,15 +356,15 @@ export function StageToaster({ video, theme, reservedRight = 0 }: StageToasterPr
     // Capture: an inner scroller can move the video without a window scroll
     // event reaching the bubble phase.
     window.addEventListener('scroll', schedule, true);
-    doc?.addEventListener('fullscreenchange', schedule);
-    doc?.addEventListener('webkitfullscreenchange', schedule);
+    doc?.addEventListener(FULLSCREEN_EVENTS[0], schedule);
+    doc?.addEventListener(FULLSCREEN_EVENTS[1], schedule);
     return () => {
       if (frame !== null) cancelAnimationFrame(frame);
       observer?.disconnect();
       window.removeEventListener('resize', schedule);
       window.removeEventListener('scroll', schedule, true);
-      doc?.removeEventListener('fullscreenchange', schedule);
-      doc?.removeEventListener('webkitfullscreenchange', schedule);
+      doc?.removeEventListener(FULLSCREEN_EVENTS[0], schedule);
+      doc?.removeEventListener(FULLSCREEN_EVENTS[1], schedule);
     };
   }, [video, reservedRight]);
 
@@ -764,8 +769,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   useEffect(() => {
     const readViewport = () => setViewportWidth(window.innerWidth);
     window.addEventListener('resize', readViewport);
-    document.addEventListener('fullscreenchange', readViewport);
-    document.addEventListener('webkitfullscreenchange', readViewport);
+    document.addEventListener(FULLSCREEN_EVENTS[0], readViewport);
+    document.addEventListener(FULLSCREEN_EVENTS[1], readViewport);
     // PR #177: entering/leaving fullscreen settles innerWidth a beat AFTER the
     // event — re-read it here (and once deferred), but NEVER dispatch a
     // synthetic `Event('resize')` at the page: on a DRM player that re-layout
@@ -777,14 +782,14 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       if (deferredRead !== null) window.clearTimeout(deferredRead);
       deferredRead = window.setTimeout(readViewport, 50);
     };
-    document.addEventListener('fullscreenchange', syncAfterFullscreen);
-    document.addEventListener('webkitfullscreenchange', syncAfterFullscreen);
+    document.addEventListener(FULLSCREEN_EVENTS[0], syncAfterFullscreen);
+    document.addEventListener(FULLSCREEN_EVENTS[1], syncAfterFullscreen);
     return () => {
       window.removeEventListener('resize', readViewport);
-      document.removeEventListener('fullscreenchange', readViewport);
-      document.removeEventListener('webkitfullscreenchange', readViewport);
-      document.removeEventListener('fullscreenchange', syncAfterFullscreen);
-      document.removeEventListener('webkitfullscreenchange', syncAfterFullscreen);
+      document.removeEventListener(FULLSCREEN_EVENTS[0], readViewport);
+      document.removeEventListener(FULLSCREEN_EVENTS[1], readViewport);
+      document.removeEventListener(FULLSCREEN_EVENTS[0], syncAfterFullscreen);
+      document.removeEventListener(FULLSCREEN_EVENTS[1], syncAfterFullscreen);
       if (deferredRead !== null) window.clearTimeout(deferredRead);
     };
   }, []);
@@ -1824,12 +1829,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       // PR #174: DRM pixels are protected — no canvas is ever built, and the
       // toast explains instead of shipping a black rectangle.
       if (hasEncryptedMediaKeys(videoElement)) {
-        toast.error(t('app.frameCaptureFailed'));
+        toast.error(t(CAPTURE_FAILED));
         return;
       }
       void captureFrame(videoElement).then(async (frameDataUrl) => {
         if (!frameDataUrl) {
-          toast.error(t('app.frameCaptureFailed'));
+          toast.error(t(CAPTURE_FAILED));
           return;
         }
         try {
@@ -1963,12 +1968,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         return;
       }
       if (hasEncryptedMediaKeys(videoElement)) {
-        toast.error(t('app.frameCaptureFailed'));
+        toast.error(t(CAPTURE_FAILED));
         return;
       }
       void captureFrame(videoElement).then(async (frameDataUrl) => {
         if (!frameDataUrl) {
-          toast.error(t('app.frameCaptureFailed'));
+          toast.error(t(CAPTURE_FAILED));
           return;
         }
         try {
@@ -1978,12 +1983,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             'background',
           )) as { ok: boolean; queued?: boolean; error?: string };
           if (!response.ok) {
-            toast.error(response.error ?? t('app.frameCaptureFailed'));
+            toast.error(response.error ?? t(CAPTURE_FAILED));
             return;
           }
           toast.success(response.queued ? t('recent.recapturedQueued') : t('recent.recaptured'));
         } catch {
-          toast.error(t('app.frameCaptureFailed'));
+          toast.error(t(CAPTURE_FAILED));
         }
       });
     };

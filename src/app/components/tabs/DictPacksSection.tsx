@@ -75,6 +75,9 @@ import {
   type RecommendedPack,
 } from '../../../shared/dict-pack-catalog';
 
+/** Tabular count/meta line. */
+const ROW_META = 'text-[12px] tabular-nums text-zinc-400 dark:text-zinc-500';
+
 interface ImportFeedback {
   kind: 'ok' | 'err';
   message: string;
@@ -525,7 +528,7 @@ export function DictPacksSection({
         icon={<CheckCircle2 size={14} />}
         title={t('dict.installedSection')}
         trailing={
-          <span className="text-[12px] tabular-nums text-zinc-400 dark:text-zinc-500">
+          <span className={ROW_META}>
             {loading ? '...' : packs.length}
           </span>
         }
@@ -738,7 +741,7 @@ export function DictPacksSection({
         onToggle={() => setCoverageOpen((v) => !v)}
         hint={t('dictpack.statsHint')}
         trailing={
-          <span className="text-[12px] tabular-nums text-zinc-400 dark:text-zinc-500">
+          <span className={ROW_META}>
             {totals.total > 0 ? t('dict.lookups', { count: fmtNumber(totals.total) }) : t('dict.noData')}
           </span>
         }
@@ -942,7 +945,7 @@ function TopPacksSection({ stats, packs, idlePackIds }: TopPacksSectionProps) {
     <div className="space-y-2">
       <div className="flex items-center gap-1.5 px-1">
         <span className="text-[12px] font-medium text-zinc-500 dark:text-zinc-400 flex-1">{t('dictpack.topPacks')}</span>
-        <span className="text-[12px] tabular-nums text-zinc-400 dark:text-zinc-500">{t('dict.hits', { count: fmtNumber(totalHits) })}</span>
+        <span className={ROW_META}>{t('dict.hits', { count: fmtNumber(totalHits) })}</span>
       </div>
       <ol className={`${surface.recessed} divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06] overflow-hidden`}>
         {ranking.map((row, idx) => {
