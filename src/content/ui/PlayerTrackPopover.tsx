@@ -120,14 +120,17 @@ export function PlayerTrackPopover({
   };
 
   const empty = loaded && audio.length === 0 && subtitles.length === 0;
-  // The room the menu has above the bar, in pixels.
+  // The room the menu has above the tray, in pixels, and how much of it the
+  // settings footer may take.
   //
-  // The footer's cap used to be `max-h-[45%]` and it NEVER applied: the popover
-  // has `max-height`, not `height`, so a percentage against it resolves to
-  // `none`. The footer grew to its content height and crushed the two track
-  // columns to ~50 px — a click on the second audio row landed on the footer.
-  const roomPx = Math.min(380, Math.max(180, availableAbovePx ?? 380));
-  const footerMaxPx = Math.round(roomPx * 0.45);
+  // The cap used to be 380 px and the footer's `max-h-[45%]` never applied at
+  // all (the popover has `max-height`, not `height`, so a percentage against it
+  // resolves to `none`): the footer grew to its own height (~175 px) and cut the
+  // audio column — six tracks — with nothing to say it scrolled. Now the menu
+  // follows the ROOM, and the footer only yields when the room is genuinely
+  // short, keeping the columns' own ~210 px (header + six rows) for them.
+  const roomPx = Math.min(600, Math.max(240, availableAbovePx || 360));
+  const footerMaxPx = Math.max(120, roomPx - 215);
 
   return (
     <div
@@ -138,7 +141,7 @@ export function PlayerTrackPopover({
       aria-modal="false"
       aria-label={t('player.audioAndSubtitles')}
       onKeyDownCapture={onKeyDown}
-      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(384px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden pointer-events-auto"
+      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(384px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden z-40 pointer-events-auto"
       style={{ maxHeight: roomPx }}
     >
       {empty ? (

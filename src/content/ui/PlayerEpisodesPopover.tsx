@@ -63,8 +63,12 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
       aria-modal="false"
       aria-label={t('player.episodes')}
       onKeyDownCapture={onKeyDown}
-      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden pointer-events-auto"
-      style={{ maxHeight: `min(380px, max(180px, ${availableAbovePx ?? 380}px))` }}
+      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden z-40 pointer-events-auto"
+      // The menu is as tall as its content, up to the room the player really
+      // has above the tray. The old 380 px cap cut the list — eight episodes
+      // need more — and the prototype has no cap at all (its list scrolls at
+      // 296 px, which we keep).
+      style={{ maxHeight: Math.min(600, Math.max(240, availableAbovePx || 360)) }}
     >
       <header className="shrink-0 border-b border-white/[0.08] px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 min-w-0">
