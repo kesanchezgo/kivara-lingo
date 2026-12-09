@@ -3,7 +3,7 @@
  * Executable DOM contracts for the real PlayerBar, shared caption box,
  * offset-safe caption text and canonical LRU translation cache.
  */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlayerBar } from '../../src/content/ui/PlayerBar';
 import { t } from '../../src/shared/i18n';
@@ -77,7 +77,9 @@ describe('PlayerBar real controls', () => {
       fireEvent.click(trigger);
       await Promise.resolve();
     });
-    expect(document.querySelector('[data-kvl-track-popover]'), 'Kivara own menu is what opens').not.toBeNull();
+    // The menu is a lazy chunk now: it paints once it has been fetched.
+    await waitFor(() =>
+      expect(document.querySelector('[data-kvl-track-popover]'), 'Kivara own menu is what opens').not.toBeNull());
     expect(props.onWakeNative, 'nothing at mount, nothing on this path').not.toHaveBeenCalled();
   });
 

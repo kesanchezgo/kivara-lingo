@@ -27,11 +27,14 @@ import { resolvePlayerRoot } from './native-bar-slot';
 import { comboOf, withCombo } from './combo-hints';
 import { readPlaybackTimeMs, usePlaybackTimeMs } from './useStudyPlayback';
 import { onDomChanged } from './dom-observer';
-import { PlayerTrackPopover } from './PlayerTrackPopover';
+/** Both menus only render after their trigger is pressed, so they arrive as
+ *  their own chunks (§8): the bar carries neither until then. */
+const PlayerTrackPopover = lazy(() => import('./PlayerTrackPopover').then((m) => ({ default: m.PlayerTrackPopover })));
 /** The list is only ever rendered after a click, so it is imported then too
  *  (§8): the bar itself never carries it. */
 const PlayerSpeedPopover = lazy(() => import('./PlayerSpeedPopover').then((m) => ({ default: m.PlayerSpeedPopover })));
-import { PlayerEpisodesPopover, episodeWatchUrl } from './PlayerEpisodesPopover';
+const PlayerEpisodesPopover = lazy(() => import('./PlayerEpisodesPopover').then((m) => ({ default: m.PlayerEpisodesPopover })));
+import { episodeWatchUrl } from '../platform-adapters/netflix-episodes';
 import { listEpisodesThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 import type { NetflixEpisodesCatalog } from '../platform-adapters/netflix-episodes';
 
@@ -1153,19 +1156,23 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               </button>
             )}
             {openPopover === 'tracks' && (
+              <Suspense fallback={null}>
               <PlayerTrackPopover
                 onClose={() => setOpenPopover(null)}
                 onManualChoice={onManualSubtitleChoice}
                 onFallbackNative={() => nativeClick('[data-uia="control-audio-subtitle"]', onWakeNative)}
                 availableAbovePx={availableAbovePx}
               />
+              </Suspense>
             )}
             {openPopover === 'episodes' && catalog && catalog.seasons.length > 0 && (
+              <Suspense fallback={null}>
               <PlayerEpisodesPopover
                 catalog={catalog}
                 onClose={() => setOpenPopover(null)}
                 availableAbovePx={availableAbovePx}
               />
+              </Suspense>
             )}
           </div>
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
@@ -1180,7 +1187,8 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             <BrandGlyph size={18} />
           </button>
           <button type="button" onClick={toggleFullscreen}
-            title={t('player.fullscreen')} aria-label={t('player.fullscreen')} className={SMALL}>
+            title={isFullscreen ? t('player.exitFullscreen') : t('player.fullscreen')}
+            aria-label={isFullscreen ? t('player.exitFullscreen') : t('player.fullscreen')} className={SMALL}>
             {isFullscreen ? <ExitFullscreenIcon size={19} /> : <Maximize size={19} />}
           </button>
         </div>

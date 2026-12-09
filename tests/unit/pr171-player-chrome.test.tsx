@@ -194,11 +194,13 @@ describe('PR #171 · the skip prompt', () => {
     // The intro plays with the pointer RESTING: the tray is hidden and the pill
     // must still be there, sitting low.
     expect(pill(), 'visible with the tray at rest').not.toBeNull();
-    expect(holder()!.style.bottom, 'low, right above the bottom edge').toBe('24px');
+    // The prototype's own lift rule, as classes: low at rest, high while the
+    // tray is up (it is the SAME pill, moving).
+    expect(holder()!.className, 'low, right above the bottom edge').toContain('bottom-7');
     expect(holder()!.className).toContain('transition-[bottom]');
 
     rerender(<PlayerSkipPrompt visible barHeightPx={98} />);
-    expect(holder()!.style.bottom, 'and it rides above the tray').toBe('110px');
+    expect(holder()!.className, 'and it rides above the tray').toContain('bottom-28');
 
     rerender(<PlayerSkipPrompt visible barHeightPx={98} capturing />);
     expect(pill(), 'a capture takes a clean frame').toBeNull();

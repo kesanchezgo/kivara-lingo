@@ -10,7 +10,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { PlayerTrackPopover } from '../../src/content/ui/PlayerTrackPopover';
-import { PlayerEpisodesPopover, episodeWatchUrl } from '../../src/content/ui/PlayerEpisodesPopover';
+import { PlayerEpisodesPopover } from '../../src/content/ui/PlayerEpisodesPopover';
+import { episodeWatchUrl } from '../../src/content/platform-adapters/netflix-episodes';
 import { t } from '../../src/shared/i18n';
 import { useKivaraStore } from '../../src/shared/use-kivara-store';
 import type { NetflixEpisodesCatalog } from '../../src/content/platform-adapters/netflix-episodes';
