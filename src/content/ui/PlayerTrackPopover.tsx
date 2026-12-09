@@ -128,9 +128,11 @@ export function PlayerTrackPopover({
   // resolves to `none`): the footer grew to its own height (~175 px) and cut the
   // audio column — six tracks — with nothing to say it scrolled. Now the menu
   // follows the ROOM, and the footer only yields when the room is genuinely
-  // short, keeping the columns' own ~210 px (header + six rows) for them.
+  // short, keeping the columns' own ~237 px (header + seven rows) for them: at
+  // 228 the seventh audio row was cut by 9 px, which is what the owner saw as
+  // «se corta y no está completo».
   const roomPx = Math.min(600, Math.max(240, availableAbovePx || 360));
-  const footerMaxPx = Math.max(120, roomPx - 215);
+  const footerMaxPx = Math.max(120, roomPx - 244);
 
   return (
     <div
@@ -158,7 +160,12 @@ export function PlayerTrackPopover({
           )}
         </div>
       ) : (
-        <div className="kvl-popover-scroll min-h-0 flex-1 grid grid-cols-2 divide-x divide-white/[0.08] overflow-y-auto">
+        /* The track columns take their content and are NEVER shrunk (`shrink-0`):
+           with any flexible basis the flexbox sized this box up to 9 px short of
+           its own content and cut the seventh audio track — «se corta y no está
+           completo». When the room is short the FOOTER is the one that yields
+           and scrolls, not the list the user came for. */
+        <div className="kvl-popover-scroll min-h-0 shrink-0 grid grid-cols-2 divide-x divide-white/[0.08] overflow-y-auto">
           {/* ── Audio ─────────────────────────────────────────────────── */}
           {/* Radio rows need a radiogroup PARENT: inside a plain section
               axe reports aria-required-parent on every row. */}
@@ -230,7 +237,7 @@ export function PlayerTrackPopover({
       )}
 
       {/* ── Settings footer: capped so the columns keep real room ── */}
-      <div className="shrink-0 overflow-y-auto kvl-scroll border-t border-white/[0.07] bg-white/[0.02] px-4 py-3 space-y-2.5" style={{ maxHeight: footerMaxPx }}>
+      <div className="min-h-0 flex-auto overflow-y-auto kvl-scroll border-t border-white/[0.07] bg-white/[0.02] px-4 py-3 space-y-2.5" style={{ maxHeight: footerMaxPx }}>
       <div className={ROW2}>
         <span className={ROW_LABEL}>{t('player.fontSize')}</span>
         <span className={GROUP}>

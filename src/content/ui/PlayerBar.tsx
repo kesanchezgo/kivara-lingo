@@ -1019,7 +1019,11 @@ export function PlayerBar({
       role="toolbar"
       aria-label={t('rail.title')}
       onFocusCapture={wakeOnFocus}
-      className={`absolute inset-x-0 bottom-0 px-6 pb-5 z-20 flex flex-col gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
+      // `z-[45]` while one of OUR menus is open: the caption layer rises to
+      // `z-35` the moment the pointer touches it (the word card belongs above
+      // the tray), and the tray's own `z-20` put the OPEN MENU under the
+      // caption — a click on a row landed on the subtitle instead of the row.
+      className={`absolute inset-x-0 bottom-0 px-6 pb-5 ${openPopover ? 'z-[45]' : 'z-20'} flex flex-col gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
