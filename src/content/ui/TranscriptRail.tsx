@@ -11,7 +11,7 @@
  * app's own scrolls — active line changed, an explanation opened — do not.
  * The "follow" button brings it back.
  */
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlignLeft,
@@ -275,7 +275,14 @@ export function TranscriptRail(props: TranscriptRailProps) {
   useEffect(() => {
     if (explainRequest <= 0 || ai === null) return;
     if (activeIndex < 0 || activeIndex >= cues.length) return;
+    // Whatever could be HIDING that line goes away first (the mock does the
+    // same): with a filter that excludes the active cue the card never painted.
+    setSearchOpen(false);
+    setQuery('');
+    setLineFilter('all');
     setExplainLine(activeIndex);
+    const frame = requestAnimationFrame(() => scrollToLine(activeIndex));
+    return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [explainRequest]);
 
@@ -301,10 +308,15 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (follow) setFollow(false);
   };
   const listRef = useRef<HTMLDivElement>(null);
+  /** Where the Frases list was left: the view is rebuilt on every tab switch,
+   *  so without this the scroll (and the sweep that follows it) starts at 0. */
+  const savedScrollRef = useRef(0);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tabRefs = useRef<Partial<Record<RailView, HTMLButtonElement | null>>>({});
   const viewIndex = Math.max(0, VIEWS.findIndex((candidate) => candidate.id === view));
   const [lineFilter, setLineFilter] = useState<LineFilter>('all');
+
+  const queuedKeys = useQueuedWordKeys(lang);
 
   const lineTokens = useMemo(
     () => cues.map((cue) => tokenizeSentence(cue.text, new Set(), lang)),
@@ -346,6 +358,19 @@ export function TranscriptRail(props: TranscriptRailProps) {
     });
     return set;
   }, [lineTokens, savedWords, study]);
+
+  /** Does this line hold a word waiting in the queue? The mock counts those
+   *  as SAVED: the card exists, it is only waiting for Anki to answer. */
+  const lineHasQueued = useCallback(
+    (index: number) =>
+      (lineTokens[index] ?? []).some(
+        (token) =>
+          isLearnableToken(token) &&
+          (queuedKeys.has(normalizeStatusKey(token.lemma ?? token.key)) ||
+            queuedKeys.has(normalizeStatusKey(token.key))),
+      ),
+    [lineTokens, queuedKeys],
+  );
 
   /**
    * Lines with exactly ONE distinct new word (the i+1 mining criterion), plus
@@ -409,10 +434,10 @@ export function TranscriptRail(props: TranscriptRailProps) {
           ? true
           : lineFilter === 'oneNew'
             ? oneNewLines.has(index)
-            : savedLines.has(index),
+            : savedLines.has(index) || lineHasQueued(index),
       );
     // `isSavedLine` derives from savedLines, which is in the deps.
-  }, [cues, searchHits, matchLines, searchOpen, lineFilter, oneNewLines, savedLines]);
+  }, [cues, searchHits, matchLines, searchOpen, lineFilter, oneNewLines, savedLines, lineHasQueued]);
 
   useEffect(() => {
     hitRef.current = -1;
@@ -438,9 +463,28 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (!element || !list) return;
     list.scrollTo({
       top: element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2,
-      behavior: 'smooth',
+      // Coming back to the view, position WITHOUT animating: the smooth scroll
+      // from 0 was the visible sweep on every tab switch (the mock does the
+      // same with its `justShown` branch).
+      behavior: prevViewRef.current === view ? 'smooth' : 'auto',
     });
   }, [activeIndex, follow, view, searching]);
+
+  /** The view as of the PREVIOUS commit: declared after the follow effect on
+   *  purpose, so that effect still reads the old value in the same pass. */
+  const prevViewRef = useRef(view);
+  useEffect(() => { prevViewRef.current = view; }, [view]);
+
+  // Coming back from «Palabras»: restore the position BEFORE paint (the mock
+  // does the same with `savedScrollTopRef` + `useLayoutEffect`). While the
+  // playhead owns the scroll (`follow`), the effect above wins instead.
+  useLayoutEffect(() => {
+    if (view !== 'lines' || follow) return;
+    const list = listRef.current;
+    if (!list) return;
+    const target = savedScrollRef.current;
+    if (target > 0 && Math.abs(list.scrollTop - target) >= 2) list.scrollTop = target;
+  }, [view, follow]);
 
   const goToHit = (direction: 1 | -1) => {
     if (matchLines.length === 0) return;
@@ -558,7 +602,6 @@ export function TranscriptRail(props: TranscriptRailProps) {
    * the SAME hook the overlay and the word list use, so a card queued from the
    * plate marks its line here too instead of offering a second save.
    */
-  const queuedKeys = useQueuedWordKeys(lang);
   const isWordQueued = useCallback(
     (key: string) => queuedKeys.has(normalizeStatusKey(key)),
     [queuedKeys],
@@ -614,7 +657,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const lineCounts: Record<LineFilter, number> = {
     all: cues.length,
     oneNew: oneNewLines.size,
-    saved: savedLines.size,
+    saved: cues.reduce((total, _, index) => total + (savedLines.has(index) || lineHasQueued(index) ? 1 : 0), 0),
   };
   /** Closing the rail closes what is open on top of it, card included. */
   const closeRail = useCallback(() => {
@@ -819,7 +862,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
           <EpisodeWords
             words={words}
             study={study}
-            onSeek={onSeek}
+            onSeek={(index: number) => { setFollow(true); onSeek(index); }}
             lang={lang}
             translation={translation}
             capturing={capturing}
@@ -934,6 +977,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
 
           <div
             ref={listRef}
+            onScroll={(event) => { savedScrollRef.current = event.currentTarget.scrollTop; }}
             onWheel={stopFollow}
             onTouchMove={stopFollow}
             onKeyDown={(event) => {
