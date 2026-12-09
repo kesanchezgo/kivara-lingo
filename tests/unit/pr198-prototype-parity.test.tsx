@@ -448,6 +448,23 @@ describe('6 — Preferencias', () => {
     await waitFor(() => expect(screen.getAllByText(t('set.autoSubtitle')).length).toBeGreaterThan(0));
   });
 
+  it('pulls the shortcut editor in the first time the section opens', async () => {
+    mountSettings();
+    const keysHeader = await waitFor(() => {
+      const button = [...document.querySelectorAll('button')]
+        .find((b) => b.textContent?.includes(t('set.keyboardShortcutsTitle')));
+      expect(button).toBeTruthy();
+      return button!;
+    });
+    // The section may open from the persisted state; either way, unfolding it
+    // must paint the editor — which now arrives as a LAZY chunk (see
+    // dist-artifacts for the artifact side of that split).
+    fireEvent.click(keysHeader);
+    await waitFor(() => expect(document.querySelector('[data-kvl-shortcut-editor]')).not.toBeNull());
+    expect(document.querySelectorAll('[data-kvl-shortcut-editor] [role="button"], [data-kvl-shortcut-editor] button').length)
+      .toBeGreaterThan(3);
+  });
+
   it('does not resurrect a shortcut the user cleared', async () => {
     resetStore({ shortcuts: { ...DEFAULT_SHORTCUT_MAP, save: '', autoPause: '' } });
     mountSettings();

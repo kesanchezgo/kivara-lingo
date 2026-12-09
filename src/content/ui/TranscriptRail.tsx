@@ -66,7 +66,7 @@ import { NoSubtitlesNotice } from './no-cues-notice';
 import { BrandGlyph } from '../../ui/BrandGlyph';
 import { LanguageMismatchNotice } from './language-mismatch';
 import { SentenceExplain } from './SentenceExplain';
-import { PLAYBACK_SPEEDS } from '../platform-adapters/playback';
+import { QUICK_SPEEDS } from '../platform-adapters/playback';
 import { usePlaybackTimeMs } from './useStudyPlayback';
 import { takeSwitchFocus } from './column-switch-focus';
 import type { AiPort } from '../../ui/ports/ai';
@@ -1157,22 +1157,22 @@ export function TranscriptRail(props: TranscriptRailProps) {
           role="radiogroup"
           aria-label={t('rail.speed')}
           title={withCombo(t('rail.speed'), `${combo('slower') ?? ''} / ${combo('faster') ?? ''}`)}
-          onKeyDown={(event) => onRadioKeyDown(event, PLAYBACK_SPEEDS, speed, onSpeed)}
+          onKeyDown={(event) => onRadioKeyDown(event, QUICK_SPEEDS, speed, onSpeed)}
         >
           {/* Phantom pill guard: a speed the presets do not contain (the
               platform's own rate, or one set elsewhere) used to clamp to slot 0
               and paint a pill there, as if 0.75× were selected. No index, no
               pill. */}
-          {PLAYBACK_SPEEDS.includes(speed) && (
-            <SegPill index={PLAYBACK_SPEEDS.indexOf(speed)} count={PLAYBACK_SPEEDS.length} />
+          {QUICK_SPEEDS.includes(speed) && (
+            <SegPill index={QUICK_SPEEDS.indexOf(speed)} count={QUICK_SPEEDS.length} />
           )}
-          {PLAYBACK_SPEEDS.map((value, index) => (
+          {QUICK_SPEEDS.map((value, index) => (
             <button
               key={value}
               type="button"
               role="radio"
               aria-checked={speed === value}
-              tabIndex={radioTabIndex(speed === value, index, PLAYBACK_SPEEDS.includes(speed))}
+              tabIndex={radioTabIndex(speed === value, index, QUICK_SPEEDS.includes(speed))}
               onClick={() => onSpeed(value)}
               className={`${segItem(speed === value)} kvl-num h-7 w-11 !flex-none text-[11.5px] !font-medium !px-0`}
             >

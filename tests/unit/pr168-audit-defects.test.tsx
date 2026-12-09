@@ -349,15 +349,23 @@ describe('P5 — PlayerBar matches the mock chrome', () => {
     expect(replay.getAttribute('title')).toContain(t('player.holdSlower'));
   });
 
-  it('the speed group advertises slower/faster and the nav buttons press', () => {
-    const { container } = render(<PlayerBar {...barProps()} />);
-    const group = container.querySelector<HTMLElement>('[role="radiogroup"]')!;
-    expect(group.getAttribute('title')).toContain(t('rail.speed'));
-    expect(group.getAttribute('title')).toContain('/');
-    // kvl-press on the nav buttons, the chips and the radios.
+  it('the speed pill advertises slower/faster and opens the prototype list', () => {
+    render(<PlayerBar {...barProps()} />);
+    const pill = screen.getByRole('button', { name: t('rail.speed') });
+    expect(pill.getAttribute('title')).toContain(t('rail.speed'));
+    expect(pill.getAttribute('title')).toContain('/');
+    expect(pill.className, 'the rate itself is the label').toContain('kvl-num');
+    // The prototype's precision list opens from the pill: the whole ladder, in
+    // one dialog, with the active row marked.
+    expect(pill.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(pill);
+    expect(pill.getAttribute('aria-expanded')).toBe('true');
+    const dialog = screen.getByRole('dialog', { name: t('rail.speed') });
+    expect(dialog.querySelectorAll('[role="radio"]')).toHaveLength(7);
+    expect(screen.getByRole('radio', { name: /0\.5×/ }).className).toContain('kvl-press');
+    // kvl-press on the nav buttons and the chips too.
     expect(screen.getByRole('button', { name: t('shortcut.prev') }).className).toContain('kvl-press');
     expect(screen.getByRole('button', { name: t('rail.autoPause') }).className).toContain('kvl-press');
-    expect(screen.getByRole('radio', { name: '1×' }).className).toContain('kvl-press');
   });
 
   it('marks the CC button with the quiet indicator below the glyph', () => {

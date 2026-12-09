@@ -116,11 +116,17 @@ test.describe('study playback over the PlaybackController', () => {
     await page.close();
   });
 
-  test('speed steps through 0.75 / 1 / 1.25', async ({ context }) => {
+  test('speed steps one notch at a time through the prototype ladder', async ({ context }) => {
     test.setTimeout(90_000);
     const page = await openPlayer(context);
+    // The prototype's own ladder (0.5 / 0.75 / 0.9 / 1 / 1.1 / 1.25 / 1.5): the
+    // shortcuts move ONE notch, not straight to the end of a three-value list.
+    await page.keyboard.press('Alt+.');
+    await expect.poll(() => rate(page), { timeout: 5_000 }).toBeCloseTo(1.1, 3);
     await page.keyboard.press('Alt+.');
     await expect.poll(() => rate(page), { timeout: 5_000 }).toBeCloseTo(1.25, 3);
+    await page.keyboard.press('Alt+,');
+    await expect.poll(() => rate(page), { timeout: 5_000 }).toBeCloseTo(1.1, 3);
     await page.keyboard.press('Alt+,');
     await expect.poll(() => rate(page), { timeout: 5_000 }).toBeCloseTo(1, 3);
     await page.close();

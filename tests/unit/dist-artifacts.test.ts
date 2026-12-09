@@ -451,6 +451,25 @@ describe('a production build', () => {
     expect(JSON.stringify(manifest).toLowerCase()).not.toContain('kivara_e2e');
   });
 
+  it('ships the shortcut editor as a lazy chunk the extension can still fetch', () => {
+    // The panel's shortcut editor is 74 KB of UI that nobody needs at page load:
+    // it is imported the first time the section is opened (SettingsTab's
+    // `lazy(...)`), which is what keeps §8's budget honest as the panel grows.
+    // A lazy chunk is only reachable if web_accessible_resources publishes it —
+    // the fetch is a `chrome-extension://` URL from the content script's world.
+    const chunks = [...contentChunks];
+    const editor = chunks.find((rel) => /ShortcutEditor/.test(rel));
+    expect(editor, 'the editor is NOT in the content-script closure').toBeUndefined();
+    const onDisk = files.map((f) => f.rel.split('/').pop() ?? '').filter((n) => /^ShortcutEditor.*\.js$/.test(n));
+    expect(onDisk, 'but it is still emitted').toHaveLength(1);
+    const manifestPath = path.join(DIST, 'manifest.json');
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
+      web_accessible_resources?: { resources?: string[] }[];
+    };
+    const published = (manifest.web_accessible_resources ?? []).flatMap((w) => w.resources ?? []);
+    expect(published.some((r) => r.includes(onDisk[0])), `${onDisk[0]} is fetchable`).toBe(true);
+  });
+
   it('keeps the content script inside its §8 size budget', () => {
     const payload = [...contentChunks].filter((rel) => !dictionaryChunks.includes(rel));
     expectWithinBudget(

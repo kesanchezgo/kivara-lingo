@@ -19,8 +19,7 @@ import {
 import { BrandGlyph } from '../../ui/BrandGlyph';
 import { t } from '../../shared/i18n';
 import { useLongPress } from '../../ui/hooks/useLongPress';
-import { onRadioKeyDown, radioTabIndex } from '../../ui/primitives/settings-primitives';
-import { PLAYBACK_SPEEDS } from '../platform-adapters/playback';
+import { fmtSpeed, PLAYBACK_SPEEDS } from '../platform-adapters/playback';
 import { cueIndexAt, mergeDialogueBands, type TimelineCue } from './timeline-model';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { nativePopupOpen } from './cleanup-css';
@@ -29,6 +28,7 @@ import { comboOf, withCombo } from './combo-hints';
 import { readPlaybackTimeMs, usePlaybackTimeMs } from './useStudyPlayback';
 import { onDomChanged } from './dom-observer';
 import { PlayerTrackPopover } from './PlayerTrackPopover';
+import { PlayerSpeedPopover } from './PlayerSpeedPopover';
 import { PlayerEpisodesPopover, episodeWatchUrl } from './PlayerEpisodesPopover';
 import { listEpisodesThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 import type { NetflixEpisodesCatalog } from '../platform-adapters/netflix-episodes';
@@ -742,7 +742,6 @@ export function PlayerBar({
     hideTimer.current = window.setTimeout(() => setVisible(false), HIDE_AFTER_MS);
   }, [capturing, playing]);
   const compact = width < 860;
-  const speedIndex = PLAYBACK_SPEEDS.indexOf(speed);
   // Wheel over the speed control steps it, like the mock. The listener is
   // native and non-passive: React's onWheel cannot preventDefault.
   useEffect(() => {
@@ -769,12 +768,12 @@ export function PlayerBar({
     .join(' · ');
   // PR #172: OUR menus. One at a time, and the tray stays on screen while one
   // is open — a menu that fades out with its own sheet is unusable.
-  const [openPopover, setOpenPopover] = useState<'tracks' | 'episodes' | null>(null);
+  const [openPopover, setOpenPopover] = useState<'tracks' | 'episodes' | 'speed' | null>(null);
   const [catalog, setCatalog] = useState<NetflixEpisodesCatalog | null>(null);
   const menuAnchorRef = useRef<HTMLDivElement>(null);
   // The auto-hide listener lives in an effect that must not re-subscribe on
   // every menu toggle, so it reads the menu state through a ref.
-  const openPopoverRef = useRef<'tracks' | 'episodes' | null>(null);
+  const openPopoverRef = useRef<'tracks' | 'episodes' | 'speed' | null>(null);
   openPopoverRef.current = openPopover;
   // PR #176: the combined selector covers both the modern and the legacy
   // Netflix control names, and the sticky answer survives the native bar's
@@ -1041,19 +1040,31 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             <Repeat size={12} weight="bold" />{!compact && (loopCues ? t('rail.loopRange', loopCues) : t('rail.loop'))}
           </button>
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
-          <div ref={speedRef} role="radiogroup" aria-label={t('rail.speed')} title={speedTitle} className="relative flex"
-            onKeyDown={(event) => onRadioKeyDown(event, PLAYBACK_SPEEDS, speed, onSpeed)}>
-            {speedIndex >= 0 && (
-              <span aria-hidden="true" className="kvl-seg-pill absolute inset-y-0 rounded-full bg-white/[0.14] pointer-events-none"
-                style={{ width: `${100 / PLAYBACK_SPEEDS.length}%`, left: `${(speedIndex * 100) / PLAYBACK_SPEEDS.length}%` }} />
-            )}
-            {PLAYBACK_SPEEDS.map((value, index) => (
-              <button key={value} type="button" role="radio" aria-checked={speed === value}
-                tabIndex={radioTabIndex(speed === value, index, speedIndex >= 0)} onClick={() => onSpeed(value)}
-                className={`relative z-10 h-7.5 w-11 rounded-full text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${speed === value ? 'text-white' : 'text-zinc-400 hover:text-zinc-200'}`}>
-                {value}×
-              </button>
-            ))}
+          {/* The prototype's single speed pill + its precision popover: the
+              wheel steps through the ladder, the pill opens the list. */}
+          <div ref={speedRef} className="relative">
+            <button
+              type="button"
+              data-wheel-control
+              onClick={() => setOpenPopover((open) => (open === 'speed' ? null : 'speed'))}
+              aria-expanded={openPopover === 'speed'}
+              aria-label={t('rail.speed')}
+              title={speedTitle}
+              className={`kvl-num h-7.5 min-w-[40px] px-2.5 rounded-full text-[12px] font-medium flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
+                speed !== 1 || openPopover === 'speed'
+                  ? 'bg-white/[0.14] text-white'
+                  : 'text-zinc-300 hover:text-white hover:bg-white/[0.07]'
+              }`}
+            >
+              {fmtSpeed(speed)}
+            </button>
+            <PlayerSpeedPopover
+              open={openPopover === 'speed'}
+              onClose={() => setOpenPopover(null)}
+              speed={speed}
+              onSpeed={onSpeed}
+              shortcutHint={[combo('slower'), combo('faster')].filter(Boolean).join(' / ')}
+            />
           </div>
         </div>
 

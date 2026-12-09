@@ -22,8 +22,17 @@ import type { PlaybackController, SubtitleSource } from './types';
 type PlaybackPlatform = SubtitleSource['platform'];
 import { muteThroughMainWorld, rateThroughMainWorld, seekThroughMainWorld, volumeThroughMainWorld } from './netflix-main-bridge';
 
-/** Study speeds. The same list backs the transcript and the study bar. */
-export const PLAYBACK_SPEEDS: readonly number[] = [0.75, 1, 1.25];
+/**
+ * Study speeds. The prototype's own ladder (`lib/playback.ts`): the owned bar's
+ * pill + popover offer all of them, and the keyboard/wheel helpers step through
+ * the whole list — not just the three quick presets.
+ */
+export const PLAYBACK_SPEEDS: readonly number[] = [0.5, 0.75, 0.9, 1, 1.1, 1.25, 1.5];
+/** Three essential speeds for the COMPACT selector (the rail's footer and the
+ *  floating study capsule), exactly as the prototype splits them. */
+export const QUICK_SPEEDS: readonly number[] = [0.75, 1, 1.25];
+/** `1.25x` → `1.25×`; the prototype's one formatting rule for a rate. */
+export const fmtSpeed = (value: number): string => `${value}×`;
 /** One pass of the active cue at this rate; the general speed is untouched. */
 export const SLOW_REPLAY_RATE = 0.75;
 const MIN_RATE = 0.25;
