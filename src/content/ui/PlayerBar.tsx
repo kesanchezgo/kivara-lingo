@@ -127,9 +127,13 @@ function ExitFullscreenIcon({ size = 18 }: { size?: number }) {
  *  a named export because `App` adds it to the caption lift. */
 export const OWNED_BAR_BOTTOM_OFFSET_PX = 0;
 
-const NAV = 'w-7.5 h-7.5 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+const NAV = 'w-7.5 h-7.5 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-white/40';
 const chip = (on: boolean) => `kvl-control-text h-7.5 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`;
-const SMALL = 'w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+const SMALL = 'w-9 h-9 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-white/40';
+/** The prototype's own active states: the rail/panel toggles wear indigo, every
+ *  other stage button simply brightens. */
+const SMALL_ON = `${SMALL} bg-indigo-500/[0.24] text-indigo-200 ring-1 ring-inset ring-indigo-400/40`;
+const SMALL_ACTIVE = `${SMALL} bg-white/[0.15] text-white`;
 const HIDE_AFTER_MS = 3000;
 const TEN_SECONDS_MS = 10_000;
 
@@ -787,7 +791,10 @@ export function PlayerBar({
       if (!delta) return;
       event.preventDefault();
       const index = Math.max(0, PLAYBACK_SPEEDS.indexOf(speed));
-      const next = Math.min(PLAYBACK_SPEEDS.length - 1, Math.max(0, index + (delta > 0 ? 1 : -1)));
+      // The prototype's OWN direction (PlayerControls.tsx:245): a wheel UP goes
+      // FASTER. The app had it the other way round, so the pill answered
+      // backwards to the gesture the prototype documents.
+      const next = Math.min(PLAYBACK_SPEEDS.length - 1, Math.max(0, index + (delta < 0 ? 1 : -1)));
       if (next !== index) onSpeed(PLAYBACK_SPEEDS[next]);
     };
     el.addEventListener('wheel', onWheel, { passive: false });
@@ -1194,12 +1201,12 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
           <button type="button" onClick={onToggleRail} aria-pressed={railOpen} title={withCombo(t('rail.toggle'), combo('rail'))}
             aria-label={t('rail.toggle')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${railOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
+            className={railOpen ? SMALL_ON : SMALL}>
             <AlignLeft size={19} />
           </button>
           <button type="button" onClick={onTogglePanel} aria-pressed={panelOpen} title={withCombo(t('app.panelToggle'), combo('panel'))}
             aria-label={t('app.panelToggle')}
-            className={`w-8 h-8 rounded-full flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${panelOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
+            className={panelOpen ? SMALL_ON : SMALL}>
             <BrandGlyph size={18} />
           </button>
           <button type="button" onClick={toggleFullscreen}
