@@ -56,8 +56,11 @@ describe('listen-first witness chip', () => {
     expect(chip.className, 'clickable while the chrome rests').toContain('pointer-events-auto');
     expect(bar.className, 'the bar itself stays opaque for the witness').toContain('opacity-100');
     expect(bar.hasAttribute('data-kvl-top-hidden'), 'while the rest of the chrome reports hidden').toBe(true);
-    // The back/title capsule is the part that fades out; the chip is the exception.
-    expect(bar.firstElementChild?.className).toContain('opacity-0');
+    // The row is the prototype's 54 px track; inside it, the back/title block is
+    // the part that fades out — the chip is the exception.
+    const row = bar.firstElementChild!;
+    expect(row.className, 'the prototype row').toContain('h-[54px]');
+    expect(row.firstElementChild?.className, 'the title block fades').toContain('opacity-0');
   });
 
   it('has button semantics and carries the turn-off title on title and aria', () => {

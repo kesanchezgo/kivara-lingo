@@ -183,15 +183,22 @@ export interface EpisodeWordsProps {
   translation?: TranslationMode;
   /**
    * Is this panel the one on screen? The rail keeps both of its views mounted
-   * and hides the other with `display: none`, which RESETS a scroller's offset
-   * in Chromium — so the list records where it was and puts it back when it is
-   * shown again. Defaults to true for a standalone mount.
+   * and hides the other with `display: none`, which CLAMPS a scroller's offset
+   * to 0 in Chromium. Defaults to true for a standalone mount.
    */
   active?: boolean;
+  /**
+   * Where to come back to, when this panel is shown again. The RAIL measures it
+   * at the instant of the switch (it owns the view): a scroll listener cannot
+   * be trusted for that, because the clamp on hide and the user's own last
+   * scroll arrive as ONE coalesced event (measured: the listener only ever saw
+   * `top=0`), so recording that value would send the list back to the top.
+   */
+  restoreScroll?: number;
 }
 
 function EpisodeWordsView({
-  words, study, onSeek, onSaveWord, capturing = false, lang = 'en', translation, active = true,
+  words, study, onSeek, onSaveWord, capturing = false, lang = 'en', translation, active = true, restoreScroll,
 }: EpisodeWordsProps) {
   const locale = useLocale();
   const storeTranslation = useKivaraStore((state) => state.study.translation);
@@ -206,8 +213,6 @@ function EpisodeWordsView({
   const [query, setQuery] = useState('');
   const [occStep, setOccStep] = useState<Record<string, number>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
-  /** Where the list was, for the panel to come back to (see `active`). */
-  const savedScroll = useRef(0);
   const listRef = useRef<HTMLUListElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
@@ -275,15 +280,16 @@ function EpisodeWordsView({
     return () => io.disconnect();
   }, [filter, shown, hasMore, searching, foldedQuery]);
 
-  // Coming back from the other view: put the list where it was, before paint.
+  // Coming back from the other view: put the list where the user left it,
+  // before paint. `restoreScroll` is the rail's own measurement, taken while
+  // this panel was still visible; `0` is a legitimate position (the user may
+  // have scrolled back to the top) and is restored as such.
   useLayoutEffect(() => {
-    if (!active) return;
+    if (!active || restoreScroll === undefined) return;
     const el = scrollRef.current;
     if (!el) return;
-    if (savedScroll.current > 0 && Math.abs(el.scrollTop - savedScroll.current) >= 2) {
-      el.scrollTop = savedScroll.current;
-    }
-  }, [active]);
+    if (Math.abs(el.scrollTop - restoreScroll) >= 2) el.scrollTop = restoreScroll;
+  }, [active, restoreScroll]);
 
   useLayoutEffect(() => {
     const index = pendingFocus.current;
@@ -487,16 +493,7 @@ function EpisodeWordsView({
         )}
       </div>
 
-      <div
-        ref={scrollRef}
-        // Only a VISIBLE panel records: hiding it fires a scroll event as the
-        // browser clamps the offset to 0, which would erase what we came back to.
-        onScroll={(event) => {
-          const top = event.currentTarget.scrollTop;
-          if (active && top > 0) savedScroll.current = top;
-        }}
-        className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2"
-      >
+      <div ref={scrollRef} data-kvl-words-scroll="" className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2">
         {list.length === 0 ? (
           <p className={CLS_EPISOD_1}>
             {searching ? t('ws.ep.searchEmpty', { q: trimmedQuery }) : t(EMPTY_LABEL[filter])}

@@ -419,12 +419,19 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
  * counting clock never shifts the numbers beside it.
  */
 function TimeCode({ value }: { value: string }) {
-  const [head, ...rest] = value.split(':');
+  // Only the SIGN is knocked back — the prototype's `prefix` (`−` for «time
+  // left») — never the digits: dimming `head` faded the minutes of `12:34`.
+  const neg = value.startsWith('−');
+  const clean = neg ? value.slice(1) : value;
+  const [head, ...rest] = clean.split(':');
   return (
     <span className="kvl-num tabular-nums inline-flex items-baseline">
-      <span className="mr-[1px] opacity-75">{head}</span>
-      {rest.map((part) => (
-        <React.Fragment key={part}>
+      {neg && <span className="mr-[1px] opacity-75">−</span>}
+      <span>{head}</span>
+      {/* Indexed keys: `1:00:00` splits into two identical `00` groups, and
+          `key={part}` collided on them. */}
+      {rest.map((part, i) => (
+        <React.Fragment key={i}>
           <span className="opacity-45 mx-[1px]">:</span>
           {part}
         </React.Fragment>

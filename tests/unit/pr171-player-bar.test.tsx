@@ -182,3 +182,46 @@ describe('PR #171 · fullscreen happens in the gesture', () => {
     expect(exitFullscreen, 'the exit path is the browser one').toHaveBeenCalled();
   });
 });
+
+/**
+ * The clock's own typography, and the two ways it used to break.
+ *
+ * A reading of `1:00:00` splits into two IDENTICAL `00` groups, and keying them
+ * by their text collided in React; and the prototype knocks back only its
+ * `prefix` (the `−` of «time left»), never the leading digits — dimming those
+ * faded the minutes of `12:34`.
+ */
+describe('PR #171 · the clock (TimeCode)', () => {
+  const dimmed = (root: Element) => [...root.querySelectorAll('span')]
+    .filter((span) => span.className.includes('opacity-75'));
+
+  it('renders two identical groups without a key collision', () => {
+    const errors: unknown[][] = [];
+    const spy = vi.spyOn(console, 'error').mockImplementation((...args) => { errors.push(args); });
+    try {
+      render(<PlayerBar {...barProps()} duration={3_600_000} />);
+      const total = document.querySelector('[data-kvl-time="total"]')!;
+      expect(total.textContent).toBe('1:00:00');
+      expect(errors.map(String).join(' '), 'React complained about keys').not.toMatch(/same key|unique "key"/);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('dims the sign, never the digits', () => {
+    render(<PlayerBar {...barProps()} />);
+    const total = document.querySelector('[data-kvl-time="total"]')!;
+    // At rest the reading is plain digits: nothing is knocked back except the
+    // colon (0.45) — `1:02:05` keeps its `1` and its `02` at full strength.
+    expect(dimmed(total), 'no dimmed digit group at rest').toHaveLength(0);
+    expect(total.textContent).toContain(':');
+
+    // Clicking it flips to «time left»: now the `−` is the only dimmed part.
+    fireEvent.click(total);
+    const left = document.querySelector('[data-kvl-time="total"]')!;
+    expect(left.textContent).toBe('−1:02:05');
+    const dim = dimmed(left);
+    expect(dim, 'exactly the sign is dimmed').toHaveLength(1);
+    expect(dim[0].textContent).toBe('−');
+  });
+});

@@ -139,7 +139,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
       data-kvl-player-top=""
       data-chrome=""
       data-kvl-top-hidden={shown ? undefined : ''}
-      className={`absolute top-0 inset-x-0 z-20 px-6 pb-12 flex items-center justify-between gap-6 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 ${
+      className={`absolute top-0 inset-x-0 z-20 px-6 pb-12 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 ${
         keepWitnessVisible ? 'opacity-100' : 'opacity-0'
       }`}
       // The prototype paints its band only while it is showing what is playing
@@ -148,6 +148,9 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
         ? { background: 'linear-gradient(to bottom, rgba(4,4,7,0.80) 0%, rgba(4,4,7,0.32) 56%, rgba(4,4,7,0) 100%)' }
         : undefined}
     >
+      {/* The prototype's own row height (`h-[54px]`, PlayerTopBar.tsx:53): the
+          band's padding alone left the arrow and the title at y = 0. */}
+      <div className="h-[54px] w-full flex items-center justify-between gap-6">
       {/* ── Left: back + what is playing ───────────────────────────────── */}
       <div className={`flex min-w-0 items-center gap-2 transition-opacity duration-300 ${shown ? 'opacity-100' : 'opacity-0'} focus-within:opacity-100`}>
         <div className={`flex min-w-0 items-center gap-2.5 ${capsulePointer}`}>
@@ -228,6 +231,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
             )}
           </div>
         )}
+      </div>
       </div>
     </div>
   );
