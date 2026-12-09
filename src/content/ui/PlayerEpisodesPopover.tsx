@@ -109,7 +109,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
 
       {/* `kvl-scroll` is the prototype's ink; `kvl-popover-scroll` adds
           `overscroll-behavior: contain`, so a flick never chains to the page. */}
-      <ul className="kvl-popover-scroll kvl-scroll min-h-0 flex-1 max-h-[296px] overflow-y-auto p-2 space-y-1">
+      <ul className="kvl-popover-scroll kvl-scroll min-h-0 flex-auto max-h-[296px] overflow-y-auto p-2 space-y-1">
         {(season?.episodes ?? []).map((episode) => (
           <li key={episode.id}>
             <button
