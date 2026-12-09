@@ -7,14 +7,15 @@ import { useShortcuts } from '../../app/hooks/useShortcuts';
 import { ShortcutEditor } from '../../app/components/ShortcutEditor';
 import { Button, FOCUS, Kbd, surface, ui } from '../../ui/primitives/settings-primitives';
 
-/** Daily-use shortcuts on screen, per the mock; the rest behind one click. */
-const ESSENTIAL_IDS = new Set(['save', 'prev', 'replay', 'next', 'autoPause', 'rail', 'panel']);
 
 export function ShortcutsPreview() {
   const [customize, setCustomize] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const { map } = useShortcuts();
-  const essential = SHORTCUT_DEFS.filter((s) => ESSENTIAL_IDS.has(s.id));
+  // Daily-use shortcuts on screen, per the mock; the rest behind one click.
+  // The set is the catalogue's own `essential` flag (data/shortcuts.ts), not a
+  // second hard-coded list that could drift from it.
+  const essential = SHORTCUT_DEFS.filter((s) => s.essential);
   const rest = SHORTCUT_DEFS.length - essential.length;
 
   return (
