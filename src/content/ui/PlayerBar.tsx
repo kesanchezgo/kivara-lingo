@@ -92,6 +92,9 @@ interface PlayerBarProps {
   subtitlesVisible?: boolean;
   /** PR #176: the media reports a season/series — enough to offer Episodios. */
   isSeries?: boolean;
+  /** The series on screen: the episodes menu headers itself with it, next to
+   *  its slate glyph, exactly as the prototype does. */
+  seriesTitle?: string | null;
   /**
    * The multi-line A–B loop, already mapped to VIDEO milliseconds by `App`
    * (it owns the cues). Drawn as a band over the progress surface.
@@ -679,7 +682,7 @@ export function PlayerBar({
   onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
-  isSeries = false, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [],
+  isSeries = false, seriesTitle = null, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [],
 }: PlayerBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const speedRef = useRef<HTMLDivElement>(null);
@@ -1214,6 +1217,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               <Suspense fallback={null}>
               <PlayerEpisodesPopover
                 catalog={catalog}
+                seriesTitle={seriesTitle ?? undefined}
                 onClose={() => setOpenPopover(null)}
                 availableAbovePx={availableAbovePx}
               />

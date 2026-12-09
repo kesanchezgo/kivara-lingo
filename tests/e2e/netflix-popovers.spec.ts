@@ -69,7 +69,12 @@ async function clickHit(page: import('@playwright/test').Page, label: string): P
   await expect.poll(async () => (await labels(page)).includes(label), {
     timeout: 10_000, message: `the hit map published "${label}"`,
   }).toBe(true);
-  const hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label)!;
+  // Read the map TWICE and click the settled one: waking the tray moves the
+  // menu it anchors (`availableAbovePx` follows the bar), so the first map a
+  // woken bar publishes can be a frame older than the row under the pointer.
+  let hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label)!;
+  await page.waitForTimeout(250);
+  hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label) ?? hit;
   await page.mouse.move(hit.cx, hit.cy);
   await page.mouse.click(hit.cx, hit.cy);
   await page.waitForTimeout(250);
