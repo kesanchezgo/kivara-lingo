@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { Play, X } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { onRadioKeyDown, radioTabIndex } from '../../ui/primitives/settings-primitives';
+import { episodeWatchUrl } from '../platform-adapters/netflix-episodes';
 import type { NetflixEpisodesCatalog, NetflixSeasonItem } from '../platform-adapters/netflix-episodes';
 
 export interface PlayerEpisodesPopoverProps {
@@ -20,10 +21,6 @@ export interface PlayerEpisodesPopoverProps {
 }
 
 /** Only a plain numeric id is a Netflix episode id: nothing else gets a URL. */
-export function episodeWatchUrl(id: string): string | null {
-  return /^\d+$/.test(id) ? `https://www.netflix.com/watch/${id}` : null;
-}
-
 export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: PlayerEpisodesPopoverProps) {
   const playing = catalog.seasons.find((season) => season.episodes.some((episode) => episode.current));
   const [seasonId, setSeasonId] = useState(() => (playing ?? catalog.seasons[0])?.id ?? '');

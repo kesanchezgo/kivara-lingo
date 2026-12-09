@@ -13,6 +13,7 @@ import { t } from '../../shared/i18n';
 import { onDomChanged } from './dom-observer';
 import { wakeNativeRow } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
+import { SkipForward } from '../../ui/icons';
 
 /** In priority order: the first one present is the one worth showing. */
 const SKIP_SELECTORS = [
@@ -73,8 +74,9 @@ export function PlayerSkipPrompt({
 
   return (
     <div
-      className="absolute right-4 z-20 pointer-events-none transition-[bottom] duration-200"
-      style={{ bottom: visible && barHeightPx > 0 ? `${barHeightPx + 12}px` : '24px' }}
+      className={`absolute right-6 z-30 pointer-events-none kvl-control-text sl-animate-fade-up transition-[bottom] duration-200 ${
+        visible && barHeightPx > 0 ? 'bottom-28' : 'bottom-7'
+      }`}
     >
       <button
         type="button"
@@ -85,8 +87,9 @@ export function PlayerSkipPrompt({
           wakeNativeRow(resolvePlayerRoot('netflix', document.querySelector<HTMLVideoElement>('video')), null);
           document.querySelector<HTMLElement>(target.selector)?.click();
         }}
-        className="pointer-events-auto h-9 px-3.5 rounded-xl bg-zinc-950/92 hover:bg-indigo-600 text-white text-[13px] font-medium ring-1 ring-white/[0.14] shadow-xl flex items-center gap-2 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+        className="pointer-events-auto h-9 px-4 rounded-full bg-white text-zinc-950 hover:bg-zinc-100 font-semibold text-[12.5px] shadow-[0_16px_38px_-6px_rgba(0,0,0,0.85)] ring-1 ring-black/10 flex items-center gap-2 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
       >
+        <SkipForward size={15} fill="currentColor" />
         {target.label}
       </button>
     </div>

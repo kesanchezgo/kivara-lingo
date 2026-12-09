@@ -427,3 +427,11 @@ export function extractNetflixEpisodesCatalog(
     return null;
   }
 }
+
+/** The site's own route for an episode id, or null when the id is not numeric.
+ *  Lives here, beside the catalogue it belongs to: the episodes menu imports it
+ *  too, and a static import of the MENU would pull it (and its whole chunk)
+ *  back into the bar. */
+export function episodeWatchUrl(id: string): string | null {
+  return /^\d+$/.test(id) ? `https://www.netflix.com/watch/${id}` : null;
+}

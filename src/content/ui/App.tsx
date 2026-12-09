@@ -9,7 +9,7 @@ import { CaptureOverlay, type CaptureAudio, type CaptureView } from './CaptureOv
 import { applyCleanupCss, applyOwnedBarCss, wakeNativeRow } from './cleanup-css';
 import { usePointerIdleOverPlayer } from './pointer-idle';
 import { playSound } from '../../ui/sounds';
-import { Pause } from '../../ui/icons';
+import { Eye, Pause } from '../../ui/icons';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { requestedPanelTab } from './panel-message';
 import { captureBestFrame, captureFrame, hasEncryptedMediaKeys } from '../capture/frame';
@@ -205,12 +205,29 @@ function buildManifestCommandSet(): Set<string> {
 function StudyPausedPill({
   atCueEnd,
   lookupPaused,
+  peekActive,
   onResume,
 }: {
   atCueEnd: boolean;
   lookupPaused: boolean;
+  /** Alt+W is down: the translation is showing through. */
+  peekActive: boolean;
   onResume: () => void;
 }) {
+  // The prototype's own indicator for the hold-to-peek key (`peek.active`): the
+  // user must be able to tell «the line is hidden by me» from «by the mode».
+  if (peekActive) {
+    return (
+      <div
+        data-chrome=""
+        data-kvl-peek-pill=""
+        className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-30 kvl-control-text kvl-cinema-pill kvl-pop-down-center flex items-center gap-1.5 text-zinc-100 text-[12px] font-semibold px-3.5 h-8 rounded-full"
+      >
+        <Eye size={13} className="text-indigo-300" aria-hidden="true" />
+        {t('peek.active')}
+      </div>
+    );
+  }
   if (atCueEnd) {
     return (
       <button
@@ -2614,6 +2631,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             <StudyPausedPill
               atCueEnd={studyPlayback.autoPaused}
               lookupPaused={lookupPaused}
+              peekActive={peekActive}
               onResume={studyPlayback.resume}
             />
           )}
