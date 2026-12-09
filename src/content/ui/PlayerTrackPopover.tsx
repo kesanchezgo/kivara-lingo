@@ -53,8 +53,7 @@ const ROW2 =
 /** Repeated skin: stated once so the file (and the bundle) carry one copy. */
 const ROW3 =
   'h-6 w-7 rounded-full text-[11.5px] font-medium text-zinc-300 hover:text-white hover:bg-white/[0.10] disabled:opacity-40 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
-/** The prototype's glass pill that groups a segmented control (font size,
- *  translation) and the readout inside the stepper. */
+/** The prototype's glass pill: one segmented control per row. */
 const GROUP =
   'flex items-center gap-1 rounded-full bg-white/[0.06] ring-1 ring-inset ring-white/[0.06] p-0.5';
 const ROW_LABEL = 'text-[12px] font-medium text-zinc-300';
@@ -121,14 +120,12 @@ export function PlayerTrackPopover({
   };
 
   const empty = loaded && audio.length === 0 && subtitles.length === 0;
-  // The room the menu has above the bar, as a real number of pixels.
+  // The room the menu has above the bar, in pixels.
   //
-  // The footer's cap USED to be `max-h-[45%]`, and it never applied: the
-  // popover has `max-height`, not `height`, so its height is indefinite and a
-  // percentage against it resolves to `none`. The footer then grew to its own
-  // content height and crushed the two track columns into ~50 px — a click on
-  // the second audio row landed on the footer instead of the row. The cap is
-  // now px, derived from the SAME number the popover is capped with.
+  // The footer's cap used to be `max-h-[45%]` and it NEVER applied: the popover
+  // has `max-height`, not `height`, so a percentage against it resolves to
+  // `none`. The footer grew to its content height and crushed the two track
+  // columns to ~50 px — a click on the second audio row landed on the footer.
   const roomPx = Math.min(380, Math.max(180, availableAbovePx ?? 380));
   const footerMaxPx = Math.round(roomPx * 0.45);
 
@@ -229,9 +226,7 @@ export function PlayerTrackPopover({
         </div>
       )}
 
-      {/* ── Settings footer: it does NOT grow without a cap. The columns above
-          have to keep real room on a short player (the tray's menus must fit
-          above the bar), so the footer scrolls past 45 % of the menu. ── */}
+      {/* ── Settings footer: capped so the columns keep real room ── */}
       <div className="shrink-0 overflow-y-auto kvl-scroll border-t border-white/[0.07] bg-white/[0.02] px-4 py-3 space-y-2.5" style={{ maxHeight: footerMaxPx }}>
       <div className={ROW2}>
         <span className={ROW_LABEL}>{t('player.fontSize')}</span>
