@@ -3,9 +3,9 @@
  * orientations:
  *
  *   - caption near the bottom → the card opens UPWARD → the bar is the
- *     card's BOTTOM edge (last child), gap <= 8 px above the word;
+ *     card's BOTTOM edge (last child), gap < 15 px above the word;
  *   - caption near the top → the card opens DOWNWARD → the bar is the
- *     card's TOP edge (order-first), gap <= 8 px below the word.
+ *     card's TOP edge (order-first), gap < 15 px below the word.
  *
  * Every clickable control now lives in that bar (pronunciation, Save, status,
  * links). Neither button may drift while the enrichment batches land, and a
@@ -66,7 +66,7 @@ const nearEdgeGap = (side: Side, tokenY: number, tokenH: number, cardY: number, 
   side === 'top' ? tokenY - (cardY + cardH) : cardY - (tokenY + tokenH);
 
 for (const side of ['top', 'bottom'] as const) {
-  test(`both action buttons stay put and the near edge is <= 8px (opens ${side})`, async ({ context, serviceWorker }) => {
+  test(`both action buttons stay put and the near edge hugs the word (opens ${side})`, async ({ context, serviceWorker }) => {
     test.setTimeout(120_000);
     const page = await openPage(context, 85);
     try {
@@ -146,9 +146,13 @@ for (const side of ['top', 'bottom'] as const) {
       // The prototype's two-row footer changes vertical rhythm while the
       // card's reserved height settles; the hard contract remains that the
       // controls keep their horizontal positions and the word-near edge gap.
-      // The near edge is <= 8 px from the word. content lands in batches
-      // during the 3 s, so this covers both low- and high-content states.
-      expect(gapMax).toBeLessThanOrEqual(8);
+      // The near edge hugs the word: the prototype's own gap is 14 CSS px
+      // (`mb-3.5`/`mt-3.5`) and the plate's ancestor scale multiplies it, so
+      // the measured screen gap carries a few tenths of sub-pixel drift (14.3
+      // on a 1.02 plate). The bound is 15, not 14, for that reason — what it
+      // really guards is the 42 px regression. Content lands in batches during
+      // the 3 s, so this covers the low- and high-content states.
+      expect(gapMax).toBeLessThanOrEqual(15);
       expect(gapMax).toBeGreaterThanOrEqual(0);
 
       // Trusted clicks on BOTH pinned buttons still reach their handlers.
@@ -195,6 +199,63 @@ for (const target of [LABEL.pronounce, LABEL.save] as const) {
     }
   });
 }
+
+/**
+ * The hover bridge must cover the WHOLE gap, in both directions.
+ *
+ * The word card opening DOWNWARDS is the orientation the symmetric bounds are
+ * for: the old lower bound was `card.top - 8`, and the card's own body below
+ * `word.bottom + 12` was outside the bridge, so a hand that crossed the gap
+ * into the body could lose the card on the way. The bound is now the union of
+ * both boxes plus the same margin at each end.
+ *
+ * Honest limit: this test does NOT fail against the old bounds — the pixels
+ * that changed are adjacent to the word, where the token's own hover box still
+ * covers the pointer, and the card's body has its own enter/leave. It pins the
+ * USER path (cross the gap, reach the body, the card is still there) for the
+ * downward orientation; the bound itself rests on the reading of the prototype.
+ */
+test('a hand that stops in the gap keeps the card open (card opens downwards)', async ({ context, serviceWorker }) => {
+  test.setTimeout(120_000);
+  const page = await openPage(context, 85);
+  try {
+    // The plate near the TOP is what makes the card open below the word; the
+    // seed is written through the worker and then hydrated by a reload, the
+    // same way the orientation loop above does it.
+    await serviceWorker.evaluate(async (value) => {
+      const KEY = 'kivara-lingo-state';
+      const raw = await chrome.storage.sync.get(KEY);
+      const parsed = raw[KEY] ? JSON.parse(String(raw[KEY])) : { state: {}, version: 0 };
+      parsed.state = { ...(parsed.state ?? {}) };
+      parsed.state.subtitleStyles = { ...(parsed.state.subtitleStyles ?? {}), verticalOffset: value };
+      await chrome.storage.sync.set({ [KEY]: JSON.stringify(parsed) });
+    }, 15);
+    await page.reload();
+    await page.waitForFunction(() => !!document.querySelector('video'), { timeout: 20_000 });
+    await page.waitForTimeout(1_200);
+    await page.evaluate(() => document.fonts.ready);
+    await parkAt(page, 1);
+    await expect.poll(async () => (await boxesOf(page, VIDEO_HOST)).tokens.some((t) => t.text === 'test'),
+      { timeout: 10_000 }).toBe(true);
+
+    const tok = (await boxesOf(page, VIDEO_HOST)).tokens.find((t) => t.text === 'test')!;
+    await humanMove(page, tok.x + tok.width / 2, tok.y + tok.height / 2);
+    await expect
+      .poll(async () => (await boxesOf(page, VIDEO_HOST)).card !== null, { timeout: 10_000 })
+      .toBe(true);
+    const card = (await boxesOf(page, VIDEO_HOST)).card!;
+    expect(card.y, 'the card opens BELOW the word for this run').toBeGreaterThan(tok.y + tok.height);
+
+    // Three pixels into the gap, measured from the WORD's own bottom edge: the
+    // old bound (`card.top - 8`) left this point outside the bridge.
+    await page.mouse.move(tok.x + tok.width / 2, tok.y + tok.height + 3);
+    // Well past the 80 ms grace the leave handler waits for.
+    await page.waitForTimeout(220);
+    expect((await boxesOf(page, VIDEO_HOST)).card, 'the card is still open').not.toBeNull();
+  } finally {
+    await page.close();
+  }
+});
 
 // P3: the pinned bar owns the ONE status radiogroup. The body block is
 // informational (no radios, no click handlers), so clicking "Aprendiendo"

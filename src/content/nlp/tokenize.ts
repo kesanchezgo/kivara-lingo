@@ -1,3 +1,4 @@
+import { noteRanges } from '../../shared/study/subtitleText';
 import { getDictionary } from './dictionary';
 import { isLikelyProperNoun, lemmaCandidates } from './lemma';
 import { mweLemmaCandidates } from './mwe-lemma';
@@ -53,6 +54,14 @@ export interface Token {
    * popover header can show "running → run".
    */
   lemma?: string;
+  /**
+   * A cue's own non-speech piece: a description for the deaf ([door slams],
+   * (laughs), *sigh*), a speaker tag (JOHN:) or music (♪ … ♪). It is SHOWN —
+   * dimmed — but it is not vocabulary: no status mark, no card, no keyboard
+   * stop, out of coverage, out of selections. Set together with kind 'punct'
+   * so every consumer that already skips punctuation skips it too.
+   */
+  note?: true;
 }
 
 /**
@@ -100,9 +109,28 @@ export function tokenizeSentence(
   // Pure punctuation runs and whitespace runs are emitted as their own tokens.
   const WORD = "[\\p{L}\\p{N}\\p{M}'\u2019]+(?:-[\\p{L}\\p{N}\\p{M}'\u2019]+)*";
   const raw = sentence.match(new RegExp(`${WORD}|[^\\p{L}\\p{N}\\p{M}\\s-]+|-+|\\s+`, 'gu')) ?? [];
-  const words: { text: string; idx: number }[] = [];
+
+  // Notes (descriptions, speaker tags, music) are marked over the CUE's own
+  // offsets, so a raw piece belongs to one when it sits entirely inside a
+  // range. The regex above splits them (`[door slams]` → `[`, `door`, …),
+  // which is also what makes them several rendered pieces. A word that has a
+  // note BEFORE it is tagged `blocked`: an expression never reaches across one,
+  // so a cue like «JOHN: give it up» does not read «JOHN give» as a phrase.
+  const ranges = noteRanges(sentence);
+  const noteIdx = new Set<number>();
+  const words: { text: string; idx: number; blocked?: true }[] = [];
+  let at = 0;
+  let afterNote = false;
   raw.forEach((t, idx) => {
-    if (/[\p{L}\p{N}\p{M}'\u2019]/u.test(t)) words.push({ text: t, idx });
+    const start = at;
+    at += t.length;
+    if (ranges.length && ranges.some((r) => start >= r.start && at <= r.end)) {
+      noteIdx.add(idx);
+      afterNote = true;
+    } else if (/[\p{L}\p{N}\p{M}'\u2019]/u.test(t)) {
+      words.push(afterNote ? { text: t, idx, blocked: true } : { text: t, idx });
+      afterNote = false;
+    }
   });
 
   const dict = getDictionary(lang);
@@ -113,7 +141,9 @@ export function tokenizeSentence(
     let matched = false;
     // 1. Try MWE matches (longest first).
     for (let len = Math.min(MAX_MWE_LEN, words.length - i); len >= 2; len--) {
-      const phrase = words.slice(i, i + len).map((w) => w.text).join(' ').toLowerCase();
+      const group = words.slice(i, i + len);
+      if (group.slice(1).some((w) => w.blocked)) continue;
+      const phrase = group.map((w) => w.text).join(' ').toLowerCase();
       // Probe the literal phrase first, then lemmatized candidates so an
       // inflected MWE in speech ("big girls", "kicked the bucket",
       // "looking up") still resolves to its dictionary citation form.
@@ -230,7 +260,8 @@ export function tokenizeSentence(
 
   const tokens: Token[] = [];
   raw.forEach((t, idx) => {
-    if (/^\s+$/u.test(t)) tokens.push({ text: t, key: `_sp${idx}`, kind: 'punct' });
+    if (noteIdx.has(idx)) tokens.push({ text: t, key: `_n${idx}`, kind: 'punct', note: true });
+    else if (/^\s+$/u.test(t)) tokens.push({ text: t, key: `_sp${idx}`, kind: 'punct' });
     else if (/^[^\p{L}\p{N}\p{M}\s]+$/u.test(t)) tokens.push({ text: t, key: `_p${idx}`, kind: 'punct' });
     else {
       const tok = wordKey.get(idx);

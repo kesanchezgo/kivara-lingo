@@ -113,12 +113,12 @@ export function WordStatusSelector({ token, status, detail, isSaved, onChange, o
         <div className="flex flex-wrap items-center gap-x-3 -ml-2">
           {!readOnly && source === 'user' && onClear && (
             <button type="button" data-status-clear onClick={onClear} title={t('ws.src.useAutoTitle')} className={LINK}>
-              <RotateCcw size={10} /> {t('ws.src.useAuto')}
+              <RotateCcw size={11} /> {t('ws.src.useAuto')}
             </button>
           )}
           {isSaved && onAddContext && (
             <button type="button" onClick={onAddContext} title={t('popover.addSceneTitle')} className={LINK}>
-              <Plus size={10} /> {t('popover.addScene')}
+              <Plus size={11} /> {t('popover.addScene')}
             </button>
           )}
         </div>

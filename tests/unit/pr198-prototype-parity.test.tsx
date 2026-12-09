@@ -484,3 +484,34 @@ describe('6 — Preferencias', () => {
     expect(aiHeader.textContent).not.toContain(t('set.summaryNoKey'));
   });
 });
+
+/* ── The rail's two views, both mounted ───────────────────────────────── */
+
+describe('the rail keeps BOTH views mounted, like the prototype', () => {
+  it('hides the inactive panel instead of unmounting it', () => {
+    const { container, rerender } = render(<TranscriptRail {...railProps({ view: 'words' })} />);
+    const words = container.querySelector<HTMLElement>('#kivara-rail-body-words')!;
+    const lines = container.querySelector<HTMLElement>('#kivara-rail-body-lines')!;
+    expect(words, 'the words panel exists').not.toBeNull();
+    expect(lines, 'and so does the lines panel').not.toBeNull();
+    // Both panels exist at once: a view that unmounts rebuilds its own scroller
+    // and the user lands back at the start of the list.
+    expect(words.hasAttribute('hidden'), 'the shown one is not hidden').toBe(false);
+    expect(lines.hasAttribute('hidden'), 'the other one is').toBe(true);
+    expect(words.className, 'the shown view animates in').toContain('kvl-view-enter');
+    expect(lines.className, 'the hidden one is display:none').toContain('hidden');
+    expect(lines.className, 'and does not animate').not.toContain('kvl-view-enter');
+  });
+
+  it('switching views does not rebuild the words list', () => {
+    const { container, rerender } = render(<TranscriptRail {...railProps({ view: 'words' })} />);
+    const scroller = container.querySelector<HTMLElement>('#kivara-rail-body-words [class*="overflow-y-auto"]');
+    expect(scroller, 'the words list has its own scroller').not.toBeNull();
+    rerender(<TranscriptRail {...railProps({ view: 'lines' })} />);
+    // The very same node: its scroll offset survives the switch.
+    expect(container.querySelector('#kivara-rail-body-words [class*="overflow-y-auto"]')).toBe(scroller);
+    // …and the vocabulary is still there while the other view shows, so the
+    // list is not emptied (an empty list clamps the offset back to the top).
+    expect(container.querySelectorAll('#kivara-rail-body-words [data-ep-word]').length).toBeGreaterThan(0);
+  });
+});

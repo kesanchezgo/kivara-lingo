@@ -330,7 +330,7 @@ export function SidePanel({
         isPopupMode
           ? 'rounded-2xl fixed z-50 bg-[#f5f6f9] dark:bg-[#111117] ring-1 ring-black/[0.09] dark:ring-white/[0.10]'
           : 'w-full h-full rounded-none bg-[#f5f6f9] dark:bg-[#0c0c10] border-l border-black/[0.07] dark:border-white/[0.065] shadow-none'
-      } ${isPopupMode ? 'kvl-pop-in' : ''} ${isDragging ? 'select-none' : ''}`}
+      } ${isPopupMode ? 'kvl-card-pop' : ''} ${isDragging ? 'select-none' : ''}`}
       style={popupStyle}
     >
       {/* Header — drag handle in floating mode */}
@@ -340,16 +340,16 @@ export function SidePanel({
         }`}
         onMouseDown={handleDragStart}
       >
-        <div className="flex items-center gap-2.5 min-w-0">
+        <div className="flex-1 flex items-center gap-2.5 min-w-0">
           {isPopupMode && (
-            <span title={t('panel.dragHint')} className="shrink-0 -ml-1">
+            <span title={t('panel.dragHint')} className="inline-flex items-center shrink-0 -ml-1">
               <GripVertical size={14} className="text-zinc-400 dark:text-zinc-500" aria-hidden="true" />
             </span>
           )}
           <div className="w-7.5 h-7.5 rounded-full bg-gradient-to-b from-indigo-500 to-indigo-600 shadow-[inset_0_1px_0_rgba(255,255,255,.26),0_4px_12px_-3px_rgba(79,70,229,.5)] flex items-center justify-center shrink-0">
             <BrandGlyph size={14} className="text-white" />
           </div>
-          <div className="min-w-0">
+          <div className="flex-1 min-w-0">
             <div className="kvl-display text-[14.5px] leading-5 font-semibold text-zinc-900 dark:text-white whitespace-nowrap">
               Kivara <span className="text-indigo-600 dark:text-indigo-400">Lingo</span>
             </div>

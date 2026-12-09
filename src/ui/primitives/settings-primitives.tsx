@@ -41,12 +41,12 @@ const HAIR = 'divide-black/[0.06] dark:divide-white/[0.065]';
 const HAIR_B = 'border-black/[0.06] dark:border-white/[0.065]';
 export const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 export const tx = {
-  display: 'text-[22px] leading-7 font-semibold tracking-[-0.015em] text-zinc-900 dark:text-white',
-  title: 'text-[15px] leading-5 font-semibold tracking-[-0.01em] text-zinc-900 dark:text-white',
-  label: 'text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100',
+  display: 'kvl-display text-[22px] leading-7 font-semibold text-zinc-900 dark:text-white',
+  title: 'kvl-display text-[15px] leading-5 font-semibold text-zinc-900 dark:text-white',
+  label: 'text-[13px] leading-[18px] font-medium text-zinc-900 dark:text-zinc-100',
   body: 'text-[13px] leading-5 text-zinc-700 dark:text-zinc-300',
-  small: 'text-[12px] leading-[17px] text-zinc-500 dark:text-zinc-400',
-  meta: 'text-[11px] leading-4 font-medium text-zinc-500 dark:text-zinc-400',
+  small: 'text-[12px] leading-[17px] text-zinc-600 dark:text-zinc-400',
+  meta: 'text-[11px] leading-4 font-medium text-zinc-600 dark:text-zinc-400',
 } as const;
 export const surface = {
   panel: 'bg-[#f5f6f9] dark:bg-[#0c0c10] text-zinc-900 dark:text-zinc-100',
@@ -56,7 +56,7 @@ export const surface = {
   hairB: HAIR_B,
 } as const;
 export const ui = {
-  body: 'kvl-stagger px-4 pt-4 pb-10 space-y-6',
+  body: 'kvl-stagger px-4 pt-4 pb-8 space-y-5',
   scroll: 'kvl-scroll',
   card: `${surface.group} overflow-hidden`,
   head: 'kvl-row flex items-center justify-between gap-3 px-4 min-h-[46px] py-2.5',
@@ -71,8 +71,8 @@ export const ui = {
   /** Bleed content with the canonical 16px side margin. */
   divide: `px-4 divide-y ${HAIR}`,
   hair: HAIR_B,
-  meta: 'text-[12px] text-zinc-500 dark:text-zinc-400',
-  desc: 'text-[12px] leading-[17px] text-zinc-500 dark:text-zinc-400',
+  meta: 'text-[12px] text-zinc-600 dark:text-zinc-400',
+  desc: 'text-[12px] leading-[17px] text-zinc-600 dark:text-zinc-400',
 } as const;
 
 /** Inside a group, Accordions render as rows, not as boxes. */
@@ -93,7 +93,7 @@ export function IconMedallion({ children, className = '' }: { children: React.Re
 }
 
 function Chevron({ open }: { open: boolean }) {
-  return <ChevronDown size={14} aria-hidden="true" className={`text-zinc-400 dark:text-zinc-400 transition-transform duration-[220ms] ease-[var(--kvl-ease)] ${open ? 'rotate-180' : ''}`} />;
+  return <ChevronDown size={14} aria-hidden="true" className={`text-zinc-500 dark:text-zinc-400 transition-transform duration-[220ms] ease-[var(--kvl-ease)] ${open ? 'rotate-180' : ''}`} />;
 }
 
 export function Collapse({ open, children, id, labelledBy }: { open: boolean; children: React.ReactNode; id?: string; labelledBy?: string }) {
@@ -169,7 +169,7 @@ export function Group({
           <span className={ui.title}>{icon && <IconTile>{icon}</IconTile>}<span className="min-w-0">{title}</span></span>
         </button>
         {hint && <span className="shrink-0 inline-flex"><InfoHint text={hint} /></span>}
-        <span className="flex items-center gap-2 shrink-0 text-[12px] text-zinc-500 dark:text-zinc-400">{right}<Chevron open={open} /></span>
+        <span className="flex items-center gap-2 shrink-0 text-[12px] text-zinc-600 dark:text-zinc-400">{right}<Chevron open={open} /></span>
       </div>
       <Collapse open={open}><div className={`border-t ${HAIR_B}`}>{body}</div></Collapse>
     </div>
@@ -251,7 +251,7 @@ export function NestedAccordion({
         className={`w-full flex items-center justify-between gap-2 min-h-[44px] text-left rounded-md group/na ${FOCUS}`}
       >
         <span className={`${tx.label} group-hover/na:text-zinc-950 dark:group-hover/na:text-white transition-colors`}>{title}</span>
-        <ChevronRight size={14} className={`text-zinc-400 dark:text-zinc-400 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
+        <ChevronRight size={14} className={`text-zinc-400 dark:text-zinc-500 transition-transform duration-200 ${open ? 'rotate-90' : ''}`} />
       </button>
       <Collapse open={open}>
         <div className="pb-4 space-y-4">{children}</div>
@@ -312,9 +312,9 @@ export function NavRow({
       >
         <span className="min-w-0">
           <span className={`${tx.label} block truncate`}>{label}</span>
-          {description && <span className="block text-[12px] leading-4 mt-0.5 text-zinc-500 dark:text-zinc-400 truncate">{description}</span>}
+          {description && <span className="block text-[12px] leading-4 mt-0.5 text-zinc-600 dark:text-zinc-400 truncate">{description}</span>}
         </span>
-        <span className="flex items-center gap-1 shrink-0 text-[12px] text-zinc-500 dark:text-zinc-400 group-hover/link:text-zinc-900 dark:group-hover/link:text-zinc-100 transition-colors">
+        <span className="flex items-center gap-1 shrink-0 text-[12px] text-zinc-600 dark:text-zinc-400 group-hover/link:text-zinc-950 dark:group-hover/link:text-white transition-colors">
           {where}
           <ChevronRight size={14} aria-hidden="true" className="transition-transform duration-200 group-hover/link:translate-x-0.5" />
         </span>
@@ -664,7 +664,7 @@ export function Button({
 type CalloutTone = 'neutral' | 'info' | 'success' | 'warning' | 'danger' | 'vip';
 
 const CALLOUT_ICON: Record<CalloutTone, string> = {
-  neutral: 'text-zinc-400 dark:text-zinc-400',
+  neutral: 'text-zinc-400 dark:text-zinc-500',
   info:    'text-indigo-500 dark:text-indigo-400',
   success: 'text-emerald-500 dark:text-emerald-400',
   warning: 'text-amber-500 dark:text-amber-400',
@@ -704,7 +704,7 @@ export function SubLabel({ children, hint, right }: { children: React.ReactNode;
     <div className="kvl-row flex items-center gap-1.5 px-0.5 min-h-[20px]">
       <span className="text-[12px] font-semibold text-zinc-600 dark:text-zinc-400">{children}</span>
       {hint && <InfoHint text={hint} size={12} />}
-      {right && <span className="ml-auto flex items-center gap-1.5 shrink-0 text-[12px] text-zinc-500 dark:text-zinc-400">{right}</span>}
+      {right && <span className="ml-auto flex items-center gap-1.5 shrink-0 text-[12px] text-zinc-600 dark:text-zinc-400">{right}</span>}
     </div>
   );
 }
