@@ -58,7 +58,7 @@ describe('PlayerBar real controls', () => {
     render(<PlayerBar {...props} />);
     fireEvent.click(screen.getByRole('button', { name: t('player.mute') }));
     expect(video.muted).toBe(true);
-    fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '0.4' } });
+    fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '40' } });
     expect(video.volume).toBeCloseTo(0.4);
   });
 

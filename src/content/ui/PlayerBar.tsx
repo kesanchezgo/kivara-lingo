@@ -11,7 +11,7 @@
  * volume rides the same path, and fullscreen is requested synchronously inside
  * the user's gesture so Chromium keeps its user activation.
  */
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft, ChevronLeft, ChevronRight, Layers, Maximize, Pause, Play, Repeat,
   RotateCcw, SkipForward, Subtitles, Volume1, Volume2, VolumeX,
@@ -28,7 +28,9 @@ import { comboOf, withCombo } from './combo-hints';
 import { readPlaybackTimeMs, usePlaybackTimeMs } from './useStudyPlayback';
 import { onDomChanged } from './dom-observer';
 import { PlayerTrackPopover } from './PlayerTrackPopover';
-import { PlayerSpeedPopover } from './PlayerSpeedPopover';
+/** The list is only ever rendered after a click, so it is imported then too
+ *  (§8): the bar itself never carries it. */
+const PlayerSpeedPopover = lazy(() => import('./PlayerSpeedPopover').then((m) => ({ default: m.PlayerSpeedPopover })));
 import { PlayerEpisodesPopover, episodeWatchUrl } from './PlayerEpisodesPopover';
 import { listEpisodesThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 import type { NetflixEpisodesCatalog } from '../platform-adapters/netflix-episodes';
@@ -194,6 +196,15 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   const [bufferedMs, setBufferedMs] = useState(0);
   const shown = dragMs ?? time;
   const pct = duration > 0 ? Math.min(100, Math.max(0, (shown / duration) * 100)) : 0;
+  /** Far from the dialogue, the prototype offers the way back (its
+   *  `outsideScene`: 2 s before the first cue, 2.5 s after the last one). */
+  const outsideDialogue = (() => {
+    if (duration <= 0 || timelineCues.length === 0) return false;
+    const first = timelineCues[0].start / 1000 - 0.5;
+    const last = timelineCues[timelineCues.length - 1].end / 1000 + 0.5;
+    const now = shown / 1000;
+    return now < first - 2 || now > last + 2.5;
+  })();
   /** Where the pointer is, as a rail percentage (the ghost fill's edge). */
   const hoverPct = hoverMs !== null && duration > 0 ? Math.max(0, Math.min(100, (hoverMs / duration) * 100)) : 0;
   const bufferPct = duration > 0 ? Math.min(100, Math.max(0, (bufferedMs / duration) * 100)) : 0;
@@ -382,31 +393,47 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
           return (
             <div
               data-kvl-timeline-pill=""
-              className="kvl-obsidian-popover kvl-pop-up-center absolute bottom-full mb-2 z-20 -translate-x-1/2 w-max max-w-[260px] rounded-xl px-2.5 py-2 pointer-events-none"
+              className="kvl-obsidian-popover kvl-pop-up-center absolute bottom-full mb-2 z-20 -translate-x-1/2 w-max max-w-[268px] rounded-xl px-3 py-1.5 flex flex-col items-center gap-1 pointer-events-none"
               style={{ left: `${left}%` }}
             >
-              <div className="flex items-center gap-1.5 text-[10px] text-zinc-400">
+              {cue && (
+                <div className="max-w-[244px] truncate text-[11.5px] font-medium leading-snug text-zinc-100">
+                  {cue.text}
+                </div>
+              )}
+              <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
                 <span className="kvl-num tabular-nums">{fmtTime(hoverMs)}</span>
                 {cue && (
-                  <span className="kvl-num rounded-full bg-indigo-500/20 px-1.5 py-0.5 font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/30">
+                  <span className="kvl-num rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/30">
                     {t('player.cueBadge', { i: index + 1, n: timelineCues.length })}
                   </span>
                 )}
                 {cue && iPlusOneSet.has(index) && !savedSet.has(index) && (
-                  <span className="rounded-full bg-sky-500/20 px-1.5 py-0.5 font-medium text-sky-300 ring-1 ring-inset ring-sky-400/30">
+                  <span
+                    title={t('player.iPlusOneHint')}
+                    className="kvl-num rounded-full bg-sky-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300 ring-1 ring-inset ring-sky-400/35"
+                  >
                     {t('player.iPlusOneBadge')}
                   </span>
                 )}
               </div>
-              {cue && (
-                <div className="mt-1 max-w-[240px] truncate text-[11px] leading-snug text-zinc-200">
-                  {cue.text}
-                </div>
-              )}
             </div>
           );
         })()}
       </div>
+      {/* Quick return when the playhead is far from the dialogue: the
+          prototype's own chip, one click back to the first cue. */}
+      {outsideDialogue && (
+        <button
+          type="button"
+          data-kvl-return-dialogue=""
+          onClick={() => commit(timelineCues[0].start)}
+          className="kvl-control-text h-6 px-2.5 rounded-full bg-white/[0.12] hover:bg-white/[0.18] text-white text-[11px] font-medium flex items-center gap-1.5 shrink-0 kvl-press pointer-events-auto outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+        >
+          <RotateCcw size={11} weight="bold" />
+          <span className="kvl-num">{t('player.returnDialogue', { time: fmtTime(timelineCues[0].start) })}</span>
+        </button>
+      )}
       {timeRight}
       </div>
     </div>
@@ -545,12 +572,21 @@ function VolumeControl({ video, onSetVolume, onSetMuted }: {
     else if (value === 0) applyMuted(true);
   };
   const level = muted ? 0 : volume;
+  /** Wheel over the control steps the level by 5 %, the prototype's notch. */
+  const onVolumeWheel = (event: React.WheelEvent) => {
+    event.stopPropagation();
+    const next = Math.max(0, Math.min(1, Math.round((level + (event.deltaY < 0 ? 0.05 : -0.05)) * 100) / 100));
+    if (next !== level) change(next);
+  };
   // Three glyphs, not two: a speaker with an X reads as SILENT, the low-wave
   // speaker as quiet, the high-wave one as loud. `key` re-mounts the span so
   // `kvl-icon-morph` animates the swap instead of repainting in place.
   const glyphKey = level === 0 ? 'mute' : level < 0.5 ? 'low' : 'high';
   return (
-    <div className="flex items-center gap-1.5 group/volume">
+    // The prototype's own control: a bare round button whose slider slides out
+    // beside it, over a REAL range input (keyboard, screen readers and the
+    // `fireEvent.change` the specs drive) painted by the platform's accent.
+    <div data-wheel-control="" className="flex items-center group/vol" onWheel={onVolumeWheel}>
       <button
         type="button"
         onClick={toggleMute}
@@ -558,25 +594,15 @@ function VolumeControl({ video, onSetVolume, onSetMuted }: {
         className={SMALL}
       >
         <span key={glyphKey} className="kvl-icon-morph inline-flex items-center justify-center">
-          {level === 0 ? <VolumeX size={18} /> : level < 0.5 ? <Volume1 size={18} /> : <Volume2 size={18} />}
+          {level === 0 ? <VolumeX size={19} /> : level < 0.5 ? <Volume1 size={19} /> : <Volume2 size={19} />}
         </span>
       </button>
-      {/* The Kivara track slides out on hover/focus; the REAL input lives on
-          top of it, invisible but fully functional (keyboard, screen readers,
-          and the `fireEvent.change` the older specs drive). */}
-      <div className="relative flex items-center w-0 overflow-hidden group-hover/volume:w-20 group-focus-within/volume:w-20 transition-[width] duration-200">
-        <div data-kvl-volume-track="" aria-hidden="true" className="relative w-20 h-1.5 rounded-full bg-white/[0.18]">
-          <div className="absolute inset-y-0 left-0 rounded-full bg-indigo-400" style={{ width: `${Math.round(level * 100)}%` }} />
-          <div
-            className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3 h-3 rounded-full bg-white shadow pointer-events-none"
-            style={{ left: `${Math.round(level * 100)}%` }}
-          />
-        </div>
+      <div className="w-0 overflow-hidden group-hover/vol:w-[72px] group-focus-within/vol:w-[72px] transition-[width] duration-150 flex items-center pr-0 group-hover/vol:pr-2 group-focus-within/vol:pr-2">
         <input
-          type="range" min={0} max={1} step={0.05} value={level}
+          type="range" min={0} max={100} step={1} value={Math.round(level * 100)}
           aria-label={t('player.volume')}
-          onChange={(e) => change(Number(e.target.value))}
-          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          onChange={(e) => change(Number(e.target.value) / 100)}
+          className="w-16 h-1 accent-white bg-white/25 rounded-full cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
         />
       </div>
     </div>
@@ -741,7 +767,13 @@ export function PlayerBar({
     if (!playing) return;
     hideTimer.current = window.setTimeout(() => setVisible(false), HIDE_AFTER_MS);
   }, [capturing, playing]);
-  const compact = width < 860;
+  // The prototype's own thresholds (PlayerControls.tsx:229-232), from the
+  // measured width of the bar — not one «compact» flag that turned everything
+  // off at once.
+  const showTimeLabels = width >= 540;
+  const showSkip10 = width >= 640;
+  const showChipLabels = width >= 720;
+  const useCenteredGrid = width >= 760;
   // Wheel over the speed control steps it, like the mock. The listener is
   // native and non-passive: React's onWheel cannot preventDefault.
   useEffect(() => {
@@ -762,6 +794,10 @@ export function PlayerBar({
   // Shortcut hints, exactly like StudyBar: the user's live combo, formatted
   // by the one helper so both bars read the same.
   const shortcuts = useKivaraStore((state) => state.shortcuts);
+  // The CC dot's ink depends on the study modes, exactly like the prototype's
+  // (indigo while the line is being listened to or read, white otherwise).
+  const listenFirst = useKivaraStore((state) => state.study.listenFirst);
+  const reading = useKivaraStore((state) => state.mode === 'reading');
   const combo = (id: string) => comboOf(shortcuts, id);
   const speedTitle = [t('rail.speed'), [combo('slower'), combo('faster')].filter(Boolean).join(' / ')]
     .filter(Boolean)
@@ -964,11 +1000,12 @@ export function PlayerBar({
         style={{ background: 'linear-gradient(to top, rgba(3,3,6,0.92) 0%, rgba(3,3,6,0.58) 48%, rgba(3,3,6,0) 100%)' }}
       />
       <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} timelineCues={timelineCues} iPlusOneCueIndices={iPlusOneCueIndices} savedCueIndices={savedCueIndices}
-        timeLeft={<TimeReadout duration={duration} variant="elapsed" visible={reportedVisible} />}
-        timeRight={<TimeReadout duration={duration} variant="total" visible={reportedVisible} />} />
+        // The clock hides on its own too, at the prototype's own threshold.
+        timeLeft={showTimeLabels ? <TimeReadout duration={duration} variant="elapsed" visible={reportedVisible} /> : null}
+        timeRight={showTimeLabels ? <TimeReadout duration={duration} variant="total" visible={reportedVisible} /> : null} />
       <div
         data-kvl-player-row=""
-        className={`grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        className={`${useCenteredGrid ? 'grid grid-cols-[1fr_auto_1fr] gap-3' : 'flex items-center justify-between gap-2'} text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
       >
         {/* ── Left: the video itself ─────────────────────────────────────── */}
         <div className="flex items-center gap-1.5 min-w-0">
@@ -979,7 +1016,7 @@ export function PlayerBar({
               {playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" className="ml-0.5" />}
             </span>
           </button>
-          {!compact && (
+          {showSkip10 && (
             <>
               <button type="button" onClick={() => seekBy(-TEN_SECONDS_MS)} aria-label={t('player.back10')} title={t('player.back10')} className={SMALL}>
                 <SeekStep10Glyph />
@@ -1004,7 +1041,7 @@ export function PlayerBar({
                 }
               }}
               aria-label={t('player.nextEpisode')} title={t('player.nextEpisode')} className={SMALL}>
-              <SkipForward size={16} fill="currentColor" />
+              <SkipForward size={19} fill="currentColor" />
             </button>
           )}
           <VolumeControl video={video} onSetVolume={onSetVolume} onSetMuted={onSetMuted} />
@@ -1027,7 +1064,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           </button>
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
           <button type="button" onClick={onToggleAutoPause} title={withCombo(t('rail.autoPause'), combo('autoPause'))} aria-label={t('rail.autoPause')} aria-pressed={autoPauseCue} className={chip(autoPauseCue)}>
-            <Pause size={12} fill="currentColor" />{!compact && t('rail.autoPauseShort')}
+            <Pause size={12} fill="currentColor" />{showChipLabels && t('rail.autoPauseShort')}
           </button>
           <button
             type="button"
@@ -1037,7 +1074,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             aria-pressed={loopCue || Boolean(loopRangeMs)}
             className={chip(loopCue || Boolean(loopRangeMs))}
           >
-            <Repeat size={12} weight="bold" />{!compact && (loopCues ? t('rail.loopRange', loopCues) : t('rail.loop'))}
+            <Repeat size={12} weight="bold" />{showSkip10 && (loopCues ? t('rail.loopRange', loopCues) : t('rail.loop'))}
           </button>
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
           {/* The prototype's single speed pill + its precision popover: the
@@ -1058,13 +1095,17 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             >
               {fmtSpeed(speed)}
             </button>
-            <PlayerSpeedPopover
-              open={openPopover === 'speed'}
-              onClose={() => setOpenPopover(null)}
-              speed={speed}
-              onSpeed={onSpeed}
-              shortcutHint={[combo('slower'), combo('faster')].filter(Boolean).join(' / ')}
-            />
+            {openPopover === 'speed' && (
+              <Suspense fallback={null}>
+                <PlayerSpeedPopover
+                  open
+                  onClose={() => setOpenPopover(null)}
+                  speed={speed}
+                  onSpeed={onSpeed}
+                  shortcutHint={[combo('slower'), combo('faster')].filter(Boolean).join(' / ')}
+                />
+              </Suspense>
+            )}
           </div>
         </div>
 
@@ -1080,7 +1121,12 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               <Subtitles size={19} />
               {/* The dot means Kivara's subtitles are ON (the store's flag). */}
               {subtitlesVisible && (
-                <span aria-hidden="true" className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white/70 pointer-events-none" />
+                <span
+                  aria-hidden="true"
+                  className={`absolute -bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full pointer-events-none ${
+                    listenFirst || reading ? 'bg-indigo-400' : 'bg-white'
+                  }`}
+                />
               )}
             </button>
             {(episodes || isSeries || (catalog?.seasons.length ?? 0) > 0) && (

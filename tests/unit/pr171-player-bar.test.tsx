@@ -120,14 +120,28 @@ describe('PR #171 · the seek bar', () => {
   });
 });
 
-describe('PR #171 · the Kivara volume control', () => {
-  it('keeps a real slider for the keyboard while painting our own track', () => {
-    const { container } = render(<PlayerBar {...barProps()} />);
+describe('PR #171 · the volume control', () => {
+  it('is the prototype’s real range input, with its own wheel step', () => {
+    render(<PlayerBar {...barProps()} />);
     // The #167/#168 contracts drive this exact node with fireEvent.change.
     const range = screen.getByRole('slider', { name: t('player.volume') }) as HTMLInputElement;
     expect(range.tagName).toBe('INPUT');
-    expect(range.className, 'the native look is hidden, not the input').toContain('opacity-0');
-    expect(container.querySelector('[data-kvl-volume-track]'), 'our own painted track').not.toBeNull();
+    // The prototype paints the platform's own range (`accent-white`), it does
+    // not hide it behind a hand-painted track.
+    expect(range.className).toContain('accent-white');
+    expect(range.className).toContain('bg-white/25');
+    expect(range.getAttribute('max'), 'the prototype counts in percent').toBe('100');
+
+    // …and the wheel over the CONTROL steps it 5 %, clamped at both ends.
+    const group = range.closest('[data-wheel-control]')!;
+    expect(group, 'the control is marked for the bar wheel guard').not.toBeNull();
+    // Starts full: one notch DOWN is 95 %, one notch UP is still the ceiling.
+    fireEvent.wheel(group, { deltaY: 100 });
+    expect((range as HTMLInputElement).value).toBe('95');
+    for (let i = 0; i < 30; i += 1) fireEvent.wheel(group, { deltaY: -100 });
+    expect((range as HTMLInputElement).value, 'clamped at 100').toBe('100');
+    for (let i = 0; i < 40; i += 1) fireEvent.wheel(group, { deltaY: 100 });
+    expect((range as HTMLInputElement).value, 'and at 0').toBe('0');
   });
 });
 

@@ -436,7 +436,7 @@ describe('6 — volume/mute delegate to the platform controller', () => {
     expect(onSetMuted).toHaveBeenCalledWith(true);
     expect(video.muted).toBe(false);
 
-    fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '0.4' } });
+    fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '40' } });
     expect(onSetVolume).toHaveBeenCalledWith(0.4);
     expect(video.volume).toBe(1);
   });
