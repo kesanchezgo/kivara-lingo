@@ -2791,6 +2791,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onSeek={seekOwned}
               onWakeNative={wakeNativeControls}
               isSeries={Boolean(episode.media?.season || episode.media?.series)}
+              seriesTitle={episode.media?.series ?? episode.media?.title ?? null}
               autoPauseCue={study.autoPauseCue}
               loopCue={studyPlayback.loop}
               loopRangeMs={loopRangeMs}

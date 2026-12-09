@@ -1,13 +1,21 @@
 /**
- * PR #172 — Kivara's own season/episode picker.
+ * PR #172 — Kivara's own season/episode picker, drawn the prototype's way.
  *
  * The catalog comes from the page's own graph through the bridge (`cmd:
  * 'episodes'`), which is the only place Netflix keeps it. A film (or a build
  * whose graph we cannot read) answers `null`, and then the tray falls back to
  * the site's own button — this component never guesses.
+ *
+ * The layout is the prototype's (`PlayerEpisodesPopover.tsx`): the series name
+ * with the slate glyph on the left, the season pills on its right, and a list
+ * of CARDS — a roundel with the episode number (a play glyph when it is the one
+ * playing), the title with its runtime on the title line, and the synopsis
+ * under it. Our own version drew a flat table of `E3  title  45 min` rows and a
+ * solid indigo season pill; measured against the prototype's, it was a
+ * different menu.
  */
 import { useEffect, useState } from 'react';
-import { Play, X } from '../../ui/icons';
+import { FilmSlate, Play } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { onRadioKeyDown, radioTabIndex } from '../../ui/primitives/settings-primitives';
 import { episodeWatchUrl } from '../platform-adapters/netflix-episodes';
@@ -18,10 +26,12 @@ export interface PlayerEpisodesPopoverProps {
   onClose: () => void;
   /** Space between the tray's top edge and the player's, for the max height. */
   availableAbovePx?: number;
+  /** The series on screen, for the header (the prototype's `seriesTitle`). */
+  seriesTitle?: string;
 }
 
 /** Only a plain numeric id is a Netflix episode id: nothing else gets a URL. */
-export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: PlayerEpisodesPopoverProps) {
+export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seriesTitle }: PlayerEpisodesPopoverProps) {
   const playing = catalog.seasons.find((season) => season.episodes.some((episode) => episode.current));
   const [seasonId, setSeasonId] = useState(() => (playing ?? catalog.seasons[0])?.id ?? '');
   const season: NetflixSeasonItem | undefined = catalog.seasons.find((item) => item.id === seasonId) ?? catalog.seasons[0];
@@ -59,13 +69,21 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
       className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden pointer-events-auto"
       style={{ maxHeight: `min(380px, max(180px, ${availableAbovePx ?? 380}px))` }}
     >
-      <header className="shrink-0 flex items-center justify-between gap-2 border-b border-white/[0.06] px-3 py-2">
-        {catalog.seasons.length > 1 ? (
+      <header className="shrink-0 border-b border-white/[0.08] px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 min-w-0">
+          <FilmSlate size={15} className="text-indigo-400 shrink-0" />
+          <span className="kvl-control-text text-[13.5px] font-semibold text-white truncate">
+            {/* `||`, not `??`: the extractor leaves a season title as an EMPTY
+                string when the graph carries no label. */}
+            {seriesTitle || season?.title || t('player.seasonN', { n: season?.number ?? 1 })}
+          </span>
+        </div>
+        {catalog.seasons.length > 1 && (
           <div
             role="radiogroup"
-            aria-label={t('player.episodes')}
+            aria-label={t('player.seasons')}
             onKeyDown={(event) => onRadioKeyDown(event, catalog.seasons.map((item) => item.id), seasonId, setSeasonId)}
-            className="kvl-popover-scroll flex items-center gap-0.5 overflow-x-auto rounded-full bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] p-0.5"
+            className="kvl-popover-scroll flex items-center rounded-full bg-white/[0.05] ring-1 ring-inset ring-white/[0.08] p-0.5 shrink-0"
           >
             {catalog.seasons.map((item, index) => (
               <button
@@ -75,62 +93,64 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx }: Pl
                 aria-checked={item.id === seasonId}
                 tabIndex={radioTabIndex(item.id === seasonId, index, true)}
                 onClick={() => setSeasonId(item.id)}
-                className={`h-6 px-2.5 rounded-full text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                  item.id === seasonId ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
+                className={`kvl-control-text h-6 px-2.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/60 ${
+                  item.id === seasonId
+                    ? 'bg-indigo-500/30 text-white ring-1 ring-inset ring-indigo-400/45'
+                    : 'text-zinc-400 hover:text-zinc-200'
                 }`}
               >
                 {item.title || t('player.seasonN', { n: item.number })}
               </button>
             ))}
           </div>
-        ) : (
-          <span className="text-[12px] font-medium text-zinc-200">
-            {season?.title || t('player.seasonN', { n: season?.number ?? 1 })}
-          </span>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label={t('common.close')}
-          className="w-6 h-6 rounded-full flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
-        >
-          <X size={13} />
-        </button>
       </header>
 
-      <ul className="kvl-popover-scroll min-h-0 flex-1 overflow-y-auto py-1">
+      {/* `kvl-scroll` is the prototype's own scrollbar; `kvl-popover-scroll`
+          adds the app's `overscroll-behavior: contain`, so a flick inside the
+          menu never chains into Netflix's page behind it. */}
+      <ul className="kvl-popover-scroll kvl-scroll min-h-0 flex-1 max-h-[296px] overflow-y-auto p-2 space-y-1">
         {(season?.episodes ?? []).map((episode) => (
           <li key={episode.id}>
             <button
               type="button"
               onClick={() => open(episode.id)}
               aria-current={episode.current ? 'true' : undefined}
-              className={`w-full px-3 py-2 flex items-start gap-2.5 text-left kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                episode.current ? 'bg-indigo-500/15' : 'hover:bg-white/[0.06]'
+              className={`w-full text-left rounded-xl px-3 py-2.5 flex items-start gap-3 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                episode.current ? 'bg-indigo-500/[0.14] ring-1 ring-indigo-400/30' : 'hover:bg-white/[0.05]'
               }`}
             >
-              <span className={`mt-0.5 w-6 shrink-0 text-[12px] font-medium tabular-nums ${episode.current ? 'text-indigo-300' : 'text-zinc-400'}`}>
-                E{episode.number}
+              {/* The prototype's roundel: the number, or the play glyph for the
+                  episode that is on. */}
+              <span
+                aria-hidden="true"
+                className={`w-7.5 h-7.5 rounded-full shrink-0 flex items-center justify-center text-[12px] font-semibold tabular-nums mt-0.5 ${
+                  episode.current ? 'bg-indigo-500 text-white' : 'bg-white/[0.06] text-zinc-400'
+                }`}
+              >
+                {episode.current ? <Play size={12} weight="fill" /> : <span className="kvl-num">{episode.number}</span>}
               </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex items-baseline gap-1.5">
-                  <span className={`truncate text-[13px] ${episode.current ? 'text-white font-semibold' : 'text-zinc-200'}`}>
+              <span className="flex-1 min-w-0">
+                <span className="flex items-center justify-between gap-2">
+                  <span className={`text-[13px] font-medium truncate ${episode.current ? 'text-white' : 'text-zinc-200'}`}>
                     {episode.title}
                   </span>
-                  {episode.current && (
-                    <span className="shrink-0 text-[10px] font-medium text-indigo-300">{t('player.currentEpisode')}</span>
-                  )}
                   {episode.durationSec !== undefined && (
-                    <span className="shrink-0 text-[11px] text-zinc-500">
+                    <span className="kvl-num text-[11px] text-zinc-400 shrink-0">
                       {t('player.durationMin', { m: Math.round(episode.durationSec / 60) })}
                     </span>
                   )}
                 </span>
                 {episode.synopsis && (
-                  <span className="mt-0.5 line-clamp-2 block text-[12px] text-zinc-400">{episode.synopsis}</span>
+                  <span className="mt-0.5 block text-[11.5px] leading-snug text-zinc-400 line-clamp-2">
+                    {episode.synopsis}
+                  </span>
                 )}
+                {/* The prototype marks the episode playing with the roundel
+                    alone. A screen reader cannot see a glyph, so the same fact
+                    is stated for it — never in the pixels. */}
+                {episode.current && <span className="sr-only">{t('player.currentEpisode')}</span>}
               </span>
-              {episode.current && <Play size={12} weight="fill" className="mt-0.5 shrink-0 text-indigo-300" />}
             </button>
           </li>
         ))}
