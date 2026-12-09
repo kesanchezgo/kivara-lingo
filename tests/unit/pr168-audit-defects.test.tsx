@@ -284,15 +284,17 @@ describe('P4 — the body is capped by the real chrome, not by its own box', () 
 
   it('caps the body at cap - (header + actions) and does not re-squeeze on growth', async () => {
     // A real frame: the token sits on a plate inside the boundary, so the
-    // open-time reservation is a real number (380 = chrome 200 + body 180)
-    // instead of the degenerate 0-room the bare wrapper would give.
+    // open-time reservation is a real number (the prototype's own cap: chrome
+    // 200 + body 420 = 620) instead of the degenerate 0-room the bare wrapper
+    // would give. The token sits low in a tall boundary so the CAP is the
+    // limit, not the room.
     const rect = (top: number, height: number, width = 400): DOMRect => ({
       x: 0, y: top, top, bottom: top + height, left: 0, right: width, width, height,
       toJSON: () => ({}),
     } as DOMRect);
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
       if (this.hasAttribute?.('data-popover-boundary')) return rect(0, 900);
-      return rect(500, 20, 60);
+      return rect(800, 20, 60);
     });
 
     const view = (lookupToken: string) => (
@@ -300,18 +302,19 @@ describe('P4 — the body is capped by the real chrome, not by its own box', () 
     );
     const { container, rerender } = render(view('run'));
     const body = () => container.querySelector<HTMLElement>('[data-kvl-card-body]')!;
-    expect(container.querySelector<HTMLElement>('[role="dialog"]')!.style.maxHeight).toBe('380px');
+    expect(container.querySelector<HTMLElement>('[role="dialog"]')!.style.maxHeight).toBe('620px');
 
-    // 380 reserved − (header 80 + actions 120) = 180. The old formula
-    // subtracted `body.offsetTop + body.offsetHeight` (0 + 300) and stored
-    // 80, mis-measuring the chrome by the body's own height; every later
-    // batch re-derived it from a shrinking box and the card bounced.
-    expect(body().style.maxHeight, 'the chrome is header + actions, not the body itself').toBe('180px');
+    // The prototype caps the BODY at 420 (`max-h-[420px]`) and the chrome
+    // rides on top of it: 620 reserved − (header 80 + actions 120) = 420. The
+    // old formula subtracted `body.offsetTop + body.offsetHeight` (0 + 300)
+    // and stored 80, mis-measuring the chrome by the body's own height; every
+    // later batch re-derived it from a shrinking box and the card bounced.
+    expect(body().style.maxHeight, 'the chrome is header + actions, not the body itself').toBe('420px');
 
     // A second batch with the same chrome must not move the box again.
     rerender(view('running'));
     await act(async () => { await Promise.resolve(); });
-    expect(body().style.maxHeight, 'the cap is idempotent').toBe('180px');
+    expect(body().style.maxHeight, 'the cap is idempotent').toBe('420px');
   });
 
   it('puts the speaker button first and the phonetic chip last, like the mock', () => {
