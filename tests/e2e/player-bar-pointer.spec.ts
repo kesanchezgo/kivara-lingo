@@ -8,7 +8,7 @@
  * input through Playwright, never with synthetic events.
  */
 import { expect, test } from './fixtures';
-import { boxesOf, hitsOf, readFixture, VIDEO_HOST } from './helpers';
+import { boxesOf, hitsOf, LABEL, readFixture, VIDEO_HOST } from './helpers';
 
 const TTML = `<?xml version="1.0" encoding="utf-8"?>
 <tt xmlns="http://www.w3.org/ns/ttml" xml:lang="en"><body><div>
@@ -185,8 +185,8 @@ test('an auto-hidden bar yields every click to the video', async ({ context }) =
     expect(boxes.seek, 'a hidden bar publishes no seek surface').toBeNull();
     expect(boxes.seekHit, 'a hidden bar publishes no seek hit test').toBeNull();
     const labels = (await hitsOf(page, VIDEO_HOST)).map((h) => h.label);
-    expect(labels).not.toContain('Bucle');
-    expect(labels).not.toContain('Subtítulos de Netflix');
+    expect(labels).not.toContain(LABEL.ownBarLoop);
+    expect(labels).not.toContain('Audio y subtítulos');
 
     // The hit test INSIDE the root at the control row: with the bar hidden
     // nothing of ours may answer, so the pointer must fall through to the
@@ -232,7 +232,7 @@ test('moving the mouse brings the bar back and it accepts clicks again', async (
     const boxes = await boxesOf(page, VIDEO_HOST);
     expect(boxes.bar, 'the bar republishes its box').not.toBeNull();
     const labels = (await hitsOf(page, VIDEO_HOST)).map((h) => h.label);
-    expect(labels).toContain('Bucle');
+    expect(labels).toContain(LABEL.ownBarLoop);
   } finally {
     await page.close();
   }

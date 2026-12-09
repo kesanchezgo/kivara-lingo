@@ -152,6 +152,16 @@ export function placeBadgeGroup(
 /** Minimum clearance between the plate's bottom edge and the bar's top edge. */
 export const CAPTION_BAR_CLEARANCE_PX = 12;
 
+/**
+ * The prototype's own lift: with the chrome up and the plate parked in the
+ * lower band (`verticalOffset > 70`) it raises the layer a FIXED 60 px
+ * (SubtitleOverlay.tsx, `liftPx = liftForControls && vPos > 70 ? 60 : 0`).
+ * That is the design. The measured clearance above stays as a floor for short
+ * viewports, where 60 px would not clear a bar that already eats a fifth of
+ * the frame; on a normal player the prototype's number is the larger one.
+ */
+export const CAPTION_PROTOTYPE_LIFT_PX = 60;
+
 export interface CaptionLiftInput {
   /** The plate's bottom edge, measured from the host's top, px. */
   plateBottomPx: number;
@@ -161,19 +171,25 @@ export interface CaptionLiftInput {
   barHeightPx: number;
   /** A clean capture is running: neither the bar nor the lift may dirty it. */
   capturing: boolean;
+  /** Where the plate parks, as a percentage of the player's height. The
+   *  prototype's 60 px only applies to the lower band, so a caller that does
+   *  not say where the plate parks gets the clearance alone. */
+  verticalPercent?: number;
 }
 
 /**
  * How far UP the plate must move so its bottom edge stays at least
- * `CAPTION_BAR_CLEARANCE_PX` above the bar. 0 when the bar is hidden, the
- * caption is already clear, or a capture is running.
+ * `CAPTION_BAR_CLEARANCE_PX` above the bar — and never less than the
+ * prototype's own 60 px. 0 when the bar is hidden or a capture is running.
  */
 export function captionLiftPx(input: CaptionLiftInput): number {
-  const { plateBottomPx, hostHeight, barHeightPx, capturing } = input;
+  const { plateBottomPx, hostHeight, barHeightPx, capturing, verticalPercent = 0 } = input;
   if (capturing) return 0;
   if (!(barHeightPx > 0) || !(hostHeight > 0)) return 0;
   const limit = hostHeight - barHeightPx - CAPTION_BAR_CLEARANCE_PX;
-  return Math.max(0, Math.ceil(plateBottomPx - limit));
+  const clearance = Math.max(0, Math.ceil(plateBottomPx - limit));
+  const prototype = verticalPercent > 70 ? CAPTION_PROTOTYPE_LIFT_PX : 0;
+  return Math.max(clearance, prototype);
 }
 
 /** The two signals that can hide/show native player chrome. */

@@ -556,6 +556,9 @@ export function SubtitleOverlay({
       hostHeight: host.height,
       barHeightPx,
       capturing,
+      // The prototype lifts a FIXED 60 px at the lower parking spot; the
+      // measured clearance is only the floor for short viewports.
+      verticalPercent,
     });
     setLiftPx((prev) => (prev === next ? prev : next));
   }, [barHeightPx, capturing, verticalPercent]);

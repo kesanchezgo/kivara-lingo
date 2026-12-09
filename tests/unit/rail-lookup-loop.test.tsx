@@ -176,8 +176,8 @@ describe('rail multi-line A–B loop', () => {
 
     fireEvent.click(rows[2], { shiftKey: true });
     expect(container.querySelectorAll('[data-in-loop]')).toHaveLength(3);
-    const clear = screen.getByTitle(/Quitar el bucle A–B/);
-    expect(clear.textContent).toContain('A–B 1–3');
+    const clear = screen.getByTitle(/Quitar bucle de líneas/);
+    expect(clear.textContent).toContain('Bucle 1–3');
     expect(clear.getAttribute('aria-pressed')).toBe('true');
 
     fireEvent.click(clear);

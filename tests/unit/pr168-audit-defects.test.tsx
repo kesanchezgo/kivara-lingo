@@ -65,8 +65,12 @@ describe('P1 — the progress track is clickable and a hidden bar never steals c
     expect(hitArea, 'the 20px pointer surface exists').not.toBeNull();
     expect(hitArea.className).toContain('pointer-events-auto');
     expect(hitArea.className).toContain('cursor-pointer');
-    // The interactive surface is the padded container, not the 4px track.
-    expect(hitArea.className).toContain('py-2');
+    // The interactive surface is the prototype's own `h-5` track row: 20 px of
+    // height over a 3 px rail, so the user does not have to hit a hairline —
+    // and, unlike a padded row around the WHOLE line, clicking the clock does
+    // not seek (the prototype's `group/seek` wraps the rail alone).
+    expect(hitArea.className).toContain('h-5');
+    expect(hitArea.className, 'the clock is not part of the seek surface').not.toContain('py-2');
   });
 
   it('a hidden bar marks itself and yields pointer events on BOTH children', async () => {
@@ -339,7 +343,9 @@ describe('P5 — PlayerBar matches the mock chrome', () => {
     const replay = screen.getByRole('button', { name: t('shortcut.replay') });
     const next = screen.getByRole('button', { name: t('shortcut.next') });
     const autoPause = screen.getByRole('button', { name: t('rail.autoPause') });
-    const loop = screen.getByRole('button', { name: t('rail.loop') });
+    // The loop chip's ACCESSIBLE name is the prototype's "shortcut.loop"; its
+    // visible text is the shorter "rail.loop".
+    const loop = screen.getByRole('button', { name: t('shortcut.loop') });
     // Every one of them carries a combo in parentheses, like StudyBar does.
     for (const [label, el] of [['prev', prev], ['replay', replay], ['next', next], ['autoPause', autoPause], ['loop', loop]] as const) {
       expect(el.getAttribute('title'), `${label} title`).toMatch(/\(.+\)/);

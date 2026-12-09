@@ -127,8 +127,13 @@ function ExitFullscreenIcon({ size = 18 }: { size?: number }) {
  *  a named export because `App` adds it to the caption lift. */
 export const OWNED_BAR_BOTTOM_OFFSET_PX = 0;
 
-const NAV = 'w-7.5 h-7.5 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-white/40';
-const chip = (on: boolean) => `kvl-control-text h-7.5 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`;
+/** The study capsule's own navigation: the prototype's `pillIconBtn` — a
+ *  slightly softer ink than the stage buttons, because it sits ON the glass
+ *  pill, and the indigo focus ring that belongs to its surface. */
+const NAV = 'w-7.5 h-7.5 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50';
+/** The prototype's `pillModeBtn`: a translucent indigo with a ring when the
+ *  mode is on, zinc when it is off. */
+const chip = (on: boolean) => `kvl-control-text h-7.5 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${on ? 'bg-indigo-500/[0.24] text-white ring-1 ring-inset ring-indigo-400/40' : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'}`;
 const SMALL = 'w-9 h-9 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-white/40';
 /** The prototype's own active states: the rail/panel toggles wear indigo, every
  *  other stage button simply brightens. */
@@ -255,37 +260,16 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   useEffect(() => () => { dragCleanup.current?.(); }, []);
 
   return (
-    // The POINTER surface is this padded container: `py-2` gives 20 px of
-    // height over a 6 px track, so the user does not have to hit a hairline.
-    // `pointer-events` is explicit because the bar root sets `none`.
-    <div
-      data-kvl-seek-hit=""
-      className={`group/seek relative py-2 ${interactive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}
-      onMouseMove={(e) => { if (interactive) setHoverMs(fromClientX(e.clientX)); }}
-      onMouseLeave={() => setHoverMs(null)}
-      onMouseDown={(e) => {
-        if (!interactive) return;
-        const value = fromClientX(e.clientX);
-        setDragMs(value);
-        const move = (ev: MouseEvent) => setDragMs(fromClientX(ev.clientX));
-        const up = (ev: MouseEvent) => {
-          const finalValue = fromClientX(ev.clientX);
-          dragCleanup.current?.();
-          commit(finalValue);
-        };
-        dragCleanup.current = () => {
-          window.removeEventListener('mousemove', move);
-          window.removeEventListener('mouseup', up);
-          dragCleanup.current = null;
-        };
-        window.addEventListener('mousemove', move);
-        window.addEventListener('mouseup', up);
-      }}
-    >
-      <div className="flex items-center gap-3">
+    // The prototype's own timeline row (`relative flex items-center gap-3.5
+    // select-none`): the two clock readings and the rail share one flex row.
+    // The seek surface is the RAIL'S OWN 20 px row (`flex-1 h-5`) and not the
+    // whole line — the prototype's `group/seek` wraps the track alone, so
+    // clicking the clock toggles the reading instead of seeking.
+    <div className="relative flex items-center gap-3.5 select-none">
       {timeLeft}
       <div
         ref={trackRef}
+        data-kvl-seek-hit=""
         role="slider"
         aria-label={t('player.seek')}
         aria-valuemin={0}
@@ -293,9 +277,29 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         aria-valuenow={Math.round(shown)}
         aria-valuetext={fmtTime(shown)}
         tabIndex={interactive ? 0 : -1}
-        className={`w-full rounded-full bg-white/[0.18] overflow-visible transition-[height] duration-150 relative outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
-          dragMs !== null ? 'h-[5px]' : 'h-[3px] group-hover/seek:h-[5px]'
+        className={`group/seek relative flex-1 h-5 flex items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+          interactive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
         }`}
+        onMouseMove={(e) => { if (interactive) setHoverMs(fromClientX(e.clientX)); }}
+        onMouseLeave={() => setHoverMs(null)}
+        onMouseDown={(e) => {
+          if (!interactive) return;
+          const value = fromClientX(e.clientX);
+          setDragMs(value);
+          const move = (ev: MouseEvent) => setDragMs(fromClientX(ev.clientX));
+          const up = (ev: MouseEvent) => {
+            const finalValue = fromClientX(ev.clientX);
+            dragCleanup.current?.();
+            commit(finalValue);
+          };
+          dragCleanup.current = () => {
+            window.removeEventListener('mousemove', move);
+            window.removeEventListener('mouseup', up);
+            dragCleanup.current = null;
+          };
+          window.addEventListener('mousemove', move);
+          window.addEventListener('mouseup', up);
+        }}
         onKeyDown={(e) => {
           if (!interactive) return;
           const delta = e.key === 'ArrowRight' ? 5_000 : e.key === 'ArrowLeft' ? -5_000
@@ -307,6 +311,11 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
           e.stopPropagation();
           commit(Math.max(0, Math.min(duration, Math.round(time + delta))));
         }}
+      >
+      <div
+        className={`relative w-full rounded-full bg-white/[0.18] overflow-visible transition-[height] duration-150 ${
+          dragMs !== null ? 'h-[5px]' : 'h-[3px] group-hover/seek:h-[5px]'
+        }`}
       >
         {/* What is loaded, behind the head. */}
         <div
@@ -331,10 +340,12 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })()}
-        {/* Dialogue density: cues closer than 2.5 s read as one spoken block. */}
+        {/* Dialogue density: the prototype's merged spoken blocks (cues ≤1.4 s
+            apart read as one), with its own minimum width so a one-word line
+            never vanishes. */}
         {duration > 0 && densityBands.map((band) => {
           const left = Math.max(0, Math.min(100, (band.start / duration) * 100));
-          const width = Math.max(0.3, Math.min(100 - left, ((band.end - band.start) / duration) * 100));
+          const width = Math.max(0.35, Math.min(100 - left, ((band.end - band.start) / duration) * 100));
           return (
             <span
               key={`density-${band.start}`}
@@ -372,17 +383,14 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })}
-        {/* The prototype previews the jump: the segment between the playhead
-            and the pointer lightens while the pointer is over the rail. */}
+        {/* The prototype previews the jump: the whole run up to the pointer
+            lightens — not the segment between the playhead and the pointer. */}
         {interactive && hoverMs !== null && duration > 0 && (
           <div
             data-kvl-seek-ghost=""
             aria-hidden="true"
-            className="absolute top-0 h-full bg-white/[0.28] rounded-full pointer-events-none"
-            style={{
-              left: `${Math.min(pct, hoverPct)}%`,
-              width: `${Math.abs(hoverPct - pct)}%`,
-            }}
+            className="absolute inset-y-0 left-0 bg-white/[0.28] rounded-full pointer-events-none"
+            style={{ width: `${hoverPct}%` }}
           />
         )}
         <div
@@ -409,7 +417,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
                 </div>
               )}
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
-                <span className="kvl-num tabular-nums">{fmtTime(hoverMs)}</span>
+                <TimeCode value={fmtTime(hoverMs)} />
                 {cue && (
                   <span className="kvl-num rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/30">
                     {t('player.cueBadge', { i: index + 1, n: timelineCues.length })}
@@ -428,6 +436,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
           );
         })()}
       </div>
+      </div>
       {/* Quick return when the playhead is far from the dialogue: the
           prototype's own chip, one click back to the first cue. */}
       {outsideDialogue && (
@@ -442,7 +451,6 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         </button>
       )}
       {timeRight}
-      </div>
     </div>
   );
 }
@@ -512,7 +520,7 @@ function TimeReadout({ duration, variant, visible = true }: { duration: number; 
       onClick={() => setShowLeft((value) => !value)}
       title={showLeft ? t('player.total') : t('player.timeLeft')}
       aria-label={`${text} · ${showLeft ? t('player.timeLeft') : t('player.total')}`}
-      className="text-[12px] font-normal text-white/55 hover:text-white/90 min-w-[40px] text-right whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded"
+      className="text-[12px] font-normal text-white/55 hover:text-white/90 min-w-[40px] text-right whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 rounded px-1 py-0.5"
     >
       <TimeCode value={text} />
     </button>
@@ -709,12 +717,13 @@ export function PlayerBar({
   useEffect(() => {
     const el = barRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    // BORDER box, not content box: the band's own padding is part of the chrome
-    // the caption must clear. The decorative fade above the controls lives in
-    // its OWN layer, so it stays out of this measurement.
+    // TWO measurements, on purpose. The breakpoints read the prototype's own
+    // number: it observes its bar and takes `contentRect.width`, the row INSIDE
+    // the `px-6` padding. The HEIGHT App lifts the caption by is the BORDER
+    // box, because the caption has to clear the whole band.
     const observer = new ResizeObserver(([entry]) => {
       const border = entry.borderBoxSize?.[0];
-      setWidth(Math.round(border ? border.inlineSize : entry.contentRect.width));
+      setWidth(Math.round(entry.contentRect.width));
       setHeight(Math.round(border ? border.blockSize : entry.contentRect.height));
     });
     observer.observe(el);
@@ -1031,10 +1040,14 @@ export function PlayerBar({
         className={`${useCenteredGrid ? 'grid grid-cols-[1fr_auto_1fr] gap-3' : 'flex items-center justify-between gap-2'} text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
       >
         {/* ── Left: the video itself ─────────────────────────────────────── */}
-        <div className="flex items-center gap-1.5 min-w-0">
+        {/* The prototype's transport cluster. `-ml-1.5` pays back the first
+            button's padding on the left edge; `shrink-0` keeps the 36 px hit
+            areas at 36 px in a narrow row (without it the glyphs ran into each
+            other, squeezed to their own width). */}
+        <div className="flex items-center gap-1 -ml-1.5 shrink-0">
           <button type="button" onClick={onTogglePlay} title={playing ? t('player.pause') : t('player.play')}
             aria-label={playing ? t('player.pause') : t('player.play')}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45">
+            className={SMALL}>
             <span key={playing ? 'pause' : 'play'} className="kvl-icon-morph inline-flex items-center justify-center">
               {playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" className="ml-0.5" />}
             </span>
@@ -1073,33 +1086,37 @@ export function PlayerBar({
         {/* ── Centre: the Kivara study capsule ───────────────────────────── */}
         <div
           data-kvl-study-capsule=""
-          className="kvl-cinema-pill relative justify-self-center flex items-center gap-1 rounded-full px-1.5 py-1"
+          className="kvl-cinema-pill relative justify-self-center flex items-center gap-1 rounded-full px-1.5 py-1 shrink-0"
         >
-          <button type="button" onClick={onPrev} title={withCombo(t('shortcut.prev'), combo('prev'))} aria-label={t('shortcut.prev')} className={NAV}>
-            <ChevronLeft size={14} weight="bold" />
-          </button>
-          <button type="button" {...replay} title={`${withCombo(t('shortcut.replay'), combo('replay'))}
+          {/* The three cue controls are their own tighter group (`gap-0.5`): the
+              pill's own `gap-1` belongs to the separators between groups. */}
+          <div className="flex items-center gap-0.5">
+            <button type="button" onClick={onPrev} title={withCombo(t('shortcut.prev'), combo('prev'))} aria-label={t('shortcut.prev')} className={NAV}>
+              <ChevronLeft size={14} weight="bold" />
+            </button>
+            <button type="button" {...replay} title={`${withCombo(t('shortcut.replay'), combo('replay'))}
 ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('shortcut.replay')} className={NAV}>
-            <RotateCcw size={13} weight="bold" />
-          </button>
-          <button type="button" onClick={onNext} title={withCombo(t('shortcut.next'), combo('next'))} aria-label={t('shortcut.next')} className={NAV}>
-            <ChevronRight size={14} weight="bold" />
-          </button>
-          <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
+              <RotateCcw size={14} weight="bold" />
+            </button>
+            <button type="button" onClick={onNext} title={withCombo(t('shortcut.next'), combo('next'))} aria-label={t('shortcut.next')} className={NAV}>
+              <ChevronRight size={14} weight="bold" />
+            </button>
+          </div>
+          <span className="w-px h-3.5 bg-white/[0.1] mx-0.5" />
           <button type="button" onClick={onToggleAutoPause} title={withCombo(t('rail.autoPause'), combo('autoPause'))} aria-label={t('rail.autoPause')} aria-pressed={autoPauseCue} className={chip(autoPauseCue)}>
-            <Pause size={12} fill="currentColor" />{showChipLabels && t('rail.autoPauseShort')}
+            <Pause size={11.5} fill="currentColor" className={autoPauseCue ? 'text-indigo-300' : 'text-zinc-400'} />{showChipLabels && t('rail.autoPauseShort')}
           </button>
           <button
             type="button"
             onClick={loopRangeMs && onClearLoopRange ? onClearLoopRange : onToggleLoop}
-            title={loopRangeMs ? t('rail.loopRangeShort') : withCombo(t('rail.loop'), combo('loop'))}
-            aria-label={loopRangeMs ? t('rail.loopRangeShort') : t('rail.loop')}
+            title={loopCues ? t('rail.loopRangeClear', loopCues) : withCombo(t('shortcut.loop'), combo('loop'))}
+            aria-label={loopCues ? t('rail.loopRange', loopCues) : t('shortcut.loop')}
             aria-pressed={loopCue || Boolean(loopRangeMs)}
             className={chip(loopCue || Boolean(loopRangeMs))}
           >
-            <Repeat size={12} weight="bold" />{showSkip10 && (loopCues ? t('rail.loopRange', loopCues) : t('rail.loop'))}
+            <Repeat size={12.5} weight="bold" className={loopCue || loopRangeMs ? 'text-indigo-300' : 'text-zinc-400'} />{showChipLabels && (loopCues ? t('rail.loopRange', loopCues) : t('rail.loop'))}
           </button>
-          <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
+          <span className="w-px h-3.5 bg-white/[0.1] mx-0.5" />
           {/* The prototype's single speed pill + its precision popover: the
               wheel steps through the ladder, the pill opens the list. */}
           <div ref={speedRef} className="relative">
@@ -1136,14 +1153,18 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
         </div>
 
         {/* ── Right: tracks, columns, fullscreen ─────────────────────────── */}
-        <div className="justify-self-end flex items-center gap-1.5">
-          <div ref={menuAnchorRef} className="relative flex items-center gap-1.5">
+        {/* The prototype's five icons in one cluster: `gap-1`, the same paid-back
+            negative margin on the right edge, and NO divider between the site's
+            own menus and the study views — the prototype draws the separator
+            only inside the pill. */}
+        <div className="relative flex items-center gap-1 -mr-1.5 shrink-0 justify-self-end">
+          <div ref={menuAnchorRef} className="relative flex items-center gap-1">
             <button type="button"
               data-kvl-trigger="tracks"
               onClick={() => setOpenPopover((open) => (open === 'tracks' ? null : 'tracks'))}
               aria-label={t('player.netflixSubtitles')} title={t('player.netflixSubtitles')}
               aria-haspopup="dialog" aria-expanded={openPopover === 'tracks'}
-              className={`${SMALL} relative`}>
+              className={`${openPopover === 'tracks' ? SMALL_ACTIVE : SMALL} relative`}>
               <Subtitles size={19} />
               {/* The dot means Kivara's subtitles are ON (the store's flag). */}
               {subtitlesVisible && (
@@ -1174,7 +1195,8 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                   });
                 }}
                 aria-label={t('player.episodes')} title={t('player.episodes')}
-                aria-haspopup="dialog" aria-expanded={openPopover === 'episodes'} className={SMALL}>
+                aria-haspopup="dialog" aria-expanded={openPopover === 'episodes'}
+                className={openPopover === 'episodes' ? SMALL_ACTIVE : SMALL}>
                 <Layers size={19} />
               </button>
             )}
@@ -1198,7 +1220,6 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               </Suspense>
             )}
           </div>
-          <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
           <button type="button" onClick={onToggleRail} aria-pressed={railOpen} title={withCombo(t('rail.toggle'), combo('rail'))}
             aria-label={t('rail.toggle')}
             className={railOpen ? SMALL_ON : SMALL}>

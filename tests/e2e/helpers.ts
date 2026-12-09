@@ -505,8 +505,11 @@ export async function openPlayer(context: BrowserContext, opts: PlayerSetup): Pr
 /** Accessible names as the harness renders them: the fixtures pin `--lang=es`. */
 export const LABEL = {
   loop: 'Bucle',
+  /** The OWNED bar's loop chip: the prototype names it shortcut.loop while the
+   *  lettering it PRINTS is the shorter rail.loop. */
+  ownBarLoop: 'Repetir frase en bucle',
   autoPause: 'Pausa al final de cada frase',
-  autoPauseShort: 'Auto-pausa',
+  autoPauseShort: 'Autopausa',
   prev: 'Frase anterior',
   next: 'Frase siguiente',
   replay: 'Repetir frase',
