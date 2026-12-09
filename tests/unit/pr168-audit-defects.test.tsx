@@ -351,7 +351,9 @@ describe('P5 — PlayerBar matches the mock chrome', () => {
 
   it('the speed pill advertises slower/faster and opens the prototype list', async () => {
     render(<PlayerBar {...barProps()} />);
-    const pill = screen.getByRole('button', { name: t('rail.speed') });
+    const pill = document.querySelector<HTMLButtonElement>('[data-kvl-speed-pill]')!;
+    // WCAG 2.5.3: the visible rate IS part of the name.
+    expect(screen.getByRole('button', { name: /1× · Velocidad/ })).toBe(pill);
     expect(pill.getAttribute('title')).toContain(t('rail.speed'));
     expect(pill.getAttribute('title')).toContain('/');
     expect(pill.className, 'the rate itself is the label').toContain('kvl-num');
