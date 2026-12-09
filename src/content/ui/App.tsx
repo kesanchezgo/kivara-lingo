@@ -924,10 +924,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     ));
   }, []);
   const controlsVisibility = combineControlsVisibility(ownedBarVisibility, null);
-  // The owned tray floats `bottom-3`, so the chrome the caption has to clear
-  // is the tray PLUS that gap. The bar reports its own border box (its
-  // contract, pinned by pr167); the offset belongs to whoever knows whether
-  // the owned bar is the chrome on screen at all.
+  // The chrome the caption has to clear is the bar's own border box plus the
+  // gap under it, which is 0 since the band went flush with the frame's bottom
+  // edge (the prototype has no floating tray). The bar reports its own border
+  // box (its contract, pinned by pr167); the offset belongs to whoever knows
+  // whether the owned bar is the chrome on screen at all.
   // `T2 E5 · Chapter Five` when the site says so; empty when it does not, and
   // the top bar hides the separator rather than printing a stray dot.
   const mediaSubtitle = episode.media

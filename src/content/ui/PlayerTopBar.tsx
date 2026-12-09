@@ -11,7 +11,7 @@
  * chrome: resting pointer and no focus means both fade out together.
  */
 import { useCallback, useEffect, useRef } from 'react';
-import { BookOpenCheck, ChevronLeft, Ear, Link2, Zap } from '../../ui/icons';
+import { ChevronLeft, Ear, GraduationCap, Link2, Zap } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { wakeNativeRow } from './cleanup-css';
@@ -49,7 +49,7 @@ const BACK_FALLBACK_MS = 180;
 const NO_MWES: ReadonlySet<string> = new Set();
 
 const CHIP =
-  'pointer-events-auto kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0 bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)]';
+  'pointer-events-auto kvl-control-text kvl-cinema-pill kvl-pop-down-end kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0';
 
 /** One witness chip. The four modes wear the same skin: same height, same
  *  ring, same ink — so the skin is stated once and the call sites say only what
@@ -139,30 +139,35 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
       data-kvl-player-top=""
       data-chrome=""
       data-kvl-top-hidden={shown ? undefined : ''}
-      className={`absolute top-4 left-4 right-4 z-20 flex items-start justify-between gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 ${
+      className={`absolute top-0 inset-x-0 z-20 px-6 pb-12 flex items-center justify-between gap-6 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 ${
         keepWitnessVisible ? 'opacity-100' : 'opacity-0'
       }`}
+      // The prototype paints its band only while it is showing what is playing
+      // (`showHeaderMeta && visible`); the same top fade as the bottom bar.
+      style={shown
+        ? { background: 'linear-gradient(to bottom, rgba(4,4,7,0.80) 0%, rgba(4,4,7,0.32) 56%, rgba(4,4,7,0) 100%)' }
+        : undefined}
     >
       {/* ── Left: back + what is playing ───────────────────────────────── */}
       <div className={`flex min-w-0 items-center gap-2 transition-opacity duration-300 ${shown ? 'opacity-100' : 'opacity-0'} focus-within:opacity-100`}>
-        <div className={`h-9 ${title ? 'pl-1.5 pr-3' : 'px-1'} flex items-center gap-2 rounded-xl bg-zinc-950/92 ring-1 ring-white/[0.08] shadow-[0_12px_32px_-8px_rgba(0,0,0,0.65)] ${capsulePointer}`}>
+        <div className={`flex min-w-0 items-center gap-2.5 ${capsulePointer}`}>
           <button
             type="button"
             onClick={goBack}
             data-kvl-top-back=""
             aria-label={t('player.back')}
             title={t('player.back')}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-zinc-200 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className="w-7 h-7 -ml-1 rounded-lg flex items-center justify-center text-white/80 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
-            <ChevronLeft size={16} weight="bold" />
+            <ChevronLeft size={18} />
           </button>
           {title && (
-            <span className="min-w-0 flex items-baseline gap-1.5">
-              <span className="font-semibold text-white text-[13px] truncate">{title}</span>
+            <span className="min-w-0 flex items-baseline gap-2.5">
+              <span className="kvl-display font-semibold text-white text-[15px] truncate">{title}</span>
               {subtitle && (
                 <>
                   <span aria-hidden="true" className="text-zinc-500 text-[12px]">·</span>
-                  <span className="text-zinc-400 text-[12px] truncate max-w-[42vw]">{subtitle}</span>
+                  <span className="text-zinc-300 text-[12px] truncate max-w-[42vw]">{subtitle}</span>
                 </>
               )}
             </span>
@@ -177,23 +182,27 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
             while a native popup / capture owns the pointer) an INVISIBLE row
             kept swallowing clicks meant for the video and Netflix's own menus.
             The witness below keeps its own gate (`witness`) untouched. */}
+        {/* The prototype's own order: the listening witness first, then the
+            mode it is a witness FOR, then the two that quieten the plate. */}
+        {witness && (
+          <Chip
+              label={t('player.modeListenChip')}
+              name={turnOffListenTitle}
+              title={turnOffListenTitle}
+              icon={<Ear size={13} className="text-indigo-300" />}
+              onClick={() => setStudy((prev) => ({ ...prev, listenFirst: false }))}
+              pressed
+              witness
+            />
+        )}
         {interactive && (reading || condenseSilences || (expandedMWEs.size > 0 && !reading)) && (
           <div className="pointer-events-auto flex items-center gap-1.5">
-            {expandedMWEs.size > 0 && !reading && onRejoinAll && (
-              <Chip
-                label={t('ovl.joinMwe')}
-                name={t('ovl.joinMwe')}
-                title={t('overlay.rejoinAllTitle')}
-                icon={<Link2 size={13} className="text-indigo-300" />}
-                onClick={onRejoinAll}
-              />
-            )}
             {reading && (
               <Chip
                 label={t('set.readingMode')}
                 name={t('set.readingMode')}
                 title={t('player.modeTurnOffTitle', { mode: t('set.readingMode') })}
-                icon={<BookOpenCheck size={13} className="text-indigo-300" />}
+                icon={<GraduationCap size={13.5} className="text-indigo-300" />}
                 onClick={() => setMode('learning')}
                 pressed
               />
@@ -208,18 +217,16 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
                 pressed
               />
             )}
+            {expandedMWEs.size > 0 && !reading && onRejoinAll && (
+              <Chip
+                label={t('ovl.joinMwe')}
+                name={t('ovl.joinMwe')}
+                title={t('overlay.rejoinAllTitle')}
+                icon={<Link2 size={14} className="text-indigo-300" />}
+                onClick={onRejoinAll}
+              />
+            )}
           </div>
-        )}
-        {witness && (
-          <Chip
-              label={t('player.modeListenChip')}
-              name={turnOffListenTitle}
-              title={turnOffListenTitle}
-              icon={<Ear size={13} className="text-indigo-300" />}
-              onClick={() => setStudy((prev) => ({ ...prev, listenFirst: false }))}
-              pressed
-              witness
-            />
         )}
       </div>
     </div>

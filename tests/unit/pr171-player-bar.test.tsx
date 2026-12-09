@@ -42,24 +42,22 @@ const barProps = () => ({
 
 const byLabel = (label: string) => screen.getByRole('button', { name: label });
 
-describe('PR #171 · the floating tray', () => {
-  it('is the modern dock: inset, rounded, opaque enough, above the bottom edge', () => {
+describe('PR #171 · the cinematic band', () => {
+  it('is the prototype band: edge to edge, gradient, flush with the bottom', () => {
     const { container } = render(<PlayerBar {...barProps()} />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-bar]')!;
-    expect(bar.className).toContain('inset-x-4');
-    expect(bar.className).toContain('bottom-3');
-    expect(bar.className).toContain('rounded-2xl');
+    expect(bar.className).toContain('inset-x-0');
+    expect(bar.className).toContain('bottom-0');
     // PR #173: backdrop-filter over a Widevine <video> forces GPU readbacks
     // that end in TDR on Windows — the tray is a clean translucent panel.
     expect(bar.className).not.toContain('backdrop-blur');
-    // The prototype's surface: a clean cinematic gradient that darkens towards
-    // the controls, not an opaque slate plate. Still a surface (the text has to
-    // read over the video) and still inside the inset/rounded tray the rest of
-    // this test pins.
-    expect(bar.querySelector('.bg-gradient-to-t')).not.toBeNull();
-    // The caption needs to clear the 12px gap under the tray: App adds it, and
-    // the constant is exported so App and the tests share one number.
-    expect(OWNED_BAR_BOTTOM_OFFSET_PX).toBe(12);
+    // The prototype's surface: its own cinematic fade, in a layer of its own so
+    // the box App measures stays the controls (PR #202's requirement).
+    expect(bar.querySelector<HTMLElement>('[aria-hidden="true"]')?.getAttribute('style')).toContain('rgba(3,3,6');
+    // The band sits flush with the frame's bottom edge, so the caption lift adds
+    // nothing on top of the bar's own height. The constant is exported so App
+    // and the tests share one number.
+    expect(OWNED_BAR_BOTTOM_OFFSET_PX).toBe(0);
   });
 
   it('lays the controls out in the three balanced zones', () => {
@@ -100,7 +98,9 @@ describe('PR #171 · the seek bar', () => {
     const { container } = render(<PlayerBar {...barProps()} />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-bar]')!;
     const track = bar.querySelector<HTMLElement>('[role="slider"][aria-label="' + t('player.seek') + '"]')!;
-    expect(track.className).toContain('h-1.5');
+    // The prototype's own rail: 3 px at rest, 5 px under the pointer.
+    expect(track.className).toContain('h-[3px]');
+    expect(track.className).toContain('group-hover/seek:h-[5px]');
     expect(track.querySelector('[data-kvl-seek-buffer]'), 'the buffered fill exists').not.toBeNull();
     expect(track.querySelector('[data-kvl-seek-progress]'), 'and the progress fill').not.toBeNull();
   });
