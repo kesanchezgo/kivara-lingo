@@ -19,7 +19,7 @@
  *       the card bounces; the header moved the speaker button to the right.
  *   P5  `PlayerBar` ships no shortcut combos, no `kvl-press`, no CC dot.
  */
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PlayerBar } from '../../src/content/ui/PlayerBar';
 import { applyOwnedBarCss, buildCleanupCss, wakeNativeRow } from '../../src/content/ui/cleanup-css';
@@ -150,7 +150,7 @@ describe('P2 — duration stays live and volume/mute stay coherent', () => {
     const onSetMuted = vi.fn();
     render(<PlayerBar {...barProps()} video={video} onSetVolume={onSetVolume} onSetMuted={onSetMuted} />);
 
-    fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '0.4' } });
+    fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '40' } });
     expect(onSetVolume).toHaveBeenCalledWith(0.4);
     expect(onSetMuted).toHaveBeenCalledWith(false);
   });
@@ -164,7 +164,7 @@ describe('P2 — duration stays live and volume/mute stay coherent', () => {
     render(<PlayerBar {...barProps()} video={video} onSetVolume={onSetVolume} onSetMuted={onSetMuted} />);
 
     // Start from a real level so there is something to restore.
-    fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '0.7' } });
+    fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '70' } });
     // Drop to zero: the button now offers "unmute".
     fireEvent.change(screen.getByRole('slider', { name: t('player.volume') }), { target: { value: '0' } });
     onSetVolume.mockClear();
@@ -349,7 +349,7 @@ describe('P5 — PlayerBar matches the mock chrome', () => {
     expect(replay.getAttribute('title')).toContain(t('player.holdSlower'));
   });
 
-  it('the speed pill advertises slower/faster and opens the prototype list', () => {
+  it('the speed pill advertises slower/faster and opens the prototype list', async () => {
     render(<PlayerBar {...barProps()} />);
     const pill = screen.getByRole('button', { name: t('rail.speed') });
     expect(pill.getAttribute('title')).toContain(t('rail.speed'));
@@ -360,7 +360,8 @@ describe('P5 — PlayerBar matches the mock chrome', () => {
     expect(pill.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(pill);
     expect(pill.getAttribute('aria-expanded')).toBe('true');
-    const dialog = screen.getByRole('dialog', { name: t('rail.speed') });
+    // The list is a lazy chunk: it appears once it has been fetched.
+    const dialog = await waitFor(() => screen.getByRole('dialog', { name: t('rail.speed') }));
     expect(dialog.querySelectorAll('[role="radio"]')).toHaveLength(7);
     expect(screen.getByRole('radio', { name: /0\.5×/ }).className).toContain('kvl-press');
     // kvl-press on the nav buttons and the chips too.
@@ -376,8 +377,11 @@ describe('P5 — PlayerBar matches the mock chrome', () => {
     expect(dot).not.toBeNull();
     // The prototype's indicator: 4px, at the bottom of the button and in the
     // bar's own ink — the old top-right indigo dot shouted over the glyph.
-    expect(dot!.className).toContain('bottom-0');
-    expect(dot!.className).toContain('bg-white/70');
+    // The prototype's dot hangs just under the glyph (`-bottom-1`).
+    expect(dot!.className).toContain('-bottom-1');
+    // Pure white with the modes off, indigo while the line is being listened
+    // to or read — the prototype's two states, not a faded white.
+    expect(dot!.className).toContain('bg-white');
     expect(dot!.className).toContain('w-1');
     expect(dot!.className).toContain('rounded-full');
     // It must not eat the click.

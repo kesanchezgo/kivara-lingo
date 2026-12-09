@@ -51,9 +51,9 @@ import type { WordStatus } from '../../src/shared/study/wordStatus';
 /** The first path of an icon, so glyphs are compared by shape, not by class. */
 const iconPath = (el: React.ReactElement): string =>
   /d="([^"]+)"/.exec(renderToStaticMarkup(el))?.[1] ?? '';
-const D_MUTE = iconPath(<VolumeX size={18} />);
-const D_LOW = iconPath(<Volume1 size={18} />);
-const D_HIGH = iconPath(<Volume2 size={18} />);
+const D_MUTE = iconPath(<VolumeX size={19} />);
+const D_LOW = iconPath(<Volume1 size={19} />);
+const D_HIGH = iconPath(<Volume2 size={19} />);
 
 function chromeStub(local: Record<string, unknown> = {}): void {
   vi.stubGlobal('chrome', {
@@ -152,7 +152,7 @@ describe('1 — the player volume glyph', () => {
   } as unknown as HTMLVideoElement);
 
   const glyph = (container: HTMLElement): string | null => {
-    const button = container.querySelector<HTMLButtonElement>('[class*="group/volume"] > button')!;
+    const button = container.querySelector<HTMLButtonElement>('[class*="group/vol"] > button')!;
     return button.querySelector('svg path')?.getAttribute('d') ?? null;
   };
 
@@ -175,7 +175,8 @@ describe('1 — the player volume glyph', () => {
     const input = container.querySelector<HTMLInputElement>('input[type="range"]')!;
     fireEvent.change(input, { target: { value: '0.25' } });
     expect(glyph(container)).toBe(D_LOW);
-    fireEvent.change(input, { target: { value: '0.9' } });
+    // The range counts in percent now (the prototype's own input).
+    fireEvent.change(input, { target: { value: '90' } });
     expect(glyph(container)).toBe(D_HIGH);
   });
 });
