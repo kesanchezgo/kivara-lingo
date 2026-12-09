@@ -49,14 +49,17 @@ describe('owned Netflix player bar', () => {
 
     const bar = document.querySelector<HTMLElement>('[data-kvl-player-bar]');
     expect(bar).not.toBeNull();
-    // PR #171: the chrome is the floating tray, and the study controls live in
-    // their own capsule inside it.
-    expect(bar!.className).toContain('rounded-2xl');
-    // PR #173: no backdrop-filter over the DRM video — the tray reads through
-    // its own background instead, now the prototype's cinematic gradient
-    // (it darkens towards the controls; still opaque enough at the bottom).
+    // PR #171: the chrome replaces the platform's own bar. It is the
+    // prototype's full-bleed band (edge to edge, no floating tray) and the
+    // study controls live in their own capsule inside it.
+    expect(bar!.className).toContain('inset-x-0');
+    expect(bar!.className).not.toContain('rounded-2xl');
+    // PR #173: no backdrop-filter over the DRM video — the band reads through
+    // its own fade instead, now the prototype's own gradient stops, painted in
+    // a layer of its own so the measured box stays the controls.
     expect(bar!.className).not.toContain('backdrop-blur');
-    expect(bar!.querySelector('.bg-gradient-to-t')).not.toBeNull();
+    const fade = bar!.querySelector<HTMLElement>('[aria-hidden="true"]');
+    expect(fade?.getAttribute('style'), 'the prototype gradient').toContain('rgba(3,3,6');
     expect(bar!.querySelector('[data-kvl-study-capsule]')).not.toBeNull();
     expect(bar!.querySelectorAll('[role="radio"]')).toHaveLength(3);
     expect(document.getElementById('kivara-lingo-bar-slot')).toBeNull();

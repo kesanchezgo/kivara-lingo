@@ -1,17 +1,17 @@
 /**
- * Kivara-owned player bar (PR #171): the floating tray.
+ * Kivara-owned player bar (PR #171): the cinematic band.
  *
- * A modern dock that replaces Netflix's own chrome entirely — `inset-x-4
- * bottom-3`, glass, rounded — with the three balanced zones the mock draws:
- * video controls on the left, the Kivara study capsule in the middle, tracks /
- * columns / fullscreen on the right.
+ * A dock that replaces Netflix's own chrome entirely — edge to edge
+ * (`inset-x-0 bottom-0`) over the prototype's own upward fade — with the three
+ * balanced zones the mock draws: video controls on the left, the Kivara study
+ * capsule in the middle, tracks / columns / fullscreen on the right.
  *
  * Progress, volume and seek are REAL: seek always goes through the adapter /
  * MAIN-world Cadmium bridge (Netflix M7375 forbids direct `currentTime` writes),
  * volume rides the same path, and fullscreen is requested synchronously inside
  * the user's gesture so Chromium keeps its user activation.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlignLeft, ChevronLeft, ChevronRight, Layers, Maximize, Pause, Play, Repeat,
   RotateCcw, SkipForward, Subtitles, Volume1, Volume2, VolumeX,
@@ -70,8 +70,8 @@ interface PlayerBarProps {
   /**
    * Auto-hide state and measured height, so the caption can lift clear of the
    * bar. Fires on every visibility flip and every resize. The height is this
-   * element's OWN border box: the 12px gap under the tray (`bottom-3`) is added
-   * by `App`, which knows whether it is the owned bar that is on screen.
+   * element's OWN border box. The band sits flush with the frame's bottom
+   * edge, so no extra gap is added on top of it.
    */
   onVisibilityChange?: (visible: boolean, heightPx: number) => void;
   /**
@@ -118,12 +118,13 @@ function ExitFullscreenIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-/** The gap the floating tray leaves under itself (`bottom-3`). */
-export const OWNED_BAR_BOTTOM_OFFSET_PX = 12;
+/** The band sits flush with the frame's bottom edge: no gap under it. Kept as
+ *  a named export because `App` adds it to the caption lift. */
+export const OWNED_BAR_BOTTOM_OFFSET_PX = 0;
 
 const NAV = 'w-7.5 h-7.5 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 const chip = (on: boolean) => `kvl-control-text h-7.5 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`;
-const SMALL = 'w-8 h-8 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+const SMALL = 'w-9 h-9 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 const HIDE_AFTER_MS = 3000;
 const TEN_SECONDS_MS = 10_000;
 
@@ -139,7 +140,7 @@ const TEN_SECONDS_MS = 10_000;
  */
 function SeekStep10Glyph({ forward = false }: { forward?: boolean }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <g transform={forward ? 'translate(24) scale(-1 1)' : undefined}>
         <path
           d="M12 4.2A8.1 8.1 0 1 1 3.9 12.3M12 1.8L9.1 4.2 12 6.6"
@@ -193,6 +194,8 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   const [bufferedMs, setBufferedMs] = useState(0);
   const shown = dragMs ?? time;
   const pct = duration > 0 ? Math.min(100, Math.max(0, (shown / duration) * 100)) : 0;
+  /** Where the pointer is, as a rail percentage (the ghost fill's edge). */
+  const hoverPct = hoverMs !== null && duration > 0 ? Math.max(0, Math.min(100, (hoverMs / duration) * 100)) : 0;
   const bufferPct = duration > 0 ? Math.min(100, Math.max(0, (bufferedMs / duration) * 100)) : 0;
   // The global listeners of an in-flight drag, so an unmount mid-drag cannot
   // leave them attached to `window` (they would keep seeking a dead bar).
@@ -272,7 +275,9 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         aria-valuenow={Math.round(shown)}
         aria-valuetext={fmtTime(shown)}
         tabIndex={interactive ? 0 : -1}
-        className="w-full h-1.5 group-hover/seek:h-2 transition-colors bg-white/[0.16] rounded-full relative outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50"
+        className={`w-full rounded-full bg-white/[0.18] overflow-visible transition-[height] duration-150 relative outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
+          dragMs !== null ? 'h-[5px]' : 'h-[3px] group-hover/seek:h-[5px]'
+        }`}
         onKeyDown={(e) => {
           if (!interactive) return;
           const delta = e.key === 'ArrowRight' ? 5_000 : e.key === 'ArrowLeft' ? -5_000
@@ -288,7 +293,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         {/* What is loaded, behind the head. */}
         <div
           data-kvl-seek-buffer=""
-          className="absolute top-0 left-0 h-full bg-white/[0.24] rounded-full pointer-events-none"
+          className="absolute top-0 left-0 h-full bg-white/[0.22] rounded-full pointer-events-none"
           style={{ width: `${bufferPct}%` }}
         />
         <div
@@ -303,7 +308,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             <span
               data-kvl-loop-range=""
               aria-hidden="true"
-              className="absolute -top-0.5 -bottom-0.5 rounded-full bg-indigo-400/40 ring-1 ring-inset ring-indigo-300/60 pointer-events-none"
+              className="absolute -inset-y-[1px] rounded-full bg-indigo-400/45 ring-1 ring-indigo-300/70 pointer-events-none"
               style={{ left: `${left}%`, width: `${width}%` }}
             />
           );
@@ -317,7 +322,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
               key={`density-${band.start}`}
               data-kvl-density-band=""
               aria-hidden="true"
-              className="absolute inset-y-0 bg-indigo-300/[0.26] pointer-events-none"
+              className="absolute inset-y-0 rounded-full bg-indigo-300/[0.26] pointer-events-none"
               style={{ left: `${left}%`, width: `${width}%` }}
             />
           );
@@ -331,8 +336,8 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
               key={`saved-${index}`}
               data-kvl-saved-dot=""
               aria-hidden="true"
-              className="absolute top-1/2 -translate-y-1/2 w-[3px] h-[3px] rounded-full bg-emerald-400/90 pointer-events-none"
-              style={{ left: `calc(${Math.max(0, Math.min(100, (cue.start / duration) * 100))}% - 1.5px)` }}
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-emerald-400 ring-1 ring-black/60 pointer-events-none"
+              style={{ left: `${Math.max(0, Math.min(100, (((cue.start + cue.end) / 2) / duration) * 100))}%` }}
             />
           );
         })}
@@ -344,14 +349,29 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
               key={`i1-${index}`}
               data-kvl-i1-dot=""
               aria-hidden="true"
-              className="absolute top-1/2 -translate-y-1/2 w-[3px] h-[3px] rounded-full bg-indigo-400/90 pointer-events-none"
-              style={{ left: `calc(${Math.max(0, Math.min(100, (cue.start / duration) * 100))}% - 1.5px)` }}
+              className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-sky-400 ring-1 ring-black/60 pointer-events-none"
+              style={{ left: `${Math.max(0, Math.min(100, (((cue.start + cue.end) / 2) / duration) * 100))}%` }}
             />
           );
         })}
+        {/* The prototype previews the jump: the segment between the playhead
+            and the pointer lightens while the pointer is over the rail. */}
+        {interactive && hoverMs !== null && duration > 0 && (
+          <div
+            data-kvl-seek-ghost=""
+            aria-hidden="true"
+            className="absolute top-0 h-full bg-white/[0.28] rounded-full pointer-events-none"
+            style={{
+              left: `${Math.min(pct, hoverPct)}%`,
+              width: `${Math.abs(hoverPct - pct)}%`,
+            }}
+          />
+        )}
         <div
-          className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-3.5 h-3.5 rounded-full bg-white shadow ring-2 ring-indigo-500/40 transition-transform pointer-events-none ${
-            dragMs !== null ? 'scale-100' : 'scale-0 group-hover/seek:scale-100 group-focus-within/seek:scale-100'
+          className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-white shadow-[0_1px_6px_rgba(0,0,0,0.75)] transition-transform pointer-events-none ${
+            dragMs !== null
+              ? 'w-3.5 h-3.5 scale-110'
+              : 'w-3 h-3 scale-0 group-hover/seek:scale-100 group-focus-within/seek:scale-100'
           }`}
           style={{ left: `${pct}%` }}
         />
@@ -394,6 +414,26 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
 }
 
 /**
+ * One reading of the clock. The prototype knocks the colon back
+ * (`opacity-45 mx-[1px]`) and keeps the digits on the tabular grid, so a
+ * counting clock never shifts the numbers beside it.
+ */
+function TimeCode({ value }: { value: string }) {
+  const [head, ...rest] = value.split(':');
+  return (
+    <span className="kvl-num tabular-nums inline-flex items-baseline">
+      <span className="mr-[1px] opacity-75">{head}</span>
+      {rest.map((part) => (
+        <React.Fragment key={part}>
+          <span className="opacity-45 mx-[1px]">:</span>
+          {part}
+        </React.Fragment>
+      ))}
+    </span>
+  );
+}
+
+/**
  * The clock, and the total/remaining switch Netflix has: one click flips
  * between "how long is this" and "how much is left".
  */
@@ -417,8 +457,8 @@ function TimeReadout({ duration, variant, visible = true }: { duration: number; 
   if (variant === 'elapsed') {
     return (
       <span data-kvl-time-readout="" data-kvl-time="elapsed" aria-label={t('player.elapsed')}
-        className="px-1 text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200">
-        {elapsed}
+        className="text-[12px] font-normal text-white/85 min-w-[34px] text-left whitespace-nowrap">
+        <TimeCode value={elapsed} />
       </span>
     );
   }
@@ -431,9 +471,9 @@ function TimeReadout({ duration, variant, visible = true }: { duration: number; 
       onClick={() => setShowLeft((value) => !value)}
       title={showLeft ? t('player.total') : t('player.timeLeft')}
       aria-label={`${text} · ${showLeft ? t('player.timeLeft') : t('player.total')}`}
-      className="px-1 text-[13px] font-medium tabular-nums whitespace-nowrap text-zinc-200 hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-full"
+      className="text-[12px] font-normal text-white/55 hover:text-white/90 min-w-[40px] text-right whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded"
     >
-      {text}
+      <TimeCode value={text} />
     </button>
   );
 }
@@ -598,6 +638,11 @@ export function PlayerBar({
   const [width, setWidth] = useState(Infinity);
   const [height, setHeight] = useState(0);
   const [visible, setVisible] = useState(true);
+  // The prototype prints the CUE numbers of the range on the loop button, not
+  // «A–B»: the button then reads like the rail's own chip (rail.loopRange).
+  const loopCues = loopRangeMs && timelineCues.length
+    ? { a: cueIndexAt(timelineCues, loopRangeMs.start) + 1, b: cueIndexAt(timelineCues, loopRangeMs.end) + 1 }
+    : null;
   const [popupOpen, setPopupOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const hideTimer = useRef<number | null>(null);
@@ -624,9 +669,9 @@ export function PlayerBar({
   useEffect(() => {
     const el = barRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    // BORDER box, not content box: the tray's own padding is part of the chrome
-    // the caption must clear, and the `bottom-3` gap is added by App (which is
-    // the side that knows whether the owned bar is even on screen).
+    // BORDER box, not content box: the band's own padding is part of the chrome
+    // the caption must clear. The decorative fade above the controls lives in
+    // its OWN layer, so it stays out of this measurement.
     const observer = new ResizeObserver(([entry]) => {
       const border = entry.borderBoxSize?.[0];
       setWidth(Math.round(border ? border.inlineSize : entry.contentRect.width));
@@ -897,17 +942,20 @@ export function PlayerBar({
       role="toolbar"
       aria-label={t('rail.title')}
       onFocusCapture={wakeOnFocus}
-      className={`absolute inset-x-4 bottom-3 px-4 pt-1 pb-2 rounded-2xl z-20 flex flex-col gap-2 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
+      className={`absolute inset-x-0 bottom-0 px-6 pb-5 z-20 flex flex-col gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
       {/* The cinematic fade lives in its OWN layer: it grows upward past the
           controls and takes no space in the box `barRef` measures — the box is
           what `availableAbovePx` and `captionLiftPx` read, so painting the
-          gradient here must not eat the menu's room. */}
+          gradient here must not eat the menu's room. The stops are the
+          prototype's own (`rgba(3,3,6,·)`), and the band it fills is as tall as
+          the prototype's `pt-16` above the controls. */}
       <span
         aria-hidden="true"
-        className="absolute inset-x-0 -top-6 bottom-0 rounded-2xl bg-gradient-to-t from-black/85 via-black/50 to-transparent pointer-events-none"
+        className="absolute inset-x-0 -top-16 bottom-0 pointer-events-none"
+        style={{ background: 'linear-gradient(to top, rgba(3,3,6,0.92) 0%, rgba(3,3,6,0.58) 48%, rgba(3,3,6,0) 100%)' }}
       />
       <SeekBar duration={duration} onSeek={onSeek} interactive={interactive} video={video} visible={reportedVisible} loopRangeMs={loopRangeMs} timelineCues={timelineCues} iPlusOneCueIndices={iPlusOneCueIndices} savedCueIndices={savedCueIndices}
         timeLeft={<TimeReadout duration={duration} variant="elapsed" visible={reportedVisible} />}
@@ -920,9 +968,9 @@ export function PlayerBar({
         <div className="flex items-center gap-1.5 min-w-0">
           <button type="button" onClick={onTogglePlay} title={playing ? t('player.pause') : t('player.play')}
             aria-label={playing ? t('player.pause') : t('player.play')}
-            className="w-9 h-9 rounded-xl bg-white/[0.08] hover:bg-white/[0.15] flex items-center justify-center text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45">
+            className="w-9 h-9 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45">
             <span key={playing ? 'pause' : 'play'} className="kvl-icon-morph inline-flex items-center justify-center">
-              {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" />}
+              {playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" className="ml-0.5" />}
             </span>
           </button>
           {!compact && (
@@ -983,7 +1031,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             aria-pressed={loopCue || Boolean(loopRangeMs)}
             className={chip(loopCue || Boolean(loopRangeMs))}
           >
-            <Repeat size={12} weight="bold" />{!compact && (loopRangeMs ? 'A–B' : t('rail.loop'))}
+            <Repeat size={12} weight="bold" />{!compact && (loopCues ? t('rail.loopRange', loopCues) : t('rail.loop'))}
           </button>
           <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
           <div ref={speedRef} role="radiogroup" aria-label={t('rail.speed')} title={speedTitle} className="relative flex"
@@ -1011,7 +1059,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               aria-label={t('player.netflixSubtitles')} title={t('player.netflixSubtitles')}
               aria-haspopup="dialog" aria-expanded={openPopover === 'tracks'}
               className={`${SMALL} relative`}>
-              <Subtitles size={18} />
+              <Subtitles size={19} />
               {/* The dot means Kivara's subtitles are ON (the store's flag). */}
               {subtitlesVisible && (
                 <span aria-hidden="true" className="absolute bottom-0 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-white/70 pointer-events-none" />
@@ -1037,7 +1085,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                 }}
                 aria-label={t('player.episodes')} title={t('player.episodes')}
                 aria-haspopup="dialog" aria-expanded={openPopover === 'episodes'} className={SMALL}>
-                <Layers size={18} />
+                <Layers size={19} />
               </button>
             )}
             {openPopover === 'tracks' && (
@@ -1060,7 +1108,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           <button type="button" onClick={onToggleRail} aria-pressed={railOpen} title={withCombo(t('rail.toggle'), combo('rail'))}
             aria-label={t('rail.toggle')}
             className={`w-8 h-8 rounded-full flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${railOpen ? 'bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`}>
-            <AlignLeft size={18} />
+            <AlignLeft size={19} />
           </button>
           <button type="button" onClick={onTogglePanel} aria-pressed={panelOpen} title={withCombo(t('app.panelToggle'), combo('panel'))}
             aria-label={t('app.panelToggle')}
@@ -1069,7 +1117,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           </button>
           <button type="button" onClick={toggleFullscreen}
             title={t('player.fullscreen')} aria-label={t('player.fullscreen')} className={SMALL}>
-            {isFullscreen ? <ExitFullscreenIcon size={18} /> : <Maximize size={18} />}
+            {isFullscreen ? <ExitFullscreenIcon size={19} /> : <Maximize size={19} />}
           </button>
         </div>
       </div>
