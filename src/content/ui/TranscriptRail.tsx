@@ -11,7 +11,7 @@
  * app's own scrolls — active line changed, an explanation opened — do not.
  * The "follow" button brings it back.
  */
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   AlignLeft,
@@ -58,7 +58,7 @@ import {
 } from '../../ui/primitives/settings-primitives';
 import { inputCls } from '../../ui/primitives/controls';
 import { useLongPress } from '../../ui/hooks/useLongPress';
-import { EpisodeWords, buildEpisodeVocabulary } from './EpisodeWords';
+import { EpisodeWords, buildEpisodeVocabulary, type EpisodeSaveWord, type EpisodeWord } from './EpisodeWords';
 import { normalizeStatusKey } from '../../shared/study/wordStatus';
 import type { CreateCardKind } from '../../shared/types';
 import { WordPopover } from './WordPopover';
@@ -275,7 +275,14 @@ export function TranscriptRail(props: TranscriptRailProps) {
   useEffect(() => {
     if (explainRequest <= 0 || ai === null) return;
     if (activeIndex < 0 || activeIndex >= cues.length) return;
+    // Whatever could be HIDING that line goes away first (the mock does the
+    // same): with a filter that excludes the active cue the card never painted.
+    setSearchOpen(false);
+    setQuery('');
+    setLineFilter('all');
     setExplainLine(activeIndex);
+    const frame = requestAnimationFrame(() => scrollToLine(activeIndex));
+    return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [explainRequest]);
 
@@ -301,10 +308,31 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (follow) setFollow(false);
   };
   const listRef = useRef<HTMLDivElement>(null);
+  /** Where each list was left. The RAIL measures it at the instant of the
+   *  switch — a hidden scroller is clamped to 0 and that scroll event coalesces
+   *  with the user's own last one (measured: a scroll listener only ever saw
+   *  `top=0`), so a listener cannot be the source of truth. */
+  const savedScrollRef = useRef(0);
+  const wordsScrollRef = useRef(0);
+  const selectView = useCallback((next: RailView) => {
+    // ONLY the view that is leaving: it is the one still on screen and therefore
+    // the only one whose offset is real. Reading the other one here would take
+    // the CLAMP it got when it was hidden (measured: the returning switch read
+    // `L=0` and overwrote the 260 it had just recorded).
+    if (view === 'lines') {
+      savedScrollRef.current = listRef.current?.scrollTop ?? savedScrollRef.current;
+    } else {
+      const wordsScroller = asideRef.current?.querySelector<HTMLElement>('[data-kvl-words-scroll]');
+      wordsScrollRef.current = wordsScroller?.scrollTop ?? wordsScrollRef.current;
+    }
+    onViewChange(next);
+  }, [onViewChange, view]);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tabRefs = useRef<Partial<Record<RailView, HTMLButtonElement | null>>>({});
   const viewIndex = Math.max(0, VIEWS.findIndex((candidate) => candidate.id === view));
   const [lineFilter, setLineFilter] = useState<LineFilter>('all');
+
+  const queuedKeys = useQueuedWordKeys(lang);
 
   const lineTokens = useMemo(
     () => cues.map((cue) => tokenizeSentence(cue.text, new Set(), lang)),
@@ -346,6 +374,19 @@ export function TranscriptRail(props: TranscriptRailProps) {
     });
     return set;
   }, [lineTokens, savedWords, study]);
+
+  /** Does this line hold a word waiting in the queue? The mock counts those
+   *  as SAVED: the card exists, it is only waiting for Anki to answer. */
+  const lineHasQueued = useCallback(
+    (index: number) =>
+      (lineTokens[index] ?? []).some(
+        (token) =>
+          isLearnableToken(token) &&
+          (queuedKeys.has(normalizeStatusKey(token.lemma ?? token.key)) ||
+            queuedKeys.has(normalizeStatusKey(token.key))),
+      ),
+    [lineTokens, queuedKeys],
+  );
 
   /**
    * Lines with exactly ONE distinct new word (the i+1 mining criterion), plus
@@ -409,10 +450,10 @@ export function TranscriptRail(props: TranscriptRailProps) {
           ? true
           : lineFilter === 'oneNew'
             ? oneNewLines.has(index)
-            : savedLines.has(index),
+            : savedLines.has(index) || lineHasQueued(index),
       );
     // `isSavedLine` derives from savedLines, which is in the deps.
-  }, [cues, searchHits, matchLines, searchOpen, lineFilter, oneNewLines, savedLines]);
+  }, [cues, searchHits, matchLines, searchOpen, lineFilter, oneNewLines, savedLines, lineHasQueued]);
 
   useEffect(() => {
     hitRef.current = -1;
@@ -438,9 +479,38 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (!element || !list) return;
     list.scrollTo({
       top: element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2,
-      behavior: 'smooth',
+      // Coming back to the view, position WITHOUT animating: the smooth scroll
+      // from 0 was the visible sweep on every tab switch (the mock does the
+      // same with its `justShown` branch).
+      behavior: prevViewRef.current === view ? 'smooth' : 'auto',
     });
   }, [activeIndex, follow, view, searching]);
+
+  /** The view as of the PREVIOUS commit: declared after the follow effect on
+   *  purpose, so that effect still reads the old value in the same pass. */
+  const prevViewRef = useRef(view);
+  useEffect(() => { prevViewRef.current = view; }, [view]);
+
+  // Coming back from «Palabras»: restore the position BEFORE paint (the mock
+  // does the same with `savedScrollTopRef` + `useLayoutEffect`). While the
+  // playhead owns the scroll (`follow`), the effect above wins instead.
+  // «Arrived here» — a DIFFERENT ref from `prevViewRef` above, which the follow
+  // effect reads one pass late on purpose. This one exists because the effect
+  // also runs when `follow` flips (a wheel turns it off), and writing the
+  // remembered offset at that moment threw away the offset the user had just
+  // scrolled to (measured: `restore target=0 now=260` right after the wheel).
+  const arrivedViewRef = useRef(view);
+  useLayoutEffect(() => {
+    const arrived = arrivedViewRef.current !== view;
+    arrivedViewRef.current = view;
+    if (!arrived || view !== 'lines' || follow) return;
+    const list = listRef.current;
+    if (!list) return;
+    const target = savedScrollRef.current;
+    // `0` included on purpose: a user who scrolled back to the top must not be
+    // thrown back down to where the list used to be.
+    if (Math.abs(list.scrollTop - target) >= 2) list.scrollTop = target;
+  }, [view, follow]);
 
   const goToHit = (direction: 1 | -1) => {
     if (matchLines.length === 0) return;
@@ -558,7 +628,6 @@ export function TranscriptRail(props: TranscriptRailProps) {
    * the SAME hook the overlay and the word list use, so a card queued from the
    * plate marks its line here too instead of offering a second save.
    */
-  const queuedKeys = useQueuedWordKeys(lang);
   const isWordQueued = useCallback(
     (key: string) => queuedKeys.has(normalizeStatusKey(key)),
     [queuedKeys],
@@ -614,7 +683,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const lineCounts: Record<LineFilter, number> = {
     all: cues.length,
     oneNew: oneNewLines.size,
-    saved: savedLines.size,
+    saved: cues.reduce((total, _, index) => total + (savedLines.has(index) || lineHasQueued(index) ? 1 : 0), 0),
   };
   /** Closing the rail closes what is open on top of it, card included. */
   const closeRail = useCallback(() => {
@@ -622,7 +691,30 @@ export function TranscriptRail(props: TranscriptRailProps) {
     setExplainLine(null);
     onClose();
   }, [onClose]);
-  const words = useMemo(() => (view === 'words' ? buildEpisodeVocabulary(cues, lang) : []), [view, cues, lang]);
+  // Built on demand — it tokenizes the whole episode — but NOT thrown away while
+  // the other view is showing: the words panel stays mounted (see below), and an
+  // empty list would clamp its scroll back to the top, which is exactly the
+  // «it scrolls from the start again» the owner reported.
+  const builtWords = useMemo(
+    () => (view === 'words' ? buildEpisodeVocabulary(cues, lang) : null),
+    [view, cues, lang],
+  );
+  const wordsRef = useRef<EpisodeWord[]>([]);
+  if (builtWords) wordsRef.current = builtWords;
+  const words = builtWords ?? wordsRef.current;
+  // `EpisodeWords` is `memo`: an inline arrow here re-rendered the whole list —
+  // and its scroller is the one that has to survive a tab switch.
+  const seekFromWords = useCallback((index: number) => {
+    setFollow(true);
+    onSeek(index);
+  }, [onSeek]);
+  const saveFromWords = useCallback((cueIndex: number, word: EpisodeSaveWord) => {
+    if (!onSaveWord) return;
+    const sentence = contextSentence(contextCues, cueIndex, word.offset, lang).text
+      || cues[cueIndex]?.text
+      || '';
+    onSaveWord(word.text, sentence);
+  }, [onSaveWord, contextCues, lang, cues]);
 
   return (
     <aside
@@ -768,14 +860,14 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 aria-selected={selected}
                 aria-controls={selected ? `kivara-rail-body-${candidate.id}` : undefined}
                 tabIndex={selected ? 0 : -1}
-                onClick={() => onViewChange(candidate.id)}
+                onClick={() => selectView(candidate.id)}
                 onKeyDown={(event) => {
                   const direction =
                     event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
                   if (direction === 0) return;
                   event.preventDefault();
                   const next = VIEWS[(viewIndex + direction + VIEWS.length) % VIEWS.length].id;
-                  onViewChange(next);
+                  selectView(next);
                   requestAnimationFrame(() => tabRefs.current[next]?.focus());
                 }}
                 className={`kvl-control-text kvl-press relative z-10 flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-7.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
@@ -806,40 +898,41 @@ export function TranscriptRail(props: TranscriptRailProps) {
         </div>
       )}
 
-      {view === 'words' ? (
-        <div
-          id="kivara-rail-body-words"
-          role="tabpanel"
-          aria-labelledby="kivara-rail-tab-words"
-          className="flex-1 min-h-0 flex flex-col"
-        >
+      {/* Both views stay MOUNTED and one is hidden, exactly like the prototype:
+          a view that unmounts loses its own scroll position (the words list is
+          its own scroller), and the cheap state — the query, the page, the fold
+          — survives a glance at the other tab. */}
+      <div
+        id="kivara-rail-body-words"
+        role="tabpanel"
+        aria-labelledby="kivara-rail-tab-words"
+        hidden={view !== 'words'}
+        className={`${view === 'words' ? 'flex kvl-view-enter' : 'hidden'} flex-1 min-h-0 flex-col`}
+      >
           {/* The words view is the SAME capture flow as the lines view: without
               these three the «+» fell back to a bare status write instead of
               creating the Anki card, and the i+1 pick lost its language. */}
           <EpisodeWords
             words={words}
             study={study}
-            onSeek={onSeek}
+            onSeek={seekFromWords}
             lang={lang}
             translation={translation}
             capturing={capturing}
-            onSaveWord={onSaveWord
-              ? (cueIndex, word) => {
-                const sentence = contextSentence(contextCues, cueIndex, word.offset, lang).text
-                  || cues[cueIndex]?.text
-                  || '';
-                onSaveWord(word.text, sentence);
-              }
-              : undefined}
+            onSaveWord={onSaveWord ? saveFromWords : undefined}
+            // The rail keeps both views mounted and hides the other: this panel
+            // restores the offset the rail measured when it left the screen.
+            active={view === 'words'}
+            restoreScroll={wordsScrollRef.current}
           />
         </div>
-      ) : (
-        <div
-          id="kivara-rail-body-lines"
-          role="tabpanel"
-          aria-labelledby="kivara-rail-tab-lines"
-          className={`${MARK_INK} flex-1 min-h-0 flex flex-col`}
-        >
+      <div
+        id="kivara-rail-body-lines"
+        role="tabpanel"
+        aria-labelledby="kivara-rail-tab-lines"
+        hidden={view !== 'lines'}
+        className={`${MARK_INK} ${view === 'lines' ? 'flex kvl-view-enter' : 'hidden'} flex-1 min-h-0 flex-col`}
+      >
           <div className="shrink-0 px-4 pt-3 pb-3 space-y-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
             {searchOpen ? (
               <div className="relative">
@@ -934,6 +1027,8 @@ export function TranscriptRail(props: TranscriptRailProps) {
 
           <div
             ref={listRef}
+            data-kvl-lines-scroll=""
+
             onWheel={stopFollow}
             onTouchMove={stopFollow}
             onKeyDown={(event) => {
@@ -1014,7 +1109,6 @@ export function TranscriptRail(props: TranscriptRailProps) {
             )}
           </div>
         </div>
-      )}
 
       <div className="shrink-0 h-[52px] border-t border-black/[0.06] dark:border-white/[0.065] px-4 flex items-center justify-between gap-1.5">
         <div className={`${segTrack} min-w-0 gap-0.5`}>
@@ -1274,6 +1368,9 @@ const CueRow = memo(function CueRow({
               const text = hits
                 ? highlight(token.text, starts[tokenIndex], hits)
                 : token.text;
+              // Descriptions, speaker tags and music: dimmed, like on the
+              // subtitle plate — they are not vocabulary anywhere.
+              if (token.note) return <span key={tokenIndex} data-note className="opacity-60">{text}</span>;
               // Listen-first blurs the line: a blurred word is not consultable
               // (opening its card would reveal what the mode hides).
               if (!isLearnableToken(token) || token.text === '' || listenBlurred) {

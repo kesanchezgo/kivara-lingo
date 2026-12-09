@@ -55,7 +55,7 @@ export interface FrequencyBadgeProps {
 export function FrequencyBadge({ rank, fallback, fallbackTitle }: FrequencyBadgeProps): React.ReactElement | null {
   if (rank !== null) {
     return (
-      <div className="mt-1.5 grid grid-cols-[88px_1fr] items-start gap-x-2">
+      <div className="grid grid-cols-[88px_1fr] items-start gap-x-2">
         <span className={FREQ_LABEL}>{t('wp.frequency')}</span>
         <span
           data-rank={rank}
@@ -69,7 +69,7 @@ export function FrequencyBadge({ rank, fallback, fallbackTitle }: FrequencyBadge
   }
   if (fallback) {
     return (
-      <div className="mt-1.5 grid grid-cols-[88px_1fr] items-start gap-x-2">
+      <div className="grid grid-cols-[88px_1fr] items-start gap-x-2">
         <span className={FREQ_LABEL}>{t('wp.frequency')}</span>
         <span
           className={FREQ_CHIP}

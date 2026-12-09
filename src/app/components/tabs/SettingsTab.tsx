@@ -46,6 +46,9 @@ import { searchSettings, searchOtherTabs, type SearchId, type OtherTab } from '.
 import { VOCAB_TAB_ENABLED } from './VocabTab';
 import { scrollSectionIntoView } from './deep-link-scroll';
 
+/** The quick-access section anchor, repeated by the search index. */
+const TRANSLATE_TOKENS = 'translate-tokens';
+
 /**
  * Preferences — the prototype's layout over the repo's settings.
  *
@@ -102,7 +105,7 @@ export function SettingsTab({
   const matches = searchSettings(query);
   const show = (...ids: SearchId[]) => ids.some((id) => matches.has(id));
   const resultCount = [...matches].filter(
-    (id) => !(id === 'translate-tokens' && matches.has('translate')),
+    (id) => !(id === TRANSLATE_TOKENS && matches.has('translate')),
   ).length;
   const otherTabs = searchOtherTabs(query).filter(
     (tab) => tab !== 'vocab' || VOCAB_TAB_ENABLED,
@@ -124,7 +127,7 @@ export function SettingsTab({
       const forced: Record<string, boolean> = {};
       const m = searchSettings(next);
       m.forEach((id) => { forced[id] = true; });
-      if (m.has('translate-tokens')) forced.translate = true;
+      if (m.has(TRANSLATE_TOKENS)) forced.translate = true;
       setOpen(forced);
     } else if (was) {
       setOpen(preSearchOpen.current ?? {});
@@ -210,7 +213,11 @@ export function SettingsTab({
   const [packCount, setPackCount] = useState(0);
   // `??` + filter, not `||`: an atajo the user deliberately cleared ("") must
   // read as unassigned instead of falling back to its default combo.
+  // The prototype's own expression: the DAILY-USE shortcuts, not the first
+  // three of the catalogue (which were save/toggle/replay and said nothing
+  // about the ones the user actually reaches for).
   const keysSummary = SHORTCUT_DEFS
+    .filter((s) => s.essential)
     .map((s) => shortcutMap[s.id] ?? s.defaultCombo)
     .filter(Boolean)
     .slice(0, 3)
@@ -531,9 +538,9 @@ export function SettingsTab({
           </section>
         )}
 
-        {show('translate', 'translate-tokens', 'dict', 'vip', 'ai', 'tts') && (
+        {show('translate', TRANSLATE_TOKENS, 'dict', 'vip', 'ai', 'tts') && (
           <Section title={t('set.groupContent')}>
-            {show('translate', 'translate-tokens') && (
+            {show('translate', TRANSLATE_TOKENS) && (
               <Accordion
                 id="kivara-section-translate"
                 icon={<Languages size={13} />}
@@ -593,8 +600,8 @@ export function SettingsTab({
 
                 <NestedAccordion
                   title={t('set.apiTokensTitle')}
-                  open={isOpen('translate-tokens')}
-                  onToggle={() => toggle('translate-tokens')}
+                  open={isOpen(TRANSLATE_TOKENS)}
+                  onToggle={() => toggle(TRANSLATE_TOKENS)}
                 >
                   <Row label={t('set.mymemoryEmail')}>
                     <input

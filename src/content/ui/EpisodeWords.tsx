@@ -181,10 +181,24 @@ export interface EpisodeWordsProps {
    * preference so the rail (which passes it) and this view never disagree.
    */
   translation?: TranslationMode;
+  /**
+   * Is this panel the one on screen? The rail keeps both of its views mounted
+   * and hides the other with `display: none`, which CLAMPS a scroller's offset
+   * to 0 in Chromium. Defaults to true for a standalone mount.
+   */
+  active?: boolean;
+  /**
+   * Where to come back to, when this panel is shown again. The RAIL measures it
+   * at the instant of the switch (it owns the view): a scroll listener cannot
+   * be trusted for that, because the clamp on hide and the user's own last
+   * scroll arrive as ONE coalesced event (measured: the listener only ever saw
+   * `top=0`), so recording that value would send the list back to the top.
+   */
+  restoreScroll?: number;
 }
 
 function EpisodeWordsView({
-  words, study, onSeek, onSaveWord, capturing = false, lang = 'en', translation,
+  words, study, onSeek, onSaveWord, capturing = false, lang = 'en', translation, active = true, restoreScroll,
 }: EpisodeWordsProps) {
   const locale = useLocale();
   const storeTranslation = useKivaraStore((state) => state.study.translation);
@@ -265,6 +279,17 @@ function EpisodeWordsView({
     io.observe(el);
     return () => io.disconnect();
   }, [filter, shown, hasMore, searching, foldedQuery]);
+
+  // Coming back from the other view: put the list where the user left it,
+  // before paint. `restoreScroll` is the rail's own measurement, taken while
+  // this panel was still visible; `0` is a legitimate position (the user may
+  // have scrolled back to the top) and is restored as such.
+  useLayoutEffect(() => {
+    if (!active || restoreScroll === undefined) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    if (Math.abs(el.scrollTop - restoreScroll) >= 2) el.scrollTop = restoreScroll;
+  }, [active, restoreScroll]);
 
   useLayoutEffect(() => {
     const index = pendingFocus.current;
@@ -468,7 +493,7 @@ function EpisodeWordsView({
         )}
       </div>
 
-      <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2">
+      <div ref={scrollRef} data-kvl-words-scroll="" className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2">
         {list.length === 0 ? (
           <p className={CLS_EPISOD_1}>
             {searching ? t('ws.ep.searchEmpty', { q: trimmedQuery }) : t(EMPTY_LABEL[filter])}

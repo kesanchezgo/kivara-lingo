@@ -618,7 +618,14 @@ export function findById(node: CdpNode, id: string): CdpNode | null {
  * page JS cannot reach a `mode: 'closed'` root and `elementFromPoint` retargets
  * to the host. CDP pierces it; the page itself is never modified.
  */
-export async function inClosedRoot<T>(page: Page, rootId: string, fn: (this: ParentNode) => T): Promise<T> {
+export async function inClosedRoot<T, A = undefined>(
+  page: Page,
+  rootId: string,
+  fn: (this: ParentNode, arg: A) => T,
+  /** Passed to `fn` as its only argument. `fn` is SERIALISED, so it cannot
+   *  close over anything from the spec — a value it needs travels here. */
+  arg?: A,
+): Promise<T> {
   const client = await page.context().newCDPSession(page);
   try {
     const { root } = (await client.send('DOM.getDocument', { depth: -1, pierce: true })) as { root: CdpNode };
@@ -633,7 +640,7 @@ export async function inClosedRoot<T>(page: Page, rootId: string, fn: (this: Par
     const response = (await client.send('Runtime.callFunctionOn', {
       objectId: object.objectId,
       // `fn` is serialised, so it must not close over anything from the test.
-      functionDeclaration: `function () { var fn = (${fn.toString()}); return fn.call(this); }`,
+      functionDeclaration: `function () { var fn = (${fn.toString()}); return fn.call(this, ${JSON.stringify(arg ?? null)}); }`,
       awaitPromise: true,
       returnByValue: true,
     })) as {

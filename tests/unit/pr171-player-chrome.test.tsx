@@ -124,13 +124,24 @@ describe('PR #171 · the top bar never blocks the picture', () => {
     expect(autoTakers(bar), 'the capsules are clickable again').toBeGreaterThan(0);
   });
 
-  it('hides the separator when there is no detail line, and keeps the capsule tight', () => {
+  it('hides the separator when there is no detail line, and draws the prototype band', () => {
     const { container } = render(<PlayerTopBar visible title="Only a title" />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
     expect(bar.textContent).not.toContain('·');
-    expect(bar.querySelector('[class*="pl-1.5 pr-3"]'), 'the capsule keeps its padding with a title').not.toBeNull();
+    // The prototype's top chrome is a full-bleed band with its own top fade —
+    // not the floating glass capsule of #171 — and the title rides it bare.
+    expect(bar.className, 'edge to edge').toContain('inset-x-0');
+    expect(bar.getAttribute('style'), 'the prototype gradient').toContain('rgba(4,4,7');
+    expect(bar.querySelector('[data-kvl-top-back]'), 'the same back affordance').not.toBeNull();
+    expect(bar.querySelector('[class*="bg-zinc-950/92"]'), 'no glass capsule').toBeNull();
+    // The prototype's own 54 px row: the band's padding alone left the arrow and
+    // the title flush against y = 0.
+    const row = [...bar.querySelectorAll('div')].find((el) => el.className.includes('h-[54px]'));
+    expect(row, 'the row keeps its air').toBeTruthy();
+    expect(row!.className, 'and holds both zones').toContain('justify-between');
+    // Without a title the row keeps only the back affordance.
     const bare = render(<PlayerTopBar visible title={null} />);
-    expect(bare.container.querySelector('[class*="px-1"]'), 'and tightens without one').not.toBeNull();
+    expect(bare.container.querySelector('[data-kvl-top-back]'), 'still dismissible').not.toBeNull();
   });
 });
 
