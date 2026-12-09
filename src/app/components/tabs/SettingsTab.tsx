@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react';
 import {
   useEffect,
   useLayoutEffect,
@@ -30,7 +31,10 @@ import { ensureProviderHosts } from '../../../shared/host-permissions';
 import { consumeOpenSettingsSection, settingsSectionFromHash } from '../../../shared/open-settings-section';
 import { eventPathIsEditable } from '../../../content/utils/keyboard';
 import { useShortcuts } from '../../hooks/useShortcuts';
-import { ShortcutEditor } from '../ShortcutEditor';
+/** The editor is a panel of its own (one chunk): it is imported the first time
+ *  the section is OPENED, never on page load (§8). The accordion below is the
+ *  natural boundary — its content only renders when the user unfolds it. */
+const ShortcutEditor = lazy(() => import('../ShortcutEditor').then((m) => ({ default: m.ShortcutEditor })));
 import { IconMedallion, IconTile, Kbd, ui, tx } from '../../../ui/primitives/settings-primitives';
 import {
   Accordion, DonateBtn, Field, NestedAccordion, PaypalIcon, QuickRow, Row,
@@ -883,7 +887,9 @@ export function SettingsTab({
                 onToggle={() => toggle('keys')}
                 description={t('set.shortcutsDesc')}
               >
-                <ShortcutEditor compact />
+                <Suspense fallback={null}>
+                  <ShortcutEditor compact />
+                </Suspense>
                 <div className="flex items-center justify-between gap-2 text-[12px] text-zinc-500 dark:text-zinc-400">
                   <span className="truncate">{t('set.splitExpression')}</span>
                   <span className="flex items-center gap-1 shrink-0">

@@ -30,7 +30,7 @@ import { useLongPress } from '../../ui/hooks/useLongPress';
 import { onRadioKeyDown, radioTabIndex } from '../../ui/primitives/settings-primitives';
 import { placeStudyBar, safeZoneFor, type BarPlacement } from './study-bar-safe-zone';
 import type { SubtitleSource } from '../platform-adapters/types';
-import { PLAYBACK_SPEEDS } from '../platform-adapters/playback';
+import { QUICK_SPEEDS } from '../platform-adapters/playback';
 import {
   CAPTION_BOX_ATTR,
   captionRect,
@@ -346,15 +346,15 @@ export function StudyBar(props: StudyBarProps) {
         aria-label={t('rail.speed')}
         title={withCombo(t('rail.speed'), `${combo('slower') ?? ''} / ${combo('faster') ?? ''}`)}
         className="relative flex"
-        onKeyDown={(event) => onRadioKeyDown(event, PLAYBACK_SPEEDS, speed, onSpeed)}
+        onKeyDown={(event) => onRadioKeyDown(event, QUICK_SPEEDS, speed, onSpeed)}
       >
-        {PLAYBACK_SPEEDS.map((value, index) => (
+        {QUICK_SPEEDS.map((value, index) => (
           <button
             key={value}
             type="button"
             role="radio"
             aria-checked={speed === value}
-            tabIndex={radioTabIndex(speed === value, index, PLAYBACK_SPEEDS.includes(speed))}
+            tabIndex={radioTabIndex(speed === value, index, QUICK_SPEEDS.includes(speed))}
             onClick={() => onSpeed(value)}
             className={`relative h-7.5 w-10 rounded-full text-[12px] font-medium tabular-nums kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
               speed === value ? 'bg-white/[0.14] text-white' : 'text-zinc-400 hover:text-zinc-200'

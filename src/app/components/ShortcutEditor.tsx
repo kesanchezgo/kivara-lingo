@@ -30,7 +30,7 @@ export function ShortcutEditor({ compact = false }: ShortcutEditorProps) {
   const [warning, setWarning] = useState<{ id: string; msg: string } | null>(null);
 
   return (
-    <div className={compact ? '' : 'space-y-1'}>
+    <div data-kvl-shortcut-editor="" className={compact ? '' : 'space-y-1'}>
       {!compact && (
         <div className="flex items-center justify-between gap-2 px-0.5 pb-1.5">
           <span className="text-[12px] text-zinc-500 dark:text-zinc-400">

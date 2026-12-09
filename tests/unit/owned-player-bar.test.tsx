@@ -61,7 +61,9 @@ describe('owned Netflix player bar', () => {
     const fade = bar!.querySelector<HTMLElement>('[aria-hidden="true"]');
     expect(fade?.getAttribute('style'), 'the prototype gradient').toContain('rgba(3,3,6');
     expect(bar!.querySelector('[data-kvl-study-capsule]')).not.toBeNull();
-    expect(bar!.querySelectorAll('[role="radio"]')).toHaveLength(3);
+    // The prototype's speed control: one pill that opens the ladder, not three
+    // always-on radios.
+    expect(bar!.querySelector("[data-wheel-control]"), "la píldora de velocidad").not.toBeNull();
     expect(document.getElementById('kivara-lingo-bar-slot')).toBeNull();
 
     const hidden = document.getElementById('kivara-owned-bar-netflix');

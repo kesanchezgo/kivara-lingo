@@ -66,8 +66,10 @@ describe('PR #171 · the cinematic band', () => {
     expect(row.className, 'the three-zone grid').toContain('grid-cols-[1fr_auto_1fr]');
     const capsule = container.querySelector<HTMLElement>('[data-kvl-study-capsule]');
     expect(capsule, 'the study capsule is its own landmark').not.toBeNull();
-    // The capsule holds the study controls: prev/replay/next, both chips, 3 speeds.
-    expect(capsule!.querySelectorAll('[role="radio"]')).toHaveLength(3);
+    // The capsule holds the study controls: prev/replay/next, both chips and the
+    // prototype's speed pill (the ladder itself lives in its popover).
+    expect(capsule!.querySelector('[aria-label="' + t('rail.speed') + '"]')).not.toBeNull();
+    expect(capsule!.querySelector('[data-kvl-speed-popover]'), 'closed to begin with').toBeNull();
     expect(capsule!.textContent).toContain(t('rail.autoPauseShort'));
     expect(capsule!.textContent).toContain(t('rail.loop'));
   });
