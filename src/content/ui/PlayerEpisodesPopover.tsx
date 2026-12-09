@@ -2,17 +2,14 @@
  * PR #172 — Kivara's own season/episode picker, drawn the prototype's way.
  *
  * The catalog comes from the page's own graph through the bridge (`cmd:
- * 'episodes'`), which is the only place Netflix keeps it. A film (or a build
- * whose graph we cannot read) answers `null`, and then the tray falls back to
- * the site's own button — this component never guesses.
+ * 'episodes'`), the only place Netflix keeps it. A film (or a graph we cannot
+ * read) answers `null` and the tray falls back to the site's own button.
  *
- * The layout is the prototype's (`PlayerEpisodesPopover.tsx`): the series name
- * with the slate glyph on the left, the season pills on its right, and a list
- * of CARDS — a roundel with the episode number (a play glyph when it is the one
- * playing), the title with its runtime on the title line, and the synopsis
- * under it. Our own version drew a flat table of `E3  title  45 min` rows and a
- * solid indigo season pill; measured against the prototype's, it was a
- * different menu.
+ * The layout is the prototype's: the series name with its slate glyph, the
+ * season pills on the right, and a list of CARDS — a roundel with the episode
+ * number (a play glyph for the one playing), the title with its runtime, the
+ * synopsis under it. Ours was a flat `E3  title  45 min` table with a solid
+ * indigo season pill.
  */
 import { useEffect, useState } from 'react';
 import { FilmSlate, Play } from '../../ui/icons';
@@ -106,9 +103,8 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
         )}
       </header>
 
-      {/* `kvl-scroll` is the prototype's own scrollbar; `kvl-popover-scroll`
-          adds the app's `overscroll-behavior: contain`, so a flick inside the
-          menu never chains into Netflix's page behind it. */}
+      {/* `kvl-scroll` is the prototype's ink; `kvl-popover-scroll` adds
+          `overscroll-behavior: contain`, so a flick never chains to the page. */}
       <ul className="kvl-popover-scroll kvl-scroll min-h-0 flex-1 max-h-[296px] overflow-y-auto p-2 space-y-1">
         {(season?.episodes ?? []).map((episode) => (
           <li key={episode.id}>
@@ -120,8 +116,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
                 episode.current ? 'bg-indigo-500/[0.14] ring-1 ring-indigo-400/30' : 'hover:bg-white/[0.05]'
               }`}
             >
-              {/* The prototype's roundel: the number, or the play glyph for the
-                  episode that is on. */}
+              {/* The prototype's roundel: number, or play when it is on. */}
               <span
                 aria-hidden="true"
                 className={`w-7.5 h-7.5 rounded-full shrink-0 flex items-center justify-center text-[12px] font-semibold tabular-nums mt-0.5 ${
@@ -146,9 +141,8 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
                     {episode.synopsis}
                   </span>
                 )}
-                {/* The prototype marks the episode playing with the roundel
-                    alone. A screen reader cannot see a glyph, so the same fact
-                    is stated for it — never in the pixels. */}
+                {/* The prototype marks the playing episode with the roundel
+                    alone; a screen reader cannot see a glyph. */}
                 {episode.current && <span className="sr-only">{t('player.currentEpisode')}</span>}
               </span>
             </button>
