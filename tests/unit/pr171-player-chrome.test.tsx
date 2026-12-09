@@ -134,6 +134,11 @@ describe('PR #171 · the top bar never blocks the picture', () => {
     expect(bar.getAttribute('style'), 'the prototype gradient').toContain('rgba(4,4,7');
     expect(bar.querySelector('[data-kvl-top-back]'), 'the same back affordance').not.toBeNull();
     expect(bar.querySelector('[class*="bg-zinc-950/92"]'), 'no glass capsule').toBeNull();
+    // The prototype's own 54 px row: the band's padding alone left the arrow and
+    // the title flush against y = 0.
+    const row = [...bar.querySelectorAll('div')].find((el) => el.className.includes('h-[54px]'));
+    expect(row, 'the row keeps its air').toBeTruthy();
+    expect(row!.className, 'and holds both zones').toContain('justify-between');
     // Without a title the row keeps only the back affordance.
     const bare = render(<PlayerTopBar visible title={null} />);
     expect(bare.container.querySelector('[data-kvl-top-back]'), 'still dismissible').not.toBeNull();

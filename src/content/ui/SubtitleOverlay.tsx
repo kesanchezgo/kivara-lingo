@@ -892,9 +892,9 @@ export function SubtitleOverlay({
     wordHoverTimeout.current = setTimeout(() => {
       wordHoverTimeout.current = null;
       // The card's hover bridge: while the pointer is on the straight path
-      // between the word and the card (the card's box extended down to the
-      // word), the card counts as hovered and stays open. Without this the
-      // card closed before a hand reached it (C2).
+      // between the word and the card (the union of both boxes, widened), the
+      // card counts as hovered and stays open. Without this the card closed
+      // before a hand reached it (C2).
       const root = subsRef.current?.getRootNode() as ShadowRoot | null;
       const card = root?.querySelector('[role="dialog"]');
       const at = pointerRef.current;
@@ -904,8 +904,13 @@ export function SubtitleOverlay({
         const tRect = token?.getBoundingClientRect();
         const x1 = Math.min(r.left, tRect ? tRect.left : r.left) - 24;
         const x2 = Math.max(r.right, tRect ? tRect.right : r.right) + 24;
-        const y2 = tRect ? tRect.bottom + 12 : r.bottom + 40;
-        if (at.x >= x1 && at.x <= x2 && at.y >= r.top - 8 && at.y <= y2) return;
+        // SYMMETRIC bounds: the union of the card and the word, plus the same
+        // margin on both ends. With the 14 px gap the old `r.top - 8` left half
+        // the gap — and the card's own body whenever it opened downwards —
+        // outside the bridge, so a hand crossing it dropped the card.
+        const y1 = Math.min(r.top, tRect ? tRect.top : r.top) - 8;
+        const y2 = Math.max(r.bottom, tRect ? tRect.bottom : r.bottom) + 12;
+        if (at.x >= x1 && at.x <= x2 && at.y >= y1 && at.y <= y2) return;
       }
       setHoveredKey(null);
     }, 80);

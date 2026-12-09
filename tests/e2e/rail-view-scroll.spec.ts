@@ -60,7 +60,7 @@ async function scrollerOf(page: import('@playwright/test').Page, view: 'words' |
   // travels as its argument.
   return inClosedRoot(page, RAIL_ROOT, function (this: ParentNode, which: string) {
     const panel = this.querySelector(`#kivara-rail-body-${which}`);
-    const scroller = panel?.querySelector('[class*="overflow-y-auto"]') as HTMLElement | null;
+    const scroller = panel?.querySelector('[data-kvl-words-scroll]') as HTMLElement | null;
     if (!scroller) return null;
     const rect = scroller.getBoundingClientRect();
     return {
@@ -79,7 +79,7 @@ async function scrollerOf(page: import('@playwright/test').Page, view: 'words' |
 async function scrollPanel(page: import('@playwright/test').Page, view: 'words' | 'lines', top: number) {
   return inClosedRoot(page, RAIL_ROOT, function (this: ParentNode, arg: [string, number]) {
     const panel = this.querySelector(`#kivara-rail-body-${arg[0]}`);
-    const scroller = panel?.querySelector('[class*="overflow-y-auto"]') as HTMLElement | null;
+    const scroller = panel?.querySelector('[data-kvl-words-scroll]') as HTMLElement | null;
     if (!scroller) return -1;
     if (scroller.scrollHeight <= scroller.clientHeight) return -2;
     scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: arg[1] }));
@@ -92,7 +92,7 @@ async function scrollPanel(page: import('@playwright/test').Page, view: 'words' 
 async function scrollOf(page: import('@playwright/test').Page, view: 'words' | 'lines') {
   return inClosedRoot(page, RAIL_ROOT, function (this: ParentNode, which: string) {
     const panel = this.querySelector(`#kivara-rail-body-${which}`);
-    return Math.round(panel?.querySelector('[class*="overflow-y-auto"]')?.scrollTop ?? -1);
+    return Math.round(panel?.querySelector('[data-kvl-words-scroll]')?.scrollTop ?? -1);
   }, view as string);
 }
 
@@ -158,6 +158,29 @@ test('a scrolled words list comes back where it was', async ({ context }) => {
     await clickInRoot(page, PANEL_HOST, RAIL_TAB.words);
     await page.waitForTimeout(300);
     expect(await scrollOf(page, 'words'), 'and the list puts it back').toBeCloseTo(wordsScroll, 0);
+  } finally {
+    await page.close();
+  }
+});
+
+test('a list the user left at the TOP stays at the top', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await openRail(context);
+  try {
+    await clickInRoot(page, PANEL_HOST, RAIL_TAB.words);
+    await waitForHits(page, PANEL_HOST, wordsPainted, 'the words view listed the episode vocabulary');
+    // Down and then all the way back up: the LAST position is the one the view
+    // owes the user. Restoring the remembered 300 here would be the same jump
+    // in the opposite direction.
+    expect(await scrollPanel(page, 'words', 300), 'the list moved down').toBeGreaterThan(0);
+    expect(await scrollPanel(page, 'words', 0), 'and back to the top').toBe(0);
+
+    await clickInRoot(page, PANEL_HOST, RAIL_TAB.lines);
+    await page.waitForTimeout(300);
+    await clickInRoot(page, PANEL_HOST, RAIL_TAB.words);
+    await page.waitForTimeout(300);
+
+    expect(await scrollOf(page, 'words'), 'still where the user left it').toBe(0);
   } finally {
     await page.close();
   }

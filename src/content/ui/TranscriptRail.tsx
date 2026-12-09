@@ -58,7 +58,7 @@ import {
 } from '../../ui/primitives/settings-primitives';
 import { inputCls } from '../../ui/primitives/controls';
 import { useLongPress } from '../../ui/hooks/useLongPress';
-import { EpisodeWords, buildEpisodeVocabulary, type EpisodeWord } from './EpisodeWords';
+import { EpisodeWords, buildEpisodeVocabulary, type EpisodeSaveWord, type EpisodeWord } from './EpisodeWords';
 import { normalizeStatusKey } from '../../shared/study/wordStatus';
 import type { CreateCardKind } from '../../shared/types';
 import { WordPopover } from './WordPopover';
@@ -308,9 +308,25 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (follow) setFollow(false);
   };
   const listRef = useRef<HTMLDivElement>(null);
-  /** Where the Frases list was left: the view is rebuilt on every tab switch,
-   *  so without this the scroll (and the sweep that follows it) starts at 0. */
+  /** Where each list was left. The RAIL measures it at the instant of the
+   *  switch — a hidden scroller is clamped to 0 and that scroll event coalesces
+   *  with the user's own last one (measured: a scroll listener only ever saw
+   *  `top=0`), so a listener cannot be the source of truth. */
   const savedScrollRef = useRef(0);
+  const wordsScrollRef = useRef(0);
+  const selectView = useCallback((next: RailView) => {
+    // ONLY the view that is leaving: it is the one still on screen and therefore
+    // the only one whose offset is real. Reading the other one here would take
+    // the CLAMP it got when it was hidden (measured: the returning switch read
+    // `L=0` and overwrote the 260 it had just recorded).
+    if (view === 'lines') {
+      savedScrollRef.current = listRef.current?.scrollTop ?? savedScrollRef.current;
+    } else {
+      const wordsScroller = asideRef.current?.querySelector<HTMLElement>('[data-kvl-words-scroll]');
+      wordsScrollRef.current = wordsScroller?.scrollTop ?? wordsScrollRef.current;
+    }
+    onViewChange(next);
+  }, [onViewChange, view]);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tabRefs = useRef<Partial<Record<RailView, HTMLButtonElement | null>>>({});
   const viewIndex = Math.max(0, VIEWS.findIndex((candidate) => candidate.id === view));
@@ -478,12 +494,22 @@ export function TranscriptRail(props: TranscriptRailProps) {
   // Coming back from «Palabras»: restore the position BEFORE paint (the mock
   // does the same with `savedScrollTopRef` + `useLayoutEffect`). While the
   // playhead owns the scroll (`follow`), the effect above wins instead.
+  // «Arrived here» — a DIFFERENT ref from `prevViewRef` above, which the follow
+  // effect reads one pass late on purpose. This one exists because the effect
+  // also runs when `follow` flips (a wheel turns it off), and writing the
+  // remembered offset at that moment threw away the offset the user had just
+  // scrolled to (measured: `restore target=0 now=260` right after the wheel).
+  const arrivedViewRef = useRef(view);
   useLayoutEffect(() => {
-    if (view !== 'lines' || follow) return;
+    const arrived = arrivedViewRef.current !== view;
+    arrivedViewRef.current = view;
+    if (!arrived || view !== 'lines' || follow) return;
     const list = listRef.current;
     if (!list) return;
     const target = savedScrollRef.current;
-    if (target > 0 && Math.abs(list.scrollTop - target) >= 2) list.scrollTop = target;
+    // `0` included on purpose: a user who scrolled back to the top must not be
+    // thrown back down to where the list used to be.
+    if (Math.abs(list.scrollTop - target) >= 2) list.scrollTop = target;
   }, [view, follow]);
 
   const goToHit = (direction: 1 | -1) => {
@@ -676,6 +702,19 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const wordsRef = useRef<EpisodeWord[]>([]);
   if (builtWords) wordsRef.current = builtWords;
   const words = builtWords ?? wordsRef.current;
+  // `EpisodeWords` is `memo`: an inline arrow here re-rendered the whole list —
+  // and its scroller is the one that has to survive a tab switch.
+  const seekFromWords = useCallback((index: number) => {
+    setFollow(true);
+    onSeek(index);
+  }, [onSeek]);
+  const saveFromWords = useCallback((cueIndex: number, word: EpisodeSaveWord) => {
+    if (!onSaveWord) return;
+    const sentence = contextSentence(contextCues, cueIndex, word.offset, lang).text
+      || cues[cueIndex]?.text
+      || '';
+    onSaveWord(word.text, sentence);
+  }, [onSaveWord, contextCues, lang, cues]);
 
   return (
     <aside
@@ -821,14 +860,14 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 aria-selected={selected}
                 aria-controls={selected ? `kivara-rail-body-${candidate.id}` : undefined}
                 tabIndex={selected ? 0 : -1}
-                onClick={() => onViewChange(candidate.id)}
+                onClick={() => selectView(candidate.id)}
                 onKeyDown={(event) => {
                   const direction =
                     event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
                   if (direction === 0) return;
                   event.preventDefault();
                   const next = VIEWS[(viewIndex + direction + VIEWS.length) % VIEWS.length].id;
-                  onViewChange(next);
+                  selectView(next);
                   requestAnimationFrame(() => tabRefs.current[next]?.focus());
                 }}
                 className={`kvl-control-text kvl-press relative z-10 flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-7.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
@@ -876,18 +915,15 @@ export function TranscriptRail(props: TranscriptRailProps) {
           <EpisodeWords
             words={words}
             study={study}
-            onSeek={(index: number) => { setFollow(true); onSeek(index); }}
+            onSeek={seekFromWords}
             lang={lang}
             translation={translation}
             capturing={capturing}
-            onSaveWord={onSaveWord
-              ? (cueIndex, word) => {
-                const sentence = contextSentence(contextCues, cueIndex, word.offset, lang).text
-                  || cues[cueIndex]?.text
-                  || '';
-                onSaveWord(word.text, sentence);
-              }
-              : undefined}
+            onSaveWord={onSaveWord ? saveFromWords : undefined}
+            // The rail keeps both views mounted and hides the other: this panel
+            // restores the offset the rail measured when it left the screen.
+            active={view === 'words'}
+            restoreScroll={wordsScrollRef.current}
           />
         </div>
       <div
@@ -991,7 +1027,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
 
           <div
             ref={listRef}
-            onScroll={(event) => { savedScrollRef.current = event.currentTarget.scrollTop; }}
+
             onWheel={stopFollow}
             onTouchMove={stopFollow}
             onKeyDown={(event) => {
