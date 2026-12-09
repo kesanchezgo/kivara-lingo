@@ -5,6 +5,7 @@ import { formatRankBand } from '../../../shared/frequency';
 import type { AnkiMapping, FieldSource } from '../../../shared/types';
 import type { PreviewData } from '../../../shared/preview-data';
 import { detectFieldSource } from '../../../shared/anki-field-detect';
+import { MODEL_TEMPLATES } from '../../../shared/anki-model';
 import { extensionAssetUrl } from '../../../ui/asset-url';
 import cinemaScene from '../../../assets/player-scene-cinema.png';
 
@@ -351,13 +352,13 @@ function TemplateSide({
 }
 
 function GenericSide({
-  fields, side, v, card,
+  model, fields, side, v, card,
 }: {
-  fields: string[]; side: 'front' | 'back'; v: FieldOf; card: CardPreviewData;
+  model: string; fields: string[]; side: 'front' | 'back'; v: FieldOf; card: CardPreviewData;
 }) {
-  // No template bundled for this model: first field on the front, every field
-  // on the back.
-  const tpl = {
+  // A note type we know (Basic, Cloze, Migaku…) gets its OWN template; only an
+  // unknown one falls back to first-field-on-the-front, every-field-on-the-back.
+  const tpl = MODEL_TEMPLATES[model] ?? {
     front: fields[0] ? `{{${fields[0]}}}` : '',
     back: ['{{FrontSide}}<hr id=answer>', ...fields.slice(1).map((f) => `{{${f}}}`)].join('<br>'),
   };
@@ -403,5 +404,5 @@ export function CardFace({
   if (mapping.modelName === 'KivaraLingo') {
     return side === 'front' ? <KivaraFront v={v} card={card} /> : <KivaraBack v={v} card={card} />;
   }
-  return <GenericSide fields={fields} side={side} v={v} card={card} />;
+  return <GenericSide model={mapping.modelName} fields={fields} side={side} v={v} card={card} />;
 }

@@ -7,7 +7,7 @@
  * pointer arrived, because the hover bridge no longer covered the gap. The
  * tests below fail against that build and hold the fixes:
  *
- *   • the card's height for a low-content word stays ≤ 380 px;
+ *   • the card's height for a low-content word stays ≤ chrome + 420 px;
  *   • the card is centred on the word (within the frame's limits);
  *   • a human path from the word to «Guardar» keeps the card open and the
  *     click lands (the save reaches the registry).
@@ -50,7 +50,7 @@ async function openDual(context: import('@playwright/test').BrowserContext) {
   return page;
 }
 
-test('the card is centred on the word and stays ≤ 380 px for a low-content word', async ({ context }) => {
+test('the card is centred on the word and stays within its body cap for a low-content word', async ({ context }) => {
   test.setTimeout(120_000);
   const page = await openDual(context);
   try {
@@ -72,8 +72,10 @@ test('the card is centred on the word and stays ≤ 380 px for a low-content wor
     const boxes = await boxesOf(page, VIDEO_HOST);
     const card = boxes.card!;
     const tok2 = (await boxesOf(page, VIDEO_HOST)).tokens.find((t) => t.text === 'test')!;
-    // Low-content word: the reserved card never exceeds ~380 px.
-    expect(card.height, `the card is ${Math.round(card.height)} px tall`).toBeLessThanOrEqual(380);
+    // Low-content word: the reserved card never exceeds the prototype's own
+    // cap — its BODY is `max-h-[420px]` and the chrome rides on top of it, so
+    // the whole card is capped at chrome (≈96 px) + 420.
+    expect(card.height, `the card is ${Math.round(card.height)} px tall`).toBeLessThanOrEqual(520);
     // Centred on the word (this word sits mid-plate, so the clamp cannot
     // shift the card): the centres must agree within 24 px.
     const cardCenterX = card.x + card.width / 2;

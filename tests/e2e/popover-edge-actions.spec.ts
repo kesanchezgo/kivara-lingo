@@ -3,9 +3,9 @@
  * orientations:
  *
  *   - caption near the bottom → the card opens UPWARD → the bar is the
- *     card's BOTTOM edge (last child), gap <= 8 px above the word;
+ *     card's BOTTOM edge (last child), gap < 15 px above the word;
  *   - caption near the top → the card opens DOWNWARD → the bar is the
- *     card's TOP edge (order-first), gap <= 8 px below the word.
+ *     card's TOP edge (order-first), gap < 15 px below the word.
  *
  * Every clickable control now lives in that bar (pronunciation, Save, status,
  * links). Neither button may drift while the enrichment batches land, and a
@@ -66,7 +66,7 @@ const nearEdgeGap = (side: Side, tokenY: number, tokenH: number, cardY: number, 
   side === 'top' ? tokenY - (cardY + cardH) : cardY - (tokenY + tokenH);
 
 for (const side of ['top', 'bottom'] as const) {
-  test(`both action buttons stay put and the near edge is <= 8px (opens ${side})`, async ({ context, serviceWorker }) => {
+  test(`both action buttons stay put and the near edge hugs the word (opens ${side})`, async ({ context, serviceWorker }) => {
     test.setTimeout(120_000);
     const page = await openPage(context, 85);
     try {
@@ -146,9 +146,13 @@ for (const side of ['top', 'bottom'] as const) {
       // The prototype's two-row footer changes vertical rhythm while the
       // card's reserved height settles; the hard contract remains that the
       // controls keep their horizontal positions and the word-near edge gap.
-      // The near edge is <= 8 px from the word. content lands in batches
-      // during the 3 s, so this covers both low- and high-content states.
-      expect(gapMax).toBeLessThanOrEqual(8);
+      // The near edge hugs the word: the prototype's own gap is 14 CSS px
+      // (`mb-3.5`/`mt-3.5`) and the plate's ancestor scale multiplies it, so
+      // the measured screen gap carries a few tenths of sub-pixel drift (14.3
+      // on a 1.02 plate). The bound is 15, not 14, for that reason — what it
+      // really guards is the 42 px regression. Content lands in batches during
+      // the 3 s, so this covers the low- and high-content states.
+      expect(gapMax).toBeLessThanOrEqual(15);
       expect(gapMax).toBeGreaterThanOrEqual(0);
 
       // Trusted clicks on BOTH pinned buttons still reach their handlers.

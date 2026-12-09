@@ -34,6 +34,26 @@ export interface AnkiCardTemplate {
   Back: string;
 }
 
+/**
+ * The templates of the note types a learner is most likely to already have, in
+ * Anki's own syntax. AnkiConnect hands the real `modelTemplates` when it is
+ * connected; this is the fallback the card preview draws with — the same three
+ * the prototype keeps (`mocks/anki.ts`). Without it the preview falls back to
+ * "first field on the front, the rest on the back", which puts the WORD where a
+ * Migaku card shows its sentence, and a Cloze note loses its `{{cloze:}}` gap.
+ *
+ * KivaraLingo is deliberately absent: it is the note type Kivara installs and
+ * its design is drawn by the preview itself (`CardPreview`), not by a template.
+ */
+export const MODEL_TEMPLATES: Record<string, { front: string; back: string }> = {
+  Basic: { front: '{{Front}}', back: '{{FrontSide}}<hr id=answer>{{Back}}' },
+  Cloze: { front: '{{cloze:Text}}', back: '{{cloze:Text}}<br>{{Extra}}' },
+  Migaku: {
+    front: '{{sentence}}<br>{{audio}}',
+    back: '{{FrontSide}}<hr id=answer>{{word}}<br>{{definition}}<br>{{picture}}',
+  },
+};
+
 export interface AnkiModelDefinition {
   modelName: string;
   inOrderFields: string[];
