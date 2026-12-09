@@ -793,6 +793,19 @@ export function PlayerBar({
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
   }, [speed, onSpeed]);
+  // The bar-level guard the prototype also keeps: a wheel over ANY of its wheel
+  // controls must not scroll the page under it (YouTube scrolls the document
+  // when a video's own controls swallow nothing). React registers `onWheel` as
+  // passive, so this is a native, non-passive listener on the bar itself.
+  useEffect(() => {
+    const el = barRef.current;
+    if (!el) return;
+    const guard = (event: WheelEvent) => {
+      if ((event.target as HTMLElement | null)?.closest('[data-wheel-control]')) event.preventDefault();
+    };
+    el.addEventListener('wheel', guard, { passive: false });
+    return () => el.removeEventListener('wheel', guard);
+  }, []);
   const replay = useLongPress(onReplay, onReplaySlow);
   // Shortcut hints, exactly like StudyBar: the user's live combo, formatted
   // by the one helper so both bars read the same.
@@ -1086,9 +1099,12 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             <button
               type="button"
               data-wheel-control
+              data-kvl-speed-pill=""
               onClick={() => setOpenPopover((open) => (open === 'speed' ? null : 'speed'))}
               aria-expanded={openPopover === 'speed'}
-              aria-label={t('rail.speed')}
+              // WCAG 2.5.3: the visible text (the rate) has to be part of the
+              // accessible name — «Velocidad» alone does not contain «1×».
+              aria-label={`${fmtSpeed(speed)} · ${t('rail.speed')}`}
               title={speedTitle}
               className={`kvl-num h-7.5 min-w-[40px] px-2.5 rounded-full text-[12px] font-medium flex items-center justify-center kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
                 speed !== 1 || openPopover === 'speed'
