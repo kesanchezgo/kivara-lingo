@@ -199,7 +199,7 @@ function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
   const sentence = v('sentence');
   const wordAudio = v('word audio');
   return (
-    <div className="kvl-ui font-sans flex-1 flex flex-col min-h-[230px]">
+    <div className="kvl-ui flex-1 flex flex-col min-h-[230px]">
       <div className="flex items-center justify-between min-h-8">
         <EyebrowTag dot>{t('cards.tplTarget')}</EyebrowTag>
         {wordAudio.kind === 'audio' && <AudioDot what="word" />}
@@ -238,7 +238,7 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
   const translation = v('translation');
   const source = v('source');
   return (
-    <div className="kvl-ui font-sans space-y-3">
+    <div className="kvl-ui space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <EyebrowTag>{t('cards.tplVocab')}</EyebrowTag>
@@ -363,7 +363,7 @@ function GenericSide({
   };
   const frontEmpty = templateFields(tpl.front).every((f) => isEmpty(v(f)));
   return (
-    <div className="kvl-ui font-sans min-h-[160px] flex flex-col items-center justify-center text-center text-[16px] leading-relaxed text-zinc-800 dark:text-zinc-100 break-words">
+    <div className="kvl-ui min-h-[160px] flex flex-col items-center justify-center text-center text-[16px] leading-relaxed text-zinc-800 dark:text-zinc-100 break-words">
       {side === 'front' && frontEmpty
         ? <EmptyFront />
         : (
