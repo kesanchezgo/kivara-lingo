@@ -11,6 +11,9 @@
 import { tAll, keysWithPrefix } from '../../../shared/i18n';
 import { SHORTCUT_DEFS } from '../../../shared/shortcuts';
 
+/** The quick-access section key, referenced by most groups. */
+const QUICK_ACCESS = 'set.quickAccess';
+
 export type SearchId =
   | 'q-theme' | 'q-reading' | 'q-translation' | 'q-pause' | 'q-autopause' | 'q-listen' | 'q-condense' | 'q-autotrack' | 'q-sounds'
   | 'lang' | 'translate' | 'translate-tokens' | 'dict' | 'vip' | 'ai' | 'tts'
@@ -27,17 +30,17 @@ const INDEX: Record<SearchId, Entry> = {
     keys: ['set.themeLabel', 'set.themeDesc', 'set.themeLight', 'set.themeDark'],
     extra: ['tema', 'theme', 'apariencia', 'appearance', 'claro', 'oscuro', 'light', 'dark'],
   },
-  'q-reading': { keys: ['set.quickAccess', 'set.readingMode', 'set.hideHoverDesc', 'set.noPopovers', 'set.learningHint'] },
-  'q-translation': { keys: ['set.quickAccess', 'tr.title', 'tr.desc', 'tr.visible', 'tr.blur', 'tr.hidden'], extra: ['bilingüe', 'bilingual', 'subtítulo doble', 'dual'] },
-  'q-pause': { keys: ['set.quickAccess', 'ovl.pauseOnHover', 'set.pauseOnLookupDesc'] },
-  'q-autopause': { keys: ['set.quickAccess', 'rail.autoPause', 'rail.autoPauseHint'] },
-  'q-listen': { keys: ['set.quickAccess', 'listen.title', 'listen.desc'], extra: ['escuchar', 'listening', 'comprensión auditiva'] },
+  'q-reading': { keys: [QUICK_ACCESS, 'set.readingMode', 'set.hideHoverDesc', 'set.noPopovers', 'set.learningHint'] },
+  'q-translation': { keys: [QUICK_ACCESS, 'tr.title', 'tr.desc', 'tr.visible', 'tr.blur', 'tr.hidden'], extra: ['bilingüe', 'bilingual', 'subtítulo doble', 'dual'] },
+  'q-pause': { keys: [QUICK_ACCESS, 'ovl.pauseOnHover', 'set.pauseOnLookupDesc'] },
+  'q-autopause': { keys: [QUICK_ACCESS, 'rail.autoPause', 'rail.autoPauseHint'] },
+  'q-listen': { keys: [QUICK_ACCESS, 'listen.title', 'listen.desc'], extra: ['escuchar', 'listening', 'comprensión auditiva'] },
   'q-condense': {
     keys: ['condense.title', 'condense.desc'],
     extra: ['silencios', 'silence', 'condensar', 'condense', 'skip'],
   },
-  'q-autotrack': { keys: ['set.quickAccess', 'set.autoSubtitle', 'set.autoSubtitleDesc'], extra: ['subtítulos', 'pista', 'idioma', 'subtitles', 'track'] },
-  'q-sounds': { keys: ['set.quickAccess', 'set.sounds', 'set.soundsDesc'], extra: ['audio', 'sonido'] },
+  'q-autotrack': { keys: [QUICK_ACCESS, 'set.autoSubtitle', 'set.autoSubtitleDesc'], extra: ['subtítulos', 'pista', 'idioma', 'subtitles', 'track'] },
+  'q-sounds': { keys: [QUICK_ACCESS, 'set.sounds', 'set.soundsDesc'], extra: ['audio', 'sonido'] },
   lang: {
     keys: ['set.languageSection', 'set.langDesc', 'set.learningLang', 'set.myLang', 'set.learningAudioLabel', 'set.autoTrackDesc',
       'lang.en', 'lang.es', 'lang.fr', 'lang.de', 'lang.it', 'lang.pt', 'lang.ru', 'lang.ja', 'lang.ko', 'lang.zh'],

@@ -25,6 +25,9 @@ import {
 } from '../platform-adapters/netflix-main-bridge';
 import type { TimedTextTrackInfo } from '../platform-adapters/timed-text';
 
+/** Idle row skin of the track list. */
+const SOFT = 'text-zinc-300 hover:bg-white/[0.06] hover:text-white';
+
 const TRANSLATIONS = ['visible', 'blur', 'hidden'] as const;
 
 export interface PlayerTrackPopoverProps {
@@ -157,7 +160,7 @@ export function PlayerTrackPopover({
                   aria-checked={active}
                   onClick={() => chooseAudio(track)}
                   className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                    active ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                    active ? 'bg-indigo-500/20 text-indigo-200' : SOFT
                   }`}
                 >
                   <span className="w-3.5 shrink-0">{active && <Check size={13} weight="bold" />}</span>
@@ -180,7 +183,7 @@ export function PlayerTrackPopover({
               aria-checked={subtitleCurrent === null}
               onClick={() => chooseSubtitle(null)}
               className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                subtitleCurrent === null ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                subtitleCurrent === null ? 'bg-indigo-500/20 text-indigo-200' : SOFT
               }`}
             >
               <span className="w-3.5 shrink-0">{subtitleCurrent === null && <Check size={13} weight="bold" />}</span>
@@ -197,7 +200,7 @@ export function PlayerTrackPopover({
                   aria-checked={active}
                   onClick={() => chooseSubtitle(track.trackId ?? null)}
                   className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                    active ? 'bg-indigo-500/20 text-indigo-200' : 'text-zinc-300 hover:bg-white/[0.06] hover:text-white'
+                    active ? 'bg-indigo-500/20 text-indigo-200' : SOFT
                   }`}
                 >
                   <span className="w-3.5 shrink-0">{active && <Check size={13} weight="bold" />}</span>

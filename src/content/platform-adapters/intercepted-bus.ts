@@ -34,6 +34,9 @@ import {
   pickBestTrack,
 } from './dash-subtitle-loader';
 
+/** Logged when a subtitle-track listener throws. */
+const TRACK_THREW = '[Kivara Lingo] track listener threw';
+
 const EVENT = 'kivara-lingo:subtitle-track';
 const MPD_EVENT = 'kivara-lingo:dash-manifest';
 
@@ -238,7 +241,7 @@ window.addEventListener('message', (event) => {
     try {
       l(next);
     } catch (err) {
-      console.warn('[Kivara Lingo] track listener threw', err);
+      console.warn(TRACK_THREW, err);
     }
   });
 
@@ -417,7 +420,7 @@ async function handleNetflixManifest(
       try {
         l(tTrack);
       } catch (err) {
-        console.warn('[Kivara Lingo] track listener threw', err);
+        console.warn(TRACK_THREW, err);
       }
     });
   } catch {
@@ -570,7 +573,7 @@ async function downloadAndPublishDashTrack(
     try {
       l(tTrack);
     } catch (err) {
-      console.warn('[Kivara Lingo] track listener threw', err);
+      console.warn(TRACK_THREW, err);
     }
   });
 }
@@ -649,7 +652,7 @@ async function maybeFetchTranslatedTrack(
       try {
         l(tTrack);
       } catch (err) {
-        console.warn('[Kivara Lingo] track listener threw', err);
+        console.warn(TRACK_THREW, err);
       }
     });
   } catch (err) {

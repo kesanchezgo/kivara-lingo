@@ -246,6 +246,12 @@ export class ShadowHost {
     hostElement.style.zIndex = '2147483647'; // Max int32 z-index
     hostElement.style.pointerEvents = 'none';
     hostElement.style.contain = 'layout style';
+    // The video host IS the player's box, so the captions can size themselves
+    // against it (`cqw`) the way the native ones do — the prototype clamps the
+    // plate font at a 960 px reference width. Layout containment is already on
+    // (the shorthand above), so this only adds the inline-size axis the query
+    // needs; the host is width:100%, its size was never content-driven.
+    if (options.isOverlay) hostElement.style.containerType = 'inline-size';
 
     container.appendChild(hostElement);
 

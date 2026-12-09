@@ -38,6 +38,9 @@ import { FrequencyBadge, useWordRank } from './FrequencyBadge';
 import { LanguageMismatchNotice } from './language-mismatch';
 import { eventPathIsEditable } from '../utils/keyboard';
 import { eventClosedRoot } from '../shadow-host';
+
+/** The muted label skin shared by every AI detail row. */
+const MUTED = 'font-medium text-zinc-500 dark:text-zinc-400';
 type CompactStatus = 'new' | 'learning' | 'known';
 
 /** Shared skin: one copy for every element that wears it (§8). */
@@ -1025,7 +1028,7 @@ export function WordPopover({
             <span className="kvl-display text-zinc-900 dark:text-white font-bold text-[17px] leading-5 normal-case">{headword}</span>
             {showLemma && (
               <span
-                className="text-[11.5px] leading-4 font-medium text-zinc-500 dark:text-zinc-400 normal-case"
+                className={`text-[11.5px] leading-4 ${MUTED} normal-case`}
                 title={t('popover.lemmaTitle', { lemma: resolvedLemma })}
               >
                 → {resolvedLemma}
@@ -1227,22 +1230,22 @@ export function WordPopover({
               <>
                 {ai?.synonyms && ai.synonyms.length > 0 && (
                   <div className={CLS_WORDPO_1}>
-                    <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('popover.synonymsPrefix')}</span>{ai.synonyms.join(', ')}
+                    <span className={MUTED}>{t('popover.synonymsPrefix')}</span>{ai.synonyms.join(', ')}
                   </div>
                 )}
                 {ai?.collocations && ai.collocations.length > 0 && (
                   <div className={CLS_WORDPO_1}>
-                    <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.collocations')}: </span>{ai.collocations.join(', ')}
+                    <span className={MUTED}>{t('wp.collocations')}: </span>{ai.collocations.join(', ')}
                   </div>
                 )}
                 {ai?.nuancedTranslation && (
                   <div className={CLS_WORDPO_1}>
-                    <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.nuance')}: </span>{ai.nuancedTranslation}
+                    <span className={MUTED}>{t('wp.nuance')}: </span>{ai.nuancedTranslation}
                   </div>
                 )}
                 {ai?.register && (
                   <div className={CLS_WORDPO_1}>
-                    <span className="font-medium text-zinc-500 dark:text-zinc-400">{t('wp.register')}: </span>{ai.register}
+                    <span className={MUTED}>{t('wp.register')}: </span>{ai.register}
                   </div>
                 )}
                 {resolved.aiError && !ai && (
