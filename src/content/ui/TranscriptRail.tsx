@@ -1027,6 +1027,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
 
           <div
             ref={listRef}
+            data-kvl-lines-scroll=""
 
             onWheel={stopFollow}
             onTouchMove={stopFollow}

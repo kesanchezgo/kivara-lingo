@@ -75,7 +75,9 @@ function Chip({ label, name, title, icon, onClick, pressed, witness = false }: {
       {...(witness ? { 'data-kvl-listen-witness': '' } : {})}
       className={CHIP}
     >
-      {icon}
+      {/* Every chip's icon wears the same indigo, so the call sites say only
+          which glyph and how big. */}
+      <span className="text-indigo-300">{icon}</span>
       <span>{label}</span>
     </button>
   );
@@ -192,7 +194,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
               label={t('player.modeListenChip')}
               name={turnOffListenTitle}
               title={turnOffListenTitle}
-              icon={<Ear size={13} className="text-indigo-300" />}
+              icon={<Ear size={13} />}
               onClick={() => setStudy((prev) => ({ ...prev, listenFirst: false }))}
               pressed
               witness
@@ -205,7 +207,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
                 label={t('set.readingMode')}
                 name={t('set.readingMode')}
                 title={t('player.modeTurnOffTitle', { mode: t('set.readingMode') })}
-                icon={<GraduationCap size={13.5} className="text-indigo-300" />}
+                icon={<GraduationCap size={13.5} />}
                 onClick={() => setMode('learning')}
                 pressed
               />
@@ -215,7 +217,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
                 label={t('condense.short')}
                 name={t('condense.title')}
                 title={t('player.modeTurnOffTitle', { mode: t('condense.short') })}
-                icon={<Zap size={13} className="text-indigo-300" />}
+                icon={<Zap size={13} />}
                 onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: false }))}
                 pressed
               />
@@ -225,7 +227,7 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
                 label={t('ovl.joinMwe')}
                 name={t('ovl.joinMwe')}
                 title={t('overlay.rejoinAllTitle')}
-                icon={<Link2 size={14} className="text-indigo-300" />}
+                icon={<Link2 size={14} />}
                 onClick={onRejoinAll}
               />
             )}

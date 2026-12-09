@@ -1159,6 +1159,8 @@ export function SubtitleOverlay({
   // card open; when it is faded out its buttons must leave the tab order.
   const toolbarOpen = isHovered && hoveredKey === null && !reading && !selectionText && !shadowingOpen;
   const fontSize = subtitleStyles.fontSize ?? 24;
+  /** The cue plate's own entrance, worn by the reading and the learning pass. */
+  const CUE_FADE = 'kvl-cue-fade block w-full';
 
   return (
     <>
@@ -1427,9 +1429,9 @@ export function SubtitleOverlay({
           }}
         >
           {reading ? (
-            <span key={sourceText} className="kvl-cue-fade block w-full" style={blurText(listenHide)}>{sourceText}</span>
+            <span key={sourceText} className={CUE_FADE} style={blurText(listenHide)}>{sourceText}</span>
           ) : (
-            <span key={sourceText} className="kvl-cue-fade block w-full" style={blurText(listenHide)}>
+            <span key={sourceText} className={CUE_FADE} style={blurText(listenHide)}>
               {tokens.map((tok, i) => {
                 // Non-speech: a description ([door slams]), a speaker tag
                 // (JOHN:) or music (♪ … ♪). It is SEEN — dimmed, exactly like
