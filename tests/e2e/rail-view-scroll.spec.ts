@@ -60,7 +60,7 @@ async function scrollerOf(page: import('@playwright/test').Page, view: 'words' |
   // travels as its argument.
   return inClosedRoot(page, RAIL_ROOT, function (this: ParentNode, which: string) {
     const panel = this.querySelector(`#kivara-rail-body-${which}`);
-    const scroller = panel?.querySelector('[data-kvl-words-scroll]') as HTMLElement | null;
+    const scroller = panel?.querySelector(`[data-kvl-${which}-scroll]`) as HTMLElement | null;
     if (!scroller) return null;
     const rect = scroller.getBoundingClientRect();
     return {
@@ -78,8 +78,9 @@ async function scrollerOf(page: import('@playwright/test').Page, view: 'words' |
  *  keep), then the offset itself. Returns the offset that stuck. */
 async function scrollPanel(page: import('@playwright/test').Page, view: 'words' | 'lines', top: number) {
   return inClosedRoot(page, RAIL_ROOT, function (this: ParentNode, arg: [string, number]) {
-    const panel = this.querySelector(`#kivara-rail-body-${arg[0]}`);
-    const scroller = panel?.querySelector('[data-kvl-words-scroll]') as HTMLElement | null;
+    const which = arg[0];
+    const panel = this.querySelector(`#kivara-rail-body-${which}`);
+    const scroller = panel?.querySelector(`[data-kvl-${which}-scroll]`) as HTMLElement | null;
     if (!scroller) return -1;
     if (scroller.scrollHeight <= scroller.clientHeight) return -2;
     scroller.dispatchEvent(new WheelEvent('wheel', { bubbles: true, deltaY: arg[1] }));
@@ -92,7 +93,7 @@ async function scrollPanel(page: import('@playwright/test').Page, view: 'words' 
 async function scrollOf(page: import('@playwright/test').Page, view: 'words' | 'lines') {
   return inClosedRoot(page, RAIL_ROOT, function (this: ParentNode, which: string) {
     const panel = this.querySelector(`#kivara-rail-body-${which}`);
-    return Math.round(panel?.querySelector('[data-kvl-words-scroll]')?.scrollTop ?? -1);
+    return Math.round(panel?.querySelector(`[data-kvl-${which}-scroll]`)?.scrollTop ?? -1);
   }, view as string);
 }
 
