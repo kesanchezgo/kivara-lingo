@@ -58,7 +58,7 @@ import {
 } from '../../ui/primitives/settings-primitives';
 import { inputCls } from '../../ui/primitives/controls';
 import { useLongPress } from '../../ui/hooks/useLongPress';
-import { EpisodeWords, buildEpisodeVocabulary } from './EpisodeWords';
+import { EpisodeWords, buildEpisodeVocabulary, type EpisodeWord } from './EpisodeWords';
 import { normalizeStatusKey } from '../../shared/study/wordStatus';
 import type { CreateCardKind } from '../../shared/types';
 import { WordPopover } from './WordPopover';
@@ -665,7 +665,17 @@ export function TranscriptRail(props: TranscriptRailProps) {
     setExplainLine(null);
     onClose();
   }, [onClose]);
-  const words = useMemo(() => (view === 'words' ? buildEpisodeVocabulary(cues, lang) : []), [view, cues, lang]);
+  // Built on demand — it tokenizes the whole episode — but NOT thrown away while
+  // the other view is showing: the words panel stays mounted (see below), and an
+  // empty list would clamp its scroll back to the top, which is exactly the
+  // «it scrolls from the start again» the owner reported.
+  const builtWords = useMemo(
+    () => (view === 'words' ? buildEpisodeVocabulary(cues, lang) : null),
+    [view, cues, lang],
+  );
+  const wordsRef = useRef<EpisodeWord[]>([]);
+  if (builtWords) wordsRef.current = builtWords;
+  const words = builtWords ?? wordsRef.current;
 
   return (
     <aside
@@ -849,13 +859,17 @@ export function TranscriptRail(props: TranscriptRailProps) {
         </div>
       )}
 
-      {view === 'words' ? (
-        <div
-          id="kivara-rail-body-words"
-          role="tabpanel"
-          aria-labelledby="kivara-rail-tab-words"
-          className="flex-1 min-h-0 flex flex-col"
-        >
+      {/* Both views stay MOUNTED and one is hidden, exactly like the prototype:
+          a view that unmounts loses its own scroll position (the words list is
+          its own scroller), and the cheap state — the query, the page, the fold
+          — survives a glance at the other tab. */}
+      <div
+        id="kivara-rail-body-words"
+        role="tabpanel"
+        aria-labelledby="kivara-rail-tab-words"
+        hidden={view !== 'words'}
+        className={`${view === 'words' ? 'flex kvl-view-enter' : 'hidden'} flex-1 min-h-0 flex-col`}
+      >
           {/* The words view is the SAME capture flow as the lines view: without
               these three the «+» fell back to a bare status write instead of
               creating the Anki card, and the i+1 pick lost its language. */}
@@ -876,13 +890,13 @@ export function TranscriptRail(props: TranscriptRailProps) {
               : undefined}
           />
         </div>
-      ) : (
-        <div
-          id="kivara-rail-body-lines"
-          role="tabpanel"
-          aria-labelledby="kivara-rail-tab-lines"
-          className={`${MARK_INK} flex-1 min-h-0 flex flex-col`}
-        >
+      <div
+        id="kivara-rail-body-lines"
+        role="tabpanel"
+        aria-labelledby="kivara-rail-tab-lines"
+        hidden={view !== 'lines'}
+        className={`${MARK_INK} ${view === 'lines' ? 'flex kvl-view-enter' : 'hidden'} flex-1 min-h-0 flex-col`}
+      >
           <div className="shrink-0 px-4 pt-3 pb-3 space-y-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
             {searchOpen ? (
               <div className="relative">
@@ -1058,7 +1072,6 @@ export function TranscriptRail(props: TranscriptRailProps) {
             )}
           </div>
         </div>
-      )}
 
       <div className="shrink-0 h-[52px] border-t border-black/[0.06] dark:border-white/[0.065] px-4 flex items-center justify-between gap-1.5">
         <div className={`${segTrack} min-w-0 gap-0.5`}>
