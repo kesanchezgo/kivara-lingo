@@ -959,7 +959,7 @@ export function PlayerBar({
         {/* ── Centre: the Kivara study capsule ───────────────────────────── */}
         <div
           data-kvl-study-capsule=""
-          className="justify-self-center flex items-center gap-0.5 rounded-xl bg-white/[0.06] ring-1 ring-white/[0.08] p-0.5"
+          className="kvl-cinema-pill relative justify-self-center flex items-center gap-1 rounded-full px-1.5 py-1"
         >
           <button type="button" onClick={onPrev} title={withCombo(t('shortcut.prev'), combo('prev'))} aria-label={t('shortcut.prev')} className={NAV}>
             <ChevronLeft size={14} weight="bold" />
