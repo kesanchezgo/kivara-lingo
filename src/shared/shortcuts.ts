@@ -27,6 +27,9 @@ export interface ShortcutDef {
   id: string;
   label: string;
   defaultCombo: string;
+  /** Daily use: the onboarding shows these and leaves the rest one click away;
+   *  Settings › Atajos lists them all. The prototype's own set (`data/shortcuts.ts`). */
+  essential: boolean;
 }
 
 /**
@@ -34,27 +37,27 @@ export interface ShortcutDef {
  * after import is honoured (a literal `label: t(key)` froze the import-time
  * language for the whole session).
  */
-function def(id: string, key: string, defaultCombo: string): ShortcutDef {
-  return { id, get label() { return t(key); }, defaultCombo };
+function def(id: string, key: string, defaultCombo: string, essential = false): ShortcutDef {
+  return { id, get label() { return t(key); }, defaultCombo, essential };
 }
 
 export const SHORTCUT_DEFS: ShortcutDef[] = [
-  def('save',    'shortcut.save',          'Ctrl+Shift+S'),
+  def('save',    'shortcut.save',          'Ctrl+Shift+S', true),
   def('toggle',  'shortcut.toggleSubs',    'Alt+C'),
-  def('replay',  'shortcut.replay',        'Alt+R'),
+  def('replay',  'shortcut.replay',        'Alt+R', true),
   def('recap',   'shortcut.recap',         'Alt+V'),
-  def('panel',   'shortcut.panel',         'Alt+K'),
+  def('panel',   'shortcut.panel',         'Alt+K', true),
   // ── F6: the nine page shortcuts (docs/REDESIGN-V2.md §3 H15) ───────────
   // Chrome allows at most four `suggested_key` entries per extension and the
   // manifest already uses all four, so these live only in the in-page keydown
   // handler (which honours `eventPathIsEditable`).
-  def('prev',       'shortcut.prev',         'Alt+A'),
+  def('prev',       'shortcut.prev',         'Alt+A', true),
   def('replaySlow', 'shortcut.replaySlow',   'Alt+Shift+R'),
   // D9: Alt+D is Chrome's "focus the address bar" on Windows and Linux and the
   // page never sees the keydown there. Alt+Z is the agreed replacement; a user
   // who prefers Alt+X rebinds it in Settings (their choice is preserved).
-  def('next',       'shortcut.next',         'Alt+Z'),
-  def('autoPause',  'shortcut.autoPause',    'Alt+Q'),
+  def('next',       'shortcut.next',         'Alt+Z', true),
+  def('autoPause',  'shortcut.autoPause',    'Alt+Q', true),
   def('loop',       'shortcut.loop',         'Alt+L'),
   def('slower',     'shortcut.slower',       'Alt+,'),
   def('faster',     'shortcut.faster',       'Alt+.'),
@@ -62,7 +65,7 @@ export const SHORTCUT_DEFS: ShortcutDef[] = [
   def('translation', 'shortcut.translation', 'Alt+B'),
   def('peek',       'shortcut.peek',         'Alt+W'),
   def('condense',   'shortcut.condense',     'Alt+G'),
-  def('rail',       'shortcut.rail',         'Alt+T'),
+  def('rail',       'shortcut.rail',         'Alt+T', true),
 ];
 export type ShortcutMap = Record<string, string>;
 

@@ -213,7 +213,11 @@ export function SettingsTab({
   const [packCount, setPackCount] = useState(0);
   // `??` + filter, not `||`: an atajo the user deliberately cleared ("") must
   // read as unassigned instead of falling back to its default combo.
+  // The prototype's own expression: the DAILY-USE shortcuts, not the first
+  // three of the catalogue (which were save/toggle/replay and said nothing
+  // about the ones the user actually reaches for).
   const keysSummary = SHORTCUT_DEFS
+    .filter((s) => s.essential)
     .map((s) => shortcutMap[s.id] ?? s.defaultCombo)
     .filter(Boolean)
     .slice(0, 3)
