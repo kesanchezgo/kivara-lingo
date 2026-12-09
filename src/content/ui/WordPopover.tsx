@@ -704,6 +704,10 @@ export function WordPopover({
       if (!geometryRef.current) {
         geometryRef.current = { chrome: el.offsetHeight - body.offsetHeight };
       }
+      // The prototype also clamps the card's OWN width against the frame
+      // (`Math.min(352, Math.max(260, room))`), so a narrow boundary — a small
+      // player — cannot leave the card overhanging it.
+      el.style.maxWidth = `${Math.min(352, Math.max(260, (b.width - pad * 2) / scale))}px`;
       const placement = computePopoverPlacement({
         parent: {
           top: pr.top,
