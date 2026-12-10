@@ -132,7 +132,13 @@ export function PlayerTrackPopover({
   // 228 the seventh audio row was cut by 9 px, which is what the owner saw as
   // «se corta y no está completo».
   const roomPx = Math.min(600, Math.max(240, availableAbovePx || 360));
-  const footerMaxPx = Math.max(120, roomPx - 215);
+  // The two ceilings ADD UP to the room, so the content always fits inside the
+  // menu (`overflow-hidden`: a footer below the box would simply disappear).
+  // The footer yields first and the columns keep their whole content — the
+  // seven audio tracks the owner saw cut — down to a 297 px room; below that
+  // (a toy player) they scroll, which is all that is physically left.
+  const footerMaxPx = Math.max(60, roomPx - 237);
+  const columnsMaxPx = roomPx - footerMaxPx;
 
   return (
     <div
@@ -164,7 +170,7 @@ export function PlayerTrackPopover({
            a flexible basis the flexbox sized this box up to 9 px short of its
            own content and cut the seventh audio track («se corta y no está
            completo»). A short room makes the FOOTER yield and scroll. */
-        <div className="kvl-popover-scroll min-h-0 shrink-0 grid grid-cols-2 divide-x divide-white/[0.08] overflow-y-auto">
+        <div className="kvl-popover-scroll min-h-0 shrink-0 grid grid-cols-2 divide-x divide-white/[0.08] overflow-y-auto" style={{ maxHeight: columnsMaxPx }}>
           {/* ── Audio ─────────────────────────────────────────────────── */}
           {/* Radio rows need a radiogroup PARENT: inside a plain section
               axe reports aria-required-parent on every row. */}

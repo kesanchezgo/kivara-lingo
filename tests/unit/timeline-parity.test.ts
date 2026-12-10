@@ -1,9 +1,10 @@
 /**
  * The timeline model and the shared i+1 rule.
  *
- *  - dialogue bands merge cues closer than 2.5 s, so intros/credits read as
- *    gaps at a glance (see the header of `timeline-model` for why the
- *    prototype's 1.4 s constant does not survive a real SDH track);
+ *  - dialogue bands merge cues up to 8 s apart (scene-level), so a spoken
+ *    scene reads as one block and intros/credits read as gaps at a glance
+ *    (see the header of `timeline-model` for why the prototype's 1.4 s
+ *    constant does not survive a real SDH track);
  *  - `cueIndexAt` answers the cue under the pointer (nearest in a gap);
  *  - i+1 is per LEMMA and excludes words already queued for retry, so a
  *    conjugated line marks identically in the rail and on the timeline.
@@ -16,28 +17,48 @@ import type { Token } from '../../src/content/nlp/tokenize';
 const cue = (start: number, end: number, text = 'line') => ({ start, end, text });
 
 describe('dialogue density bands', () => {
-  it('merges cues separated by <= 2.5 s and splits longer silences', () => {
+  it('merges cues up to 8 s apart and splits longer silences', () => {
     const bands = mergeDialogueBands([
       cue(0, 2_000),
-      cue(3_000, 5_000),   // 1 s gap → same band
-      cue(7_500, 9_000),   // exactly 2.5 s → same band
-      cue(12_000, 13_000), // 3 s gap → new band
+      cue(3_000, 5_000),    // 1 s gap → same band
+      cue(7_500, 9_000),    // 2.5 s gap (a real sentence gap) → same band
+      cue(17_000, 18_000),  // exactly 8 s → still the same band
+      cue(26_500, 28_000),  // 8.5 s gap → new band
     ]);
     expect(bands).toEqual([
-      { start: 0, end: 9_000 },
-      { start: 12_000, end: 13_000 },
+      { start: 0, end: 18_000 },
+      { start: 26_500, end: 28_000 },
     ]);
+  });
+
+  it('keeps a real SDH scene as ONE block, not one band per cue', () => {
+    // Measured shape of a real Netflix SDH track: ~2 s cues with ~2.6 s of
+    // silence between sentences. Under the prototype's 1.4 s this was 213
+    // slivers; the scene-level 8 s turns a whole scene into one block.
+    const LEN = 2_000;
+    const PITCH = LEN + 2_600; // 4.6 s start-to-start: every gap merges.
+    const scene = (count: number, from: number) =>
+      Array.from({ length: count }, (_, i) => cue(from + i * PITCH, from + i * PITCH + LEN));
+    const firstEnd = LEN + (25 - 1) * PITCH; // end of the 25-cue first scene
+    // A 12 s break — longer than the merge, so the next scene is its own band.
+    const secondStart = firstEnd + 12_000;
+    const bands = mergeDialogueBands([...scene(25, 0), ...scene(10, secondStart)]);
+    // 35 cues, only TWO spoken scenes: exactly the change this test guards.
+    expect(bands.length).toBe(2);
+    expect(bands[0]).toEqual({ start: 0, end: firstEnd });
+    expect(bands[1].start).toBe(secondStart);
   });
 
   it('ignores empty/backwards cues and sorts by start', () => {
     const bands = mergeDialogueBands([
-      cue(5_000, 6_000),
+      cue(25_000, 26_000),
       cue(0, 0),
       cue(1_000, 1_500),
     ]);
+    // 23.5 s apart → beyond the 8 s merge, so the sort still shows two bands.
     expect(bands).toEqual([
       { start: 1_000, end: 1_500 },
-      { start: 5_000, end: 6_000 },
+      { start: 25_000, end: 26_000 },
     ]);
   });
 });

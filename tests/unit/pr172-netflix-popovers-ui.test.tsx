@@ -165,6 +165,32 @@ const CATALOG: NetflixEpisodesCatalog = {
   ],
 };
 
+describe('PR #172 · the audio/subtitles menu fits the room it has', () => {
+  it('the columns keep the seven audio tracks and the footer yields', () => {
+    render(<PlayerTrackPopover onClose={vi.fn()} availableAbovePx={446} />);
+    const pop = document.querySelector<HTMLElement>('[data-kvl-track-popover]')!;
+    const columns = pop.querySelector<HTMLElement>('.grid')!;
+    const footer = pop.lastElementChild as HTMLElement;
+    // 446 px of room: the footer yields (446-237 = 209) and the columns keep
+    // their whole content (237 px: header + seven rows), which is the cut the
+    // owner reported.
+    expect(columns.style.maxHeight).toBe('237px');
+    expect(footer.style.maxHeight).toBe('209px');
+  });
+
+  it('in a room too short for both, the two ceilings still add up', () => {
+    render(<PlayerTrackPopover onClose={vi.fn()} availableAbovePx={234} />);
+    const pop = document.querySelector<HTMLElement>('[data-kvl-track-popover]')!;
+    const columns = pop.querySelector<HTMLElement>('.grid')!;
+    const footer = pop.lastElementChild as HTMLElement;
+    // Below 240 px of room the menu stops shrinking (its floor), so the room
+    // is 240 there: the footer keeps its 60 px floor and the columns take the
+    // rest — the content never overflows the menu (`overflow-hidden`).
+    expect(footer.style.maxHeight).toBe('60px');
+    expect(columns.style.maxHeight).toBe('180px');
+  });
+});
+
 describe('PR #172 · the episodes menu', () => {
   it('opens on the season of the episode being played, and marks it', async () => {
     render(<PlayerEpisodesPopover catalog={CATALOG} onClose={vi.fn()} />);

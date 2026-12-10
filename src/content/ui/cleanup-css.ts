@@ -371,6 +371,18 @@ export const NETFLIX_OWNED_HIDE_SELECTORS: readonly string[] = [
   '[data-uia="video-title"]',
   '.video-title',
   '.watch-video--video-title',
+  // The autoplay-blocked overlay. While playback has not started, Netflix
+  // paints the site's TITLE (a bare `<h2>Stranger Things</h2>` — the title here
+  // has NO `data-uia` and only a hashed Emotion class, so the overlay is the
+  // one stable anchor) and the giant centred play button INSIDE it. The app
+  // draws both its own title (`PlayerTopBar`) and its own play/pause control
+  // (`PlayerBar`), so the whole overlay is replaced. Hiding it never blanks
+  // the picture: the `<video>` lives in a SIBLING `video-canvas`, not here.
+  // `nfplayer-exit` ("Back to Browse") rides along — the bar paints a `‹`.
+  '.watch-video--autoplay-blocked',
+  // The big native play button, named explicitly so it stays hidden even if
+  // Netflix re-parents it out of the blocked overlay (the app owns play/pause).
+  '[data-uia="player-blocked-play"]',
   // The pause screen and the contextual buttons we re-render ourselves.
   '.watch-video--evidence-overlay-container',
   '[data-uia="evidence-overlay"]',
