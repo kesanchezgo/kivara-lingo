@@ -144,6 +144,12 @@ const SMALL_ON = `${SMALL} bg-indigo-500/[0.24] text-indigo-200 ring-1 ring-inse
 const SMALL_ACTIVE = `${SMALL} bg-white/[0.15] text-white`;
 const HIDE_AFTER_MS = 3000;
 const TEN_SECONDS_MS = 10_000;
+/**
+ * A stage click waits this long before it flips playback, so the two clicks of
+ * a double click (fullscreen) do not also toggle play/pause. The prototype's
+ * `onClick` + `onDoubleClick` net out to the same observable result.
+ */
+const DOUBLE_CLICK_GUARD_MS = 220;
 
 /**
  * `M:SS` up to an hour, `H:MM:SS` past it. A 62-minute episode reading "62:15"
@@ -207,9 +213,24 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   const savedSet = useMemo(() => new Set(savedCueIndices), [savedCueIndices]);
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragMs, setDragMs] = useState<number | null>(null);
+  /**
+   * The committed seek target, held on screen until the MEDIA arrives there.
+   *
+   * Without it the indicator snapped straight back to the OLD time on
+   * mouseup (`dragMs` cleared, but the 10 Hz clock and the async MAIN-world
+   * seek had not moved yet) and only jumped forward when the seek landed — the
+   * "marks, returns, then repaints" the owner measured. The prototype keeps the
+   * drag authoritative until the gesture ends (its clock IS the seek); a real
+   * player must keep it until the seek's own answer does.
+   */
+  const [pendingMs, setPendingMs] = useState<number | null>(null);
   const [hoverMs, setHoverMs] = useState<number | null>(null);
   const [bufferedMs, setBufferedMs] = useState(0);
-  const shown = dragMs ?? time;
+  const shown = dragMs ?? pendingMs ?? time;
+  /** How close the real clock must land before the pinned value yields. */
+  const SEEK_ARRIVAL_MS = 500;
+  /** Nothing arrived in this long: stop pinning (an unseekable target). */
+  const SEEK_SETTLE_TIMEOUT_MS = 5_000;
   const pct = duration > 0 ? Math.min(100, Math.max(0, (shown / duration) * 100)) : 0;
   /** Far from the dialogue, the prototype offers the way back (its
    *  `outsideScene`: 2 s before the first cue, 2.5 s after the last one). */
@@ -257,8 +278,23 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
 
   const commit = useCallback((value: number) => {
     setDragMs(null);
+    // Hold the requested point until the playhead really reaches it, so the
+    // indicator never flicks back to where the video still is.
+    setPendingMs(value);
     onSeek(value);
   }, [onSeek]);
+
+  // Drop the pinned value once the real clock arrives (or the seek never lands).
+  useEffect(() => {
+    if (pendingMs === null) return;
+    if (dragMs !== null) return;
+    if (Math.abs(time - pendingMs) <= SEEK_ARRIVAL_MS) {
+      setPendingMs(null);
+      return;
+    }
+    const handle = window.setTimeout(() => setPendingMs(null), SEEK_SETTLE_TIMEOUT_MS);
+    return () => window.clearTimeout(handle);
+  }, [time, pendingMs, dragMs]);
 
   useEffect(() => () => { dragCleanup.current?.(); }, []);
 
@@ -848,6 +884,15 @@ export function PlayerBar({
   // every menu toggle, so it reads the menu state through a ref.
   const openPopoverRef = useRef<'tracks' | 'episodes' | 'speed' | null>(null);
   openPopoverRef.current = openPopover;
+  // The stage listener (below) must not re-subscribe on every render —
+  // `toggleFullscreen` and the props are fresh closures each time — so the
+  // latest values travel in refs.
+  const capturingRef = useRef(capturing);
+  capturingRef.current = capturing;
+  const popupOpenRef = useRef(popupOpen);
+  popupOpenRef.current = popupOpen;
+  const onTogglePlayRef = useRef(onTogglePlay);
+  onTogglePlayRef.current = onTogglePlay;
   // PR #176: the combined selector covers both the modern and the legacy
   // Netflix control names, and the sticky answer survives the native bar's
   // idle teardown within one episode (resetKey = route + media source).
@@ -1009,6 +1054,46 @@ export function PlayerBar({
     }
     nativeClick('[data-uia^="control-fullscreen-"]', onWakeNative);
   };
+  // The stage listener closes over `toggleFullscreen` (a fresh closure each
+  // render); keep the latest one in a ref so the listener is bound once.
+  const toggleFullscreenRef = useRef(toggleFullscreen);
+  toggleFullscreenRef.current = toggleFullscreen;
+
+  /**
+   * The stage: one click on the video toggles play/pause, a double click asks
+   * for fullscreen — the prototype's `handleStageClick` /
+   * `handleStageDoubleClick` (`VideoPlayer.tsx`).
+   *
+   * It listens on the `<video>` ELEMENT, so only a click whose topmost element
+   * IS the stage reaches it: the caption plate, the word card, the tray and the
+   * menus all paint above the video and own their clicks, so nothing of ours is
+   * stolen. The two clicks of a double click are coalesced so the gesture does
+   * not also flip playback.
+   */
+  useEffect(() => {
+    if (!video) return;
+    let timer: number | null = null;
+    const cancel = () => {
+      if (timer !== null) { window.clearTimeout(timer); timer = null; }
+    };
+    const onClick = () => {
+      // A menu, a capture or a native popup owns the frame: the stage is inert
+      // (the prototype returns early for `openMenu` / `capture`).
+      if (capturingRef.current || openPopoverRef.current !== null || popupOpenRef.current) return;
+      // Second click of a double click: drop the pending toggle; `dblclick`
+      // handles the gesture.
+      if (timer !== null) { cancel(); return; }
+      timer = window.setTimeout(() => { timer = null; onTogglePlayRef.current(); }, DOUBLE_CLICK_GUARD_MS);
+    };
+    const onDblClick = () => { cancel(); toggleFullscreenRef.current(); };
+    video.addEventListener('click', onClick);
+    video.addEventListener('dblclick', onDblClick);
+    return () => {
+      cancel();
+      video.removeEventListener('click', onClick);
+      video.removeEventListener('dblclick', onDblClick);
+    };
+  }, [video]);
 
   return (
     <div

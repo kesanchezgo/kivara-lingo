@@ -170,14 +170,24 @@ export function PlayerTrackPopover({
            a flexible basis the flexbox sized this box up to 9 px short of its
            own content and cut the seventh audio track («se corta y no está
            completo»). A short room makes the FOOTER yield and scroll. */
-        <div className="kvl-popover-scroll min-h-0 shrink-0 grid grid-cols-2 divide-x divide-white/[0.08] overflow-y-auto" style={{ maxHeight: columnsMaxPx }}>
+        /* ONE scroll per COLUMN, not one for the pair. The wrapper used to be
+           the only `overflow-y-auto`, so dragging the audio list moved the
+           subtitles list too. Each column now is a flex column capped at
+           `columnsMaxPx` with its own `kvl-scroll` list, so the section header
+           (shrink-0) and the footer stay put and only the track list moves.
+           The wrapper keeps the cap for the layout test that reads it, and the
+           columns repeat it because `max-height` on a grid item's ancestor does
+           not constrain the item: it is the column's own cap that gives the
+           `flex-1` list a definite box to scroll inside. */
+        <div className="min-h-0 shrink-0 grid grid-cols-2 divide-x divide-white/[0.08]" style={{ maxHeight: columnsMaxPx }}>
           {/* ── Audio ─────────────────────────────────────────────────── */}
           {/* Radio rows need a radiogroup PARENT: inside a plain section
               axe reports aria-required-parent on every row. */}
-          <div role="radiogroup" className="p-3" aria-label={t('player.audio')}>
-            <p className={ROW1}>
+          <div role="radiogroup" className="flex flex-col min-h-0 p-3" style={{ maxHeight: columnsMaxPx }} aria-label={t('player.audio')}>
+            <p className={`${ROW1} shrink-0`}>
               <Volume2 size={13} /> {t('player.audio')}
             </p>
+            <div className="kvl-scroll min-h-0 flex-1 overflow-y-auto">
             {audio.map((track) => {
               const active = track.trackId === audioCurrent;
               return (
@@ -198,13 +208,15 @@ export function PlayerTrackPopover({
                 </button>
               );
             })}
+            </div>
           </div>
 
           {/* ── Subtitles ─────────────────────────────────────────────── */}
-          <div role="radiogroup" className="p-3" aria-label={t('player.subtitles')}>
-            <p className={ROW1}>
+          <div role="radiogroup" className="flex flex-col min-h-0 p-3" style={{ maxHeight: columnsMaxPx }} aria-label={t('player.subtitles')}>
+            <p className={`${ROW1} shrink-0`}>
               <SubtitlesIcon size={13} /> {t('player.subtitles')}
             </p>
+            <div className="kvl-scroll min-h-0 flex-1 overflow-y-auto">
             <button
               type="button"
               role="radio"
@@ -237,6 +249,7 @@ export function PlayerTrackPopover({
                 </button>
               );
             })}
+            </div>
           </div>
         </div>
       )}

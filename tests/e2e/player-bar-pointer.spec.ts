@@ -8,7 +8,9 @@
  * input through Playwright, never with synthetic events.
  */
 import { expect, test } from './fixtures';
-import { boxesOf, hitsOf, LABEL, readFixture, VIDEO_HOST } from './helpers';
+import {
+  boxesOf, hitsOf, inClosedRoot, LABEL, parkAt, paused, readFixture, time, VIDEO_HOST, VIDEO_REACT_ROOT_ID,
+} from './helpers';
 
 const TTML = `<?xml version="1.0" encoding="utf-8"?>
 <tt xmlns="http://www.w3.org/ns/ttml" xml:lang="en"><body><div>
@@ -233,6 +235,81 @@ test('moving the mouse brings the bar back and it accepts clicks again', async (
     expect(boxes.bar, 'the bar republishes its box').not.toBeNull();
     const labels = (await hitsOf(page, VIDEO_HOST)).map((h) => h.label);
     expect(labels).toContain(LABEL.ownBarLoop);
+  } finally {
+    await page.close();
+  }
+});
+
+/** The progress fill's width, as the closed root rendered it (`style.width`). */
+async function progressPct(page: import('@playwright/test').Page): Promise<number> {
+  return inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode) {
+    const el = this.querySelector<HTMLElement>('[data-kvl-seek-progress]');
+    const parsed = el ? Number.parseFloat(el.style.width) : Number.NaN;
+    return Number.isFinite(parsed) ? parsed : -1;
+  });
+}
+
+test('a committed drag holds the indicator at the new point until the seek lands', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await openNetflix(context);
+  try {
+    // A paused playhead, so the "old" time cannot drift on its own.
+    await parkAt(page, 1);
+    const boxes = await boxesOf(page, VIDEO_HOST);
+    const seek = boxes.seek!;
+    const y = boxes.seekHit!.y;
+    const startX = seek.x + seek.width * 0.2;
+    const endX = seek.x + seek.width * 0.8;
+
+    await page.mouse.move(startX, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(startX + ((endX - startX) * i) / 10, y);
+      await page.waitForTimeout(20);
+    }
+    await page.mouse.up();
+
+    // Sample the fill across the seek's whole async landing window (the fixture
+    // delays it 300 ms, like the real bridge): it must NEVER fall back toward
+    // where the video still was — the "marks, returns, then repaints" defect.
+    let lowest = 100;
+    for (let i = 0; i < 14; i++) {
+      lowest = Math.min(lowest, await progressPct(page));
+      await page.waitForTimeout(40);
+    }
+    expect(lowest, 'the indicator never snaps back to the old position').toBeGreaterThan(60);
+
+    // And the media really did arrive at the requested point (80%, far past
+    // the 20% it started from).
+    await expect.poll(() => time(page), { timeout: 3_000 }).toBeGreaterThan(4);
+  } finally {
+    await page.close();
+  }
+});
+
+test('a real click on the video stage toggles play/pause', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await openNetflix(context);
+  try {
+    await page.evaluate(() => document.querySelector('video')!.play());
+    const rect = await page.evaluate(() => {
+      const r = document.querySelector('video')!.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    });
+    // Clear of the caption plate (centre-bottom) and the tray (bottom): the
+    // stage proper, where the page's own hit test answers the `<video>`.
+    const x = Math.round(rect.x + rect.w * 0.5);
+    const y = Math.round(rect.y + rect.h * 0.28);
+    expect(
+      await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName, { px: x, py: y }),
+      'the probe point is the stage itself',
+    ).toBe('VIDEO');
+
+    expect(await paused(page), 'the clip is playing before the click').toBe(false);
+    await page.mouse.click(x, y);
+    await expect.poll(() => paused(page), { timeout: 3_000 }).toBe(true);
+    await page.mouse.click(x, y);
+    await expect.poll(() => paused(page), { timeout: 3_000 }).toBe(false);
   } finally {
     await page.close();
   }
