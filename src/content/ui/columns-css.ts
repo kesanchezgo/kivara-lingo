@@ -366,6 +366,9 @@ function applyColumnMotion(platform: Platform, enabled: boolean): void {
   if (!existing) document.documentElement.appendChild(style);
 }
 
+/** Platforms that have already reserved once (see `applyColumnsCss`). */
+const motionSeen = new Set<string>();
+
 /** Inject (or remove) the reservation style. Idempotent per platform. */
 export function applyColumnsCss(options: ColumnsCssOptions): void {
   const platform = options.platform ?? 'generic';
@@ -379,7 +382,11 @@ export function applyColumnsCss(options: ColumnsCssOptions): void {
   // swapchain, and the owner's call is that the prototype's motion wins — the
   // ease is the design and the column is the same one the prototype animates.
   // A separate sheet, so `#kivara-columns-*` keeps its no-columns contract.
-  applyColumnMotion(platform, options.enabled === true);
+  // The FIRST reservation is not animated: the prototype opens with its rail
+  // already in place, and animating the mount made the player settle for 300 ms
+  // before anything could be measured or clicked. The ease is for the toggles.
+  applyColumnMotion(platform, options.enabled === true && motionSeen.has(platform));
+  if (options.enabled === true) motionSeen.add(platform);
 
   if (!css) {
     const removed = existing !== null;
