@@ -850,7 +850,18 @@ export function SubtitleOverlay({
     const cached = lines.map((line) => readTranslation(line, sourceLang, nativeLanguage));
     const missing = lines.filter((_, index) => !cached[index]);
     // The render-time read already painted every line: no TRANSLATE to make.
-    if (missing.length === 0) return;
+    // EXCEPT when the answer landed between render and this effect (a
+    // prefetch resolving in the same tick): then the render saw null and the
+    // row is still the reserved blank one, and doing nothing would leave it
+    // blank until the 4 s expiry forces a re-render. Commit the cache values
+    // now so the reserved row fills in the next paint instead.
+    if (missing.length === 0) {
+      if (!cachedLines) {
+        const filled = cached.map((value) => normalizeCaptionText(value ?? '', keepBreaks));
+        if (filled.some((line) => line.trim())) setMtLines({ key: memberLinesKey, lines: filled });
+      }
+      return;
+    }
     const key = memberLinesKey;
     let cancelled = false;
     Promise.all(
@@ -896,8 +907,16 @@ export function SubtitleOverlay({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, cue?.id, keepBreaks]);
 
-  /** The native-language caption line(s): the platform's alt cue or the MT. */
-  const dualCaptionLines = useMemo(() => {
+  /**
+   * The native-language rows the plate OWES, one slot per member line of the
+   * source (one slot for the platform's own alt cue). A slot is '' until its
+   * translation is known, so the row is already the FULL height the answer
+   * will need: a long cue the platform split into two lines reserves two rows,
+   * and the answer filling them changes text, never the plate's height. (The
+   * old code reserved a single blank line and then painted two, which grew the
+   * plate and shoved the primary line up the instant the answer landed.)
+   */
+  const dualSlots = useMemo<string[]>(() => {
     if (nativeAltText) return [nativeAltText];
     if (!dualWanted) return [];
     // The answer tagged for THIS cue wins over the cache (it is the same value
@@ -906,12 +925,13 @@ export function SubtitleOverlay({
     const lines = (mtLines && mtLines.key === memberLinesKey ? mtLines.lines : null)
       ?? cachedLines
       ?? [];
-    return lines.filter((line) => line.trim());
-  }, [nativeAltText, dualWanted, mtLines, memberLinesKey, cachedLines]);
-  // The second row is expected but not here yet: HOLD its place so the answer
-  // does not re-layout the intrinsically-sized, vertically-centred plate and
-  // shove the primary line up by half a line the instant it lands.
-  const dualPending = dualWanted && dualCaptionLines.length === 0 && expiredKey !== memberLinesKey;
+    const count = Math.max(1, memberLines.length);
+    return Array.from({ length: count }, (_, index) => lines[index] ?? '');
+  }, [nativeAltText, dualWanted, mtLines, memberLinesKey, cachedLines, memberLines.length]);
+  // A slot is still owed but not here yet: HOLD its place (blank) so the answer
+  // does not re-layout the intrinsically-sized, vertically-centred plate.
+  const dualPending =
+    dualWanted && expiredKey !== memberLinesKey && dualSlots.some((line) => !line.trim());
 
   // ── Hover / selection plumbing.
   const handleTokenEnter = (key: string, idx: number) => {
@@ -1678,10 +1698,11 @@ export function SubtitleOverlay({
               study setting as the transcript. Listen-first also waits for the pause.
               `data-kivara-dual` lets the e2e suite read this line through the
               host's published box map (the root is closed); inert in production.
-              While the MT is in flight the row is present but blank
-              (`dualPending`): the plate already carries the height the answer
-              needs, so its arrival changes text, never the layout. */}
-          {(dualCaptionLines.length > 0 || dualPending) && translationVisible && (
+              The row always carries ONE BLOCK PER OWED LINE (a blank glyph
+              while a line is still in flight): the plate already holds the full
+              height the answer needs, so its arrival changes text, never the
+              layout, and a long cue's second row never moves the primary. */}
+          {(dualSlots.length > 0) && (dualPending || dualSlots.some((line) => line.trim())) && translationVisible && (
             <div
               // The prototype also re-keys this line to replay `kvl-cue-fade` on
               // it. Here the fade stays OFF: that animation opens at
@@ -1697,18 +1718,23 @@ export function SubtitleOverlay({
                 // A turn break can survive inside a dual line too (see
                 // normalizeCaptionText): without `pre-line` the browser
                 // collapses it and two speakers read as one.
-                whiteSpace: dualCaptionLines.some((line) => line.includes('\n')) ? 'pre-line' : undefined,
+                whiteSpace: dualSlots.some((line) => line.includes('\n')) ? 'pre-line' : undefined,
                 textAlign: dualAlign,
                 ...blurText(listenHide || (translation === 'blur' && !isHovered && !peek)),
               }}
             >
-              {dualCaptionLines.length > 0
-                ? dualCaptionLines.map((line, index) => (
-                  <span key={index} className="block text-zinc-300">{line}</span>
-                ))
-                // Reserved row: same block/line-height as a real line, a blank
-                // glyph so the plate height does not move when it lands.
-                : <span aria-hidden="true" className="block text-zinc-300">&nbsp;</span>}
+              {/* One block per owed line: the answer replaces the blank glyph in
+                  place, so a two-line answer lands in two rows that were already
+                  reserved and the plate height is identical before and after. */}
+              {dualSlots.map((line, index) => (
+                <span
+                  key={index}
+                  aria-hidden={line.trim() ? undefined : true}
+                  className="block text-zinc-300"
+                >
+                  {line.trim() ? line : '\u00a0'}
+                </span>
+              ))}
             </div>
           )}
         </div>

@@ -108,8 +108,10 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
       </header>
 
       {/* `kvl-scroll` is the prototype's ink; `kvl-popover-scroll` adds
-          `overscroll-behavior: contain`, so a flick never chains to the page. */}
-      <ul className="kvl-popover-scroll kvl-scroll min-h-0 flex-auto max-h-[296px] overflow-y-auto p-2 space-y-1">
+          `overscroll-behavior: contain`, so a flick never chains to the page.
+          `key={seasonId}` + `kvl-list-fade` is the prototype's own entrance:
+          switching season fades the new list in instead of swapping instantly. */}
+      <ul key={seasonId} className="kvl-list-fade kvl-popover-scroll kvl-scroll min-h-0 flex-auto max-h-[296px] overflow-y-auto p-2 space-y-1">
         {(season?.episodes ?? []).map((episode) => (
           <li key={episode.id}>
             <button

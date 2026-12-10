@@ -256,6 +256,33 @@ export function PlayerTrackPopover({
 
       {/* ── Settings footer: capped so the columns keep real room ── */}
       <div className="min-h-0 flex-auto overflow-y-auto kvl-scroll border-t border-white/[0.07] bg-white/[0.02] px-4 py-3 space-y-2.5" style={{ maxHeight: footerMaxPx }}>
+      {/* The prototype's own order: the translation segmented control first,
+          the font size second, then the three study toggles. */}
+      <div className={ROW2}>
+        <span className={ROW_LABEL}>{t('tr.title')}</span>
+        <div
+          role="radiogroup"
+          aria-label={t('tr.title')}
+          className={GROUP}
+          onKeyDown={(event) => onRadioKeyDown(event, TRANSLATIONS, translation, (value) => setStudy((prev) => ({ ...prev, translation: value })))}
+        >
+          {TRANSLATIONS.map((value, index) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={translation === value}
+              tabIndex={radioTabIndex(translation === value, index, true)}
+              onClick={() => setStudy((prev) => ({ ...prev, translation: value }))}
+              className={`h-6 px-2.5 rounded-full text-[11.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                translation === value ? 'bg-white/[0.15] text-white' : 'text-zinc-400 hover:text-zinc-200'
+              }`}
+            >
+              {t(value === 'visible' ? 'tr.visible' : value === 'blur' ? 'tr.blur' : 'tr.hidden')}
+            </button>
+          ))}
+        </div>
+      </div>
       <div className={ROW2}>
         <span className={ROW_LABEL}>{t('player.fontSize')}</span>
         <span className={GROUP}>
@@ -285,31 +312,6 @@ export function PlayerTrackPopover({
             <span className="sr-only">{t('player.fontLarger')}</span>
           </button>
         </span>
-      </div>
-      <div className={ROW2}>
-        <span className={ROW_LABEL}>{t('tr.title')}</span>
-        <div
-          role="radiogroup"
-          aria-label={t('tr.title')}
-          className={GROUP}
-          onKeyDown={(event) => onRadioKeyDown(event, TRANSLATIONS, translation, (value) => setStudy((prev) => ({ ...prev, translation: value })))}
-        >
-          {TRANSLATIONS.map((value, index) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={translation === value}
-              tabIndex={radioTabIndex(translation === value, index, true)}
-              onClick={() => setStudy((prev) => ({ ...prev, translation: value }))}
-              className={`h-6 px-2.5 rounded-full text-[11.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                translation === value ? 'bg-white/[0.15] text-white' : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {t(value === 'visible' ? 'tr.visible' : value === 'blur' ? 'tr.blur' : 'tr.hidden')}
-            </button>
-          ))}
-        </div>
       </div>
       <div className="pt-2 border-t border-white/[0.06] space-y-2">
         {([
