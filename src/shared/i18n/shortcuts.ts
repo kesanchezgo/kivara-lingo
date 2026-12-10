@@ -77,7 +77,7 @@ export const shortcuts: AreaDict = {
     "player.saveLineTitle": "Guardar esta frase completa en Anki",
     "player.cueBadge": "{i}/{n}",
     "player.iPlusOneBadge": "i+1",
-    "player.livePreview": "Vista previa",
+    "player.livePreview": "Vista previa en vivo",
     "player.fontSize": "Tamaño del texto",
     "player.fontSmaller": "Reducir el texto",
     "player.fontLarger": "Aumentar el texto",

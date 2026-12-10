@@ -392,7 +392,7 @@ function EpisodeWordsView({
       {/* Two fixed rows, as in the prototype: the filters (and the magnifier
           that swaps the field in), then ONE line of comprehensibility. The list
           below may have hundreds of rows, so both rows stay pinned. */}
-      <div className="shrink-0 px-4 pt-3 pb-3 space-y-2 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
+      <div className="shrink-0 px-4 pt-3 pb-3 space-y-2 border-b border-black/[0.06] dark:border-white/[0.065]">
         <div className="flex items-center gap-1.5">
           <div ref={filterRef} className="min-w-0 flex-1">
             <FilterChips
@@ -506,7 +506,7 @@ function EpisodeWordsView({
               status: searching ? t('ws.ep.search') : t(FILTER_LABEL[filter]),
               n: list.length,
             })}
-            className="px-3"
+            className="px-4 space-y-0.5"
           >
             {visible.map((word, i) => {
               const occurrences = word.cues && word.cues.length > 0 ? word.cues : [word.firstCue];
@@ -528,7 +528,7 @@ function EpisodeWordsView({
                   key={word.key}
                   role="listitem"
                   data-ep-row={word.label}
-                  className="group/w flex items-center gap-2.5 min-h-[40px] pl-2.5 pr-1.5 rounded-xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
+                  className="group/w flex items-center gap-2 min-h-[42px] py-1 px-2.5 rounded-xl hover:bg-zinc-950/[0.035] dark:hover:bg-white/[0.035] transition-colors"
                 >
                   <span className="w-3 shrink-0 flex items-center justify-center"><StatusGlyph status={word.status} expr={word.expr} tint /></span>
                   <div className="min-w-0 flex-1 flex items-baseline gap-2">
@@ -540,7 +540,7 @@ function EpisodeWordsView({
                       // of jumping to the first cue and staying there.
                       onClick={() => jumpOccurrence(word)}
                       title={[jump, word.forms.join(', ')].filter(Boolean).join(' · ')}
-                      className={`shrink-0 max-w-[50%] truncate text-left text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-300 rounded px-0.5 -mx-0.5 ${FOCUS}`}
+                      className={`shrink-0 max-w-[55%] truncate text-left text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-300 rounded px-0.5 -mx-0.5 ${FOCUS}`}
                     >
                       {word.label}
                       <span className="sr-only">{` — ${jump}`}</span>
@@ -591,7 +591,7 @@ function EpisodeWordsView({
                       <span className="sr-only">{`${occurrenceText} — ${jump}`}</span>
                     </button>
                   ) : (
-                    <span className="shrink-0 text-[12px] tabular-nums text-zinc-400 dark:text-zinc-400" title={occurrenceText}>
+                    <span className="shrink-0 text-[12px] tabular-nums text-zinc-400 dark:text-zinc-500" title={occurrenceText}>
                       <span aria-hidden="true">×{word.count}</span>
                       <span className="sr-only">{occurrenceText}</span>
                     </span>
@@ -627,7 +627,7 @@ function EpisodeWordsView({
         )}
 
         {hasMore && (
-          <div className="px-3 pt-1">
+          <div className="px-4 pt-1">
             <button
               ref={moreRef}
               type="button"

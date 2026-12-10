@@ -799,19 +799,25 @@ export function TranscriptRail(props: TranscriptRailProps) {
           </div>
         </div>
         <div className="flex items-center gap-0.5 -mr-1 shrink-0">
-          <IconButton
-            title={
-              translation === 'visible'
-                ? t('rail.blur')
-                : translation === 'blur'
-                  ? t('rail.unblur')
-                  : t('rail.showNative')
-            }
-            active={translation !== 'visible'}
-            onClick={() => onTranslationChange(NEXT_TRANSLATION[translation])}
-          >
-            {translation === 'hidden' ? <EyeOff size={16} /> : <Eye size={16} />}
-          </IconButton>
+          {/* The eye belongs to the transcript: the words view has no lines to
+              translate, exactly like the prototype's header. */}
+          {view === 'lines' && (
+            <IconButton
+              title={
+                translation === 'visible'
+                  ? t('rail.blur')
+                  : translation === 'blur'
+                    ? t('rail.unblur')
+                    : t('rail.showNative')
+              }
+              // Only the self-test (blurred) state lights the button: a hidden
+              // translation is the resting state, not an active one.
+              active={translation === 'blur'}
+              onClick={() => onTranslationChange(NEXT_TRANSLATION[translation])}
+            >
+              {translation === 'hidden' ? <EyeOff size={16} /> : <Eye size={16} />}
+            </IconButton>
+          )}
           <IconButton
             title={
               panelOpen
@@ -933,13 +939,13 @@ export function TranscriptRail(props: TranscriptRailProps) {
         hidden={view !== 'lines'}
         className={`${MARK_INK} ${view === 'lines' ? 'flex kvl-view-enter' : 'hidden'} flex-1 min-h-0 flex-col`}
       >
-          <div className="shrink-0 px-4 pt-3 pb-3 space-y-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
+          <div className="shrink-0 px-4 py-2.5 border-b border-black/[0.06] dark:border-white/[0.065]">
             {searchOpen ? (
               <div className="relative">
                 <Search
                   size={14}
                   aria-hidden="true"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-400 pointer-events-none"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500 pointer-events-none"
                 />
                 <input
                   ref={searchRef}
@@ -959,9 +965,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
                   aria-label={t('rail.search')}
                   spellCheck={false}
                   autoComplete="off"
-                  className={`${inputCls} w-full !pl-8 ${searching ? '!pr-[8.5rem]' : '!pr-9'}`}
+                  className={`${inputCls} w-full !pl-9 ${searching ? '!pr-[8.5rem]' : '!pr-10'}`}
                 />
-                <span className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
                   {searching && (
                     <span
                       className="text-[11px] font-medium tabular-nums text-zinc-400 dark:text-zinc-400 mr-1"
@@ -1019,7 +1025,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
               </div>
             )}
             {!searchOpen && lineFilter === 'oneNew' && (
-              <p className={CLS_TRANSC_1}>
+              <p className={`pt-2 ${CLS_TRANSC_1}`}>
                 {t('rail.oneNewCaption')}
               </p>
             )}
@@ -1037,10 +1043,13 @@ export function TranscriptRail(props: TranscriptRailProps) {
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) stopFollow();
             }}
-            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-3"
+            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-2.5 space-y-1"
           >
-            {shown.length === 0 && (searchHits || lineFilter !== 'all') && (
-              <p className={CLS_TRANSC_2}>
+            {shown.length === 0 && (
+              <p
+                key={searchHits ? 'empty-search' : `empty-${lineFilter}`}
+                className={`kvl-list-fade ${CLS_TRANSC_2}`}
+              >
                 {searchHits
                   ? t('rail.searchEmpty', { q: query.trim() })
                   : t(lineFilter === 'saved' ? 'rail.emptySaved' : 'rail.emptyOneNew')}
@@ -1102,7 +1111,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
               <button
                 type="button"
                 onClick={() => setFollow(true)}
-                className="sticky bottom-2 left-1/2 -translate-x-1/2 mt-2 flex items-center gap-1 rounded-full bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 text-[12px] font-medium px-3 h-7 shadow-lg kvl-press"
+                className="kvl-control-text sticky bottom-2 left-1/2 -translate-x-1/2 mt-2 flex items-center gap-1.5 rounded-full bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-950 text-[11.5px] font-semibold px-3.5 h-7.5 shadow-[0_10px_24px_-6px_rgba(0,0,0,.45)] kvl-press sl-animate-fade-up outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
               >
                 <ChevronDown size={12} weight="bold" /> {t('rail.follow')}
               </button>
@@ -1275,12 +1284,11 @@ const CueRow = memo(function CueRow({
   // collapsed to nothing, so that state was invisible unless the pointer came.
   const markedAtRest = (saved || queued) && !active;
   /**
-   * At rest a saved/queued row shows ONLY its tick or clock: the «+» of another
-   * new word and the ✦ of the explanation were drawn next to it and covered the
-   * end of the line on every saved row with the AI configured. They come back
-   * on hover, on focus and on touch, exactly like the prototype's row actions.
+   * At rest a saved/queued row shows its tick or clock — and the ✦, exactly like
+   * the prototype. Only the «+» of another new word steps aside (it is the one
+   * that would cover the end of the line); hover, focus and touch bring it back.
    */
-  const restHidden = 'hidden group-hover/cue:flex group-focus-within/cue:flex [@media(hover:none)]:flex';
+  const saveHiddenAtRest = 'hidden group-hover/cue:inline-flex group-focus-within/cue:inline-flex [@media(hover:none)_and_(pointer:coarse)]:inline-flex';
   const hasActions = active || saved || queued || Boolean(ai) || Boolean(saveWord && onSaveWord);
   // Stable per ROW: the explain card replays the line it explains, and these
   // identities must not change on a parent render or `memo` would rebuild all
@@ -1308,7 +1316,7 @@ const CueRow = memo(function CueRow({
       // label (QA: the ±0.5 s rule was unmeasurable without it).
       data-kvl-start={cue.start}
       data-in-loop={inLoop ? '' : undefined}
-      className="group/cue relative mx-3 [content-visibility:auto] [contain-intrinsic-size:auto_56px]"
+      className="group/cue relative mx-4 [content-visibility:auto] [contain-intrinsic-size:auto_56px]"
     >
       <div
         role="button"
@@ -1320,28 +1328,28 @@ const CueRow = memo(function CueRow({
           event.preventDefault();
           onSelect(index, event.shiftKey);
         }}
-        className={`relative pl-3.5 pr-3 py-2.5 rounded-2xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 transition-[background-color,box-shadow] duration-[220ms] ${
+        className={`relative pl-3.5 pr-3 py-2.5 rounded-2xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 transition-[background-color,box-shadow] duration-[180ms] ease-[var(--kvl-ease)] ${
           active
             ? 'bg-white dark:bg-[#161620] ring-1 ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] shadow-[0_2px_10px_-3px_rgba(79,70,229,.08)] dark:shadow-none'
             : inLoop
-              ? 'bg-indigo-500/[0.06] dark:bg-indigo-400/[0.08] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.22]'
-              : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03]'
+              ? 'bg-indigo-500/[0.05] dark:bg-indigo-400/[0.07] ring-1 ring-indigo-500/[0.16] dark:ring-indigo-400/[0.20]'
+              : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.035]'
         }`}
       >
         {active && <CueProgress start={cue.start} end={cue.end} />}
         {!active && inLoop && (
           <span
             aria-hidden="true"
-            className="absolute left-1.5 top-2.5 bottom-2.5 w-0.5 rounded-full bg-indigo-500/55 dark:bg-indigo-400/65"
+            className="absolute left-1.5 top-2.5 bottom-2.5 w-0.5 rounded-full bg-indigo-500/55 dark:bg-indigo-400/60"
           />
         )}
-        <div className="flex items-baseline gap-3">
+        <div className="flex items-baseline gap-2.5">
           <span
             title={jump}
-            className={`w-9 text-[12px] tabular-nums shrink-0 ${
+            className={`kvl-num w-9 text-[11.5px] shrink-0 transition-colors ${
               active
-                ? 'text-indigo-500 dark:text-indigo-400 font-medium'
-                : 'text-zinc-400 dark:text-zinc-400'
+                ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                : 'text-zinc-500 dark:text-zinc-500 group-hover/cue:text-indigo-600 dark:group-hover/cue:text-indigo-400'
             }`}
           >
             {fmtTime(cue.start)}
@@ -1354,14 +1362,14 @@ const CueRow = memo(function CueRow({
           <div className="min-w-0 flex-1">
           <p
             {...markContainerAttrs(newMarks, newMarks === 'i1' && !!saveWord)}
-            className={`text-[13px] leading-relaxed whitespace-pre-line transition-colors duration-200 ${
+            className={`text-[13px] leading-relaxed whitespace-pre-line transition-[color] duration-200 ${
               listenBlurred ? 'blur-[3px] select-none' : ''
             } ${
               active
-                ? 'text-zinc-900 dark:text-white'
+                ? 'text-zinc-950 dark:text-white font-medium'
                 : past
-                  ? 'kvl-past text-zinc-400 dark:text-zinc-400'
-                  : 'text-zinc-700 dark:text-zinc-300'
+                  ? 'kvl-past text-zinc-500 dark:text-zinc-500'
+                  : 'text-zinc-800 dark:text-zinc-200'
             }`}
           >
             {tokens.map((token, tokenIndex) => {
@@ -1390,7 +1398,9 @@ const CueRow = memo(function CueRow({
                     event.stopPropagation();
                     onOpenWord(index, tokenIndex, token, starts[tokenIndex]);
                   }}
-                  {...(mark.status ? markAttrs(mark) : {})}
+                  // Both axes ride together: an expression with no status still
+                  // draws its bracket (`data-expr`), like on the video plate.
+                  {...markAttrs(mark)}
                   className={`kvl-tok rounded px-0.5 -mx-0.5 cursor-pointer transition-colors ${
                     wordOpen
                       ? '!text-white bg-indigo-600'
@@ -1420,29 +1430,21 @@ const CueRow = memo(function CueRow({
       </div>
 
       {hasActions && (
-        <div className={`absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-full bg-white dark:bg-[#1b1b26] ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_4px_12px_-2px_rgba(0,0,0,.10)] dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,.55)] p-0.5 ${
+        <div className={`absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-full bg-white dark:bg-[#1b1b26] ring-1 ring-black/[0.09] dark:ring-white/[0.11] shadow-[0_4px_12px_-3px_rgba(0,0,0,.18)] dark:shadow-[0_6px_16px_-4px_rgba(0,0,0,.45)] p-0.5 transition-[opacity,transform] duration-150 ${
           markedAtRest
-            ? 'opacity-100'
-            : 'opacity-0 pointer-events-none group-hover/cue:opacity-100 group-hover/cue:pointer-events-auto group-focus-within/cue:opacity-100 group-focus-within/cue:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto'
+            ? 'opacity-100 scale-100'
+            : 'opacity-0 scale-95 pointer-events-none group-hover/cue:opacity-100 group-hover/cue:scale-100 group-hover/cue:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)_and_(pointer:coarse)]:opacity-100 [@media(hover:none)_and_(pointer:coarse)]:scale-100 [@media(hover:none)_and_(pointer:coarse)]:pointer-events-auto'
         }`}>
-          {saveWord && onSaveWord && (
-            <MiniButton
-              className={markedAtRest ? restHidden : ''}
-              title={t('rail.saveWordTitle', { word: saveWord })}
-              onClick={(event) => {
-                event.stopPropagation();
-                onSaveWord(saveWord, cue.text);
-              }}
-            >
-              <Plus size={11} weight="bold" />
-            </MiniButton>
-          )}
           {active && <ReplayButton onReplay={onReplay} onReplaySlow={onReplaySlow} combo={replayCombo} comboSlow={replaySlowCombo} />}
           {ai && (
             <MiniButton
               // An OPEN explanation keeps its ✦: it is the button that closes it.
-              className={markedAtRest && !explaining ? restHidden : ''}
+              // On a SAVED line at rest the action stays hidden until hover,
+              // exactly as the prototype does (`marked ? 'hidden
+              // group-hover/cue:inline-flex' : 'inline-flex'`).
+              className={markedAtRest && !explaining ? saveHiddenAtRest : ''}
               title={explaining ? t('explain.close') : t('explain.action')}
+              active={explaining}
               expanded={explaining}
               controls={explaining ? `kivara-explain-${index}` : undefined}
               onClick={(event) => {
@@ -1472,6 +1474,21 @@ const CueRow = memo(function CueRow({
             >
               <Clock size={11} weight="bold" />
             </span>
+          )}
+          {saveWord && onSaveWord && (
+            <button
+              type="button"
+              data-save-word={saveWord}
+              title={t('rail.saveWordTitle', { word: saveWord })}
+              disabled={capturing}
+              onClick={(event) => {
+                event.stopPropagation();
+                onSaveWord(saveWord, cue.text);
+              }}
+              className={`${markedAtRest ? saveHiddenAtRest : 'inline-flex'} disabled:opacity-50 disabled:pointer-events-none kvl-press h-6 pl-1.5 pr-2.5 rounded-full items-center gap-1 text-[11px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-950/[0.06] dark:hover:bg-white/10`}
+            >
+              <Plus size={11} weight="bold" /> <span>{saveWord}</span>
+            </button>
           )}
         </div>
       )}
@@ -1508,7 +1525,7 @@ function CueProgress({ start, end }: { start: number; end: number }) {
     Math.min(1, Math.max(0, (time - start) / Math.max(1, end - start))) * 100,
   );
   return (
-    <span className="absolute left-1.5 top-3 bottom-3 w-0.5 rounded-full bg-indigo-500/25 overflow-hidden">
+    <span className="absolute left-1.5 top-3 bottom-3 w-0.5 rounded-full bg-indigo-500/20 dark:bg-indigo-400/20 overflow-hidden">
       <span
         className="absolute inset-x-0 top-0 bg-indigo-600 dark:bg-indigo-400 transition-[height] duration-100 ease-linear"
         style={{ height: `${progress}%` }}
