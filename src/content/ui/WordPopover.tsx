@@ -985,12 +985,11 @@ export function WordPopover({
       // a single `contains` cannot answer that.
       onBlur={(e) => {
         const root = e.currentTarget.getRootNode() as ParentNode;
-        // Who holds the focus NOW: `relatedTarget` is the answer in Chromium,
-        // but a focusout can arrive without it (focus sent to <body>), so ask
-        // the document as well instead of guessing that the user left.
-        const related = (e.relatedTarget as Node | null)
-          ?? (root as Document).activeElement
-          ?? null;
+        // The prototype reads `relatedTarget` only (see SubtitleOverlay's token
+        // wrapper): an `activeElement` fallback finds the OLD element on the
+        // way out and answers "still inside", so the card was kept by a blur
+        // that left the session for good.
+        const related = (e.relatedTarget as Node | null) ?? null;
         if (related && e.currentTarget.contains(related)) return;
         const anchor = anchorIndex != null
           ? root.querySelector?.(`[data-tok-idx="${anchorIndex}"]`) ?? null

@@ -76,7 +76,7 @@ import { railOpenStore, railViewStore } from './ui-state';
 import { useChromeLocal } from '../../ui/hooks/useChromeLocal';
 import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
-import { readTranslation, rememberTranslation } from './translation-cache';
+import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
 import { cueTranslationLines } from './cue-lines';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
@@ -1264,10 +1264,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         // Translation is best-effort: a rejected call just skips this line,
         // but the rejection must be observed or it lands as an unhandled one.
         try {
-          const response = await sendMessage(
-            'TRANSLATE',
-            { text, sourceLang, targetLang: nativeLang },
-            'background',
+          const response = await coalesceTranslation(text, sourceLang, nativeLang, () =>
+            sendMessage(
+              'TRANSLATE',
+              { text, sourceLang, targetLang: nativeLang },
+              'background',
+            ),
           );
           // Store the answer the overlay asks for when THIS line becomes
           // active, instead of throwing it away and starting another round.
@@ -3014,6 +3016,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               translation={study.translation}
               onTranslationChange={(next) => setStudy((prev) => ({ ...prev, translation: next }))}
               listenFirst={study.listenFirst}
+              peekActive={peekActive}
               onSaveWord={(word, sentence) => {
                 // Word path: phrase-level only above four words. Phrase-level
                 // saves carry no gloss — no sense identity.

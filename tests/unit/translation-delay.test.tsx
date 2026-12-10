@@ -18,7 +18,7 @@ const sendMessage = vi.fn();
 vi.mock('webext-bridge/content-script', () => ({ sendMessage: (...args: unknown[]) => sendMessage(...args) }));
 
 import { SubtitleOverlay } from '../../src/content/ui/SubtitleOverlay';
-import { clearTranslationCache, readTranslation, rememberTranslation } from '../../src/content/ui/translation-cache';
+import { clearTranslationCache, coalesceTranslation, readTranslation, rememberTranslation } from '../../src/content/ui/translation-cache';
 import { cueTranslationLines } from '../../src/content/ui/cue-lines';
 import { cueLineSpans } from '../../src/content/ui/save-request';
 import { useKivaraStore } from '../../src/shared/use-kivara-store';
@@ -234,5 +234,25 @@ describe('dual caption timing', () => {
     for (const unit of cueTranslationLines(text)) {
       expect(readTranslation(unit, 'en', 'es'), `missing per-line key for ${JSON.stringify(unit)}`).toBeNull();
     }
+  });
+
+  it('shares ONE in-flight TRANSLATE between the plate, the prefetch and the rail', async () => {
+    let resolve!: (value: unknown) => void;
+    sendMessage.mockImplementation(() => new Promise((res) => { resolve = res; }));
+    const start = () =>
+      sendMessage('TRANSLATE', { text: 'Shared line', sourceLang: 'en', targetLang: 'es' }, 'background');
+    const plate = coalesceTranslation('Shared line', 'en', 'es', start);
+    const prefetch = coalesceTranslation('Shared line', 'en', 'es', start);
+    const rail = coalesceTranslation('Shared line', 'en', 'es', start);
+    // Three callers, one provider round trip.
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolve({ ok: true, translatedText: 'Línea compartida' });
+      await Promise.resolve();
+    });
+    await expect(plate).resolves.toEqual({ ok: true, translatedText: 'Línea compartida' });
+    await expect(prefetch).resolves.toEqual({ ok: true, translatedText: 'Línea compartida' });
+    await expect(rail).resolves.toEqual({ ok: true, translatedText: 'Línea compartida' });
   });
 });

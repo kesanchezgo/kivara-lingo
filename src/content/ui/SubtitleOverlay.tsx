@@ -17,7 +17,7 @@ import { t } from '../../shared/i18n';
 import { NoSubtitlesNotice } from './no-cues-notice';
 import { LanguageMismatchNotice } from './language-mismatch';
 import { sendMessage } from 'webext-bridge/content-script';
-import { readTranslation, rememberTranslation } from './translation-cache';
+import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
 import { StudyBadges } from './StudyBadges';
 import { ShadowingBar } from './ShadowingBar';
 import { getShadowRoot } from '../shadow-host';
@@ -866,10 +866,14 @@ export function SubtitleOverlay({
     let cancelled = false;
     Promise.all(
       missing.map((line) =>
-        sendMessage(
-          'TRANSLATE',
-          { text: line, sourceLang, targetLang: nativeLanguage },
-          'background',
+        // Coalesced with the rail's and the prefetch's requests for the SAME
+        // member line: one provider round trip, not one per caller.
+        coalesceTranslation(line, sourceLang, nativeLanguage, () =>
+          sendMessage(
+            'TRANSLATE',
+            { text: line, sourceLang, targetLang: nativeLanguage },
+            'background',
+          ),
         ).catch(() => null),
       ),
     )
@@ -940,43 +944,30 @@ export function SubtitleOverlay({
     setHoveredKey(key);
     setHoveredIdx(idx);
   };
-  // The pointer's last known position: the card's hover bridge is judged at
-  // the close timer's fire (not at the leave), so a hand travelling from the
-  // word to the card is inside the bridge the whole way.
-  const pointerRef = useRef({ x: -1, y: -1 });
-  useEffect(() => {
-    const onMove = (event: MouseEvent) => {
-      pointerRef.current = { x: event.clientX, y: event.clientY };
-    };
-    window.addEventListener('mousemove', onMove, true);
-    return () => window.removeEventListener('mousemove', onMove, true);
-  }, []);
-
+  // The close trigger, exactly the prototype's: leaving the word (or its card)
+  // arms a plain 80 ms timer, and the only thing that cancels it is re-entering
+  // the word or the card (`handleTokenEnter`, incl. the card's own mouseenter
+  // through the invisible bridge). It is deliberately NOT gated on the
+  // pointer's position: a veto the pointer could hold open had no second
+  // chance — a hand that left the word and stopped 8 px away never produced
+  // another mouseleave, so the card stayed open forever, and the same veto on
+  // the blur path left it open after the focus left (the owner's bug).
+  // The mock's focus guard stays: a card opened by KEYBOARD focus is not
+  // dropped while the focus is still inside the line (tabbing into the card).
   const handleTokenLeave = () => {
+    // Focus inside the plate OR inside the portaled card keeps a
+    // focus-opened card (the mock's `subsRef.contains(activeElement)` widened
+    // for the portal: the card is not a DOM child of the plate here).
+    const rootNode = subsRef.current?.getRootNode() as ParentNode | undefined;
+    const active = (rootNode as Document | ShadowRoot | undefined)?.activeElement
+      ?? document.activeElement ?? null;
+    const dialog = rootNode?.querySelector?.('[role="dialog"]') ?? null;
+    const focusInside = !!active
+      && (!!subsRef.current?.contains(active) || !!dialog?.contains(active));
+    if (focusOpenRef.current !== null && focusInside) return;
     if (wordHoverTimeout.current) clearTimeout(wordHoverTimeout.current);
     wordHoverTimeout.current = setTimeout(() => {
       wordHoverTimeout.current = null;
-      // The card's hover bridge: while the pointer is on the straight path
-      // between the word and the card (the union of both boxes, widened), the
-      // card counts as hovered and stays open. Without this the card closed
-      // before a hand reached it (C2).
-      const root = subsRef.current?.getRootNode() as ShadowRoot | null;
-      const card = root?.querySelector('[role="dialog"]');
-      const at = pointerRef.current;
-      if (card && at.x >= 0) {
-        const r = card.getBoundingClientRect();
-        const token = hoveredIdx != null ? root?.querySelector(`[data-tok-idx="${hoveredIdx}"]`) : null;
-        const tRect = token?.getBoundingClientRect();
-        const x1 = Math.min(r.left, tRect ? tRect.left : r.left) - 24;
-        const x2 = Math.max(r.right, tRect ? tRect.right : r.right) + 24;
-        // SYMMETRIC bounds: the union of the card and the word, plus the same
-        // margin on both ends. With the 14 px gap the old `r.top - 8` left half
-        // the gap — and the card's own body whenever it opened downwards —
-        // outside the bridge, so a hand crossing it dropped the card.
-        const y1 = Math.min(r.top, tRect ? tRect.top : r.top) - 8;
-        const y2 = Math.max(r.bottom, tRect ? tRect.bottom : r.bottom) + 12;
-        if (at.x >= x1 && at.x <= x2 && at.y >= y1 && at.y <= y2) return;
-      }
       setHoveredKey(null);
     }, 80);
   };
@@ -1578,12 +1569,15 @@ export function SubtitleOverlay({
                     }}
                     onBlur={(e) => {
                       const root = e.currentTarget.getRootNode() as ParentNode;
-                      // The new focus owner: `relatedTarget` in Chromium, the
-                      // document's activeElement when the event arrives without
-                      // one (focus went to <body>), never a guess.
-                      const related = (e.relatedTarget as Node | null)
-                        ?? (root as Document).activeElement
-                        ?? null;
+                      // Who holds the focus now, as the prototype reads it:
+                      // `relatedTarget` only. The old `?? activeElement` fallback
+                      // was the second half of the owner's bug — a blur that
+                      // carries no relatedTarget (a programmatic blur, or the
+                      // focus landing on <body>) found `activeElement` still
+                      // pointing at the WORD, `contains(word)` answered "inside"
+                      // and the card stayed on screen. `contains(null) === false`
+                      // in the mock, so the safe reading is to close.
+                      const related = (e.relatedTarget as Node | null) ?? null;
                       if (related && e.currentTarget.contains(related)) return;
                       // The card is portaled into the boundary, OUTSIDE this
                       // wrapper's DOM subtree, so `contains` cannot see it:
