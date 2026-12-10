@@ -39,6 +39,11 @@ const REQUIRED = [
   '[data-uia="player-skip-preplay"]',
   '[data-uia="next-episode-seamless-button"]',
   '[data-uia="next-episode-seamless-button-draining"]',
+  // The autoplay-blocked overlay: the native site title (a bare `<h2>` with a
+  // hashed class, no `data-uia`) and the giant centred play button live inside
+  // it, and the app paints both its own title and its own play/pause control.
+  '.watch-video--autoplay-blocked',
+  '[data-uia="player-blocked-play"]',
   // Native gradients.
   '.watch-video--bottom-gradient',
   '.watch-video--top-gradient',
@@ -95,6 +100,39 @@ describe('PR #171 · the chrome list', () => {
       // NEVER faded: the popups are descendants of some of these nodes.
       expect(style.opacity, `${selector} must not fade`).not.toBe('0');
     }
+  });
+
+  it('hides the autoplay-blocked overlay (native `<h2>` title + big play) but never the video', () => {
+    // The real page's structure (read over CDP): the `<h2>` site title carries
+    // NO `data-uia`, only a hashed Emotion class, so the overlay is the only
+    // stable anchor — and the `<video>` sits in a SIBLING `video-canvas`, so
+    // hiding the overlay must leave the picture alone.
+    document.body.innerHTML = `
+      <div data-uia="player" class="watch-video--player-view">
+        <div data-uia="video-canvas"><video id="vid"></video></div>
+        <div class="watch-video--autoplay-blocked" role="button">
+          <div class="hash-1m81c36">
+            <div class="hash-gpipej"><h2 class="hash-1kl91x8">Stranger Things</h2>
+              <button data-uia="nfplayer-exit">Back to Browse</button></div>
+            <div class="hash-gpipej">
+              <button data-uia="player-blocked-play" aria-label="Play">play</button></div>
+          </div>
+        </div>
+      </div>
+    `;
+    applyOwnedBarCss(true, 'netflix');
+    const overlay = document.querySelector('.watch-video--autoplay-blocked') as HTMLElement;
+    const title = document.querySelector('.watch-video--autoplay-blocked h2') as HTMLElement;
+    const play = document.querySelector('[data-uia="player-blocked-play"]') as HTMLElement;
+    for (const [name, el] of [['overlay', overlay], ['title', title], ['play', play]] as const) {
+      const style = getComputedStyle(el);
+      expect(style.visibility, `${name} hidden`).toBe('hidden');
+      expect(style.opacity, `${name} not faded`).not.toBe('0');
+    }
+    // The picture is untouched: the video is not a descendant of the overlay.
+    const video = document.getElementById('vid') as HTMLElement;
+    expect(overlay.contains(video)).toBe(false);
+    expect(getComputedStyle(video).visibility, 'the video stays visible').not.toBe('hidden');
   });
 
   it('keeps the native popups usable and never fades the row', () => {

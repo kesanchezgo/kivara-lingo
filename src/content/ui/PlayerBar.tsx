@@ -343,9 +343,11 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })()}
-        {/* Dialogue density: the prototype's merged spoken blocks (cues ≤1.4 s
-            apart read as one), with its own minimum width so a one-word line
-            never vanishes. */}
+        {/* Dialogue density: the prototype's continuous spoken block, with its
+            exact colour, 0.26 opacity and 0.35 % minimum width. The merge is
+            scene-level (cues ≤8 s apart read as one; see `timeline-model`) —
+            real SDH sentences sit ~2.6 s apart, so the prototype's 1.4 s left a
+            dashed line of 213 slivers where the mock shows one solid band. */}
         {duration > 0 && densityBands.map((band) => {
           const left = Math.max(0, Math.min(100, (band.start / duration) * 100));
           const width = Math.max(0.35, Math.min(100 - left, ((band.end - band.start) / duration) * 100));
