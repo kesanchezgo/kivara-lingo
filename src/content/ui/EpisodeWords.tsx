@@ -36,7 +36,7 @@ import { normalizeStatusKey, type WordStatus } from '../../shared/study/wordStat
 import { StatusGlyph, MARK_INK, isLearnableToken } from './wordMarks';
 import { Badge, FilterChips, FOCUS, buttonCls } from '../../ui/primitives/settings-primitives';
 import { inputCls } from '../../ui/primitives/controls';
-import { coverageVerdictKey, episodeCoverage } from '../../app/components/tabs/episodeCoverage';
+import { COVERAGE_MIN, COVERAGE_OPTIMAL, episodeCoverage } from '../../app/components/tabs/episodeCoverage';
 import type { CreateCardKind, TranslationMode } from '../../shared/types';
 import type { StudyBinding } from './study';
 import { useQueuedWordKeys } from './queued-words';
@@ -151,11 +151,16 @@ const COVERAGE_FILL: Record<WordStatus, string> = {
   learning: 'bg-[var(--kvl-ink-learning)]',
   new: 'bg-[var(--kvl-ink-new)]',
 };
-const VERDICT_TONE: Record<string, string> = {
-  'ws.coverageEasy': 'text-emerald-600 dark:text-emerald-400',
-  'ws.coverageOk': 'text-indigo-600 dark:text-indigo-400',
-  'ws.coverageHard': 'text-amber-600 dark:text-amber-400',
-};
+/** Left-to-right order of the bar segments, as the prototype paints them. */
+const COVERAGE_ORDER: readonly WordStatus[] = ['known', 'learning', 'new'];
+/** Verdict label of each comprehension band (the prototype's short Badge). */
+const COMP_LABEL: readonly { at: number; key: string; tone: 'emerald' | 'indigo' | 'amber' }[] = [
+  { at: COVERAGE_OPTIMAL, key: 'ws.ep.compOptimal', tone: 'emerald' },
+  { at: COVERAGE_MIN, key: 'ws.ep.compGood', tone: 'indigo' },
+  { at: 0, key: 'ws.ep.compDense', tone: 'amber' },
+];
+/** Band of a known share: first threshold it clears (95%, then 80%, else dense). */
+const compBand = (knownPct: number) => COMP_LABEL.find((band) => knownPct >= band.at) ?? COMP_LABEL[COMP_LABEL.length - 1];
 const META_BADGE = 'text-[10.5px] font-semibold text-zinc-600 dark:text-zinc-300 bg-black/[0.055] dark:bg-white/[0.07] h-5 inline-flex items-center px-2 rounded-full shrink-0 tabular-nums';
 /** Row action: appears on hover or focus (always on touch screens), like «Undo» in Recent. */
 const ROW_ACTION = 'opacity-0 group-hover/w:opacity-100 group-focus-within/w:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity';
@@ -234,7 +239,7 @@ function EpisodeWordsView({
 
   // Same math as the Vocabulary tab: every running word counts, verdict by share.
   const coverage = useMemo(() => episodeCoverage(words, statusOf), [words, statusOf]);
-  const coverageVerdict = coverageVerdictKey(coverage.knownPct);
+  const comp = compBand(coverage.knownPct);
   const share = (status: WordStatus) => (coverage.total ? (coverage.occ[status] / coverage.total) * 100 : 0);
 
   // Search ignores the status filter (like the prototype) and folds case and
@@ -458,37 +463,36 @@ function EpisodeWordsView({
           )}
         </div>
         )}
-        {/* Comprehension in ONE line: the share, the bar and the verdict. The
-            hooks under test (`data-coverage-pct` / `-bar` / `-segment` /
-            `-verdict`) and the verdict's exact text survive the compaction. */}
+        {/* Comprehension in ONE line, as the prototype: the share, the bar and
+            the verdict badge. The percentage and the verdict are the text a
+            screen reader gets, so the bar itself is decorative (`aria-hidden`),
+            exactly like the prototype's compact bar. The hooks under test
+            (`data-coverage-pct` / `-bar` / `-segment`) survive the sync. */}
         {coverage.total > 0 && (
-          <div className="flex items-center gap-2 min-w-0">
-            <Badge tone="neutral">
-              <span data-coverage-pct className="tabular-nums">{coverage.knownPct}%</span>
-            </Badge>
-            <div
-              data-coverage-bar
-              role="img"
-              aria-label={t('ws.coverageAria', {
-                known: coverage.pct('known'),
-                learning: coverage.pct('learning'),
-                fresh: coverage.pct('new'),
-              })}
-              title={t('ws.coverageHint')}
-              className="h-1.5 flex-1 min-w-0 rounded-full overflow-hidden flex bg-zinc-900/[0.07] dark:bg-white/[0.08]"
-            >
-              {FILTERS.map((status) => (
-                <span
-                  key={status}
-                  data-coverage-segment={status}
-                  className={`h-full ${COVERAGE_FILL[status]}`}
-                  style={{ width: `${share(status)}%` }}
-                />
-              ))}
+          <div className="flex items-center justify-between gap-2.5 pt-0.5">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span
+                data-coverage-pct
+                className="kvl-num text-[11.5px] font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap tabular-nums"
+              >
+                {t('ws.ep.comprehensible', { pct: coverage.knownPct })}
+              </span>
+              <div
+                data-coverage-bar
+                aria-hidden="true"
+                className="h-1.5 flex-1 max-w-[110px] rounded-full bg-black/[0.07] dark:bg-white/[0.08] overflow-hidden flex"
+              >
+                {COVERAGE_ORDER.map((status) => (
+                  <span
+                    key={status}
+                    data-coverage-segment={status}
+                    className={`h-full transition-[width] duration-300 ease-[var(--kvl-ease)] ${COVERAGE_FILL[status]}`}
+                    style={{ width: `${share(status)}%` }}
+                  />
+                ))}
+              </div>
             </div>
-            <span data-coverage-verdict className={`shrink-0 text-[11.5px] leading-4 ${VERDICT_TONE[coverageVerdict]}`}>
-              {t(coverageVerdict)}
-            </span>
+            <Badge tone={comp.tone}><span data-coverage-verdict>{t(comp.key)}</span></Badge>
           </div>
         )}
       </div>

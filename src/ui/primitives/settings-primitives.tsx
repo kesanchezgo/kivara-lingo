@@ -143,6 +143,9 @@ export function Group({
   /** Bleed content (lists with dividers) instead of padded content. */
   flush?: boolean;
 }) {
+  // Hook order: `useId` runs before the non-collapsible early return below, so
+  // every render calls it exactly once (rules of hooks).
+  const headingId = React.useId();
   const body = <div className={flush ? ui.divide : ui.inner}>{children}</div>;
   if (!collapsible) {
     return (
@@ -152,24 +155,33 @@ export function Group({
       </section>
     );
   }
-  // The header is a real <button> for the title only. The old role="button"
-  // div wrapped the InfoHint (itself focusable) and the caller's `right`
-  // control, which nests interactive elements — an axe "nested-interactive"
-  // violation and a screen-reader trap. Mouse users still get the row hover;
-  // the hint and the right-side control keep their own hit areas.
+  // The prototype's header is ONE row that toggles wherever you click, with the
+  // ⓘ right after the title. Its `role="button"` div wrapped the whole row AND
+  // the hint (a focusable control) → axe `nested-interactive`. The button here
+  // is an invisible layer that covers the WHOLE row instead: its hit area is the
+  // entire header (never smaller than before), the visible row is painted on top
+  // with `pointer-events-none`, and only the hint and the caller's `right`
+  // control take the pointer back. Nothing interactive is nested, and the ⓘ sits
+  // beside the title again, as the mock draws it.
   return (
     <div className={ui.card}>
-      <div className={`${ui.head} w-full text-left ${ui.rowHover}`}>
+      <div className={`${ui.head} relative w-full text-left ${ui.rowHover}`}>
         <button
           type="button"
           aria-expanded={open}
+          aria-labelledby={headingId}
           onClick={onToggle}
-          className={`flex-1 min-w-0 flex items-center gap-2.5 text-left rounded-md outline-none focus-visible:bg-zinc-900/[0.03] dark:focus-visible:bg-white/[0.04] ${FOCUS}`}
-        >
-          <span className={ui.title}>{icon && <IconTile>{icon}</IconTile>}<span className="min-w-0">{title}</span></span>
-        </button>
-        {hint && <span className="shrink-0 inline-flex"><InfoHint text={hint} /></span>}
-        <span className="flex items-center gap-2 shrink-0 text-[12px] text-zinc-600 dark:text-zinc-400">{right}<Chevron open={open} /></span>
+          className="absolute inset-0 rounded-md outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500/45"
+        />
+        <span className={`${ui.title} pointer-events-none`}>
+          {icon && <IconTile>{icon}</IconTile>}
+          <span id={headingId} className="min-w-0">{title}</span>
+          {hint && <InfoHint text={hint} className="pointer-events-auto" />}
+        </span>
+        <span className="flex items-center gap-2 shrink-0 pointer-events-none text-[12px] text-zinc-600 dark:text-zinc-400">
+          {right && <span className="pointer-events-auto inline-flex items-center gap-2">{right}</span>}
+          <Chevron open={open} />
+        </span>
       </div>
       <Collapse open={open}><div className={`border-t ${HAIR_B}`}>{body}</div></Collapse>
     </div>

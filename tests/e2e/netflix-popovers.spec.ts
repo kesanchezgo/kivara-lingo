@@ -191,7 +191,10 @@ test('the menus use the real height above the tray, scroll and return the focus'
     await clickHit(page, 'Audio y subtítulos');
     const tracks = await inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode) {
       const pop = this.querySelector('[data-kvl-track-popover]') as HTMLElement | null;
-      const scroll = pop?.querySelector('.kvl-popover-scroll') as HTMLElement | null;
+      // Each COLUMN owns its own scroll list (the shared wrapper scrolled both
+      // at once); the footer keeps a third. The assertion is about the two
+      // column lists, so it reads those.
+      const columns = pop ? [...pop.querySelectorAll<HTMLElement>('[role="radiogroup"] .kvl-scroll')] : [];
       const footer = pop?.lastElementChild as HTMLElement | null;
       const popRect = pop?.getBoundingClientRect();
       const footerRect = footer?.getBoundingClientRect();
@@ -201,7 +204,12 @@ test('the menus use the real height above the tray, scroll and return the focus'
           !!popRect && !!footerRect && footerRect.bottom <= popRect.bottom + 1 && footerRect.top >= popRect.top - 1,
         radios: pop?.querySelectorAll('[role="radio"]').length ?? 0,
         groups: pop?.querySelectorAll('[role="radiogroup"]').length ?? 0,
-        columnsScroll: !!scroll && scroll.scrollHeight > scroll.clientHeight,
+        // Each column owns its own scroll list. The AUDIO column (seven dubs)
+        // is the one that must overflow; the subtitles column has three rows
+        // and legitimately fits. `columns.length === 2` proves the two lists
+        // are separate scrollers (the refactor: dragging one no longer moves
+        // the other).
+        columnsScroll: columns.length === 2 && columns[0].scrollHeight > columns[0].clientHeight,
       };
     });
     expect(tracks.height, 'the menu is not pinned to the 180px floor').toBeGreaterThan(220);

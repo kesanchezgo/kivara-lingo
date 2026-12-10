@@ -323,6 +323,128 @@ function readRelationalCatalog(cache: unknown, videos: unknown, currentVideoId: 
   return { currentVideoId, seasons };
 }
 
+/* ── PR #179: the PLAYER-API source ───────────────────────────────────────
+ *
+ * Current Netflix builds stopped filling `falcorCache.videos`/`seasons` (a real
+ * cache now carries only the profile/session branches), so the Falcor walk
+ * below answers `null` on the page the owner is watching. The catalog did NOT
+ * disappear — it moved to the player API the MAIN world already talks to:
+ * `playerApp.getAPI().getVideoMetadataByVideoId(currentId)` answers a
+ * materialised object whose `_video._video` is the SHOW
+ * (`{ id, type: 'show', currentEpisode, seasons }`) and where each season is
+ * `{ id, seq, title, year, episodes: [{ id, episodeId, title, seq, runtime,
+ * synopsis }] }`. Some builds wrap it as `_seasons: [{ _season, _episodes }]`.
+ * Both are read here, bounded, and anything unrecognised answers `null` so the
+ * legacy walk can still try.
+ */
+
+/** A season lists at most this many episodes through the API source too. */
+const MAX_API_EPISODES_PER_SEASON = 300;
+/** A show lists at most this many seasons; every Netflix series is far below. */
+const MAX_API_SEASONS = 60;
+
+/** `netflix.appContext.state.playerApp.getAPI()`, or `null`. */
+function playerApiRoot(win: unknown): Record<string, unknown> | null {
+  const playerApp = safeRead(safeRead(safeRead(safeRead(win, 'netflix'), 'appContext'), 'state'), 'playerApp');
+  const getAPI = safeRead(playerApp, 'getAPI');
+  if (typeof getAPI !== 'function') return null;
+  try {
+    const api = (getAPI as () => unknown).call(playerApp);
+    return api && typeof api === 'object' ? (api as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One season from the API source: `infoNode` carries `{ id, seq, title }` (or
+ * `{ _season: {...} }`) and `episodesNode` the episode list (each entry a bare
+ * episode, or `{ _video: {...} }`). Answers `null` when the season has no
+ * usable episode.
+ */
+function apiSeason(
+  cache: unknown,
+  infoNode: unknown,
+  episodesNode: unknown,
+  currentEpisodeId: string,
+  fallbackNumber: number,
+  state: WalkState,
+): NetflixSeasonItem | null {
+  const info = resolve(cache, safeRead(infoNode, '_season') ?? infoNode, state);
+  const list = Array.isArray(episodesNode) ? episodesNode : [];
+  const items: NetflixEpisodeItem[] = [];
+  for (const raw of list.slice(0, MAX_API_EPISODES_PER_SEASON)) {
+    if (state.budget <= 0) break;
+    state.budget -= 1;
+    const episode = resolve(cache, safeRead(raw, '_video') ?? raw, state);
+    if (!episode || typeof episode !== 'object') continue;
+    const id = stringFrom(safeRead(episode, 'id'), safeRead(episode, 'episodeId'));
+    if (!id) continue;
+    const runtime = numberFrom(safeRead(episode, 'runtime'), safeRead(episode, 'duration'), safeRead(episode, 'durationSec'));
+    items.push({
+      id,
+      number: numberFrom(safeRead(episode, 'seq'), safeRead(episode, 'episodeNumber'), safeRead(episode, 'number')) ?? items.length + 1,
+      title: stringFrom(safeRead(episode, 'title'), safeRead(episode, 'name')) ?? `E${items.length + 1}`,
+      // Netflix stores the runtime in seconds; some builds in milliseconds.
+      durationSec: runtime === undefined ? undefined : (runtime > 36_000 ? Math.round(runtime / 1_000) : Math.round(runtime)),
+      synopsis: stringFrom(safeRead(episode, 'synopsis'), safeRead(episode, 'shortSynopsis')),
+      current: id === currentEpisodeId,
+    });
+  }
+  if (items.length === 0) return null;
+  const id = stringFrom(safeRead(info, 'id'), safeRead(info, 'seasonId'));
+  const number = numberFrom(safeRead(info, 'seq'), safeRead(info, 'seasonNumber'), safeRead(info, 'number')) ?? fallbackNumber;
+  return {
+    id: id ?? String(fallbackNumber),
+    number,
+    // The UI localises "Temporada {n}" itself (the prototype's season pills
+    // never print the graph's own label); the header carries the series name.
+    title: '',
+    episodes: items.sort((a, b) => a.number - b.number),
+  };
+}
+
+/** The catalog through the player API, or `null` when it is not there. */
+function readApiCatalog(win: unknown, currentVideoId: string | undefined, state: WalkState): NetflixEpisodesCatalog | null {
+  if (!currentVideoId || state.budget <= 0) return null;
+  const api = playerApiRoot(win);
+  if (!api) return null;
+  const getMeta = safeRead(api, 'getVideoMetadataByVideoId');
+  if (typeof getMeta !== 'function') return null;
+  let metadata: unknown;
+  try {
+    metadata = (getMeta as (id: string) => unknown).call(api, currentVideoId);
+  } catch {
+    return null;
+  }
+  if (!metadata || typeof metadata !== 'object') return null;
+
+  // The SHOW node: `_video._video` when the player wraps it (`md._video._video`),
+  // else whatever `_video` is. A film carries no seasons and answers `null`.
+  const wrapper = safeRead(metadata, '_video');
+  const show = resolve(metadata, safeRead(wrapper, '_video') ?? wrapper ?? metadata, state);
+  if (!show || typeof show !== 'object') return null;
+  const currentEpisodeId = stringFrom(safeRead(show, 'currentEpisode'), currentVideoId) ?? currentVideoId;
+
+  // Preferred shape: the show's own `seasons` array. Fallback: `md._seasons`.
+  const direct = resolve(metadata, safeRead(show, 'seasons'), state);
+  const wrapped = safeRead(metadata, '_seasons');
+  const rawSeasons = (Array.isArray(direct) ? direct : Array.isArray(wrapped) ? wrapped : []).slice(0, MAX_API_SEASONS);
+
+  const seasons: NetflixSeasonItem[] = [];
+  for (let index = 0; index < rawSeasons.length; index += 1) {
+    if (state.budget <= 0) break;
+    const raw = rawSeasons[index];
+    const infoNode = safeRead(raw, '_season') ?? raw;
+    const episodesNode = safeRead(raw, '_episodes') ?? safeRead(resolve(metadata, raw, state), 'episodes');
+    const season = apiSeason(metadata, infoNode, episodesNode, currentEpisodeId, index + 1, state);
+    if (season) seasons.push(season);
+  }
+  if (seasons.length === 0) return null;
+  seasons.sort((a, b) => a.number - b.number);
+  return { currentVideoId, seasons };
+}
+
 /**
  * The catalog of the series the CURRENT video belongs to, or `null`.
  *
@@ -334,9 +456,14 @@ export function extractNetflixEpisodesCatalog(
   currentVideoId?: string,
 ): NetflixEpisodesCatalog | null {
   try {
+    const state: WalkState = { budget: MAX_NODES };
+    // PR #179: the player API first (the shape current builds carry); the
+    // legacy Falcor walk below is the fallback for older ones.
+    const viaApi = readApiCatalog(win, currentVideoId, state);
+    if (viaApi) return viaApi;
+
     const cache = safeRead(safeRead(win, 'netflix'), 'falcorCache');
     if (!cache || typeof cache !== 'object') return null;
-    const state: WalkState = { budget: MAX_NODES };
 
     const videos = safeRead(cache, 'videos');
     // PR #173: the current video's OWN node decides film-or-episode in ONE

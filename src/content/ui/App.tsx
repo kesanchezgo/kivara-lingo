@@ -76,7 +76,7 @@ import { railOpenStore, railViewStore } from './ui-state';
 import { useChromeLocal } from '../../ui/hooks/useChromeLocal';
 import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
-import { rememberTranslation } from './translation-cache';
+import { readTranslation, rememberTranslation } from './translation-cache';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
 const FULLSCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const;
@@ -1181,8 +1181,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // track, the intercepted-bus auto-fetches the entire VTT and the
   // bilingual line resolves instantly via `getAltCueAt`. This effect is
   // a safety net for cases where YouTube does NOT support translation to
-  // the user's target language (rare): it pre-translates the next ~6
-  // cues via the MT chain so the bilingual line still keeps up.
+  // the user's target language (rare): it pre-translates the next ~6 cues
+  // via the MT chain, so the bilingual line is already in the cache when
+  // the cue rolls over and lands in the SAME commit as its source line.
+  // The cue currently on screen is requested by SubtitleOverlay itself, the
+  // moment it mounts (no cue list needed for that).
   //
   // The prefetch is gated on `!getTrackByLanguage(targetLang)` so it
   // doesn't fire when we already have the translated track in memory.
@@ -1222,6 +1225,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       activeIdx = allCues.findIndex((c) => c.start >= activeStart);
       if (activeIdx < 0) return;
     }
+    // The cue ON SCREEN is the overlay's own request (it fires the moment the
+    // cue mounts, even when there is no cue list to prefetch from), so this
+    // batch warms what comes NEXT — one cue of lead time is all a provider
+    // needs to land the line before the source rolls over.
     const upcoming = allCues.slice(activeIdx + 1, activeIdx + 7);
     if (upcoming.length === 0) return;
     let i = 0;
@@ -1231,7 +1238,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       const cue = upcoming[i];
       i += 1;
       const text = (cue.text ?? '').trim();
-      if (!text) {
+      // Already answered for this session (or by a window that just re-fired
+      // on the same cue/seek): nothing to ask the provider for again.
+      if (!text || readTranslation(text, sourceLang, nativeLang)) {
         fireNext();
         return;
       }
