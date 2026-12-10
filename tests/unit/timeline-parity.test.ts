@@ -1,8 +1,9 @@
 /**
  * The timeline model and the shared i+1 rule.
  *
- *  - dialogue bands merge cues closer than 1.4 s, so intros/credits read as
- *    gaps at a glance (the prototype's own `DIALOGUE_BLOCKS` threshold);
+ *  - dialogue bands merge cues closer than 2.5 s, so intros/credits read as
+ *    gaps at a glance (see the header of `timeline-model` for why the
+ *    prototype's 1.4 s constant does not survive a real SDH track);
  *  - `cueIndexAt` answers the cue under the pointer (nearest in a gap);
  *  - i+1 is per LEMMA and excludes words already queued for retry, so a
  *    conjugated line marks identically in the rail and on the timeline.
@@ -15,16 +16,16 @@ import type { Token } from '../../src/content/nlp/tokenize';
 const cue = (start: number, end: number, text = 'line') => ({ start, end, text });
 
 describe('dialogue density bands', () => {
-  it('merges cues separated by <= 1.4 s and splits longer silences', () => {
+  it('merges cues separated by <= 2.5 s and splits longer silences', () => {
     const bands = mergeDialogueBands([
       cue(0, 2_000),
       cue(3_000, 5_000),   // 1 s gap → same band
-      cue(6_400, 7_000),   // exactly 1.4 s → same band
-      cue(10_000, 11_000), // 3 s gap → new band
+      cue(7_500, 9_000),   // exactly 2.5 s → same band
+      cue(12_000, 13_000), // 3 s gap → new band
     ]);
     expect(bands).toEqual([
-      { start: 0, end: 7_000 },
-      { start: 10_000, end: 11_000 },
+      { start: 0, end: 9_000 },
+      { start: 12_000, end: 13_000 },
     ]);
   });
 

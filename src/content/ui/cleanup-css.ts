@@ -364,6 +364,13 @@ export const NETFLIX_OWNED_HIDE_SELECTORS: readonly string[] = [
   '.PlayerControlsNeo__top-controls',
   '[data-uia="control-nav-back"]',
   '[data-uia="control-flag-button"]',
+  // The site's own title block (`‹ Show` + the episode line). The bar paints
+  // its own, so leaving this one visible drew TWO titles — and the small
+  // "Netflix" brand line above it. `textContent` still answers, which is what
+  // the tags read.
+  '[data-uia="video-title"]',
+  '.video-title',
+  '.watch-video--video-title',
   // The pause screen and the contextual buttons we re-render ourselves.
   '.watch-video--evidence-overlay-container',
   '[data-uia="evidence-overlay"]',

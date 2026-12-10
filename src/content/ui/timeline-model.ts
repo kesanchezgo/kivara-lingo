@@ -2,11 +2,12 @@
  * Pure timeline model: dialogue density and the cue under the pointer.
  *
  * Both are computed from the REAL episode cues, never from a demo list. The
- * bands merge cues separated by at most 1.4 s — the prototype's own
- * `DIALOGUE_BLOCKS` rule (PlayerTimeline.tsx:27-35), so a line that ends where
- * the next one starts reads as ONE spoken block: the band looks like the
- * dialogue it maps instead of a dashed line of per-cue slivers. An intro, the
- * credits or a long silence stay empty. `cueIndexAt` prefers the cue that
+ * bands merge cues separated by at most 2.5 s, so intros, credits and long
+ * silences read as empty at a glance. The prototype's own constant is 1.4 s
+ * (PlayerTimeline.tsx:27-35) and it is right for its demo cues; measured on a
+ * real SDH track it produced 213 five-pixel slivers — a dashed line, the
+ * opposite of the prototype's continuous block. The prototype's INTENT (a band
+ * per spoken block) is what this follows. `cueIndexAt` prefers the cue that
  * contains the instant and otherwise answers the nearest one (the hover pill
  * still has something to say in a gap).
  */
@@ -21,7 +22,7 @@ export interface DialogueBand {
   end: number;
 }
 
-const DIALOGUE_GAP_MS = 1_400;
+const DIALOGUE_GAP_MS = 2_500;
 
 /** Merge consecutive cues whose gap is <= `maxGapMs`. */
 export function mergeDialogueBands(
