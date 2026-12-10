@@ -737,6 +737,10 @@ export function PlayerBar({
   useEffect(() => {
     const wake = () => {
       setVisible(true);
+      // The pointer is also when the popup flag is re-read: a latched `true`
+      // left the whole bar at `pointer-events: none` (no play, no seek, no
+      // menus) until something else happened to re-check it.
+      setPopupOpen(popupOpenNow());
       if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
       if (!playing || openPopoverRef.current !== null) return;
       hideTimer.current = window.setTimeout(() => setVisible(false), HIDE_AFTER_MS);

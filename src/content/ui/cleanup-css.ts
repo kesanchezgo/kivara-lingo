@@ -228,14 +228,30 @@ const OUR_HOST_SELECTOR = '#kivara-lingo-host, #kivara-lingo-video-host, #kivara
  */
 const OUR_OWN_CHROME_SELECTOR = '[data-kvl-player-bar], [data-kvl-player-top], [data-kvl-track-popover], [data-kvl-episodes-popover]';
 
+/**
+ * A popup only counts while it OCCUPIES SPACE.
+ *
+ * This is the difference between "the tray yields to Netflix's drawer" and "the
+ * tray is dead": a node that is present but `display: none` (or zero-size — the
+ * closed shell of a menu, or the autoplay-blocked layer leaving one behind) used
+ * to latch the flag ON for the rest of the episode, and the bar kept
+ * `pointer-events: none` — play, seek, the menus and the tabs all stopped
+ * answering, which is exactly what the owner reported as «se bugea todo /
+ * cuando pongo play no funciona».
+ */
+function popupOccupiesSpace(el: Element): boolean {
+  return el.getClientRects().length > 0;
+}
+
 export function nativePopupOpen(scope: ParentNode | null = document): boolean {
   const root = scope ?? document;
-  return NATIVE_POPUP_SELECTORS.some((selector) => !!document.querySelector(selector))
+  return NATIVE_POPUP_SELECTORS.some((selector) => Array.from(document.querySelectorAll(selector)).some(popupOccupiesSpace))
     || SCOPED_POPUP_SELECTORS.some((selector) => Array.from(root.querySelectorAll(selector))
       // PR #172: our own menus are `role="dialog"` too. Counting them made the
       // tray yield — and the open menu close itself — the instant it opened.
       // A real popup belongs to the PAGE, never to our hosts.
-      .some((el) => !el.closest(OUR_HOST_SELECTOR) && !el.closest(OUR_OWN_CHROME_SELECTOR)));
+      .some((el) => popupOccupiesSpace(el)
+        && !el.closest(OUR_HOST_SELECTOR) && !el.closest(OUR_OWN_CHROME_SELECTOR)));
 }
 
 /**
@@ -371,18 +387,18 @@ export const NETFLIX_OWNED_HIDE_SELECTORS: readonly string[] = [
   '[data-uia="video-title"]',
   '.video-title',
   '.watch-video--video-title',
-  // The autoplay-blocked overlay. While playback has not started, Netflix
-  // paints the site's TITLE (a bare `<h2>Stranger Things</h2>` — the title here
-  // has NO `data-uia` and only a hashed Emotion class, so the overlay is the
-  // one stable anchor) and the giant centred play button INSIDE it. The app
-  // draws both its own title (`PlayerTopBar`) and its own play/pause control
-  // (`PlayerBar`), so the whole overlay is replaced. Hiding it never blanks
-  // the picture: the `<video>` lives in a SIBLING `video-canvas`, not here.
-  // `nfplayer-exit` ("Back to Browse") rides along — the bar paints a `‹`.
-  '.watch-video--autoplay-blocked',
-  // The big native play button, named explicitly so it stays hidden even if
-  // Netflix re-parents it out of the blocked overlay (the app owns play/pause).
-  '[data-uia="player-blocked-play"]',
+  // While playback has not started, Netflix paints the site's TITLE inside the
+  // autoplay-blocked layer: a bare `<h2>Stranger Things</h2>` with NO
+  // `data-uia`, only a hashed class, so the layer is the stable anchor. The
+  // TITLE and the "Back to Browse" line are what duplicated our own chrome
+  // (the bar paints both) — and they are what this hides.
+  //
+  // The LAYER ITSELF and its play button stay: they are the only control that
+  // can start playback in that state (Cadmium ignores an external `play()`
+  // while it waits for its own button), so hiding the layer left a black
+  // picture nothing could start — «cuando pongo play no funciona».
+  '.watch-video--autoplay-blocked h2',
+  '.watch-video--autoplay-blocked [data-uia="nfplayer-exit"]',
   // The pause screen and the contextual buttons we re-render ourselves.
   '.watch-video--evidence-overlay-container',
   '[data-uia="evidence-overlay"]',
