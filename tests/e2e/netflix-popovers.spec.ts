@@ -74,6 +74,17 @@ async function clickHit(page: import('@playwright/test').Page, label: string): P
   // woken bar publishes can be a frame older than the row under the pointer.
   let hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label)!;
   await page.waitForTimeout(250);
+  // En un reproductor pequeño el menú no puede mostrar todas las pistas a la
+  // vez y una fila puede quedar fuera de la banda visible: se trae a la vista
+  // (lo que haría la mano) antes de pulsarla.
+  await inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode, wanted: string) {
+    const row = Array.from(this.querySelectorAll('button')).find((button) => (
+      (button.getAttribute('aria-label') ?? '') === wanted
+      || (button.textContent ?? '').trim() === wanted
+    ));
+    row?.scrollIntoView({ block: 'nearest' });
+  }, label);
+  await page.waitForTimeout(250);
   hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label) ?? hit;
   await page.mouse.move(hit.cx, hit.cy);
   await page.mouse.click(hit.cx, hit.cy);

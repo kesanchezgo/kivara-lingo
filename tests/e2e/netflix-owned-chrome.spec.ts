@@ -345,6 +345,9 @@ test('fullscreen columns: zero overlap while open, full width after close and ex
     // fixture's container is its own width) with NO residual 420px subtraction.
     await page.evaluate(() => document.exitFullscreen?.());
     await page.waitForFunction(() => !document.fullscreenElement, undefined, { timeout: 5_000 });
+    // The player's resize is ANIMATED (300 ms, the prototype's own ease), so the
+    // geometry is read once the transition has settled.
+    await page.waitForTimeout(400);
     const after = await geometry();
     const container = await page.evaluate(() => {
       const rect = document.querySelector('.watch-video')!.getBoundingClientRect();
