@@ -18,7 +18,9 @@ const sendMessage = vi.fn();
 vi.mock('webext-bridge/content-script', () => ({ sendMessage: (...args: unknown[]) => sendMessage(...args) }));
 
 import { SubtitleOverlay } from '../../src/content/ui/SubtitleOverlay';
-import { clearTranslationCache, rememberTranslation } from '../../src/content/ui/translation-cache';
+import { clearTranslationCache, readTranslation, rememberTranslation } from '../../src/content/ui/translation-cache';
+import { cueTranslationLines } from '../../src/content/ui/cue-lines';
+import { cueLineSpans } from '../../src/content/ui/save-request';
 import { useKivaraStore } from '../../src/shared/use-kivara-store';
 
 afterEach(() => {
@@ -165,5 +167,72 @@ describe('dual caption timing', () => {
     });
     expect(dual()?.textContent).toContain('Línea traducida');
     expect(dualPending()).toBe(false);
+  });
+
+  it('paints a LONG two-line cue prefetched PER LINE in the first commit', () => {
+    showTranslation();
+    const line1 = 'This is the first half of a long subtitle line the platform wrapped';
+    const line2 = 'and this is the second half, split by a hard line break';
+    // The prefetch stores one entry per member line (the keys the overlay
+    // reads). The old code stored the JOINED text under one key, so a wrapped
+    // cue missed the cache entirely and the row landed a round trip late.
+    rememberTranslation(line1, 'en', 'es', { ok: true, translatedText: 'Primera mitad' } as never);
+    rememberTranslation(line2, 'en', 'es', { ok: true, translatedText: 'Segunda mitad' } as never);
+    sendMessage.mockImplementation(() => new Promise(() => {}));
+
+    render(overlay({ id: 'c0', text: `${line1}\n${line2}` }));
+    // No waitFor: both translated lines must be in the FIRST painted frame.
+    expect(dual()?.textContent).toContain('Primera mitad');
+    expect(dual()?.textContent).toContain('Segunda mitad');
+    expect(dualPending()).toBe(false);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('holds one reserved block PER LINE while a LONG cue translates, so height never changes', async () => {
+    showTranslation();
+    const line1 = 'A long first subtitle line that goes on and on and on';
+    const line2 = 'and a second long line underneath it, before the answer lands';
+    const resolvers: Array<(value: unknown) => void> = [];
+    sendMessage.mockImplementation(() => new Promise((res) => { resolvers.push(res); }));
+
+    render(overlay({ id: 'c0', text: `${line1}\n${line2}` }));
+    const plate = document.querySelector<HTMLElement>('[data-kivara-caption-box]');
+    const primaryBefore = plate?.querySelector<HTMLElement>(':scope > span')?.textContent;
+    const row = dual()!;
+    expect(row.hasAttribute('data-kivara-dual-pending')).toBe(true);
+    // The plate reserves ONE block per owed line up front: a two-line answer
+    // cannot grow the row when it lands.
+    const blocks = () => row.querySelectorAll(':scope > span.block').length;
+    const before = blocks();
+    expect(before, 'one block per member line, reserved up front').toBe(2);
+    for (const block of Array.from(row.querySelectorAll(':scope > span.block'))) {
+      expect((block.textContent ?? '').trim()).toBe('');
+    }
+    expect(plate?.querySelector(':scope > span')?.textContent, 'primary line untouched while in flight').toBe(primaryBefore);
+
+    await act(async () => {
+      resolvers[0]?.({ ok: true, translatedText: 'Primera línea' });
+      resolvers[1]?.({ ok: true, translatedText: 'Segunda línea' });
+      await Promise.resolve();
+    });
+    expect(row.textContent).toContain('Primera línea');
+    expect(row.textContent).toContain('Segunda línea');
+    expect(row.hasAttribute('data-kivara-dual-pending')).toBe(false);
+    // Same shaped row before and after: the reserved height was the answer's.
+    expect(blocks()).toBe(before);
+    expect(plate?.querySelector(':scope > span')?.textContent, 'the primary line never moves').toBe(primaryBefore);
+  });
+
+  it('splits a cue into the very keys the overlay reads (prefetch/read agreement)', () => {
+    const text = 'First long line here\nSecond long line there';
+    expect(cueTranslationLines(text)).toEqual(cueLineSpans(text).map((span) => span.text));
+    // The bug, pinned: a JOINED-key entry does not satisfy the per-line reads.
+    rememberTranslation('First long line here Second long line there', 'en', 'es', {
+      ok: true,
+      translatedText: 'junta',
+    } as never);
+    for (const unit of cueTranslationLines(text)) {
+      expect(readTranslation(unit, 'en', 'es'), `missing per-line key for ${JSON.stringify(unit)}`).toBeNull();
+    }
   });
 });

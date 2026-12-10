@@ -11,7 +11,7 @@
  * volume rides the same path, and fullscreen is requested synchronously inside
  * the user's gesture so Chromium keeps its user activation.
  */
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlignLeft, ChevronLeft, ChevronRight, Layers, Maximize, Pause, Play, Repeat,
   RotateCcw, SkipForward, Subtitles, Volume1, Volume2, VolumeX,
@@ -190,6 +190,39 @@ function fmtTime(ms: number): string {
   return `${hours > 0 ? `${hours}:` : ''}${mm}:${String(seconds).padStart(2, '0')}`;
 }
 
+/**
+ * The time the SEEK surfaces read while a gesture or an in-flight seek owns
+ * them: the point that was ASKED for, not the media clock that has not moved
+ * yet.
+ *
+ * The prototype's clock IS its seek — `PlayerTimeline`'s pointer handler calls
+ * `onSeekTime`, which writes `playbackClock` synchronously — so its numbers and
+ * its thumb can never disagree. Ours cannot be that: the clock is the real
+ * `<video>`'s and Netflix's seek is asynchronous (MAIN-world bridge), so
+ * without this the thumb sat at 80 % while the clock still read `0:03`. A
+ * module store (not lifted state) keeps the shared value out of the tray's
+ * render path: only the two leaves that paint it re-render.
+ *
+ * `null` means "no gesture in flight — read the media clock".
+ */
+let seekDisplayMs: number | null = null;
+const seekDisplayListeners = new Set<() => void>();
+function publishSeekDisplay(ms: number | null): void {
+  if (ms === seekDisplayMs) return;
+  seekDisplayMs = ms;
+  seekDisplayListeners.forEach((listener) => listener());
+}
+function useSeekDisplayMs(): number | null {
+  return useSyncExternalStore(
+    (listener) => {
+      seekDisplayListeners.add(listener);
+      return () => { seekDisplayListeners.delete(listener); };
+    },
+    () => seekDisplayMs,
+    () => seekDisplayMs,
+  );
+}
+
 function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [], timeLeft = null, timeRight = null }: {
   duration: number;
   /** Fixed readings flanking the track (prototype: elapsed … total). */
@@ -247,32 +280,68 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   // The global listeners of an in-flight drag, so an unmount mid-drag cannot
   // leave them attached to `window` (they would keep seeking a dead bar).
   const dragCleanup = useRef<(() => void) | null>(null);
+  /**
+   * The rail's box, measured ONCE per gesture (or hover entry) and reused by
+   * every `mousemove`. `getBoundingClientRect` inside a pointer handler forces
+   * a synchronous layout on each move — the practice the owner caught stalling
+   * the machine. The cache is dropped on resize/scroll (a flag, never a
+   * measure there) and taken again when the next gesture/hover begins.
+   */
+  const rectRef = useRef<{ left: number; width: number } | null>(null);
+  /** `setGliding` runs for 320 ms after a timed-out pin so the release is a
+   *  glide back to the clock, not a teleport (see the effect below). */
+  const [gliding, setGliding] = useState(false);
+  const glideTimer = useRef<number | null>(null);
+  const measureRect = useCallback(() => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    rectRef.current = rect && rect.width > 0 ? { left: rect.left, width: rect.width } : null;
+  }, []);
+
+  useEffect(() => {
+    // Only a FLAG is cleared here: reading geometry inside `resize`/`scroll`
+    // would be the same hot-path measure in a different handler.
+    const drop = () => { rectRef.current = null; };
+    window.addEventListener('resize', drop);
+    window.addEventListener('scroll', drop, { passive: true });
+    return () => {
+      window.removeEventListener('resize', drop);
+      window.removeEventListener('scroll', drop);
+    };
+  }, []);
 
   // The loaded ranges, so the bar shows what is actually seekable instead of a
   // flat track. `buffered` is a TimeRanges: its END is what a player paints.
+  //
+  // PR #173 kept this off the per-frame time event; the seek's OWN events are
+  // added on top of `progress` so the fill is repainted at the JUMP and at the
+  // LANDING too. A destination the loaded range already covers must read as
+  // ready the instant the gesture ends — not wait for the next `progress` and
+  // look like a hang.
   useEffect(() => {
     if (!video) return;
     const sync = () => {
       const ranges = video.buffered;
       setBufferedMs(ranges && ranges.length > 0 ? ranges.end(ranges.length - 1) * 1000 : 0);
     };
-    // PR #173: `progress` + `loadedmetadata` only. The per-frame time event
-    // fired a setState on every playback frame, and a render per frame on a
-    // DRM surface is part of the storm this PR removes; the buffered fill
-    // moves when the player actually appends data, which is what `progress`
-    // reports.
     video.addEventListener('progress', sync);
     video.addEventListener('loadedmetadata', sync);
+    video.addEventListener('seeking', sync);
+    video.addEventListener('seeked', sync);
     sync();
     return () => {
       video.removeEventListener('progress', sync);
       video.removeEventListener('loadedmetadata', sync);
+      video.removeEventListener('seeking', sync);
+      video.removeEventListener('seeked', sync);
     };
   }, [video]);
 
   const fromClientX = (clientX: number): number => {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0 || duration <= 0) return 0;
+    // A cache miss (first move before any hover entry) takes the measurement
+    // once; every other move reuses it.
+    if (!rectRef.current) measureRect();
+    const rect = rectRef.current;
+    if (!rect || duration <= 0) return 0;
     return Math.max(0, Math.min(duration, Math.round(((clientX - rect.left) / rect.width) * duration)));
   };
 
@@ -284,6 +353,11 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
     onSeek(value);
   }, [onSeek]);
 
+  // The reading the rail and the clock share: the requested point while a
+  // gesture or an in-flight seek owns them, the media clock otherwise. Written
+  // from an effect so the two leaves land in the same commit.
+  useEffect(() => { publishSeekDisplay(dragMs ?? pendingMs); }, [dragMs, pendingMs]);
+
   // Drop the pinned value once the real clock arrives (or the seek never lands).
   useEffect(() => {
     if (pendingMs === null) return;
@@ -292,11 +366,22 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
       setPendingMs(null);
       return;
     }
-    const handle = window.setTimeout(() => setPendingMs(null), SEEK_SETTLE_TIMEOUT_MS);
+    // An unseekable target: let go, but GLIDE back to the clock instead of
+    // teleporting — the pinned value is up to 5 s of time, and a hard jump
+    // reads as a glitch.
+    const handle = window.setTimeout(() => {
+      setGliding(true);
+      setPendingMs(null);
+      glideTimer.current = window.setTimeout(() => setGliding(false), 320);
+    }, SEEK_SETTLE_TIMEOUT_MS);
     return () => window.clearTimeout(handle);
   }, [time, pendingMs, dragMs]);
 
-  useEffect(() => () => { dragCleanup.current?.(); }, []);
+  useEffect(() => () => {
+    dragCleanup.current?.();
+    if (glideTimer.current !== null) window.clearTimeout(glideTimer.current);
+    publishSeekDisplay(null);
+  }, []);
 
   return (
     // The prototype's own timeline row (`relative flex items-center gap-3.5
@@ -319,10 +404,17 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         className={`group/seek relative flex-1 h-5 flex items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
           interactive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
         }`}
+        onMouseEnter={() => { if (interactive) measureRect(); }}
         onMouseMove={(e) => { if (interactive) setHoverMs(fromClientX(e.clientX)); }}
         onMouseLeave={() => setHoverMs(null)}
         onMouseDown={(e) => {
           if (!interactive) return;
+          // A lost `mouseup` (released outside the window) would leave the
+          // previous drag's `window` listeners attached — the next gesture
+          // would then commit TWICE and seek twice. Drop them first.
+          dragCleanup.current?.();
+          // Measure the rail once, here — the drag's own moves only read it.
+          measureRect();
           const value = fromClientX(e.clientX);
           setDragMs(value);
           const move = (ev: MouseEvent) => setDragMs(fromClientX(ev.clientX));
@@ -364,7 +456,9 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         />
         <div
           data-kvl-seek-progress=""
-          className="absolute top-0 left-0 h-full bg-white rounded-full pointer-events-none"
+          className={`absolute top-0 left-0 h-full bg-white rounded-full pointer-events-none${
+            gliding ? ' transition-[width] duration-300 ease-out' : ''
+          }`}
           style={{ width: `${pct}%` }}
         />
         {loopRangeMs && duration > 0 && loopRangeMs.end > loopRangeMs.start && (() => {
@@ -435,7 +529,9 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
           />
         )}
         <div
-          className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-white shadow-[0_1px_6px_rgba(0,0,0,0.75)] transition-transform pointer-events-none ${
+          className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-white shadow-[0_1px_6px_rgba(0,0,0,0.75)] pointer-events-none ${
+            gliding ? 'transition-[left,transform] duration-300 ease-out' : 'transition-transform'
+          } ${
             dragMs !== null
               ? 'w-3.5 h-3.5 scale-110'
               : 'w-3 h-3 scale-0 group-hover/seek:scale-100 group-focus-within/seek:scale-100'
@@ -539,7 +635,12 @@ function TimeReadout({ duration, variant, visible = true }: { duration: number; 
   // `variant="total"` at rest shows the DURATION: subscribing it to a 10 Hz
   // clock would re-render the tray over the DRM plane for a number that does
   // not change. It only follows the playhead once the user asks for `−mm:ss`.
-  const time = usePlaybackTimeMs(visible && (variant === 'elapsed' || showLeft));
+  const clock = usePlaybackTimeMs(visible && (variant === 'elapsed' || showLeft));
+  // The requested point wins while a gesture/seek owns the reading, so a thumb
+  // at 80 % is never labelled `0:03` (see `seekDisplayMs`). The hook above is
+  // still called unconditionally: this is a preference between two values, not
+  // a hook that comes and goes.
+  const time = useSeekDisplayMs() ?? clock;
   const remaining = Math.max(0, duration - time);
   const elapsed = fmtTime(time);
   // Left end: the fixed elapsed reading. Right end: the prototype's toggle —
@@ -879,7 +980,6 @@ export function PlayerBar({
   // is open — a menu that fades out with its own sheet is unusable.
   const [openPopover, setOpenPopover] = useState<'tracks' | 'episodes' | 'speed' | null>(null);
   const [catalog, setCatalog] = useState<NetflixEpisodesCatalog | null>(null);
-  const menuAnchorRef = useRef<HTMLDivElement>(null);
   // The auto-hide listener lives in an effect that must not re-subscribe on
   // every menu toggle, so it reads the menu state through a ref.
   const openPopoverRef = useRef<'tracks' | 'episodes' | 'speed' | null>(null);
@@ -973,24 +1073,37 @@ export function PlayerBar({
       close();
       // Focus goes back to the button that OPENED the menu, not to whichever
       // button happens to be first in the strip.
-      menuAnchorRef.current
+      barRef.current
         ?.querySelector<HTMLElement>(`[data-kvl-trigger="${closing}"]`)
         ?.focus();
     };
+    // The tray is ONE hit region — the prototype's own rule: its outside-click
+    // guard exempts `barRef.current.contains(target)`. Every one of our controls
+    // AND the open menu live inside the tray, so a press on any of them must
+    // never count as "outside": the speed pill sits in the CENTRE capsule and
+    // its list hangs from it, and reading those as outside closed the menu on
+    // `pointerdown` so the following `click` re-opened it (the pill never
+    // closed) and swallowed a row's click before it landed. Only a press
+    // elsewhere — the page, or one of our overlays outside the tray — closes.
+    //
     // Two listeners, because a CLOSED root hides its inner nodes from a
-    // page-side event: `composedPath` stops at the host, so a page-level check
-    // would read a click on our own menu row as a click outside it — and close
-    // the menu before the click landed (the bug this pair exists for).
+    // page-side event: Chromium retargets the press to our HOST before the
+    // window sees it, so the page check can only read the id; the root's own
+    // capture listener sees the real node. Where nothing is retargeted (tests,
+    // or a host that mounts us openly) both apply the same `insideTray` rule.
     const root = barRef.current?.getRootNode() as (ParentNode & EventTarget) | null;
+    const insideTray = (target: Node | null): boolean =>
+      !!target && !!barRef.current?.contains(target);
     const onInside = (event: Event) => {
-      const target = event.target as Node | null;
-      if (menuAnchorRef.current && target && menuAnchorRef.current.contains(target)) return;
+      if (insideTray(event.target as Node | null)) return;
       close();
     };
     const onPage = (event: Event) => {
       const target = event.target as HTMLElement | null;
-      // Retargeted to our host means the click was inside our chrome.
+      // Retargeted to our host means the press was inside our chrome…
       if (target?.id?.startsWith('kivara-lingo')) return;
+      // …and a non-retargeted press inside the tray is still ours.
+      if (insideTray(target)) return;
       close();
     };
     window.addEventListener('keydown', onKey, true);
@@ -1218,6 +1331,9 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               type="button"
               data-wheel-control
               data-kvl-speed-pill=""
+              // Same anchor contract as the tracks/episodes triggers: Escape
+              // can hand the focus back to the button that opened the menu.
+              data-kvl-trigger="speed"
               onClick={() => setOpenPopover((open) => (open === 'speed' ? null : 'speed'))}
               aria-expanded={openPopover === 'speed'}
               // WCAG 2.5.3: the visible text (the rate) has to be part of the
@@ -1252,7 +1368,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             own menus and the study views — the prototype draws the separator
             only inside the pill. */}
         <div className="relative flex items-center gap-1 -mr-1.5 shrink-0 justify-self-end">
-          <div ref={menuAnchorRef} className="relative flex items-center gap-1">
+          <div className="relative flex items-center gap-1">
             <button type="button"
               data-kvl-trigger="tracks"
               onClick={() => setOpenPopover((open) => (open === 'tracks' ? null : 'tracks'))}

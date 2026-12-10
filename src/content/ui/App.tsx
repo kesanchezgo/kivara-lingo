@@ -77,6 +77,7 @@ import { useChromeLocal } from '../../ui/hooks/useChromeLocal';
 import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
 import { readTranslation, rememberTranslation } from './translation-cache';
+import { cueTranslationLines } from './cue-lines';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
 const FULLSCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const;
@@ -1182,8 +1183,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // bilingual line resolves instantly via `getAltCueAt`. This effect is
   // a safety net for cases where YouTube does NOT support translation to
   // the user's target language (rare): it pre-translates the next ~6 cues
-  // via the MT chain, so the bilingual line is already in the cache when
-  // the cue rolls over and lands in the SAME commit as its source line.
+  // — PER MEMBER LINE — via the MT chain, so the bilingual line is already
+  // in the cache when the cue rolls over and lands in the SAME commit as its
+  // source line. The window is several cues deep and runs with a small
+  // concurrency cap (see the effect), because a long cue split by `<br/>` is
+  // TWO keys and a provider can take over a second on each.
   // The cue currently on screen is requested by SubtitleOverlay itself, the
   // moment it mounts (no cue list needed for that).
   //
@@ -1227,44 +1231,55 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     }
     // The cue ON SCREEN is the overlay's own request (it fires the moment the
     // cue mounts, even when there is no cue list to prefetch from), so this
-    // batch warms what comes NEXT — one cue of lead time is all a provider
-    // needs to land the line before the source rolls over.
+    // batch warms what comes NEXT. The window is PER MEMBER LINE and warms
+    // SEVERAL cues ahead with a small concurrency cap: a long cue is exactly
+    // the one the platform split with `<br/>` into two lines, so warming only
+    // its joined text (or only one cue ahead) left the row a round trip late.
+    // Keys are the same per-line keys the overlay reads during render (see
+    // cueTranslationLines), so the next cue's lines are already in the cache
+    // when it enters the screen and both paint in the same commit.
     const upcoming = allCues.slice(activeIdx + 1, activeIdx + 7);
     if (upcoming.length === 0) return;
-    let i = 0;
-    const fireNext = () => {
-      if (cancelled) return;
-      if (i >= upcoming.length) return;
-      const cue = upcoming[i];
-      i += 1;
-      const text = (cue.text ?? '').trim();
-      // Already answered for this session (or by a window that just re-fired
-      // on the same cue/seek): nothing to ask the provider for again.
-      if (!text || readTranslation(text, sourceLang, nativeLang)) {
-        fireNext();
-        return;
+    // One request per MISSING line, deduped across cues, capped a few at a
+    // time so a burst of long cues cannot fire a dozen simultaneous calls.
+    const seen = new Set<string>();
+    const units: string[] = [];
+    for (const cue of upcoming) {
+      for (const line of cueTranslationLines(cue.text ?? '')) {
+        if (seen.has(line)) continue;
+        seen.add(line);
+        if (readTranslation(line, sourceLang, nativeLang)) continue;
+        units.push(line);
       }
-      // Translation is best-effort: a rejected call just skips this cue,
-      // but the rejection must be observed or it lands as an unhandled one.
-      sendMessage(
-        'TRANSLATE',
-        { text, sourceLang, targetLang: nativeLang },
-        'background',
-      )
-        .then((response) => {
-          // Store the answer the overlay will ask for when THIS cue becomes
+    }
+    if (units.length === 0) return;
+    const PREFETCH_CONCURRENCY = 3;
+    let cursor = 0;
+    const worker = async () => {
+      while (!cancelled) {
+        const at = cursor;
+        cursor += 1;
+        if (at >= units.length) return;
+        const text = units[at];
+        // Translation is best-effort: a rejected call just skips this line,
+        // but the rejection must be observed or it lands as an unhandled one.
+        try {
+          const response = await sendMessage(
+            'TRANSLATE',
+            { text, sourceLang, targetLang: nativeLang },
+            'background',
+          );
+          // Store the answer the overlay asks for when THIS line becomes
           // active, instead of throwing it away and starting another round.
           rememberTranslation(text, sourceLang, nativeLang, response as TranslateResponse | null);
-        })
-        .catch(() => {
-          // ignore — the next cue still fires via .finally below
-        })
-        .finally(() => {
-          if (cancelled) return;
-          window.setTimeout(fireNext, 60);
-        });
+        } catch {
+          /* best-effort: the overlay still requests the on-screen cue itself */
+        }
+      }
     };
-    fireNext();
+    void Promise.all(
+      Array.from({ length: Math.min(PREFETCH_CONCURRENCY, units.length) }, worker),
+    );
     return () => {
       cancelled = true;
     };
