@@ -171,7 +171,9 @@ describe('B3 — player motion and E2E closing filter', () => {
     } as unknown as Parameters<typeof App>[0]['adapter'];
     const { unmount } = await renderApp({ railOpen: true }, netflix);
     expect(document.getElementById('kivara-columns-netflix')).not.toBeNull();
-    expect(document.getElementById('kivara-col-motion-netflix')).toBeNull();
+    // The prototype's own 300 ms ease is ON (the owner's call over the MPO
+    // saving PR #174 took), so the player narrows smoothly with the column.
+    expect(document.getElementById('kivara-col-motion-netflix')).not.toBeNull();
     unmount();
   });
 
