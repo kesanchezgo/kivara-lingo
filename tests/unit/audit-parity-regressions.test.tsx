@@ -498,8 +498,10 @@ describe('6 — the transcript rail', () => {
     const action = row.querySelector<HTMLElement>(`[title="${t('explain.action')}"]`)!;
     expect(action, 'the action exists for hover').toBeTruthy();
     expect(action.className).toContain('hidden');
-    expect(action.className).toContain('group-hover/cue:flex');
-    expect(action.className).toContain('group-focus-within/cue:flex');
+    // `inline-flex`, not `flex`: the prototype's own class for a MARKED line
+    // (`marked ? 'hidden group-hover/cue:inline-flex …' : 'inline-flex'`).
+    expect(action.className).toContain('group-hover/cue:inline-flex');
+    expect(action.className).toContain('group-focus-within/cue:inline-flex');
 
     // An OPEN explanation keeps its ✦ (it is the button that closes the card).
     fireEvent.click(action);

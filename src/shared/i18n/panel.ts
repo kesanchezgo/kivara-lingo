@@ -25,10 +25,15 @@ export const panel: AreaDict = {
     "sub.ariaColor": "Fondo {color}",
     "sub.ariaTextColor": "Color {color}",
     "sub.background": "Fondo",
-    "sub.previewLearning": "viajar",
-    "sub.previewNew": "no renuncia",
+    // Word-mark preview sample. The prototype's live stage is a fixed
+    // English→Spanish demo (Nicola won't give up travel.), NOT UI copy: the
+    // main line is always the language being learned so the marks
+    // (new/learning) read the same in every UI locale. Hence identical values
+    // in both maps.
+    "sub.previewLearning": "travel",
+    "sub.previewNew": "give up",
     "sub.previewPost": ".",
-    "sub.previewPre": "Nicola ",
+    "sub.previewPre": "Nicola won't ",
     "sub.previewTranslation": "Nicola no renuncia a viajar.",
     "sub.cardTheme": "Tarjeta de palabra",
     "sub.cardThemeAuto": "Según tema",
@@ -240,11 +245,12 @@ export const panel: AreaDict = {
     "sub.ariaColor": "Background {color}",
     "sub.ariaTextColor": "Color {color}",
     "sub.background": "Background",
+    // Fixed English→Spanish demo line + its native gloss (see the ES map).
     "sub.previewLearning": "travel",
     "sub.previewNew": "give up",
     "sub.previewPost": ".",
     "sub.previewPre": "Nicola won't ",
-    "sub.previewTranslation": "Nicola won't give up travel.",
+    "sub.previewTranslation": "Nicola no renuncia a viajar.",
     "sub.cardTheme": "Word card",
     "sub.cardThemeAuto": "Match theme",
     "sub.cardThemeDark": "Dark",
