@@ -48,11 +48,23 @@ async function openWide(context: import('@playwright/test').BrowserContext) {
 const labels = async (page: import('@playwright/test').Page) =>
   (await hitsOf(page, VIDEO_HOST)).map((hit) => hit.label);
 
-async function openMenu(page: import('@playwright/test').Page, label: string): Promise<void> {
+async function openMenu(page: import('@playwright/test').Page, label: string, marker: string): Promise<void> {
   await page.mouse.move(400, 300);
   await expect.poll(async () => (await labels(page)).includes(label), { timeout: 10_000 }).toBe(true);
-  await clickInRoot(page, VIDEO_HOST, label);
-  await page.waitForTimeout(500);
+  // El mapa de impactos se lee DOS veces: despertar la barra mueve el menú que
+  // ancla, y el primer mapa puede ser un fotograma anterior a la fila.
+  let hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label)!;
+  await page.waitForTimeout(250);
+  hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label) ?? hit;
+  await page.mouse.click(hit.cx, hit.cy);
+  // Y se espera al MENÚ, no a un tiempo fijo.
+  await expect.poll(
+    () => inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode, sel: string) {
+      return !!this.querySelector(sel);
+    }, marker),
+    { timeout: 10_000, message: `the ${marker} menu opened` },
+  ).toBe(true);
+  await page.waitForTimeout(300);
 }
 
 /**
@@ -120,7 +132,7 @@ test('an open menu keeps the bar clickable, and its rows are all reachable', asy
   test.setTimeout(150_000);
   const page = await openWide(context);
   try {
-    await openMenu(page, 'Audio y subtítulos');
+    await openMenu(page, 'Audio y subtítulos', '[data-kvl-track-popover]');
     const menu = await inClosedRoot(page, VIDEO_REACT_ROOT_ID, rowsOf, '[data-kvl-track-popover]');
     expect(menu, 'the audio menu opened').not.toBeNull();
     // «se corta y no está completo»: la lista de AUDIO tiene que mostrarse
@@ -155,7 +167,7 @@ test('the episodes menu is complete and does not cover the bar', async ({ contex
   test.setTimeout(150_000);
   const page = await openWide(context);
   try {
-    await openMenu(page, 'Episodios');
+    await openMenu(page, 'Episodios', '[data-kvl-episodes-popover]');
     // El grafo lo sirve el fixture: la lista es la de la temporada en curso.
     await expect.poll(
       () => inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode) {

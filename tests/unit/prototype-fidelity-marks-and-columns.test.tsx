@@ -60,9 +60,13 @@ describe('B1 — one coupled column at a time', () => {
   });
 
   it('no motion stylesheet exists while enabled on a shrink/resize platform', () => {
-    // PR #174: the width transition over the player container is gone (MPO).
+    // The prototype animates its stage 300 ms; the owner's call is that the
+    // motion wins over the MPO saving PR #174 took.
     applyColumnsCss({ platform: 'netflix', enabled: true, state: { rail: true, panel: false }, viewportWidth: 1600 });
-    expect(document.getElementById('kivara-col-motion-netflix')).toBeNull();
+    const motion = document.getElementById('kivara-col-motion-netflix') as HTMLStyleElement | null;
+    expect(motion, 'the player resize is animated, like the prototype').not.toBeNull();
+    expect(motion!.textContent).toContain('300ms');
+    expect(motion!.textContent, 'and honours prefers-reduced-motion').toContain('prefers-reduced-motion');
     expect(document.getElementById('kivara-columns-netflix')).not.toBeNull();
   });
 });
