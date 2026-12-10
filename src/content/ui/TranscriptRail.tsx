@@ -11,8 +11,9 @@
  * app's own scrolls — active line changed, an explanation opened — do not.
  * The "follow" button brings it back.
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { sendMessage } from 'webext-bridge/content-script';
 import {
   AlignLeft,
   BookText,
@@ -69,6 +70,15 @@ import { SentenceExplain } from './SentenceExplain';
 import { QUICK_SPEEDS } from '../platform-adapters/playback';
 import { usePlaybackTimeMs } from './useStudyPlayback';
 import { takeSwitchFocus } from './column-switch-focus';
+import { cueTranslationLines } from './cue-lines';
+import {
+  coalesceTranslation,
+  readTranslation,
+  rememberTranslation,
+  subscribeTranslations,
+  translationVersion,
+} from './translation-cache';
+import type { TranslateResponse } from '../../shared/types';
 import type { AiPort } from '../../ui/ports/ai';
 import type { MediaInfo, SubtitleCue } from '../platform-adapters/types';
 import type { StudyBinding } from './study';
@@ -142,6 +152,9 @@ export interface TranscriptRailProps {
   onTranslationChange(mode: TranslationMode): void;
   /** Listen-first: blurs the current and upcoming lines while the video plays. */
   listenFirst: boolean;
+  /** Hold-to-peek: the active line's translation shows while the key is held,
+   *  even when the shared preference is «hidden» (the mock's `peekActive`). */
+  peekActive?: boolean;
   /** Save the single new word of a line through the overlay's capture flow. */
   onSaveWord?(word: string, sentence: string): void;
   /** Panel is docked: move focus to its first control instead of closing it. */
@@ -194,7 +207,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     loop, onToggleLoop, loopRange = null, onLoopRangeChange, speed, onSpeed, playing, pauseOnExplain, onStudyPause,
     onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel,
     isDarkMode, onToggleDarkMode, onClose,
-    nativeCues = null, translation, onTranslationChange, listenFirst,
+    nativeCues = null, translation, onTranslationChange, listenFirst, peekActive = false,
     onSaveWord,
   } = props;
   const shortcuts = useKivaraStore((state) => state.shortcuts);
@@ -407,11 +420,119 @@ export function TranscriptRail(props: TranscriptRailProps) {
     return { oneNewLines: set, oneNewWord: words };
   }, [lineTokens, study.statusOf]);
 
-  /** The translated line under each sentence, aligned by time. */
-  const nativeLines = useMemo(
+  /**
+   * The translated line under each sentence. TWO sources, in the mock's order:
+   *
+   *  1. the platform's own translated track, aligned by time (`nativeCues`);
+   *  2. failing that, the SAME per-member-line MT cache the video plate writes
+   *     and reads (`translation-cache` + `cueTranslationLines`) — the cache the
+   *     App prefetch and the overlay warm. The rail used to read ONLY (1), so
+   *     on a platform with no translated track the gloss never appeared even
+   *     with the translation preference on, while the plate showed it.
+   *
+   * The cache is read DURING RENDER (never in an effect) so a line whose
+   * translation is already warm paints in the row's FIRST commit — the mock's
+   * `Cue.native` is data of the cue, so both tracks are born together. The
+   * subscription to `translation-cache` re-renders the rail when an answer
+   * lands, so a line fetched after its first paint fills in on the next frame
+   * (an effect-owned copy would leave it blank until an unrelated update).
+   */
+  const platformNative = useMemo(
     () => alignNativeLines(cues, nativeCues ?? []),
     [cues, nativeCues],
   );
+  /** The cache/translation unit of each line's text: one entry per member line. */
+  const memberLinesByCue = useMemo(
+    () => cues.map((cue) => cueTranslationLines(cue.text)),
+    [cues],
+  );
+  const cacheVersion = useSyncExternalStore(
+    subscribeTranslations,
+    translationVersion,
+    translationVersion,
+  );
+  const glossLines = useMemo<(string | null)[]>(() => {
+    // Only a signal: the cache's version makes this recompute when a
+    // translation lands anywhere, then the reads below pick the fresh values.
+    void cacheVersion;
+    const source = (lang ?? 'en').slice(0, 2).toLowerCase();
+    const target = (nativeLang ?? '').slice(0, 2).toLowerCase();
+    const mtPossible = source !== target && target !== '';
+    return cues.map((_, index) => {
+      const platform = platformNative[index];
+      if (platform) return platform;
+      if (!mtPossible) return null;
+      const members = memberLinesByCue[index] ?? [];
+      if (members.length === 0) return null;
+      const values = members.map((line) => readTranslation(line, lang, nativeLang));
+      if (!values.some(Boolean)) return null;
+      // One `<p>` with `whitespace-pre-line`: keep the member-line breaks the
+      // plate keeps, so a wrapped cue reads as two lines here too.
+      return values.map((value) => value ?? '').join('\n');
+    });
+    // `cacheVersion` is the signal that a translation landed anywhere; the
+    // fresh read is what actually refreshes the row.
+  }, [cues, platformNative, memberLinesByCue, lang, nativeLang, cacheVersion]);
+
+  /**
+   * Warm the lines the learner is reading: the active cue and a small window
+   * around it. Bounded on purpose — the rail renders every cue of the episode,
+   * and translating all ~900 in one burst would hammer the provider. Requests
+   * share the cache and the in-flight coalescing with the plate and the App
+   * prefetch, so a line either side already asked for costs no second round
+   * trip. With the platform's own translated track there is nothing to fetch.
+   */
+  useEffect(() => {
+    if (translation === 'hidden') return;
+    if (platformNative.some(Boolean)) return;
+    const source = (lang ?? 'en').slice(0, 2).toLowerCase();
+    const target = (nativeLang ?? '').slice(0, 2).toLowerCase();
+    if (source === target || target === '') return;
+    if (activeIndex < 0 || activeIndex >= cues.length) return;
+    const from = Math.max(0, activeIndex - 2);
+    const to = Math.min(cues.length - 1, activeIndex + 8);
+    const seen = new Set<string>();
+    const units: string[] = [];
+    for (let index = from; index <= to; index += 1) {
+      for (const line of memberLinesByCue[index] ?? []) {
+        if (seen.has(line)) continue;
+        seen.add(line);
+        if (readTranslation(line, lang, nativeLang) !== null) continue;
+        units.push(line);
+      }
+    }
+    if (units.length === 0) return;
+    let cancelled = false;
+    let cursor = 0;
+    const PREFETCH_CONCURRENCY = 3;
+    const worker = async () => {
+      while (!cancelled) {
+        const at = cursor;
+        cursor += 1;
+        if (at >= units.length) return;
+        // Best-effort, like the plate's: a rejected call skips this line, but
+        // the rejection has to be observed or it lands as an unhandled one.
+        try {
+          const response = await coalesceTranslation(units[at], lang, nativeLang, () =>
+            sendMessage(
+              'TRANSLATE',
+              { text: units[at], sourceLang: lang, targetLang: nativeLang },
+              'background',
+            ),
+          );
+          rememberTranslation(units[at], lang, nativeLang, response as TranslateResponse | null);
+        } catch {
+          /* best-effort: the plate still requests the cue on screen itself */
+        }
+      }
+    };
+    void Promise.all(
+      Array.from({ length: Math.min(PREFETCH_CONCURRENCY, units.length) }, worker),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [cues, activeIndex, translation, lang, nativeLang, platformNative, memberLinesByCue]);
 
   const searchHits = useMemo(
     () =>
@@ -425,9 +546,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const nativeHits = useMemo(
     () =>
       searching && translation !== 'hidden'
-        ? nativeLines.map((line) => (line ? findRanges(line, foldedQuery) : []))
+        ? glossLines.map((line) => (line ? findRanges(line, foldedQuery) : []))
         : null,
-    [searching, foldedQuery, nativeLines, translation],
+    [searching, foldedQuery, glossLines, translation],
   );
   const matchLines = useMemo(
     () =>
@@ -1090,19 +1211,20 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 onReplaySlowLine={onReplaySlowLine}
                 onSeekCue={onSeek}
                 onResumeExplainPause={resumeExplainPause}
-                nativeText={nativeLines[index]}
+                nativeText={glossLines[index]}
                 nativeHits={nativeHits?.[index]}
                 nativeHidden={translation === 'hidden'}
+                peekActive={peekActive}
                 nativeBlurred={
-                  translation === 'blur'
-                  || (listenFirst && playing && index >= activeIndex)
+                  (translation === 'blur' && !peekActive && !(nativeHits?.[index]?.length))
+                  || (listenFirst && playing && index >= activeIndex && !peekActive)
                 }
                 // A queued line shows the amber clock instead of a second «+».
                 saveWord={queuedLines.has(index) ? undefined : oneNewWord.get(index)}
                 onSaveWord={onSaveWord}
                 onSaveExpr={onSaveWord ? saveExpression : undefined}
                 isExprSaved={isExpressionSaved}
-                listenBlurred={listenFirst && playing && index >= activeIndex}
+                listenBlurred={listenFirst && playing && index >= activeIndex && !peekActive}
                 replayCombo={combo('replay')}
                 replaySlowCombo={combo('replaySlow')}
               />
@@ -1239,6 +1361,8 @@ interface CueRowProps {
   nativeHits: TextRange[] | undefined;
   nativeHidden: boolean;
   nativeBlurred: boolean;
+  /** Hold-to-peek: the active line's translation shows even when hidden. */
+  peekActive: boolean;
   /** The only new word of this line, when there is exactly one. */
   saveWord: string | undefined;
   onSaveWord?(word: string, sentence: string): void;
@@ -1273,7 +1397,7 @@ const CueRow = memo(function CueRow({
   statusOf, prevText, nextText, lang, uiLang, nativeLang, ai, registerRow,
   onSelect, onOpenWord, onToggleExplain, onCloseExplain, onRevealExplain, onReplay, onReplaySlow,
   onReplaySlowLine, onSeekCue, onResumeExplainPause,
-  nativeText, nativeHits, nativeHidden, nativeBlurred, saveWord, onSaveWord,
+  nativeText, nativeHits, nativeHidden, nativeBlurred, peekActive, saveWord, onSaveWord,
   onSaveExpr, isExprSaved,
   replayCombo, replaySlowCombo, listenBlurred,
 }: CueRowProps) {
@@ -1412,7 +1536,7 @@ const CueRow = memo(function CueRow({
               );
             })}
           </p>
-          {nativeText && !nativeHidden && (
+          {nativeText && (!nativeHidden || (peekActive && active)) && (
             <p
               data-kvl-native={index}
               tabIndex={nativeBlurred ? 0 : undefined}

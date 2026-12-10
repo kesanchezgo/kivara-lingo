@@ -11,6 +11,40 @@ import type { TranslateResponse } from '../../shared/types';
 const CAPACITY = 512;
 const cache = new Map<string, string>();
 
+/**
+ * TRANSLATE requests already in flight, keyed by the same canonical key as the
+ * cache. Two callers racing on one cold line — the video plate and the
+ * transcript rail, or the App prefetch and either — await ONE provider round
+ * trip instead of two: whoever starts it owns the entry, late joiners get the
+ * same promise, and the owner clears it when it settles. The answer itself is
+ * written to the shared `cache`, so the second caller then reads it for free.
+ */
+const pending = new Map<string, Promise<unknown>>();
+
+/**
+ * A monotonic version of the cache, so consumers that read it during render
+ * (the rail) can re-render the instant any translation lands. `useSyncExternalStore`
+ * subscribes with `subscribeTranslations` / `translationVersion`.
+ */
+let version = 0;
+const listeners = new Set<() => void>();
+
+function bump(): void {
+  version += 1;
+  listeners.forEach((listener) => listener());
+}
+
+export function subscribeTranslations(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function translationVersion(): number {
+  return version;
+}
+
 function language(lang: string): string {
   // PR #176: locale tags arrive as es_419, en_US, padded, or empty — the
   // PRIMARY subtag is the bucket, and an empty one reads as the default 'en'.
@@ -51,14 +85,44 @@ export function rememberTranslation(
   const value = response.translatedText?.trim();
   if (!value) return;
   const key = translationCacheKey(text, sourceLang, targetLang);
+  const previous = cache.get(key);
   cache.delete(key);
   cache.set(key, value);
   if (cache.size > CAPACITY) {
     const oldest = cache.keys().next().value;
     if (oldest !== undefined) cache.delete(oldest);
   }
+  // Only a NEW value is news: re-saving the same translation (the rail and the
+  // plate both remember the same answer) must not wake every subscriber.
+  if (previous !== value) bump();
+}
+
+/**
+ * Run one TRANSLATE for `text`, sharing the in-flight request with any caller
+ * that asks for the same line while it is pending. `start` performs the actual
+ * provider call (it lives at the call site, not here, so this module stays free
+ * of the bridge transport).
+ */
+export function coalesceTranslation<T>(
+  text: string,
+  sourceLang: string,
+  targetLang: string,
+  start: () => Promise<T>,
+): Promise<T> {
+  const key = translationCacheKey(text, sourceLang, targetLang);
+  const existing = pending.get(key);
+  if (existing) return existing as Promise<T>;
+  const promise = start().finally(() => {
+    // Only the owner clears the slot: a late joiner must not delete a newer
+    // entry created after ours settled.
+    if (pending.get(key) === promise) pending.delete(key);
+  });
+  pending.set(key, promise);
+  return promise;
 }
 
 export function clearTranslationCache(): void {
   cache.clear();
+  pending.clear();
+  bump();
 }
