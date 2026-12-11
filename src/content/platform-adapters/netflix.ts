@@ -78,6 +78,10 @@ export function netflixTitleFrom(
   const agrees = (candidate: string | undefined): boolean => {
     const c = normTitle(candidate);
     if (!c || c.length < 2) return false;
+    // «netflix» is the PLATFORM, never the title: with the controls hidden the
+    // page degrades to it ("Netflix") and the owned bar printed it as the
+    // series — «‹ Netflix» instead of the show.
+    if (/^netflix$/.test(c)) return false;
     if (!official) return true; // nothing to contradict it
     const o = normTitle(official);
     return o.includes(c) || c.includes(o);

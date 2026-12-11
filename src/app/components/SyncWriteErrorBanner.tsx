@@ -23,6 +23,7 @@ import {
   dismissSecretSaveRefused,
 } from '../../shared/store';
 import { Button, Callout } from '../../ui/primitives/settings-primitives';
+import { InfoHint } from './InfoHint';
 import { useSyncExternalStore } from 'react';
 
 export function SyncWriteErrorBanner(_props: { compact?: boolean }) {
@@ -47,7 +48,7 @@ export function SyncWriteErrorBanner(_props: { compact?: boolean }) {
             onClick={() => dismissSecretSaveRefused()}
             title={t('storage.syncDismiss')}
             aria-label={t('storage.syncDismiss')}
-            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-current opacity-60 hover:opacity-100 transition-opacity"
+            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-current opacity-65 hover:opacity-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-opacity"
           >
             <X size={12} />
           </button>
@@ -71,7 +72,7 @@ export function SyncWriteErrorBanner(_props: { compact?: boolean }) {
             onClick={() => dismissSyncDiscarded()}
             title={t('storage.syncDismiss')}
             aria-label={t('storage.syncDismiss')}
-            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-current opacity-60 hover:opacity-100 transition-opacity"
+            className="w-6 h-6 inline-flex items-center justify-center rounded-full text-current opacity-65 hover:opacity-100 hover:bg-black/[0.05] dark:hover:bg-white/[0.08] transition-opacity"
           >
             <X size={12} />
           </button>
@@ -99,7 +100,10 @@ export function SyncWriteErrorBanner(_props: { compact?: boolean }) {
         </Button>
       )}
     >
-      {t('storage.syncWriteFailedShort')}
+      <span className="inline-flex items-center gap-1">
+        {t('storage.syncWriteFailedShort')}
+        <InfoHint text={t('storage.syncWriteFailed')} />
+      </span>
     </Callout>
   );
 }

@@ -47,7 +47,7 @@ import { VipSection } from './VipSection';
 import { AiByokSection } from './AiByokSection';
 import { playSound } from '../../../ui/sounds';
 import { searchSettings, searchOtherTabs, type SearchId, type OtherTab } from './settingsSearch';
-import { VOCAB_TAB_ENABLED } from './VocabTab';
+import { VOCAB_TAB_ENABLED } from './vocab-flag';
 import { scrollSectionIntoView } from './deep-link-scroll';
 
 /** The quick-access section anchor, repeated by the search index. */

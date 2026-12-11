@@ -167,13 +167,13 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
             <ChevronLeft size={18} />
           </button>
           {title && (
-            <span className="min-w-0 flex items-baseline gap-2.5">
+            <span className="flex-1 min-w-0 flex items-baseline gap-2.5">
               <span className="kvl-display font-semibold text-white text-[15px] truncate">{title}</span>
+              {/* No separator of our own: the detail line already carries the
+                  prototype's own `T1 E8 · Chapter Eight` (its `epSubtitle`), and
+                  a second dot printed `Show · T1 E8 · Chapter Eight`. */}
               {subtitle && (
-                <>
-                  <span aria-hidden="true" className="text-zinc-500 text-[12px]">·</span>
-                  <span className="text-zinc-300 text-[12px] truncate max-w-[42vw]">{subtitle}</span>
-                </>
+                <span className="flex-1 min-w-0 text-[13px] font-normal text-white/65 truncate">{subtitle}</span>
               )}
             </span>
           )}

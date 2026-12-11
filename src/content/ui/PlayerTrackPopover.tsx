@@ -12,10 +12,10 @@
  * fallback is a button, never a dead end.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Languages, Volume2 } from '../../ui/icons';
+import { Check, Ear, GraduationCap, Subtitles as SubtitlesIcon, Volume2, Zap } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { useKivaraStore } from '../../shared/use-kivara-store';
-import { onRadioKeyDown, radioTabIndex } from '../../ui/primitives/settings-primitives';
+import { onRadioKeyDown, radioTabIndex, Toggle } from '../../ui/primitives/settings-primitives';
 import {
   listAudioTracks,
   listSubtitleTracks,
@@ -29,6 +29,7 @@ import type { TimedTextTrackInfo } from '../platform-adapters/timed-text';
 const SOFT = 'text-zinc-300 hover:bg-white/[0.06] hover:text-white';
 
 const TRANSLATIONS = ['visible', 'blur', 'hidden'] as const;
+
 
 export interface PlayerTrackPopoverProps {
   onClose: () => void;
@@ -45,13 +46,17 @@ export interface PlayerTrackPopoverProps {
 
 /** Repeated skin: stated once so the file (and the bundle) carry one copy. */
 const ROW1 =
-  'px-1.5 pb-1 flex items-center gap-1.5 text-[11px] font-medium text-zinc-400';
+  'flex items-center gap-1.5 px-2 pb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400';
 /** Repeated skin: stated once so the file (and the bundle) carry one copy. */
 const ROW2 =
-  'shrink-0 border-t border-white/[0.06] px-3.5 py-1.5 flex items-center justify-between gap-3';
+  'flex items-center justify-between gap-2';
 /** Repeated skin: stated once so the file (and the bundle) carry one copy. */
 const ROW3 =
-  'w-7 h-6 rounded-full text-[11px] font-semibold text-zinc-300 bg-white/[0.08] hover:text-white kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+  'h-6 w-7 rounded-full text-[11.5px] font-medium text-zinc-300 hover:text-white hover:bg-white/[0.10] disabled:opacity-40 kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+/** The prototype's glass pill: one segmented control per row. */
+const GROUP =
+  'flex items-center gap-1 rounded-full bg-white/[0.06] ring-1 ring-inset ring-white/[0.06] p-0.5';
+const ROW_LABEL = 'text-[12px] font-medium text-zinc-300';
 
 export function PlayerTrackPopover({
   onClose, onFallbackNative, onManualChoice, availableAbovePx,
@@ -115,6 +120,25 @@ export function PlayerTrackPopover({
   };
 
   const empty = loaded && audio.length === 0 && subtitles.length === 0;
+  // The room the menu has above the tray, in pixels, and how much of it the
+  // settings footer may take.
+  //
+  // The cap used to be 380 px and the footer's `max-h-[45%]` never applied at
+  // all (the popover has `max-height`, not `height`, so a percentage against it
+  // resolves to `none`): the footer grew to its own height (~175 px) and cut the
+  // audio column — six tracks — with nothing to say it scrolled. Now the menu
+  // follows the ROOM, and the footer only yields when the room is genuinely
+  // short, keeping the columns' own ~237 px (header + seven rows) for them: at
+  // 228 the seventh audio row was cut by 9 px, which is what the owner saw as
+  // «se corta y no está completo».
+  const roomPx = Math.min(600, Math.max(240, availableAbovePx || 360));
+  // The two ceilings ADD UP to the room, so the content always fits inside the
+  // menu (`overflow-hidden`: a footer below the box would simply disappear).
+  // The footer yields first and the columns keep their whole content — the
+  // seven audio tracks the owner saw cut — down to a 297 px room; below that
+  // (a toy player) they scroll, which is all that is physically left.
+  const footerMaxPx = Math.max(60, roomPx - 237);
+  const columnsMaxPx = roomPx - footerMaxPx;
 
   return (
     <div
@@ -125,8 +149,8 @@ export function PlayerTrackPopover({
       aria-modal="false"
       aria-label={t('player.audioAndSubtitles')}
       onKeyDownCapture={onKeyDown}
-      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(392px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden pointer-events-auto"
-      style={{ maxHeight: `min(380px, max(180px, ${availableAbovePx ?? 380}px))` }}
+      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-end absolute bottom-full right-0 mb-3 w-[min(384px,calc(100vw-32px))] flex flex-col rounded-2xl text-zinc-100 overflow-hidden z-40 pointer-events-auto"
+      style={{ maxHeight: roomPx }}
     >
       {empty ? (
         <div className="px-3.5 py-4 flex flex-col gap-3">
@@ -142,14 +166,28 @@ export function PlayerTrackPopover({
           )}
         </div>
       ) : (
-        <div className="kvl-popover-scroll min-h-0 flex-1 grid grid-cols-2 divide-x divide-white/[0.06] overflow-y-auto">
+        /* `shrink-0`: the columns take their content and are not shrunk — with
+           a flexible basis the flexbox sized this box up to 9 px short of its
+           own content and cut the seventh audio track («se corta y no está
+           completo»). A short room makes the FOOTER yield and scroll. */
+        /* ONE scroll per COLUMN, not one for the pair. The wrapper used to be
+           the only `overflow-y-auto`, so dragging the audio list moved the
+           subtitles list too. Each column now is a flex column capped at
+           `columnsMaxPx` with its own `kvl-scroll` list, so the section header
+           (shrink-0) and the footer stay put and only the track list moves.
+           The wrapper keeps the cap for the layout test that reads it, and the
+           columns repeat it because `max-height` on a grid item's ancestor does
+           not constrain the item: it is the column's own cap that gives the
+           `flex-1` list a definite box to scroll inside. */
+        <div className="min-h-0 shrink-0 grid grid-cols-2 divide-x divide-white/[0.08]" style={{ maxHeight: columnsMaxPx }}>
           {/* ── Audio ─────────────────────────────────────────────────── */}
           {/* Radio rows need a radiogroup PARENT: inside a plain section
               axe reports aria-required-parent on every row. */}
-          <div role="radiogroup" className="px-2 py-2" aria-label={t('player.audio')}>
-            <p className={ROW1}>
-              <Volume2 size={12} /> {t('player.audio')}
+          <div role="radiogroup" className="flex flex-col min-h-0 p-3" style={{ maxHeight: columnsMaxPx }} aria-label={t('player.audio')}>
+            <p className={`${ROW1} shrink-0`}>
+              <Volume2 size={13} /> {t('player.audio')}
             </p>
+            <div className="kvl-scroll min-h-0 flex-1 overflow-y-auto">
             {audio.map((track) => {
               const active = track.trackId === audioCurrent;
               return (
@@ -159,8 +197,8 @@ export function PlayerTrackPopover({
                   role="radio"
                   aria-checked={active}
                   onClick={() => chooseAudio(track)}
-                  className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                    active ? 'bg-indigo-500/20 text-indigo-200' : SOFT
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-[12.5px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                    active ? 'bg-indigo-500/[0.16] text-white font-medium' : SOFT
                   }`}
                 >
                   <span className="w-3.5 shrink-0">{active && <Check size={13} weight="bold" />}</span>
@@ -170,23 +208,25 @@ export function PlayerTrackPopover({
                 </button>
               );
             })}
+            </div>
           </div>
 
           {/* ── Subtitles ─────────────────────────────────────────────── */}
-          <div role="radiogroup" className="px-2 py-2" aria-label={t('player.subtitles')}>
-            <p className={ROW1}>
-              <Languages size={12} /> {t('player.subtitles')}
+          <div role="radiogroup" className="flex flex-col min-h-0 p-3" style={{ maxHeight: columnsMaxPx }} aria-label={t('player.subtitles')}>
+            <p className={`${ROW1} shrink-0`}>
+              <SubtitlesIcon size={13} /> {t('player.subtitles')}
             </p>
+            <div className="kvl-scroll min-h-0 flex-1 overflow-y-auto">
             <button
               type="button"
               role="radio"
               aria-checked={subtitleCurrent === null}
               onClick={() => chooseSubtitle(null)}
-              className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                subtitleCurrent === null ? 'bg-indigo-500/20 text-indigo-200' : SOFT
+              className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-[12.5px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                subtitleCurrent === null ? 'bg-indigo-500/[0.16] text-white font-medium' : SOFT
               }`}
             >
-              <span className="w-3.5 shrink-0">{subtitleCurrent === null && <Check size={13} weight="bold" />}</span>
+              <span className="w-4 h-4 shrink-0 flex items-center justify-center">{subtitleCurrent === null && <Check size={13} weight="bold" className="text-indigo-400" />}</span>
               <span className="truncate">{t('player.subtitlesOff')}</span>
             </button>
             {subtitles.map((track) => {
@@ -199,56 +239,31 @@ export function PlayerTrackPopover({
                   role="radio"
                   aria-checked={active}
                   onClick={() => chooseSubtitle(track.trackId ?? null)}
-                  className={`w-full h-8 px-1.5 rounded-xl flex items-center gap-1.5 text-left text-[13px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                    active ? 'bg-indigo-500/20 text-indigo-200' : SOFT
+                  className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-[12.5px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                    active ? 'bg-indigo-500/[0.16] text-white font-medium' : SOFT
                   }`}
                 >
-                  <span className="w-3.5 shrink-0">{active && <Check size={13} weight="bold" />}</span>
+                  <span className="w-4 h-4 shrink-0 flex items-center justify-center">{active && <Check size={13} weight="bold" className="text-indigo-400" />}</span>
                   <span className="truncate">{track.displayName ?? track.bcp47 ?? track.trackId}</span>
                   {cc && <span className={BADGE}>CC</span>}
                 </button>
               );
             })}
+            </div>
           </div>
         </div>
       )}
 
-      {/* ── Settings footer: scrolls so the track columns keep real room ── */}
-      <div className="shrink-0 max-h-[45%] overflow-y-auto kvl-scroll">
+      {/* ── Settings footer: capped so the columns keep real room ── */}
+      <div className="min-h-0 flex-auto overflow-y-auto kvl-scroll border-t border-white/[0.07] bg-white/[0.02] px-4 py-3 space-y-2.5" style={{ maxHeight: footerMaxPx }}>
+      {/* The prototype's own order: the translation segmented control first,
+          the font size second, then the three study toggles. */}
       <div className={ROW2}>
-        <span className="text-[11px] font-medium text-zinc-300">{t('player.fontSize')}</span>
-        <span className="flex items-center gap-1">
-          <button
-            type="button"
-            title={t('player.fontSmaller')}
-            onClick={() => setSubtitleStyles((prev) => ({
-              ...prev, fontSize: Math.max(20, prev.fontSize - 2),
-            }))}
-            className={ROW3}
-          >
-            <span>A−</span>{' '}
-            <span className="sr-only">{t('player.fontSmaller')}</span>
-          </button>
-          <span className="kvl-num w-9 text-center text-[11px] text-zinc-400">{subtitleStyles.fontSize}px</span>
-          <button
-            type="button"
-            title={t('player.fontLarger')}
-            onClick={() => setSubtitleStyles((prev) => ({
-              ...prev, fontSize: Math.min(52, prev.fontSize + 2),
-            }))}
-            className={ROW3}
-          >
-            <span>A+</span>{' '}
-            <span className="sr-only">{t('player.fontLarger')}</span>
-          </button>
-        </span>
-      </div>
-      <div className={ROW2}>
-        <span className="text-[11px] font-medium text-zinc-400">{t('tr.title')}</span>
+        <span className={ROW_LABEL}>{t('tr.title')}</span>
         <div
           role="radiogroup"
           aria-label={t('tr.title')}
-          className="flex items-center gap-0.5 rounded-full bg-white/[0.06] ring-1 ring-inset ring-white/[0.06] p-0.5"
+          className={GROUP}
           onKeyDown={(event) => onRadioKeyDown(event, TRANSLATIONS, translation, (value) => setStudy((prev) => ({ ...prev, translation: value })))}
         >
           {TRANSLATIONS.map((value, index) => (
@@ -259,8 +274,8 @@ export function PlayerTrackPopover({
               aria-checked={translation === value}
               tabIndex={radioTabIndex(translation === value, index, true)}
               onClick={() => setStudy((prev) => ({ ...prev, translation: value }))}
-              className={`h-6 px-2.5 rounded-full text-[11px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                translation === value ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'
+              className={`h-6 px-2.5 rounded-full text-[11.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
+                translation === value ? 'bg-white/[0.15] text-white' : 'text-zinc-400 hover:text-zinc-200'
               }`}
             >
               {t(value === 'visible' ? 'tr.visible' : value === 'blur' ? 'tr.blur' : 'tr.hidden')}
@@ -268,40 +283,53 @@ export function PlayerTrackPopover({
           ))}
         </div>
       </div>
-      <div className="shrink-0 border-t border-white/[0.06] px-2.5 py-1.5 flex items-center gap-1">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={condenseSilences}
-          onClick={() => setStudy((prev) => ({ ...prev, condenseSilences: !prev.condenseSilences }))}
-          className={`h-7 min-w-0 flex-1 rounded-full px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
-            condenseSilences ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
-          }`}
-        >
-          {t('condense.short')}
-        </button>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={listenFirst}
-          onClick={() => setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }))}
-          className={`h-7 min-w-0 flex-1 rounded-full px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
-            listenFirst ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
-          }`}
-        >
-          {t('listen.title')}
-        </button>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={mode === 'reading'}
-          onClick={() => setMode(mode === 'reading' ? 'learning' : 'reading')}
-          className={`h-7 min-w-0 flex-1 rounded-full px-1.5 text-[10.5px] font-medium kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 truncate ${
-            mode === 'reading' ? 'bg-indigo-500 text-white' : 'text-zinc-300 bg-white/[0.08] hover:text-white'
-          }`}
-        >
-          {t('set.readingMode')}
-        </button>
+      <div className={ROW2}>
+        <span className={ROW_LABEL}>{t('player.fontSize')}</span>
+        <span className={GROUP}>
+          <button
+            type="button"
+            title={t('player.fontSmaller')}
+            disabled={subtitleStyles.fontSize <= 20}
+            onClick={() => setSubtitleStyles((prev) => ({
+              ...prev, fontSize: Math.max(20, prev.fontSize - 2),
+            }))}
+            className={ROW3}
+          >
+            <span>A−</span>{' '}
+            <span className="sr-only">{t('player.fontSmaller')}</span>
+          </button>
+          <span className="kvl-num min-w-[42px] text-center text-[11.5px] font-medium text-zinc-200">{subtitleStyles.fontSize} px</span>
+          <button
+            type="button"
+            title={t('player.fontLarger')}
+            disabled={subtitleStyles.fontSize >= 52}
+            onClick={() => setSubtitleStyles((prev) => ({
+              ...prev, fontSize: Math.min(52, prev.fontSize + 2),
+            }))}
+            className={ROW3}
+          >
+            <span>A+</span>{' '}
+            <span className="sr-only">{t('player.fontLarger')}</span>
+          </button>
+        </span>
+      </div>
+      <div className="pt-2 border-t border-white/[0.06] space-y-2">
+        {([
+          ['listen', t('listen.title'), <Ear size={14} className="text-zinc-400" />, listenFirst,
+            () => setStudy((prev) => ({ ...prev, listenFirst: !prev.listenFirst }))],
+          ['condense', t('condense.title'), <Zap size={14} className="text-zinc-400" />, condenseSilences,
+            () => setStudy((prev) => ({ ...prev, condenseSilences: !prev.condenseSilences }))],
+          ['reading', t('set.readingMode'), <GraduationCap size={14} className="text-zinc-400" />, mode === 'reading',
+            () => setMode(mode === 'reading' ? 'learning' : 'reading')],
+        ] as const).map(([key, label, icon, on, toggle]) => (
+          <div key={key} className={ROW2}>
+            <span className="flex items-center gap-2 text-[12px] text-zinc-300">
+              {icon}
+              <span>{label}</span>
+            </span>
+            <Toggle on={on} onChange={toggle} ariaLabel={label} />
+          </div>
+        ))}
       </div>
       </div>
     </div>

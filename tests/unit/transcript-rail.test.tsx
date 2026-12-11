@@ -10,11 +10,27 @@
  * Rows are addressed as `[role="button"]`: their text is split into per-token
  * spans (the status marks), so `getByText` cannot match a whole line.
  */
-import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react';
+
+// The rail warms cold lines through the same bridge the plate uses; the mock
+// lets us resolve/withhold the TRANSLATE answer per test.
+const sendMessage = vi.fn();
+vi.mock('webext-bridge/content-script', () => ({
+  sendMessage: (...args: unknown[]) => sendMessage(...args),
+}));
+
 import { TranscriptRail, alignNativeLines, type TranscriptRailProps } from '../../src/content/ui/TranscriptRail';
+import { clearTranslationCache, rememberTranslation } from '../../src/content/ui/translation-cache';
 import type { StudyBinding } from '../../src/content/ui/study';
 import type { SubtitleCue } from '../../src/content/platform-adapters/types';
+
+beforeEach(() => {
+  sendMessage.mockReset();
+  sendMessage.mockResolvedValue({});
+  clearTranslationCache();
+});
+afterEach(cleanup);
 
 const cues: SubtitleCue[] = [
   { id: 'a', start: 0, end: 3000, text: 'Hello there.', language: 'en' },
@@ -271,5 +287,85 @@ describe('TranscriptRail', () => {
       'La rata envía fotogramas.',
       'Cada migaja es roída.',
     ]);
+  });
+
+  /**
+   * The owner's bug: with the translation preference on but NO platform
+   * translated track, the gloss was missing — the rail only read `nativeCues`,
+   * never the per-line MT cache the plate writes. These pin the fix: the rail
+   * reads the SHARED cache during render (so a warm line paints in the row's
+   * first commit, like the mock's `Cue.native`), in the SAME per-member-line
+   * unit the plate reads, and requests cold lines through the same cache.
+   */
+  it('paints the translation of a long two-line cue from the shared cache in the first commit', () => {
+    const line1 = 'These days, Nicola';
+    const line2 = "won't give up travel.";
+    rememberTranslation(line1, 'en', 'es', { ok: true, translatedText: 'Estos días, Nicola' } as never);
+    rememberTranslation(line2, 'en', 'es', { ok: true, translatedText: 'no renuncia a viajar.' } as never);
+    const longCue: SubtitleCue[] = [
+      { id: 'x', start: 0, end: 3000, text: `${line1}\n${line2}`, language: 'en' },
+    ];
+    const { container } = render(<TranscriptRail {...props({ cues: longCue })} />);
+    const gloss = container.querySelector('[data-kvl-native]');
+    expect(gloss?.textContent).toBe('Estos días, Nicola\nno renuncia a viajar.');
+    // Warmed per member line: nothing left to fetch.
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('uses the per-member-line cache keys the plate reads, not the joined cue text', () => {
+    const longCue: SubtitleCue[] = [
+      { id: 'x', start: 0, end: 3000, text: 'First long half\nSecond long half', language: 'en' },
+    ];
+    // A JOINED-key entry is what the plate never reads — the rail must not
+    // either (the PR #176 mismatch, pinned for the rail).
+    rememberTranslation('First long half Second long half', 'en', 'es', {
+      ok: true,
+      translatedText: 'junta',
+    } as never);
+    const { container } = render(<TranscriptRail {...props({ cues: longCue })} />);
+    expect(container.querySelector('[data-kvl-native]')).toBeNull();
+  });
+
+  it('warms a cold line once per member line and paints it when the answer lands', async () => {
+    const resolvers: Array<(value: unknown) => void> = [];
+    sendMessage.mockImplementation(() => new Promise((resolve) => { resolvers.push(resolve); }));
+    const longCue: SubtitleCue[] = [
+      { id: 'x', start: 0, end: 3000, text: 'First half\nSecond half', language: 'en' },
+    ];
+    const { container } = render(<TranscriptRail {...props({ cues: longCue })} />);
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(2));
+    expect((sendMessage.mock.calls.map((call) => (call[1] as { text: string }).text))).toEqual([
+      'First half',
+      'Second half',
+    ]);
+    // No premature gloss while the answer is in flight.
+    expect(container.querySelector('[data-kvl-native]')).toBeNull();
+
+    await act(async () => {
+      resolvers[0]?.({ ok: true, translatedText: 'Primera' });
+      resolvers[1]?.({ ok: true, translatedText: 'Segunda' });
+      await Promise.resolve();
+    });
+    await waitFor(() =>
+      expect(container.querySelector('[data-kvl-native]')?.textContent).toBe('Primera\nSegunda'),
+    );
+  });
+
+  it('does not request MT when the platform ships a translated track', () => {
+    render(<TranscriptRail {...props({ nativeCues })} />);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('reveals the ACTIVE line only on hold-to-peek while the translation is hidden', () => {
+    rememberTranslation('Hello there.', 'en', 'es', { ok: true, translatedText: 'Hola allí.' } as never);
+    const { container, rerender } = render(
+      <TranscriptRail {...props({ translation: 'hidden' })} />,
+    );
+    expect(container.querySelectorAll('[data-kvl-native]')).toHaveLength(0);
+
+    rerender(<TranscriptRail {...props({ translation: 'hidden', peekActive: true })} />);
+    const gloss = container.querySelectorAll('[data-kvl-native]');
+    expect(gloss).toHaveLength(1);
+    expect(gloss[0].textContent).toBe('Hola allí.');
   });
 });

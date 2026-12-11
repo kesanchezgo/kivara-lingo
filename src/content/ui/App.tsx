@@ -76,7 +76,8 @@ import { railOpenStore, railViewStore } from './ui-state';
 import { useChromeLocal } from '../../ui/hooks/useChromeLocal';
 import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
-import { rememberTranslation } from './translation-cache';
+import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
+import { cueTranslationLines } from './cue-lines';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
 const FULLSCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const;
@@ -198,11 +199,12 @@ function buildManifestCommandSet(): Set<string> {
  * Why the video is stopped, on the video itself (prototype parity).
  *
  * Two different pauses, two different shapes: an end-of-cue auto-pause is a
- * BUTTON that continues from the same line (`rail.pausedEnd` names Alt+R as
- * well), while a pause Kivara took to let you read a word is a passive pill —
- * it ends by itself when the lookup ends, so it must not look clickable.
+ * BUTTON that continues from the same line (`player.pausedEndHint` names the
+ * click AND Alt+R), while a pause Kivara took to let you read a word is a
+ * passive pill — it ends by itself when the lookup ends, so it must not look
+ * clickable.
  */
-function StudyPausedPill({
+export function StudyPausedPill({
   atCueEnd,
   lookupPaused,
   peekActive,
@@ -234,10 +236,10 @@ function StudyPausedPill({
         type="button"
         data-chrome
         onClick={onResume}
-        className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-zinc-900/92 ring-1 ring-white/10 text-white/85 text-[11px] font-medium px-2.5 h-7 rounded-full shadow-lg hover:bg-zinc-800/80 transition-colors kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+        className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-30 kvl-control-text kvl-cinema-pill kvl-pop-down-center flex items-center gap-2 !border-indigo-400/40 text-zinc-100 hover:text-white hover:bg-white/[0.08] text-[12px] font-semibold px-3.5 h-8 rounded-full kvl-press"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
-        {t('rail.pausedEnd')}
+        <span className="w-2 h-2 rounded-full bg-indigo-400" aria-hidden="true" />
+        {t('player.pausedEndHint')}
       </button>
     );
   }
@@ -1181,8 +1183,14 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // track, the intercepted-bus auto-fetches the entire VTT and the
   // bilingual line resolves instantly via `getAltCueAt`. This effect is
   // a safety net for cases where YouTube does NOT support translation to
-  // the user's target language (rare): it pre-translates the next ~6
-  // cues via the MT chain so the bilingual line still keeps up.
+  // the user's target language (rare): it pre-translates the next ~6 cues
+  // — PER MEMBER LINE — via the MT chain, so the bilingual line is already
+  // in the cache when the cue rolls over and lands in the SAME commit as its
+  // source line. The window is several cues deep and runs with a small
+  // concurrency cap (see the effect), because a long cue split by `<br/>` is
+  // TWO keys and a provider can take over a second on each.
+  // The cue currently on screen is requested by SubtitleOverlay itself, the
+  // moment it mounts (no cue list needed for that).
   //
   // The prefetch is gated on `!getTrackByLanguage(targetLang)` so it
   // doesn't fire when we already have the translated track in memory.
@@ -1222,40 +1230,59 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       activeIdx = allCues.findIndex((c) => c.start >= activeStart);
       if (activeIdx < 0) return;
     }
+    // The cue ON SCREEN is the overlay's own request (it fires the moment the
+    // cue mounts, even when there is no cue list to prefetch from), so this
+    // batch warms what comes NEXT. The window is PER MEMBER LINE and warms
+    // SEVERAL cues ahead with a small concurrency cap: a long cue is exactly
+    // the one the platform split with `<br/>` into two lines, so warming only
+    // its joined text (or only one cue ahead) left the row a round trip late.
+    // Keys are the same per-line keys the overlay reads during render (see
+    // cueTranslationLines), so the next cue's lines are already in the cache
+    // when it enters the screen and both paint in the same commit.
     const upcoming = allCues.slice(activeIdx + 1, activeIdx + 7);
     if (upcoming.length === 0) return;
-    let i = 0;
-    const fireNext = () => {
-      if (cancelled) return;
-      if (i >= upcoming.length) return;
-      const cue = upcoming[i];
-      i += 1;
-      const text = (cue.text ?? '').trim();
-      if (!text) {
-        fireNext();
-        return;
+    // One request per MISSING line, deduped across cues, capped a few at a
+    // time so a burst of long cues cannot fire a dozen simultaneous calls.
+    const seen = new Set<string>();
+    const units: string[] = [];
+    for (const cue of upcoming) {
+      for (const line of cueTranslationLines(cue.text ?? '')) {
+        if (seen.has(line)) continue;
+        seen.add(line);
+        if (readTranslation(line, sourceLang, nativeLang)) continue;
+        units.push(line);
       }
-      // Translation is best-effort: a rejected call just skips this cue,
-      // but the rejection must be observed or it lands as an unhandled one.
-      sendMessage(
-        'TRANSLATE',
-        { text, sourceLang, targetLang: nativeLang },
-        'background',
-      )
-        .then((response) => {
-          // Store the answer the overlay will ask for when THIS cue becomes
+    }
+    if (units.length === 0) return;
+    const PREFETCH_CONCURRENCY = 3;
+    let cursor = 0;
+    const worker = async () => {
+      while (!cancelled) {
+        const at = cursor;
+        cursor += 1;
+        if (at >= units.length) return;
+        const text = units[at];
+        // Translation is best-effort: a rejected call just skips this line,
+        // but the rejection must be observed or it lands as an unhandled one.
+        try {
+          const response = await coalesceTranslation(text, sourceLang, nativeLang, () =>
+            sendMessage(
+              'TRANSLATE',
+              { text, sourceLang, targetLang: nativeLang },
+              'background',
+            ),
+          );
+          // Store the answer the overlay asks for when THIS line becomes
           // active, instead of throwing it away and starting another round.
           rememberTranslation(text, sourceLang, nativeLang, response as TranslateResponse | null);
-        })
-        .catch(() => {
-          // ignore — the next cue still fires via .finally below
-        })
-        .finally(() => {
-          if (cancelled) return;
-          window.setTimeout(fireNext, 60);
-        });
+        } catch {
+          /* best-effort: the overlay still requests the on-screen cue itself */
+        }
+      }
     };
-    fireNext();
+    void Promise.all(
+      Array.from({ length: Math.min(PREFETCH_CONCURRENCY, units.length) }, worker),
+    );
     return () => {
       cancelled = true;
     };
@@ -2791,6 +2818,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onSeek={seekOwned}
               onWakeNative={wakeNativeControls}
               isSeries={Boolean(episode.media?.season || episode.media?.series)}
+              seriesTitle={episode.media?.series ?? episode.media?.title ?? null}
               autoPauseCue={study.autoPauseCue}
               loopCue={studyPlayback.loop}
               loopRangeMs={loopRangeMs}
@@ -2952,6 +2980,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               noCuesNotice={noCuesNotice}
               noticePlatform={adapter?.platform}
               languageMismatch={languageMismatch}
+              visible={railVisible}
               cues={episode.cues}
               activeIndex={activeCueIndex}
               lang={cueLanguage}
@@ -2989,6 +3018,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               translation={study.translation}
               onTranslationChange={(next) => setStudy((prev) => ({ ...prev, translation: next }))}
               listenFirst={study.listenFirst}
+              peekActive={peekActive}
               onSaveWord={(word, sentence) => {
                 // Word path: phrase-level only above four words. Phrase-level
                 // saves carry no gloss — no sense identity.

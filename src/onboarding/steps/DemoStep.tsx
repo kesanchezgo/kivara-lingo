@@ -36,7 +36,7 @@ export function HostAccessCard() {
 
   return (
     <div className={`${surface.group} p-4 flex items-center gap-3`}>
-      <div className={`w-8 h-8 rounded-full ring-1 ring-inset flex items-center justify-center shrink-0 ${done ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 ring-emerald-500/20' : 'bg-indigo-500/[0.09] dark:bg-indigo-400/[0.13] text-indigo-600 dark:text-indigo-300 ring-indigo-500/[0.14]'}`}>
+      <div className={`w-8 h-8 rounded-xl ring-1 ring-inset flex items-center justify-center shrink-0 ${done ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 ring-emerald-500/20' : 'bg-indigo-500/[0.09] dark:bg-indigo-400/[0.13] text-indigo-600 dark:text-indigo-300 ring-indigo-500/[0.14]'}`}>
         {done ? <CheckCircle2 size={16} /> : <Globe size={16} />}
       </div>
       <div className="flex-1 min-w-0">

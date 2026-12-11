@@ -86,7 +86,16 @@
         return id;
       };
       const session = {
-        seek: () => {},
+        // PR #179: a REAL seek lands ASYNCHRONOUSLY (the MAIN bridge + the
+        // player both take a beat), which is what made the indicator snap back
+        // to where the video still was. The delay is what the drag spec catches;
+        // `timeMs` is milliseconds, as the interceptor sends it.
+        seek: (timeMs) => {
+          const video = document.getElementById('player');
+          if (video && Number.isFinite(timeMs)) {
+            setTimeout(() => { video.currentTime = Math.max(0, timeMs / 1000); }, 300);
+          }
+        },
         setPlaybackRate: () => {},
         isPlaying: () => true,
         getCurrentVideoId: () => '80000002',
@@ -110,6 +119,44 @@
           state: {
             playerApp: {
               getAPI: () => ({
+                // PR #179: the episode catalog now lives on the player API —
+                // `getVideoMetadataByVideoId(id)` — exactly as on the live
+                // page. `_video._video` is the SHOW, with its `seasons` array.
+                getVideoMetadataByVideoId: () => ({
+                  _video: {
+                    _video: {
+                      id: 80000000,
+                      type: 'show',
+                      currentEpisode: 80000002,
+                      seasons: [
+                        {
+                          id: 9001,
+                          seq: 1,
+                          title: 'Temporada 1',
+                          episodes: [
+                            { id: 80000001, episodeId: 80000001, title: 'Chapter One', seq: 1, runtime: 2820 },
+                            { id: 80000002, episodeId: 80000002, title: 'Chapter Two', seq: 2, runtime: 2940, synopsis: 'Una sinopsis para la segunda.' },
+                            { id: 80000003, episodeId: 80000003, title: 'Chapter Three', seq: 3, runtime: 3300 },
+                            { id: 80000004, episodeId: 80000004, title: 'Chapter Four', seq: 4, runtime: 2760 },
+                            { id: 80000005, episodeId: 80000005, title: 'Chapter Five', seq: 5, runtime: 3010 },
+                            { id: 80000006, episodeId: 80000006, title: 'Chapter Six', seq: 6, runtime: 2880 },
+                            { id: 80000007, episodeId: 80000007, title: 'Chapter Seven', seq: 7, runtime: 3120 },
+                            { id: 80000008, episodeId: 80000008, title: 'Chapter Eight', seq: 8, runtime: 2950 },
+                          ],
+                        },
+                        {
+                          id: 9002,
+                          seq: 2,
+                          title: 'Temporada 2',
+                          episodes: [
+                            { id: 80000011, episodeId: 80000011, title: 'Chapter Nine', seq: 1, runtime: 3300 },
+                            { id: 80000012, episodeId: 80000012, title: 'Chapter Ten', seq: 2, runtime: 3180 },
+                          ],
+                        },
+                      ],
+                    },
+                  },
+                }),
                 videoPlayer: {
                   getAllPlayerSessionIds: () => ['session-1'],
                   getVideoPlayerBySessionId: () => session,
@@ -124,40 +171,16 @@
         falcorCache: window.netflix_falcor,
       };
 
-      // A realistic slice of the Falcor cache (PR #172): two seasons of one
-      // series plus a stranger's episode, so the extractor has to pick the
-      // series of the video being played.
-      const atom = (value) => ({ $type: 'atom', value });
-      const episode = (id, title, seasonId, number, runtime, synopsis) => ({
-        summary: atom({
-          id: Number(id), type: 'episode', title: title, seasonId: seasonId,
-          seriesId: 7000, episodeNumber: number, runtime: runtime,
-          ...(synopsis ? { synopsis: synopsis } : {}),
-        }),
-      });
+      // PR #179: on the LIVE page the cache no longer carries `videos`/`seasons`
+      // (only the profile/session branches). The fixture mirrors that, so the
+      // episodes specs only pass through the player-API source above; the
+      // legacy Falcor walk keeps its coverage in the unit tests.
       window.netflix_falcor = {
-        videos: {
-          // EIGHT episodes in the season of the video being played: the list has
-          // to scroll, and the last one has to be reachable.
-          '80000001': episode('80000001', 'Chapter One', 9001, 1, 2820),
-          '80000002': episode('80000002', 'Chapter Two', 9001, 2, 2940, 'Una sinopsis para la segunda.'),
-          '80000003': episode('80000003', 'Chapter Three', 9001, 3, 3300),
-          '80000004': episode('80000004', 'Chapter Four', 9001, 4, 2760),
-          '80000005': episode('80000005', 'Chapter Five', 9001, 5, 3010),
-          '80000006': episode('80000006', 'Chapter Six', 9001, 6, 2880),
-          '80000007': episode('80000007', 'Chapter Seven', 9001, 7, 3120),
-          '80000008': episode('80000008', 'Chapter Eight', 9001, 8, 2950),
-          // A second season, and a stranger's episode the extractor must ignore.
-          '80000011': episode('80000011', 'Chapter Nine', 9002, 1, 3300),
-          '80000012': episode('80000012', 'Chapter Ten', 9002, 2, 3180),
-          '99999999': episode('99999999', 'Otra serie', 8001, 1, 1800),
-        },
-        // No titles in the graph on purpose: the picker localises
-        // "Temporada {n}" itself, in Spanish and in English.
-        seasons: {
-          '9001': { summary: atom({ id: 9001, seq: 1 }) },
-          '9002': { summary: atom({ id: 9002, seq: 2 }) },
-        },
+        profilesList: {},
+        profiles: {},
+        avatars: {},
+        socialLinks: {},
+        sessionContext: {},
       };
 
       window.netflix.falcorCache = window.netflix_falcor;

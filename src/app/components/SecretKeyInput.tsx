@@ -147,7 +147,7 @@ export function SecretKeyInput({
   const effectivePlaceholder = hasStored && !dirty
     ? t('key.guarded')
     : (placeholder ?? '');
-  const iconBtn = 'w-6 h-6 inline-flex items-center justify-center rounded-full text-zinc-400 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.07] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
+  const iconBtn = 'w-6 h-6 inline-flex items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 
   return (
     <div className="w-full space-y-1">
@@ -171,7 +171,7 @@ export function SecretKeyInput({
           autoComplete={autoCompleteOff ? 'off' : undefined}
           spellCheck={false}
         />
-        <div className="absolute inset-y-0 right-1 flex items-center gap-0.5">
+        <div className="absolute inset-y-0 right-1.5 flex items-center gap-0.5">
           {showToggle && (
             <button
               type="button"

@@ -48,6 +48,24 @@ describe('PR #171 · the top bar', () => {
     expect(screen.queryByRole('button', { name: t('subs.modeLearning') })).toBeNull();
   });
 
+  it('prints the prototype’s own title line: no separator of its own', () => {
+    const { container } = render(
+      <PlayerTopBar visible title="After Hours" subtitle="T1 E3 · Late Train to Waterloo" />,
+    );
+    const bar = container.querySelector<HTMLElement>('[data-kvl-player-top]')!;
+    const title = bar.querySelector<HTMLElement>('.kvl-display')!;
+    const line = title.parentElement!;
+    // The prototype joins series and its `epSubtitle` with SPACE alone (its
+    // `gap-2.5`): the detail string already carries its own `T1 E3 · …`, so an
+    // extra separator printed «After Hours · T1 E3 · Late Train to Waterloo».
+    expect(bar.textContent).toContain('After Hours');
+    expect(line.querySelectorAll('span'), 'title + detail, nothing between').toHaveLength(2);
+    expect(line.className, 'the title line stretches').toContain('flex-1');
+    const detail = line.lastElementChild as HTMLElement;
+    expect(detail.className).toContain('text-[13px]');
+    expect(detail.className).toContain('text-white/65');
+  });
+
   it('fades out with the tray and comes back with it', () => {
     const { container, rerender } = render(<PlayerTopBar visible={false} title="X" />);
     const bar = () => container.querySelector<HTMLElement>('[data-kvl-player-top]')!;

@@ -10,9 +10,18 @@
  * follow off (wheel, touch, keys that scroll, dragging the scrollbar). The
  * app's own scrolls — active line changed, an explanation opened — do not.
  * The "follow" button brings it back.
+ *
+ * Closing the rail unmounts it (the SlideColumn drops its children when the
+ * exit transition ends), so a hook-local `follow`/offset would die with it and
+ * the list would start at 0 the next time — the owner's «se reinicia el
+ * subtítulo y scrollea hasta la línea». The memory lives in `railScrollMemory`
+ * below (module scope), so a reopen either restores the offset the user left
+ * (follow off) or jumps INSTANTLY to the active line (follow on) — never an
+ * animated sweep from 0.
  */
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
+import { sendMessage } from 'webext-bridge/content-script';
 import {
   AlignLeft,
   BookText,
@@ -47,6 +56,7 @@ import { oneNewLineIndices } from './line-marks';
 import { cardKindOf } from './save-actions';
 import { useQueuedWordKeys } from './queued-words';
 import {
+  Collapse,
   FilterChips,
   SegPill,
   onRadioKeyDown,
@@ -69,6 +79,15 @@ import { SentenceExplain } from './SentenceExplain';
 import { QUICK_SPEEDS } from '../platform-adapters/playback';
 import { usePlaybackTimeMs } from './useStudyPlayback';
 import { takeSwitchFocus } from './column-switch-focus';
+import { cueTranslationLines } from './cue-lines';
+import {
+  coalesceTranslation,
+  readTranslation,
+  rememberTranslation,
+  subscribeTranslations,
+  translationVersion,
+} from './translation-cache';
+import type { TranslateResponse } from '../../shared/types';
 import type { AiPort } from '../../ui/ports/ai';
 import type { MediaInfo, SubtitleCue } from '../platform-adapters/types';
 import type { StudyBinding } from './study';
@@ -115,6 +134,16 @@ const VIEWS: { id: RailView; label: string; icon: typeof AlignLeft }[] = [
 
 /** Keys that scroll the list by hand (they turn follow off). */
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
+
+/**
+ * The rail's cross-mount memory: `follow` and the last offset the user left in
+ * the «Frases» list. The rail unmounts when its column closes, so this cannot
+ * be a hook-local ref; a module singleton outlives the mount exactly as long as
+ * the content script does. A reopen reads it back — the prototype's
+ * `savedScrollTopRef`/`follow`, one level up.
+ */
+const railScrollMemory = { follow: true, savedScroll: 0 };
+
 const HIT =
   'rounded-[3px] bg-indigo-500/15 dark:bg-indigo-400/25 text-inherit ring-1 ring-inset ring-indigo-500/25 dark:ring-indigo-400/30';
 
@@ -142,6 +171,9 @@ export interface TranscriptRailProps {
   onTranslationChange(mode: TranslationMode): void;
   /** Listen-first: blurs the current and upcoming lines while the video plays. */
   listenFirst: boolean;
+  /** Hold-to-peek: the active line's translation shows while the key is held,
+   *  even when the shared preference is «hidden» (the mock's `peekActive`). */
+  peekActive?: boolean;
   /** Save the single new word of a line through the overlay's capture flow. */
   onSaveWord?(word: string, sentence: string): void;
   /** Panel is docked: move focus to its first control instead of closing it. */
@@ -184,6 +216,13 @@ export interface TranscriptRailProps {
   isDarkMode: boolean;
   onToggleDarkMode(): void;
   onClose(): void;
+  /**
+   * Whether the rail's column is the visible one. The column keeps the rail
+   * MOUNTED through its exit animation, so this is the last instant the list
+   * still holds the user's offset: the rail reads it here (before the column
+   * finishes collapsing) so a reopen can put it back.
+   */
+  visible?: boolean;
 }
 
 export function TranscriptRail(props: TranscriptRailProps) {
@@ -194,8 +233,8 @@ export function TranscriptRail(props: TranscriptRailProps) {
     loop, onToggleLoop, loopRange = null, onLoopRangeChange, speed, onSpeed, playing, pauseOnExplain, onStudyPause,
     onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel,
     isDarkMode, onToggleDarkMode, onClose,
-    nativeCues = null, translation, onTranslationChange, listenFirst,
-    onSaveWord,
+    nativeCues = null, translation, onTranslationChange, listenFirst, peekActive = false,
+    onSaveWord, visible = true,
   } = props;
   const shortcuts = useKivaraStore((state) => state.shortcuts);
   const cardThemeChoice = useKivaraStore((state) => state.subtitleStyles.cardTheme);
@@ -302,17 +341,42 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const foldedQuery = foldForSearch(query.trim());
   const searching = searchOpen && foldedQuery.length > 0;
 
-  // Follow: off only on a user gesture.
-  const [follow, setFollow] = useState(true);
+  // Follow: off only on a user gesture. Seeded from the cross-mount memory, so
+  // reopening the rail does not silently turn the follow back on (the mock's
+  // reopen re-centers because its rail unmounts and forgets; keeping the memory
+  // is the mock's own `savedScrollTopRef` contract applied across the unmount).
+  const [follow, setFollow] = useState(() => railScrollMemory.follow);
   const stopFollow = () => {
     if (follow) setFollow(false);
   };
   const listRef = useRef<HTMLDivElement>(null);
-  /** Where each list was left. The RAIL measures it at the instant of the
-   *  switch — a hidden scroller is clamped to 0 and that scroll event coalesces
-   *  with the user's own last one (measured: a scroll listener only ever saw
-   *  `top=0`), so a listener cannot be the source of truth. */
-  const savedScrollRef = useRef(0);
+  /** Where the lines list was left, mirrored into `railScrollMemory` so it also
+   *  survives the unmount when the column closes. The tab switch reads it at the
+   *  instant of the switch: the other view's scroller is clamped to 0 while
+   *  hidden, so a live read there would take the clamp, not the offset. */
+  const savedScrollRef = useRef(railScrollMemory.savedScroll);
+  /** Where the lines list is, read live: a `scrollTop` property read (a cached
+   *  value, not a layout measurement) and written only when it moved. */
+  const captureLineScroll = useCallback(() => {
+    if (!visible || view !== 'lines') return;
+    const top = listRef.current?.scrollTop;
+    if (typeof top !== 'number' || Math.abs(top - savedScrollRef.current) < 1) return;
+    savedScrollRef.current = top;
+    railScrollMemory.savedScroll = top;
+  }, [view, visible]);
+  // The rail owns its scroll listener, exactly like the prototype's `onScroll`:
+  // it listens on the ELEMENT, so the browser's own scroll signal (a user wheel
+  // and a programmatic write alike) is what keeps the memory current.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    list.addEventListener('scroll', captureLineScroll, { passive: true });
+    return () => list.removeEventListener('scroll', captureLineScroll);
+  }, [captureLineScroll]);
+  useEffect(() => { railScrollMemory.follow = follow; }, [follow]);
+  // The unmount itself writes the last captured offset once more (the column
+  // clamps the scroller as it collapses, so this is a copy, never a fresh read).
+  useEffect(() => () => { railScrollMemory.savedScroll = savedScrollRef.current; }, []);
   const wordsScrollRef = useRef(0);
   const selectView = useCallback((next: RailView) => {
     // ONLY the view that is leaving: it is the one still on screen and therefore
@@ -321,6 +385,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     // `L=0` and overwrote the 260 it had just recorded).
     if (view === 'lines') {
       savedScrollRef.current = listRef.current?.scrollTop ?? savedScrollRef.current;
+      railScrollMemory.savedScroll = savedScrollRef.current;
     } else {
       const wordsScroller = asideRef.current?.querySelector<HTMLElement>('[data-kvl-words-scroll]');
       wordsScrollRef.current = wordsScroller?.scrollTop ?? wordsScrollRef.current;
@@ -407,11 +472,119 @@ export function TranscriptRail(props: TranscriptRailProps) {
     return { oneNewLines: set, oneNewWord: words };
   }, [lineTokens, study.statusOf]);
 
-  /** The translated line under each sentence, aligned by time. */
-  const nativeLines = useMemo(
+  /**
+   * The translated line under each sentence. TWO sources, in the mock's order:
+   *
+   *  1. the platform's own translated track, aligned by time (`nativeCues`);
+   *  2. failing that, the SAME per-member-line MT cache the video plate writes
+   *     and reads (`translation-cache` + `cueTranslationLines`) — the cache the
+   *     App prefetch and the overlay warm. The rail used to read ONLY (1), so
+   *     on a platform with no translated track the gloss never appeared even
+   *     with the translation preference on, while the plate showed it.
+   *
+   * The cache is read DURING RENDER (never in an effect) so a line whose
+   * translation is already warm paints in the row's FIRST commit — the mock's
+   * `Cue.native` is data of the cue, so both tracks are born together. The
+   * subscription to `translation-cache` re-renders the rail when an answer
+   * lands, so a line fetched after its first paint fills in on the next frame
+   * (an effect-owned copy would leave it blank until an unrelated update).
+   */
+  const platformNative = useMemo(
     () => alignNativeLines(cues, nativeCues ?? []),
     [cues, nativeCues],
   );
+  /** The cache/translation unit of each line's text: one entry per member line. */
+  const memberLinesByCue = useMemo(
+    () => cues.map((cue) => cueTranslationLines(cue.text)),
+    [cues],
+  );
+  const cacheVersion = useSyncExternalStore(
+    subscribeTranslations,
+    translationVersion,
+    translationVersion,
+  );
+  const glossLines = useMemo<(string | null)[]>(() => {
+    // Only a signal: the cache's version makes this recompute when a
+    // translation lands anywhere, then the reads below pick the fresh values.
+    void cacheVersion;
+    const source = (lang ?? 'en').slice(0, 2).toLowerCase();
+    const target = (nativeLang ?? '').slice(0, 2).toLowerCase();
+    const mtPossible = source !== target && target !== '';
+    return cues.map((_, index) => {
+      const platform = platformNative[index];
+      if (platform) return platform;
+      if (!mtPossible) return null;
+      const members = memberLinesByCue[index] ?? [];
+      if (members.length === 0) return null;
+      const values = members.map((line) => readTranslation(line, lang, nativeLang));
+      if (!values.some(Boolean)) return null;
+      // One `<p>` with `whitespace-pre-line`: keep the member-line breaks the
+      // plate keeps, so a wrapped cue reads as two lines here too.
+      return values.map((value) => value ?? '').join('\n');
+    });
+    // `cacheVersion` is the signal that a translation landed anywhere; the
+    // fresh read is what actually refreshes the row.
+  }, [cues, platformNative, memberLinesByCue, lang, nativeLang, cacheVersion]);
+
+  /**
+   * Warm the lines the learner is reading: the active cue and a small window
+   * around it. Bounded on purpose — the rail renders every cue of the episode,
+   * and translating all ~900 in one burst would hammer the provider. Requests
+   * share the cache and the in-flight coalescing with the plate and the App
+   * prefetch, so a line either side already asked for costs no second round
+   * trip. With the platform's own translated track there is nothing to fetch.
+   */
+  useEffect(() => {
+    if (translation === 'hidden') return;
+    if (platformNative.some(Boolean)) return;
+    const source = (lang ?? 'en').slice(0, 2).toLowerCase();
+    const target = (nativeLang ?? '').slice(0, 2).toLowerCase();
+    if (source === target || target === '') return;
+    if (activeIndex < 0 || activeIndex >= cues.length) return;
+    const from = Math.max(0, activeIndex - 2);
+    const to = Math.min(cues.length - 1, activeIndex + 8);
+    const seen = new Set<string>();
+    const units: string[] = [];
+    for (let index = from; index <= to; index += 1) {
+      for (const line of memberLinesByCue[index] ?? []) {
+        if (seen.has(line)) continue;
+        seen.add(line);
+        if (readTranslation(line, lang, nativeLang) !== null) continue;
+        units.push(line);
+      }
+    }
+    if (units.length === 0) return;
+    let cancelled = false;
+    let cursor = 0;
+    const PREFETCH_CONCURRENCY = 3;
+    const worker = async () => {
+      while (!cancelled) {
+        const at = cursor;
+        cursor += 1;
+        if (at >= units.length) return;
+        // Best-effort, like the plate's: a rejected call skips this line, but
+        // the rejection has to be observed or it lands as an unhandled one.
+        try {
+          const response = await coalesceTranslation(units[at], lang, nativeLang, () =>
+            sendMessage(
+              'TRANSLATE',
+              { text: units[at], sourceLang: lang, targetLang: nativeLang },
+              'background',
+            ),
+          );
+          rememberTranslation(units[at], lang, nativeLang, response as TranslateResponse | null);
+        } catch {
+          /* best-effort: the plate still requests the cue on screen itself */
+        }
+      }
+    };
+    void Promise.all(
+      Array.from({ length: Math.min(PREFETCH_CONCURRENCY, units.length) }, worker),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [cues, activeIndex, translation, lang, nativeLang, platformNative, memberLinesByCue]);
 
   const searchHits = useMemo(
     () =>
@@ -425,9 +598,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const nativeHits = useMemo(
     () =>
       searching && translation !== 'hidden'
-        ? nativeLines.map((line) => (line ? findRanges(line, foldedQuery) : []))
+        ? glossLines.map((line) => (line ? findRanges(line, foldedQuery) : []))
         : null,
-    [searching, foldedQuery, nativeLines, translation],
+    [searching, foldedQuery, glossLines, translation],
   );
   const matchLines = useMemo(
     () =>
@@ -470,47 +643,65 @@ export function TranscriptRail(props: TranscriptRailProps) {
     });
   };
 
-  useEffect(() => {
-    // Searching, the list does not move on its own: the chosen hit stays put.
-    if (!follow || view !== 'lines' || searching) return;
-    if (activeIndex < 0) return;
-    const element = itemRefs.current[activeIndex];
-    const list = listRef.current;
-    if (!element || !list) return;
-    list.scrollTo({
-      top: element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2,
-      // Coming back to the view, position WITHOUT animating: the smooth scroll
-      // from 0 was the visible sweep on every tab switch (the mock does the
-      // same with its `justShown` branch).
-      behavior: prevViewRef.current === view ? 'smooth' : 'auto',
-    });
-  }, [activeIndex, follow, view, searching]);
-
-  /** The view as of the PREVIOUS commit: declared after the follow effect on
-   *  purpose, so that effect still reads the old value in the same pass. */
-  const prevViewRef = useRef(view);
-  useEffect(() => { prevViewRef.current = view; }, [view]);
-
-  // Coming back from «Palabras»: restore the position BEFORE paint (the mock
-  // does the same with `savedScrollTopRef` + `useLayoutEffect`). While the
-  // playhead owns the scroll (`follow`), the effect above wins instead.
-  // «Arrived here» — a DIFFERENT ref from `prevViewRef` above, which the follow
-  // effect reads one pass late on purpose. This one exists because the effect
-  // also runs when `follow` flips (a wheel turns it off), and writing the
-  // remembered offset at that moment threw away the offset the user had just
-  // scrolled to (measured: `restore target=0 now=260` right after the wheel).
-  const arrivedViewRef = useRef(view);
+  /**
+   * ONE position effect, ported from the prototype's `useLayoutEffect`
+   * (`savedScrollTopRef` + `justShown`). It replaces the old pair — a smooth
+   * `follow` effect plus an `arrivedViewRef` restore — whose blind spot was the
+   * FRESH MOUNT: `prevViewRef.current === view` was true on the first commit, so
+   * reopening the rail animated a sweep from 0 up to the active line (the
+   * owner's «se reinicia el subtítulo y scrollea hasta encontrarlo»). The mock
+   * never animates on `justShown`; it writes `scrollTop` and paints once.
+   *
+   *  · follow off / searching → keep the user's pixel position (restored, not
+   *    animated, when the list comes back);
+   *  · follow on → centre the active line: INSTANTLY on a (re)show, a filter
+   *    change or a far jump; smoothly only when the playhead walks one line.
+   */
+  const linesVisible = view === 'lines';
+  const prevSyncRef = useRef<{
+    linesVisible: boolean;
+    active: number;
+    follow: boolean;
+    lineFilter: LineFilter;
+    searching: boolean;
+  } | null>(null);
   useLayoutEffect(() => {
-    const arrived = arrivedViewRef.current !== view;
-    arrivedViewRef.current = view;
-    if (!arrived || view !== 'lines' || follow) return;
+    const prev = prevSyncRef.current;
+    prevSyncRef.current = { linesVisible, active: activeIndex, follow, lineFilter, searching };
+    if (!linesVisible) return;
     const list = listRef.current;
     if (!list) return;
-    const target = savedScrollRef.current;
-    // `0` included on purpose: a user who scrolled back to the top must not be
-    // thrown back down to where the list used to be.
-    if (Math.abs(list.scrollTop - target) >= 2) list.scrollTop = target;
-  }, [view, follow]);
+    const justShown = !prev || !prev.linesVisible;
+
+    // Keeping the user's place: `0` included on purpose — a user who scrolled
+    // back to the top must not be thrown back down to where the list used to be.
+    if (!follow || searching) {
+      if (justShown && Math.abs(list.scrollTop - savedScrollRef.current) >= 2) {
+        list.scrollTop = savedScrollRef.current;
+      }
+      return;
+    }
+    if (activeIndex < 0) return;
+    const element = itemRefs.current[activeIndex];
+    if (!element) return;
+
+    const filterChanged = !!prev && prev.lineFilter !== lineFilter;
+    const resumedFollow = !!prev && !prev.follow && follow;
+    const activeChanged = !prev || prev.active !== activeIndex;
+    if (!justShown && !filterChanged && !resumedFollow && !activeChanged) return;
+
+    const target = Math.max(0, element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2);
+    const delta = target - list.scrollTop;
+    const farJump = Math.abs(delta) > Math.max(320, list.clientHeight * 1.25);
+    if (justShown || filterChanged || farJump) {
+      // No animation where the prototype has none: assign and paint once.
+      list.scrollTop = target;
+      savedScrollRef.current = target;
+      railScrollMemory.savedScroll = target;
+    } else {
+      list.scrollTo({ top: target, behavior: 'smooth' });
+    }
+  }, [linesVisible, activeIndex, follow, lineFilter, searching]);
 
   const goToHit = (direction: 1 | -1) => {
     if (matchLines.length === 0) return;
@@ -799,19 +990,29 @@ export function TranscriptRail(props: TranscriptRailProps) {
           </div>
         </div>
         <div className="flex items-center gap-0.5 -mr-1 shrink-0">
-          <IconButton
-            title={
-              translation === 'visible'
-                ? t('rail.blur')
-                : translation === 'blur'
-                  ? t('rail.unblur')
-                  : t('rail.showNative')
-            }
-            active={translation !== 'visible'}
-            onClick={() => onTranslationChange(NEXT_TRANSLATION[translation])}
-          >
-            {translation === 'hidden' ? <EyeOff size={16} /> : <Eye size={16} />}
-          </IconButton>
+          {/* The eye belongs to the transcript: the words view has no lines to
+              translate, exactly like the prototype's header. */}
+          {view === 'lines' && (
+            <IconButton
+              title={
+                translation === 'visible'
+                  ? t('rail.blur')
+                  : translation === 'blur'
+                    ? t('rail.unblur')
+                    : t('rail.showNative')
+              }
+              // Only the self-test (blurred) state lights the button: a hidden
+              // translation is the resting state, not an active one.
+              active={translation === 'blur'}
+              onClick={() => onTranslationChange(NEXT_TRANSLATION[translation])}
+            >
+              {/* Mismo giro de icono que el tema del panel al ciclar la traducción
+                  (prototipo: `kvl-icon-spin` re-clavado por la clave del modo). */}
+              <span key={translation} className="kvl-icon-spin inline-flex items-center justify-center">
+                {translation === 'hidden' ? <EyeOff size={16} /> : <Eye size={16} />}
+              </span>
+            </IconButton>
+          )}
           <IconButton
             title={
               panelOpen
@@ -933,13 +1134,15 @@ export function TranscriptRail(props: TranscriptRailProps) {
         hidden={view !== 'lines'}
         className={`${MARK_INK} ${view === 'lines' ? 'flex kvl-view-enter' : 'hidden'} flex-1 min-h-0 flex-col`}
       >
-          <div className="shrink-0 px-4 pt-3 pb-3 space-y-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
+          <div className="shrink-0 px-4 py-2.5 border-b border-black/[0.06] dark:border-white/[0.065]">
             {searchOpen ? (
-              <div className="relative">
+              // `key` re-mounts between the field and the chips: the same <div>
+              // would be reused and the mock's `kvl-toolbar-swap` never replays.
+              <div key="rail-search" className="kvl-toolbar-swap relative">
                 <Search
                   size={14}
                   aria-hidden="true"
-                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-400 pointer-events-none"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400 dark:text-zinc-500 pointer-events-none"
                 />
                 <input
                   ref={searchRef}
@@ -959,9 +1162,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
                   aria-label={t('rail.search')}
                   spellCheck={false}
                   autoComplete="off"
-                  className={`${inputCls} w-full !pl-8 ${searching ? '!pr-[8.5rem]' : '!pr-9'}`}
+                  className={`${inputCls} w-full !pl-9 ${searching ? '!pr-[8.5rem]' : '!pr-10'}`}
                 />
-                <span className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
+                <span className="absolute right-1.5 top-1/2 -translate-y-1/2 flex items-center gap-0.5">
                   {searching && (
                     <span
                       className="text-[11px] font-medium tabular-nums text-zinc-400 dark:text-zinc-400 mr-1"
@@ -990,7 +1193,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 </span>
               </div>
             ) : (
-              <div className="flex items-start gap-2">
+              <div key="rail-filters" className="kvl-toolbar-swap flex items-start gap-2">
                 <FilterChips
                   className="flex-1 min-w-0"
                   ariaLabel={t('rail.filterAria')}
@@ -1018,11 +1221,14 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 </IconButton>
               </div>
             )}
-            {!searchOpen && lineFilter === 'oneNew' && (
-              <p className={CLS_TRANSC_1}>
+            {/* El pie de «una palabra nueva» se despliega con la misma rejilla
+                animada que el prototipo (280ms var(--kvl-ease)): aparece al
+                elegir el filtro y se repliega al salir de él. */}
+            <Collapse open={!searchOpen && lineFilter === 'oneNew'}>
+              <p className={`pt-2 ${CLS_TRANSC_1}`}>
                 {t('rail.oneNewCaption')}
               </p>
-            )}
+            </Collapse>
           </div>
 
           <div
@@ -1037,10 +1243,13 @@ export function TranscriptRail(props: TranscriptRailProps) {
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) stopFollow();
             }}
-            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-3"
+            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-2.5 space-y-1"
           >
-            {shown.length === 0 && (searchHits || lineFilter !== 'all') && (
-              <p className={CLS_TRANSC_2}>
+            {shown.length === 0 && (
+              <p
+                key={searchHits ? 'empty-search' : `empty-${lineFilter}`}
+                className={`kvl-list-fade ${CLS_TRANSC_2}`}
+              >
                 {searchHits
                   ? t('rail.searchEmpty', { q: query.trim() })
                   : t(lineFilter === 'saved' ? 'rail.emptySaved' : 'rail.emptyOneNew')}
@@ -1081,19 +1290,20 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 onReplaySlowLine={onReplaySlowLine}
                 onSeekCue={onSeek}
                 onResumeExplainPause={resumeExplainPause}
-                nativeText={nativeLines[index]}
+                nativeText={glossLines[index]}
                 nativeHits={nativeHits?.[index]}
                 nativeHidden={translation === 'hidden'}
+                peekActive={peekActive}
                 nativeBlurred={
-                  translation === 'blur'
-                  || (listenFirst && playing && index >= activeIndex)
+                  (translation === 'blur' && !peekActive && !(nativeHits?.[index]?.length))
+                  || (listenFirst && playing && index >= activeIndex && !peekActive)
                 }
                 // A queued line shows the amber clock instead of a second «+».
                 saveWord={queuedLines.has(index) ? undefined : oneNewWord.get(index)}
                 onSaveWord={onSaveWord}
                 onSaveExpr={onSaveWord ? saveExpression : undefined}
                 isExprSaved={isExpressionSaved}
-                listenBlurred={listenFirst && playing && index >= activeIndex}
+                listenBlurred={listenFirst && playing && index >= activeIndex && !peekActive}
                 replayCombo={combo('replay')}
                 replaySlowCombo={combo('replaySlow')}
               />
@@ -1102,7 +1312,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
               <button
                 type="button"
                 onClick={() => setFollow(true)}
-                className="sticky bottom-2 left-1/2 -translate-x-1/2 mt-2 flex items-center gap-1 rounded-full bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-900 text-[12px] font-medium px-3 h-7 shadow-lg kvl-press"
+                className="kvl-control-text sticky bottom-2 left-1/2 -translate-x-1/2 mt-2 flex items-center gap-1.5 rounded-full bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-100 text-white dark:text-zinc-950 text-[11.5px] font-semibold px-3.5 h-7.5 shadow-[0_10px_24px_-6px_rgba(0,0,0,.45)] kvl-press sl-animate-fade-up outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
               >
                 <ChevronDown size={12} weight="bold" /> {t('rail.follow')}
               </button>
@@ -1230,6 +1440,8 @@ interface CueRowProps {
   nativeHits: TextRange[] | undefined;
   nativeHidden: boolean;
   nativeBlurred: boolean;
+  /** Hold-to-peek: the active line's translation shows even when hidden. */
+  peekActive: boolean;
   /** The only new word of this line, when there is exactly one. */
   saveWord: string | undefined;
   onSaveWord?(word: string, sentence: string): void;
@@ -1264,7 +1476,7 @@ const CueRow = memo(function CueRow({
   statusOf, prevText, nextText, lang, uiLang, nativeLang, ai, registerRow,
   onSelect, onOpenWord, onToggleExplain, onCloseExplain, onRevealExplain, onReplay, onReplaySlow,
   onReplaySlowLine, onSeekCue, onResumeExplainPause,
-  nativeText, nativeHits, nativeHidden, nativeBlurred, saveWord, onSaveWord,
+  nativeText, nativeHits, nativeHidden, nativeBlurred, peekActive, saveWord, onSaveWord,
   onSaveExpr, isExprSaved,
   replayCombo, replaySlowCombo, listenBlurred,
 }: CueRowProps) {
@@ -1275,12 +1487,11 @@ const CueRow = memo(function CueRow({
   // collapsed to nothing, so that state was invisible unless the pointer came.
   const markedAtRest = (saved || queued) && !active;
   /**
-   * At rest a saved/queued row shows ONLY its tick or clock: the «+» of another
-   * new word and the ✦ of the explanation were drawn next to it and covered the
-   * end of the line on every saved row with the AI configured. They come back
-   * on hover, on focus and on touch, exactly like the prototype's row actions.
+   * At rest a saved/queued row shows its tick or clock — and the ✦, exactly like
+   * the prototype. Only the «+» of another new word steps aside (it is the one
+   * that would cover the end of the line); hover, focus and touch bring it back.
    */
-  const restHidden = 'hidden group-hover/cue:flex group-focus-within/cue:flex [@media(hover:none)]:flex';
+  const saveHiddenAtRest = 'hidden group-hover/cue:inline-flex group-focus-within/cue:inline-flex [@media(hover:none)_and_(pointer:coarse)]:inline-flex';
   const hasActions = active || saved || queued || Boolean(ai) || Boolean(saveWord && onSaveWord);
   // Stable per ROW: the explain card replays the line it explains, and these
   // identities must not change on a parent render or `memo` would rebuild all
@@ -1308,7 +1519,7 @@ const CueRow = memo(function CueRow({
       // label (QA: the ±0.5 s rule was unmeasurable without it).
       data-kvl-start={cue.start}
       data-in-loop={inLoop ? '' : undefined}
-      className="group/cue relative mx-3 [content-visibility:auto] [contain-intrinsic-size:auto_56px]"
+      className="group/cue relative mx-4 [content-visibility:auto] [contain-intrinsic-size:auto_56px]"
     >
       <div
         role="button"
@@ -1320,28 +1531,28 @@ const CueRow = memo(function CueRow({
           event.preventDefault();
           onSelect(index, event.shiftKey);
         }}
-        className={`relative pl-3.5 pr-3 py-2.5 rounded-2xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 transition-[background-color,box-shadow] duration-[220ms] ${
+        className={`relative pl-3.5 pr-3 py-2.5 rounded-2xl cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 transition-[background-color,box-shadow] duration-[180ms] ease-[var(--kvl-ease)] ${
           active
             ? 'bg-white dark:bg-[#161620] ring-1 ring-indigo-500/[0.18] dark:ring-indigo-400/[0.24] shadow-[0_2px_10px_-3px_rgba(79,70,229,.08)] dark:shadow-none'
             : inLoop
-              ? 'bg-indigo-500/[0.06] dark:bg-indigo-400/[0.08] ring-1 ring-inset ring-indigo-500/[0.18] dark:ring-indigo-400/[0.22]'
-              : 'hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03]'
+              ? 'bg-indigo-500/[0.05] dark:bg-indigo-400/[0.07] ring-1 ring-indigo-500/[0.16] dark:ring-indigo-400/[0.20]'
+              : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.035]'
         }`}
       >
         {active && <CueProgress start={cue.start} end={cue.end} />}
         {!active && inLoop && (
           <span
             aria-hidden="true"
-            className="absolute left-1.5 top-2.5 bottom-2.5 w-0.5 rounded-full bg-indigo-500/55 dark:bg-indigo-400/65"
+            className="absolute left-1.5 top-2.5 bottom-2.5 w-0.5 rounded-full bg-indigo-500/55 dark:bg-indigo-400/60"
           />
         )}
-        <div className="flex items-baseline gap-3">
+        <div className="flex items-baseline gap-2.5">
           <span
             title={jump}
-            className={`w-9 text-[12px] tabular-nums shrink-0 ${
+            className={`kvl-num w-9 text-[11.5px] shrink-0 transition-colors ${
               active
-                ? 'text-indigo-500 dark:text-indigo-400 font-medium'
-                : 'text-zinc-400 dark:text-zinc-400'
+                ? 'text-indigo-600 dark:text-indigo-400 font-semibold'
+                : 'text-zinc-500 dark:text-zinc-500 group-hover/cue:text-indigo-600 dark:group-hover/cue:text-indigo-400'
             }`}
           >
             {fmtTime(cue.start)}
@@ -1354,14 +1565,14 @@ const CueRow = memo(function CueRow({
           <div className="min-w-0 flex-1">
           <p
             {...markContainerAttrs(newMarks, newMarks === 'i1' && !!saveWord)}
-            className={`text-[13px] leading-relaxed whitespace-pre-line transition-colors duration-200 ${
+            className={`text-[13px] leading-relaxed whitespace-pre-line transition-[color] duration-200 ${
               listenBlurred ? 'blur-[3px] select-none' : ''
             } ${
               active
-                ? 'text-zinc-900 dark:text-white'
+                ? 'text-zinc-950 dark:text-white font-medium'
                 : past
-                  ? 'kvl-past text-zinc-400 dark:text-zinc-400'
-                  : 'text-zinc-700 dark:text-zinc-300'
+                  ? 'kvl-past text-zinc-500 dark:text-zinc-500'
+                  : 'text-zinc-800 dark:text-zinc-200'
             }`}
           >
             {tokens.map((token, tokenIndex) => {
@@ -1390,7 +1601,9 @@ const CueRow = memo(function CueRow({
                     event.stopPropagation();
                     onOpenWord(index, tokenIndex, token, starts[tokenIndex]);
                   }}
-                  {...(mark.status ? markAttrs(mark) : {})}
+                  // Both axes ride together: an expression with no status still
+                  // draws its bracket (`data-expr`), like on the video plate.
+                  {...markAttrs(mark)}
                   className={`kvl-tok rounded px-0.5 -mx-0.5 cursor-pointer transition-colors ${
                     wordOpen
                       ? '!text-white bg-indigo-600'
@@ -1402,7 +1615,7 @@ const CueRow = memo(function CueRow({
               );
             })}
           </p>
-          {nativeText && !nativeHidden && (
+          {nativeText && (!nativeHidden || (peekActive && active)) && (
             <p
               data-kvl-native={index}
               tabIndex={nativeBlurred ? 0 : undefined}
@@ -1420,29 +1633,21 @@ const CueRow = memo(function CueRow({
       </div>
 
       {hasActions && (
-        <div className={`absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-full bg-white dark:bg-[#1b1b26] ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_4px_12px_-2px_rgba(0,0,0,.10)] dark:shadow-[0_6px_16px_-2px_rgba(0,0,0,.55)] p-0.5 ${
+        <div className={`absolute right-2 top-2 z-10 flex items-center gap-0.5 rounded-full bg-white dark:bg-[#1b1b26] ring-1 ring-black/[0.09] dark:ring-white/[0.11] shadow-[0_4px_12px_-3px_rgba(0,0,0,.18)] dark:shadow-[0_6px_16px_-4px_rgba(0,0,0,.45)] p-0.5 transition-[opacity,transform] duration-150 ${
           markedAtRest
-            ? 'opacity-100'
-            : 'opacity-0 pointer-events-none group-hover/cue:opacity-100 group-hover/cue:pointer-events-auto group-focus-within/cue:opacity-100 group-focus-within/cue:pointer-events-auto [@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto'
+            ? 'opacity-100 scale-100'
+            : 'opacity-0 scale-95 pointer-events-none group-hover/cue:opacity-100 group-hover/cue:scale-100 group-hover/cue:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto [@media(hover:none)_and_(pointer:coarse)]:opacity-100 [@media(hover:none)_and_(pointer:coarse)]:scale-100 [@media(hover:none)_and_(pointer:coarse)]:pointer-events-auto'
         }`}>
-          {saveWord && onSaveWord && (
-            <MiniButton
-              className={markedAtRest ? restHidden : ''}
-              title={t('rail.saveWordTitle', { word: saveWord })}
-              onClick={(event) => {
-                event.stopPropagation();
-                onSaveWord(saveWord, cue.text);
-              }}
-            >
-              <Plus size={11} weight="bold" />
-            </MiniButton>
-          )}
           {active && <ReplayButton onReplay={onReplay} onReplaySlow={onReplaySlow} combo={replayCombo} comboSlow={replaySlowCombo} />}
           {ai && (
             <MiniButton
               // An OPEN explanation keeps its ✦: it is the button that closes it.
-              className={markedAtRest && !explaining ? restHidden : ''}
+              // On a SAVED line at rest the action stays hidden until hover,
+              // exactly as the prototype does (`marked ? 'hidden
+              // group-hover/cue:inline-flex' : 'inline-flex'`).
+              className={markedAtRest && !explaining ? saveHiddenAtRest : ''}
               title={explaining ? t('explain.close') : t('explain.action')}
+              active={explaining}
               expanded={explaining}
               controls={explaining ? `kivara-explain-${index}` : undefined}
               onClick={(event) => {
@@ -1472,6 +1677,21 @@ const CueRow = memo(function CueRow({
             >
               <Clock size={11} weight="bold" />
             </span>
+          )}
+          {saveWord && onSaveWord && (
+            <button
+              type="button"
+              data-save-word={saveWord}
+              title={t('rail.saveWordTitle', { word: saveWord })}
+              disabled={capturing}
+              onClick={(event) => {
+                event.stopPropagation();
+                onSaveWord(saveWord, cue.text);
+              }}
+              className={`${markedAtRest ? saveHiddenAtRest : 'inline-flex'} disabled:opacity-50 disabled:pointer-events-none kvl-press h-6 pl-1.5 pr-2.5 rounded-full items-center gap-1 text-[11px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-950/[0.06] dark:hover:bg-white/10`}
+            >
+              <Plus size={11} weight="bold" /> <span>{saveWord}</span>
+            </button>
           )}
         </div>
       )}
@@ -1508,7 +1728,7 @@ function CueProgress({ start, end }: { start: number; end: number }) {
     Math.min(1, Math.max(0, (time - start) / Math.max(1, end - start))) * 100,
   );
   return (
-    <span className="absolute left-1.5 top-3 bottom-3 w-0.5 rounded-full bg-indigo-500/25 overflow-hidden">
+    <span className="absolute left-1.5 top-3 bottom-3 w-0.5 rounded-full bg-indigo-500/20 dark:bg-indigo-400/20 overflow-hidden">
       <span
         className="absolute inset-x-0 top-0 bg-indigo-600 dark:bg-indigo-400 transition-[height] duration-100 ease-linear"
         style={{ height: `${progress}%` }}

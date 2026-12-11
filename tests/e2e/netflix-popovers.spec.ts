@@ -69,7 +69,23 @@ async function clickHit(page: import('@playwright/test').Page, label: string): P
   await expect.poll(async () => (await labels(page)).includes(label), {
     timeout: 10_000, message: `the hit map published "${label}"`,
   }).toBe(true);
-  const hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label)!;
+  // Read the map TWICE and click the settled one: waking the tray moves the
+  // menu it anchors (`availableAbovePx` follows the bar), so the first map a
+  // woken bar publishes can be a frame older than the row under the pointer.
+  let hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label)!;
+  await page.waitForTimeout(250);
+  // En un reproductor pequeño el menú no puede mostrar todas las pistas a la
+  // vez y una fila puede quedar fuera de la banda visible: se trae a la vista
+  // (lo que haría la mano) antes de pulsarla.
+  await inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode, wanted: string) {
+    const row = Array.from(this.querySelectorAll('button')).find((button) => (
+      (button.getAttribute('aria-label') ?? '') === wanted
+      || (button.textContent ?? '').trim() === wanted
+    ));
+    row?.scrollIntoView({ block: 'nearest' });
+  }, label);
+  await page.waitForTimeout(250);
+  hit = (await hitsOf(page, VIDEO_HOST)).find((entry) => entry.label === label) ?? hit;
   await page.mouse.move(hit.cx, hit.cy);
   await page.mouse.click(hit.cx, hit.cy);
   await page.waitForTimeout(250);
@@ -79,7 +95,7 @@ test('our own audio and subtitles menu drives the player', async ({ context }) =
   test.setTimeout(150_000);
   const page = await openNetflix(context);
   try {
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     // Our menu, not Netflix's drawer: the Off row and the audio list are ours.
     const open = await labels(page);
     expect(open, 'the menu opened with the Off row').toContain('Desactivados');
@@ -104,11 +120,11 @@ test('our own audio and subtitles menu drives the player', async ({ context }) =
     expect(await subtitleSwitches(page), 'the Off track is selected on the player').toContain('T:none');
 
     // The trigger toggles: pressing it again closes the menu.
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     expect(await labels(page), 'the second press closes it').not.toContain('Desactivados');
 
     // And Escape closes it too (without touching fullscreen handling).
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     expect(await labels(page), 'the menu is gone').not.toContain('Desactivados');
@@ -145,7 +161,7 @@ test('the overlay with our menu open has no WCAG A/AA violations', async ({ cont
   test.setTimeout(150_000);
   const page = await openNetflix(context);
   try {
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     // Two audits, because our menu lives in a CLOSED root that axe cannot walk
     // from the page: the page itself, and the OPEN menu inside the root. The
     // runner clones the root into a temporary open shadow root over CDP, so the
@@ -172,10 +188,13 @@ test('the menus use the real height above the tray, scroll and return the focus'
   const page = await openNetflix(context);
   try {
     // ── The tracks menu: seven dubs do not fit in a 180px box ──────────────
-    await clickHit(page, 'Subtítulos de Netflix');
+    await clickHit(page, 'Audio y subtítulos');
     const tracks = await inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode) {
       const pop = this.querySelector('[data-kvl-track-popover]') as HTMLElement | null;
-      const scroll = pop?.querySelector('.kvl-popover-scroll') as HTMLElement | null;
+      // Each COLUMN owns its own scroll list (the shared wrapper scrolled both
+      // at once); the footer keeps a third. The assertion is about the two
+      // column lists, so it reads those.
+      const columns = pop ? [...pop.querySelectorAll<HTMLElement>('[role="radiogroup"] .kvl-scroll')] : [];
       const footer = pop?.lastElementChild as HTMLElement | null;
       const popRect = pop?.getBoundingClientRect();
       const footerRect = footer?.getBoundingClientRect();
@@ -185,7 +204,12 @@ test('the menus use the real height above the tray, scroll and return the focus'
           !!popRect && !!footerRect && footerRect.bottom <= popRect.bottom + 1 && footerRect.top >= popRect.top - 1,
         radios: pop?.querySelectorAll('[role="radio"]').length ?? 0,
         groups: pop?.querySelectorAll('[role="radiogroup"]').length ?? 0,
-        columnsScroll: !!scroll && scroll.scrollHeight > scroll.clientHeight,
+        // Each column owns its own scroll list. The AUDIO column (seven dubs)
+        // is the one that must overflow; the subtitles column has three rows
+        // and legitimately fits. `columns.length === 2` proves the two lists
+        // are separate scrollers (the refactor: dragging one no longer moves
+        // the other).
+        columnsScroll: columns.length === 2 && columns[0].scrollHeight > columns[0].clientHeight,
       };
     });
     expect(tracks.height, 'the menu is not pinned to the 180px floor').toBeGreaterThan(220);

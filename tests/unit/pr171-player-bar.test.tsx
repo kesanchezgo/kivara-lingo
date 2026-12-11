@@ -100,11 +100,14 @@ describe('PR #171 · the seek bar', () => {
     const { container } = render(<PlayerBar {...barProps()} />);
     const bar = container.querySelector<HTMLElement>('[data-kvl-player-bar]')!;
     const track = bar.querySelector<HTMLElement>('[role="slider"][aria-label="' + t('player.seek') + '"]')!;
-    // The prototype's own rail: 3 px at rest, 5 px under the pointer.
-    expect(track.className).toContain('h-[3px]');
-    expect(track.className).toContain('group-hover/seek:h-[5px]');
-    expect(track.querySelector('[data-kvl-seek-buffer]'), 'the buffered fill exists').not.toBeNull();
-    expect(track.querySelector('[data-kvl-seek-progress]'), 'and the progress fill').not.toBeNull();
+    // The slider IS the prototype's `group/seek` row (20 px of hit area); the
+    // rail inside it is the prototype's own: 3 px at rest, 5 px on hover.
+    const rail = track.firstElementChild as HTMLElement;
+    expect(rail.className).toContain('h-[3px]');
+    expect(rail.className).toContain('group-hover/seek:h-[5px]');
+    expect(track.className, 'the hit row is 20 px tall').toContain('h-5');
+    expect(rail.querySelector('[data-kvl-seek-buffer]'), 'the buffered fill exists').not.toBeNull();
+    expect(rail.querySelector('[data-kvl-seek-progress]'), 'and the progress fill').not.toBeNull();
   });
 
   it('reads hours in the total reading, with the elapsed one beside it', () => {

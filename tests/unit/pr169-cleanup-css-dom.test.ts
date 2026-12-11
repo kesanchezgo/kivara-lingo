@@ -94,10 +94,14 @@ function materialise(selector: string): HTMLElement {
   return el;
 }
 
-/** Mount one isolated sibling per selector and return them, keyed by selector. */
+/** Mount one isolated sibling per selector and return them, keyed by selector.
+ *
+ * Descendant selectors (the autoplay-blocked layer's own text) need a real
+ * tree; their own test in `pr171-owned-chrome` builds it, so they are skipped
+ * here. */
 function mountSiblings(selectors: readonly string[]): Map<string, HTMLElement> {
   const nodes = new Map<string, HTMLElement>();
-  for (const selector of selectors) {
+  for (const selector of selectors.filter((candidate) => !candidate.includes(' '))) {
     const el = materialise(selector);
     el.setAttribute('data-probe', selector);
     document.body.appendChild(el);

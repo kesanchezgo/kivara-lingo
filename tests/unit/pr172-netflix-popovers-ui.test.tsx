@@ -165,6 +165,78 @@ const CATALOG: NetflixEpisodesCatalog = {
   ],
 };
 
+describe('PR #172 · the audio/subtitles menu fits the room it has', () => {
+  it('the columns keep the seven audio tracks and the footer yields', () => {
+    render(<PlayerTrackPopover onClose={vi.fn()} availableAbovePx={446} />);
+    const pop = document.querySelector<HTMLElement>('[data-kvl-track-popover]')!;
+    const columns = pop.querySelector<HTMLElement>('.grid')!;
+    const footer = pop.lastElementChild as HTMLElement;
+    // 446 px of room: the footer yields (446-237 = 209) and the columns keep
+    // their whole content (237 px: header + seven rows), which is the cut the
+    // owner reported.
+    expect(columns.style.maxHeight).toBe('237px');
+    expect(footer.style.maxHeight).toBe('209px');
+  });
+
+  it('in a room too short for both, the two ceilings still add up', () => {
+    render(<PlayerTrackPopover onClose={vi.fn()} availableAbovePx={234} />);
+    const pop = document.querySelector<HTMLElement>('[data-kvl-track-popover]')!;
+    const columns = pop.querySelector<HTMLElement>('.grid')!;
+    const footer = pop.lastElementChild as HTMLElement;
+    // Below 240 px of room the menu stops shrinking (its floor), so the room
+    // is 240 there: the footer keeps its 60 px floor and the columns take the
+    // rest — the content never overflows the menu (`overflow-hidden`).
+    expect(footer.style.maxHeight).toBe('60px');
+    expect(columns.style.maxHeight).toBe('180px');
+  });
+});
+
+describe('PR #172 · each column scrolls on its own', () => {
+  /** Nine rows are more than the seven that fit, so both lists overflow. */
+  const rows = (prefix: string, n = 9) =>
+    Array.from({ length: n }, (_, i) => ({ trackId: `${prefix}:${i}`, bcp47: 'en', displayName: `${prefix} ${i}` }));
+
+  it('gives the audio and the subtitles lists their OWN scroll container', async () => {
+    const audio = rows('A');
+    const subs = rows('T').map((t) => ({ ...t, rawTrackType: 'SUBTITLES' }));
+    listAudioTracks.mockResolvedValue({ tracks: audio, current: audio[0] });
+    listSubtitleTracks.mockResolvedValue({ tracks: subs, current: subs[0] });
+    await renderTracks();
+
+    const pop = document.querySelector<HTMLElement>('[data-kvl-track-popover]')!;
+    const grid = pop.querySelector<HTMLElement>('.grid')!;
+    const groups = [...grid.querySelectorAll<HTMLElement>('[role="radiogroup"]')];
+    expect(groups, 'two columns').toHaveLength(2);
+
+    // ONE scroller per column, and they are different nodes: the scroll of one
+    // list can never move the other (the reported bug was a single shared one).
+    const scrollers = [...grid.querySelectorAll<HTMLElement>('.kvl-scroll')];
+    expect(scrollers, 'one kvl-scroll list per column').toHaveLength(2);
+    expect(scrollers[0]).not.toBe(scrollers[1]);
+    expect(scrollers[0].closest('[role="radiogroup"]')).toBe(groups[0]);
+    expect(scrollers[1].closest('[role="radiogroup"]')).toBe(groups[1]);
+
+    // The wrapper is no longer the shared scroller.
+    expect(grid.className, 'the grid itself does not scroll').not.toContain('overflow-y-auto');
+
+    // The section header stays OUTSIDE its list (fixed) in each column, and the
+    // column keeps the room cap the old wrapper used to carry.
+    for (const group of groups) {
+      const header = group.firstElementChild as HTMLElement;
+      const scroller = group.querySelector<HTMLElement>('.kvl-scroll')!;
+      expect(header.tagName, 'the column header is the first child').toBe('P');
+      expect(header.textContent?.trim(), 'and it names the column').toBeTruthy();
+      expect(header.contains(scroller), 'the header is not inside the scroller').toBe(false);
+      expect(group.style.maxHeight, 'the column carries the room cap').toBeTruthy();
+    }
+
+    // The footer keeps its own scroll, outside the two columns.
+    const footer = pop.lastElementChild as HTMLElement;
+    expect(footer.classList.contains('kvl-scroll'), 'the footer keeps its own scroll').toBe(true);
+    expect(grid.contains(footer), 'the footer is not inside the columns').toBe(false);
+  });
+});
+
 describe('PR #172 · the episodes menu', () => {
   it('opens on the season of the episode being played, and marks it', async () => {
     render(<PlayerEpisodesPopover catalog={CATALOG} onClose={vi.fn()} />);

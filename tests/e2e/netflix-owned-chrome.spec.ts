@@ -10,7 +10,7 @@
  * that the caption keeps its 12 px of air above the floating tray.
  */
 import { expect, test } from './fixtures';
-import { boxesOf, hitsOf, readFixture, VIDEO_HOST } from './helpers';
+import { boxesOf, hitsOf, LABEL, readFixture, VIDEO_HOST } from './helpers';
 
 const TTML = `<?xml version="1.0" encoding="utf-8"?>
 <tt xmlns="http://www.w3.org/ns/ttml" xml:lang="en"><body><div>
@@ -117,7 +117,7 @@ test('the owned bar hides every piece of the real chrome and renders its replace
     expect(labels, 'the tray offers the video controls').toContain('Pausar');
     expect(labels, 'and Kivara own volume').toContain('Volumen');
     expect(labels, 'and the skip pill replaces Netflix own button').toContain('Saltar intro');
-    expect(labels, 'the study capsule is reachable').toContain('Bucle');
+    expect(labels, 'the study capsule is reachable').toContain(LABEL.ownBarLoop);
     const boxes = await boxesOf(page, VIDEO_HOST);
     expect(boxes.bar, 'the floating tray publishes its box').not.toBeNull();
   } finally {
@@ -169,7 +169,7 @@ test('the caption lifts clear of the tray, and the hidden chrome takes no clicks
     await page.mouse.move(5, 5);
     await page.waitForTimeout(3_600);
     const labels = (await hitsOf(page, VIDEO_HOST)).map((hit) => hit.label);
-    expect(labels, 'no tray controls while it rests').not.toContain('Bucle');
+    expect(labels, 'no tray controls while it rests').not.toContain(LABEL.ownBarLoop);
     expect(labels, 'and no top bar either').not.toContain('Volver');
 
     // What the pointer meets at those points is the PAGE, not our chrome: this
@@ -345,6 +345,9 @@ test('fullscreen columns: zero overlap while open, full width after close and ex
     // fixture's container is its own width) with NO residual 420px subtraction.
     await page.evaluate(() => document.exitFullscreen?.());
     await page.waitForFunction(() => !document.fullscreenElement, undefined, { timeout: 5_000 });
+    // The player's resize is ANIMATED (300 ms, the prototype's own ease), so the
+    // geometry is read once the transition has settled.
+    await page.waitForTimeout(400);
     const after = await geometry();
     const container = await page.evaluate(() => {
       const rect = document.querySelector('.watch-video')!.getBoundingClientRect();

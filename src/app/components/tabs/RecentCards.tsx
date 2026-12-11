@@ -576,7 +576,7 @@ export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
       </SectionLabel>
       <div className={ui.card}>
         {cards.length === 0 ? (
-          <div className="py-7 px-6 text-center flex flex-col items-center gap-2.5">
+          <div className="kvl-list-fade py-7 px-6 text-center flex flex-col items-center gap-2.5">
             <IconMedallion><History size={16} /></IconMedallion>
             <div className="space-y-1 max-w-[260px]">
               <p className="text-[13px] font-medium text-zinc-800 dark:text-zinc-100">{t('recent.emptyTitle')}</p>
@@ -586,7 +586,7 @@ export function RecentCards({ onChanged }: { onChanged?: () => void } = {}) {
         ) : (
           <>
             {pending.length > 0 && (
-              <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
+              <div className="kvl-toolbar-swap flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
                 {/* Filters the list: chips, like the transcript (the segmented
                     control is reserved for choosing values). */}
                 <FilterChips

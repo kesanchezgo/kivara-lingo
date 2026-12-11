@@ -473,13 +473,15 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
         {/* Field mapping */}
         <Section
           icon={<Layers size={13} />}
-          title={<>{t('cards.mappingTitle')} · <span className="font-normal text-zinc-400 dark:text-zinc-500">{mapping.modelName}</span></>}
+          title={<>{t('cards.mappingTitle')} · <span className="font-normal text-zinc-500 dark:text-zinc-400">{mapping.modelName}</span></>}
           hint={t('cards.mapHint')}
           // The count only with the fields in view (connected): before
-          // connecting there is nothing to count.
+          // connecting there is nothing to count. The prototype flags the
+          // all-auto mapping with a pill here, next to the count.
           headerRight={conn === 'connected' && ankiFields.length > 0 ? (
-            <span className="text-[12px] tabular-nums text-zinc-500 dark:text-zinc-400">
-              {mappedCount}/{ankiFields.length}
+            <span className="inline-flex items-center gap-1.5 text-[11.5px] tabular-nums text-zinc-500 dark:text-zinc-400">
+              {allAuto && <span className="px-2 py-0.5 rounded-full bg-indigo-500/[0.10] dark:bg-indigo-400/[0.15] text-[10.5px] font-semibold text-indigo-600 dark:text-indigo-300">Auto</span>}
+              <span>{mappedCount}/{ankiFields.length}</span>
             </span>
           ) : undefined}
         >
@@ -488,13 +490,6 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
               <Button size="sm" variant="soft" onClick={applyAutoPreset} icon={<Wand2 size={14} />}>
                 {t('cards.restoreAutoMap')}
               </Button>
-            </div>
-          )}
-
-          {conn === 'connected' && ankiFields.length > 0 && allAuto && (
-            <div className="flex items-center gap-2 text-[12px] text-zinc-500 dark:text-zinc-400">
-              <Wand2 size={14} className="text-indigo-500 dark:text-indigo-400" />
-              <span>{t('cards.autoMapActive')}</span>
             </div>
           )}
 
@@ -738,12 +733,7 @@ function ConnDot({ state }: { state: ConnectionState }) {
     : state === 'error' ? 'bg-rose-500'
     : 'bg-zinc-400';
   return (
-    <span className="relative inline-flex w-1.5 h-1.5">
-      {state === 'connected' && (
-        <span className="absolute inset-0 rounded-full bg-emerald-400/30" />
-      )}
-      <span className={`relative inline-flex w-1.5 h-1.5 rounded-full ${color}`} />
-    </span>
+    <span className={`inline-flex w-1.5 h-1.5 rounded-full ${color} ${state === 'connected' ? 'shadow-[0_0_6px_rgba(16,185,129,0.65)]' : ''}`} />
   );
 }
 
