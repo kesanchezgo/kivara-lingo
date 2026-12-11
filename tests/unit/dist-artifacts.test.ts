@@ -337,8 +337,16 @@ describe('a production build', () => {
     // HTML is the entry and the script it loads is the chunk to walk.
     const popupEntry = /src="([^"]+\.js)"/.exec(relText('src/popup/index.html'))?.[1];
     popupChunks = popupEntry ? chunkClosure(popupEntry.replace(/^\//, '')) : new Set<string>();
+    // The dictionary is DATA and is excluded from this budget by design (see
+    // the label above). It used to be recognised by SIZE alone, because it was
+    // whatever chunk the dictionary modules happened to land in. `manualChunks`
+    // now pins it to one deterministically named chunk — and the generated
+    // dictionary data is NOT in the repository, so in a clean CI checkout that
+    // chunk is far below the size mark and the size test alone missed it (the
+    // budget then counted the parsers as UI and went over). Name first, size as
+    // the backstop for anything else that big.
     dictionaryChunks = [...contentChunks].filter(
-      (rel) => relBytes(rel) > DICTIONARY_CHUNK_MIN_BYTES,
+      (rel) => /(^|\/)yomitan-[A-Za-z0-9_-]+\.js$/.test(rel) || relBytes(rel) > DICTIONARY_CHUNK_MIN_BYTES,
     );
   }, 240_000);
 
