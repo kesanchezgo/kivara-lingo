@@ -784,7 +784,23 @@ export function WordPopover({
         }
         bridgeRef.current.style.left = `${placement.bridgeLeft}px`;
         bridgeRef.current.style.width = `${placement.bridgeWidth}px`;
-        bridgeRef.current.style.height = `${placement.gapPx + 12}px`;
+        // Span the MEASURED gap plus the word's NEAR THIRD. Two reasons:
+        //   • the frame's `gapPx` is derived from the pre-shrink card height
+        //     and lands a couple of px short of the card's real near edge,
+        //     leaving a dead sliver right where the hand leaves the word;
+        //   • the hand leaves through the word's near edge OR its near corners
+        //     (a card whose action row sits off to one side), and a hit test
+        //     only fires on the point it lands on — so the zone has to reach
+        //     into the word, not just up to its edge. The near third covers
+        //     that while leaving the word's centre and far half hoverable, so
+        //     word-to-word switching (pointer walking the text's midline) is
+        //     untouched. This is place(), not a hot path.
+        const cardRect = el.getBoundingClientRect();
+        const trueGap = placement.side === 'top'
+          ? pr.top - cardRect.bottom
+          : cardRect.top - pr.bottom;
+        const bite = Math.max(6, Math.round(pr.height / 3));
+        bridgeRef.current.style.height = `${Math.max(0, Math.max(placement.gapPx, trueGap)) + bite}px`;
       }
       if (sideRef.current !== placement.side) {
         sideRef.current = placement.side;
@@ -1401,9 +1417,18 @@ export function WordPopover({
       {/* The word↔card hover bridge: spanning this gap counts as being
           inside the card for the close timer, so a hand that leaves the word
           towards the card never lets it close. The geometry is written
-          imperatively in place() (no render race with the card's shrink). */}
-      <div ref={bridgeRef} data-kivara-hover-zone="true" aria-hidden="true" style={{ position: 'absolute', pointerEvents: 'none' }} />
-      {/* Invisible bridge over the 12px gap so crossing it never closes the card */}
+          imperatively in place() (no render race with the card's shrink), and
+          it is deliberately hit-testable (`pointerEvents` left at the card's
+          `auto`): the card is portaled NEXT TO the word, so a `mouseenter` on
+          the card — or on this descendant of it — is the only thing that
+          cancels the word's 80 ms close timer, and the bridged gap is what
+          keeps a slow hand inside the session while it crosses over. With
+          `pointerEvents: 'none'` the zone was invisible to the hit test and
+          the card closed mid-crossing. */}
+      <div ref={bridgeRef} data-kivara-hover-zone="true" aria-hidden="true" style={{ position: 'absolute' }} />
+      {/* Second bridge over the card's near edge; it also mirrors the placement
+          in CSS (`top-full`/`bottom-full`) and covers the first tick before
+          place() writes the imperative geometry. */}
       <div data-kivara-hover-zone="true" className={`absolute left-0 right-0 h-3 ${placement === 'top' ? 'top-full' : 'bottom-full'}`} aria-hidden="true" />
     </div>
   );
