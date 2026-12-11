@@ -9,6 +9,7 @@
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import {
+  blockedPlayButton,
   clampRate,
   createMediaPlaybackController,
   createNetflixPlaybackController,
@@ -146,6 +147,100 @@ describe('Netflix PlaybackController', () => {
   it('refuses to send without the bus nonce', async () => {
     document.documentElement.removeAttribute('data-kivara-nonce');
     await expect(seekThroughMainWorld(10)).rejects.toThrow(/not ready/);
+  });
+});
+
+/**
+ * The owner's cold-play bug: after F5 the watch page sits in Cadmium's
+ * autoplay-blocked state, and `controller.play()` used to call the element
+ * directly — Cadmium reverted it (`safeVideoElementPause`, ~0.9 s later) and the
+ * video stopped. The cold play now delegates to Cadmium's OWN button and, since
+ * the measured revert lands on that path too, re-requests playback once.
+ */
+describe('Netflix cold start with autoplay blocked', () => {
+  /** A minimal reproduction of the layer Cadmium paints while it waits. */
+  function mountBlockedLayer(onClick: () => void) {
+    const layer = document.createElement('div');
+    layer.className = 'watch-video--autoplay-blocked';
+    const button = document.createElement('button');
+    button.setAttribute('data-uia', 'player-blocked-play');
+    button.addEventListener('click', onClick);
+    layer.appendChild(button);
+    document.body.appendChild(layer);
+    return { layer, button };
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+  afterEach(() => {
+    document.body.innerHTML = '';
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('recognises the platform button only while its layer is up', () => {
+    const stray = document.createElement('button');
+    stray.setAttribute('data-uia', 'player-blocked-play');
+    document.body.appendChild(stray);
+    expect(blockedPlayButton(), 'a stray node outside the layer is not it').toBeNull();
+
+    const { button } = mountBlockedLayer(() => {});
+    expect(blockedPlayButton()).toBe(button);
+  });
+
+  it('delegates to the platform button, then recovers the single revert', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    // Cadmium's own button start is reverted once by its sync (net: still
+    // paused) and the layer is gone with it.
+    const { layer } = mountBlockedLayer(() => { layer.remove(); });
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+
+    await controller.play();
+    // The element was NOT touched directly: Cadmium would revert that.
+    expect(playSpy).not.toHaveBeenCalled();
+    expect(controller.isPaused(), 'still paused right after the delegated press').toBe(true);
+
+    await vi.advanceTimersByTimeAsync(1_600);
+    expect(playSpy, 'the one revert is chased once').toHaveBeenCalledTimes(1);
+    expect(controller.isPaused()).toBe(false);
+  });
+
+  it('does not chase a play that sticks', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    const { layer } = mountBlockedLayer(() => { layer.remove(); void fake.play(); });
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+
+    await controller.play();
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1_600);
+    expect(playSpy, 'a live playback is never re-requested').toHaveBeenCalledTimes(1);
+  });
+
+  it('a pause we request cancels the pending recovery', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    const { layer } = mountBlockedLayer(() => { layer.remove(); });
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+
+    await controller.play();
+    controller.pause();
+    await vi.advanceTimersByTimeAsync(1_600);
+    expect(playSpy, 'a user pause is never undone').not.toHaveBeenCalled();
+  });
+
+  it('without the blocked layer the element plays as before', async () => {
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+    await controller.play();
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(controller.isPaused()).toBe(false);
   });
 });
 
