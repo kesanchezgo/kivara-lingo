@@ -446,7 +446,7 @@ export function SidePanel({
               {tab.id === 'cards' && pendingCards > 0 && (
                 <span className="shrink-0 -ml-0.5 inline-flex items-center" title={t('recent.queuedCount', { n: pendingCards })}>
                   <span className="sr-only">{t('recent.queuedCount', { n: pendingCards })}</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
+                  <span className="sl-animate-badge-pop w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
                 </span>
               )}
             </button>

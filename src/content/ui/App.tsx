@@ -2979,6 +2979,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               noCuesNotice={noCuesNotice}
               noticePlatform={adapter?.platform}
               languageMismatch={languageMismatch}
+              visible={railVisible}
               cues={episode.cues}
               activeIndex={activeCueIndex}
               lang={cueLanguage}
