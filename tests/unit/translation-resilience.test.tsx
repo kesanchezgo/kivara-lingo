@@ -230,3 +230,53 @@ describe('translation cache: an empty answer settles nothing', () => {
     expect(readTranslation('adios', 'en', 'es')).toBeNull();
   });
 });
+
+/**
+ * The odd states the row must survive without a hole, a jump or a phantom
+ * blank: a provider that is DOWN (rejects), a HIDDEN preference held open by
+ * peek, and Listen-first (which blurs, never unmounts).
+ */
+describe('dual caption: no holes in the odd states', () => {
+  it('a dead provider (rejected request) releases the row — no stuck blank block', async () => {
+    setTranslation('visible');
+    sendMessage.mockImplementation(() => Promise.reject(new Error('provider down')));
+    render(overlay({ id: 'c0', text: 'Down line' }));
+
+    await act(async () => {
+      for (let i = 0; i < 8; i += 1) await Promise.resolve();
+    });
+    // The provider was asked (and retried once), then the row let go: never a
+    // permanent blank line under the primary.
+    expect(sendMessage.mock.calls.length).toBeGreaterThanOrEqual(1);
+    expect(pending()).toBe(false);
+    expect(dual()).toBeNull();
+  });
+
+  it('peek reveals a hidden translation row in place, never blurred', () => {
+    setTranslation('hidden');
+    rememberTranslation('Peek line', 'en', 'es', { ok: true, translatedText: 'Espiado' } as never);
+    sendMessage.mockImplementation(() => new Promise(() => {}));
+    render(
+      <div data-popover-boundary>
+        <SubtitleOverlay {...props({ id: 'c0', text: 'Peek line' })} peek />
+      </div>,
+    );
+    expect(dual()?.textContent).toContain('Espiado');
+    expect(dual()?.style.filter ?? '').not.toContain('blur');
+  });
+
+  it('listen-first keeps the row mounted and blurs it, never dropping it', () => {
+    useKivaraStore.setState({
+      study: { ...useKivaraStore.getState().study, translation: 'visible', listenFirst: true },
+    });
+    rememberTranslation('Listen line', 'en', 'es', { ok: true, translatedText: 'Escucha' } as never);
+    sendMessage.mockImplementation(() => new Promise(() => {}));
+    render(
+      <div data-popover-boundary>
+        <SubtitleOverlay {...props({ id: 'c0', text: 'Listen line' })} playing />
+      </div>,
+    );
+    expect(dual()?.textContent).toContain('Escucha');
+    expect(dual()?.style.filter).toContain('blur');
+  });
+});
