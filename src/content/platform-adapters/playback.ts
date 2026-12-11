@@ -166,16 +166,26 @@ export function blockedPlayButton(): HTMLButtonElement | null {
 }
 
 /**
- * How long after our delegated press Cadmium's own start is reverted.
+ * How long after OUR play request a `pause` on the element is read as the
+ * platform's own revert.
  *
- * Measured on the watch page (Cadmium 6.0066.799.911): after ANY first play out
- * of the blocked state — ours (`video.play()`), the platform's OWN button with a
- * real trusted click, or its `videoPlayer.play()` API — Cadmium fires a single
- * `pause` from `syncWithVideoElement` 0.9–1.2 s later (`safeVideoElementPause`),
- * and the SECOND play then sticks. A `pause` the user (or we) asked for clears
- * the recovery below; this delay only has to outlast the platform's revert.
+ * Measured on the watch page (Cadmium 6.0066.799.911, 6 cold loads): after the
+ * FIRST start out of the autoplay-blocked state — ours (`video.play()`), the
+ * platform's OWN button with a real trusted click, or its `videoPlayer.play()`
+ * API — Cadmium fires exactly ONE `pause` from
+ * `safeVideoElementPause ← syncWithVideoElementInternal`. From OUR click to that
+ * `pause`: 0.86–0.97 s (n=6); timed from the media `play` event it is 0.55–0.57 s.
+ * The SECOND start sticks.
+ *
+ * A FIXED timer cannot chase it: at 1.5 s it fired BEFORE the revert in some
+ * loads (the element still looked live, so nothing re-requested and the revert
+ * then paused it for good) and after it in others, and a previous trace saw the
+ * same revert as late as ~1.6 s. So the revert is caught on the EVENT, and this
+ * window only bounds how long we keep that listener — comfortably past the
+ * slowest measured revert, and short enough that a human's next deliberate
+ * gesture is outside it.
  */
-const COLD_START_RETRY_MS = 1_500;
+const COLD_REVERT_WINDOW_MS = 2_500;
 
 /**
  * Netflix controller. Play/pause and rate stay on the element (Netflix does
@@ -185,36 +195,49 @@ const COLD_START_RETRY_MS = 1_500;
 export function createNetflixPlaybackController(
   getVideo: () => HTMLVideoElement | null,
 ): PlaybackController {
-  // One pending cold-start recovery per controller. Cleared by any pause WE
-  // request (a real user pause must never be undone) and by a fresh play.
-  let coldRecovery: number | null = null;
-  const clearColdRecovery = () => {
-    if (coldRecovery !== null && typeof window !== 'undefined') {
-      window.clearTimeout(coldRecovery);
-    }
-    coldRecovery = null;
+  /**
+   * The single pending revert watch (at most one retry per play request).
+   * While armed, a `pause` on the element is read as Cadmium reverting our own
+   * start — never as a user pause: OUR `pause()` disarms first, so a pause the
+   * user asked for can never be undone.
+   */
+  let watch: { timer: number; detach: () => void } | null = null;
+  const disarm = () => {
+    if (!watch) return;
+    watch.detach();
+    if (typeof window !== 'undefined') window.clearTimeout(watch.timer);
+    watch = null;
   };
   /**
-   * The user's own workaround, once: measured, the first play out of the
-   * blocked state is reverted by Cadmium and pressing play again works. Rather
-   * than leave the video stopped after one press, re-request playback a beat
-   * after that single revert. Never arms when the video is already playing, so
-   * it cannot fight an active playback.
+   * Wait for the platform's one revert and, when it arrives, re-request
+   * playback ONCE — over the same route as the original request (the platform
+   * button while its layer is still up, otherwise the element). A second
+   * `pause` inside the window ends the watch with NO further retry, so it can
+   * never loop; a `pause` that never comes just expires the window.
    */
-  const armColdRecovery = () => {
+  const armRevertWatch = () => {
     if (typeof window === 'undefined') return;
-    clearColdRecovery();
-    coldRecovery = window.setTimeout(() => {
-      coldRecovery = null;
-      const video = getVideo();
-      if (!video || !video.paused) return;
+    disarm();
+    const video = getVideo();
+    if (!video) return;
+    let retried = false;
+    const onPause = () => {
+      if (retried) {
+        disarm();
+        return;
+      }
+      retried = true;
       const again = blockedPlayButton();
       if (again) {
         again.click();
         return;
       }
-      void video.play().catch(() => {});
-    }, COLD_START_RETRY_MS);
+      const target = getVideo();
+      if (target) void target.play().catch(() => {});
+    };
+    video.addEventListener('pause', onPause);
+    const timer = window.setTimeout(disarm, COLD_REVERT_WINDOW_MS);
+    watch = { timer, detach: () => video.removeEventListener('pause', onPause) };
   };
   return {
     async seek(timeMs) {
@@ -223,21 +246,23 @@ export function createNetflixPlaybackController(
     async play() {
       const video = getVideo();
       if (!video) return;
-      clearColdRecovery();
+      disarm();
       if (!video.paused) return;
       // Cold start with autoplay blocked: Cadmium ignores/reverts an external
       // `play()` and waits for its OWN button, so press that instead of the
-      // element (the measured 0.9 s revert below is what follows).
+      // element. Either way the platform's single revert is caught on the
+      // `pause` EVENT below, not by a fixed delay.
       const blocked = blockedPlayButton();
       if (blocked) {
         blocked.click();
-        armColdRecovery();
+        armRevertWatch();
         return;
       }
+      armRevertWatch();
       await video.play();
     },
     pause() {
-      clearColdRecovery();
+      disarm();
       const video = getVideo();
       if (!video) return;
       try {
