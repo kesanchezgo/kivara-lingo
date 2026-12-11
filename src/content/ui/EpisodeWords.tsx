@@ -499,18 +499,22 @@ function EpisodeWordsView({
 
       <div ref={scrollRef} data-kvl-words-scroll="" className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2">
         {list.length === 0 ? (
-          <p className={CLS_EPISOD_1}>
+          <p
+            key={searching ? 'empty-search' : `empty-${filter}`}
+            className={`kvl-list-fade ${CLS_EPISOD_1}`}
+          >
             {searching ? t('ws.ep.searchEmpty', { q: trimmedQuery }) : t(EMPTY_LABEL[filter])}
           </p>
         ) : (
           <ul
+            key={searching ? 'list-search' : `list-${filter}`}
             ref={listRef}
             role="list"
             aria-label={t('ws.ep.listAria', {
               status: searching ? t('ws.ep.search') : t(FILTER_LABEL[filter]),
               n: list.length,
             })}
-            className="px-4 space-y-0.5"
+            className="kvl-list-fade px-4 space-y-0.5"
           >
             {visible.map((word, i) => {
               const occurrences = word.cues && word.cues.length > 0 ? word.cues : [word.firstCue];
@@ -571,7 +575,7 @@ function EpisodeWordsView({
                   {/* Green = in Anki, in any status (same as the word card). */}
                   {inDeck && (
                     <span className="shrink-0 inline-flex text-emerald-600 dark:text-emerald-400" title={t('ws.ep.inAnki')} data-in-anki>
-                      <Check size={12} weight="bold" aria-hidden="true" />
+                      <Check size={12} weight="bold" aria-hidden="true" className="kvl-check-pop" />
                       <span className="sr-only">{t('ws.ep.inAnki')}</span>
                     </span>
                   )}

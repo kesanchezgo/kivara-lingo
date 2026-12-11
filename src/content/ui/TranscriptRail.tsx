@@ -10,6 +10,14 @@
  * follow off (wheel, touch, keys that scroll, dragging the scrollbar). The
  * app's own scrolls — active line changed, an explanation opened — do not.
  * The "follow" button brings it back.
+ *
+ * Closing the rail unmounts it (the SlideColumn drops its children when the
+ * exit transition ends), so a hook-local `follow`/offset would die with it and
+ * the list would start at 0 the next time — the owner's «se reinicia el
+ * subtítulo y scrollea hasta la línea». The memory lives in `railScrollMemory`
+ * below (module scope), so a reopen either restores the offset the user left
+ * (follow off) or jumps INSTANTLY to the active line (follow on) — never an
+ * animated sweep from 0.
  */
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
@@ -48,6 +56,7 @@ import { oneNewLineIndices } from './line-marks';
 import { cardKindOf } from './save-actions';
 import { useQueuedWordKeys } from './queued-words';
 import {
+  Collapse,
   FilterChips,
   SegPill,
   onRadioKeyDown,
@@ -125,6 +134,16 @@ const VIEWS: { id: RailView; label: string; icon: typeof AlignLeft }[] = [
 
 /** Keys that scroll the list by hand (they turn follow off). */
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
+
+/**
+ * The rail's cross-mount memory: `follow` and the last offset the user left in
+ * the «Frases» list. The rail unmounts when its column closes, so this cannot
+ * be a hook-local ref; a module singleton outlives the mount exactly as long as
+ * the content script does. A reopen reads it back — the prototype's
+ * `savedScrollTopRef`/`follow`, one level up.
+ */
+const railScrollMemory = { follow: true, savedScroll: 0 };
+
 const HIT =
   'rounded-[3px] bg-indigo-500/15 dark:bg-indigo-400/25 text-inherit ring-1 ring-inset ring-indigo-500/25 dark:ring-indigo-400/30';
 
@@ -197,6 +216,13 @@ export interface TranscriptRailProps {
   isDarkMode: boolean;
   onToggleDarkMode(): void;
   onClose(): void;
+  /**
+   * Whether the rail's column is the visible one. The column keeps the rail
+   * MOUNTED through its exit animation, so this is the last instant the list
+   * still holds the user's offset: the rail reads it here (before the column
+   * finishes collapsing) so a reopen can put it back.
+   */
+  visible?: boolean;
 }
 
 export function TranscriptRail(props: TranscriptRailProps) {
@@ -208,7 +234,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel,
     isDarkMode, onToggleDarkMode, onClose,
     nativeCues = null, translation, onTranslationChange, listenFirst, peekActive = false,
-    onSaveWord,
+    onSaveWord, visible = true,
   } = props;
   const shortcuts = useKivaraStore((state) => state.shortcuts);
   const cardThemeChoice = useKivaraStore((state) => state.subtitleStyles.cardTheme);
@@ -315,17 +341,42 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const foldedQuery = foldForSearch(query.trim());
   const searching = searchOpen && foldedQuery.length > 0;
 
-  // Follow: off only on a user gesture.
-  const [follow, setFollow] = useState(true);
+  // Follow: off only on a user gesture. Seeded from the cross-mount memory, so
+  // reopening the rail does not silently turn the follow back on (the mock's
+  // reopen re-centers because its rail unmounts and forgets; keeping the memory
+  // is the mock's own `savedScrollTopRef` contract applied across the unmount).
+  const [follow, setFollow] = useState(() => railScrollMemory.follow);
   const stopFollow = () => {
     if (follow) setFollow(false);
   };
   const listRef = useRef<HTMLDivElement>(null);
-  /** Where each list was left. The RAIL measures it at the instant of the
-   *  switch — a hidden scroller is clamped to 0 and that scroll event coalesces
-   *  with the user's own last one (measured: a scroll listener only ever saw
-   *  `top=0`), so a listener cannot be the source of truth. */
-  const savedScrollRef = useRef(0);
+  /** Where the lines list was left, mirrored into `railScrollMemory` so it also
+   *  survives the unmount when the column closes. The tab switch reads it at the
+   *  instant of the switch: the other view's scroller is clamped to 0 while
+   *  hidden, so a live read there would take the clamp, not the offset. */
+  const savedScrollRef = useRef(railScrollMemory.savedScroll);
+  /** Where the lines list is, read live: a `scrollTop` property read (a cached
+   *  value, not a layout measurement) and written only when it moved. */
+  const captureLineScroll = useCallback(() => {
+    if (!visible || view !== 'lines') return;
+    const top = listRef.current?.scrollTop;
+    if (typeof top !== 'number' || Math.abs(top - savedScrollRef.current) < 1) return;
+    savedScrollRef.current = top;
+    railScrollMemory.savedScroll = top;
+  }, [view, visible]);
+  // The rail owns its scroll listener, exactly like the prototype's `onScroll`:
+  // it listens on the ELEMENT, so the browser's own scroll signal (a user wheel
+  // and a programmatic write alike) is what keeps the memory current.
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    list.addEventListener('scroll', captureLineScroll, { passive: true });
+    return () => list.removeEventListener('scroll', captureLineScroll);
+  }, [captureLineScroll]);
+  useEffect(() => { railScrollMemory.follow = follow; }, [follow]);
+  // The unmount itself writes the last captured offset once more (the column
+  // clamps the scroller as it collapses, so this is a copy, never a fresh read).
+  useEffect(() => () => { railScrollMemory.savedScroll = savedScrollRef.current; }, []);
   const wordsScrollRef = useRef(0);
   const selectView = useCallback((next: RailView) => {
     // ONLY the view that is leaving: it is the one still on screen and therefore
@@ -334,6 +385,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     // `L=0` and overwrote the 260 it had just recorded).
     if (view === 'lines') {
       savedScrollRef.current = listRef.current?.scrollTop ?? savedScrollRef.current;
+      railScrollMemory.savedScroll = savedScrollRef.current;
     } else {
       const wordsScroller = asideRef.current?.querySelector<HTMLElement>('[data-kvl-words-scroll]');
       wordsScrollRef.current = wordsScroller?.scrollTop ?? wordsScrollRef.current;
@@ -591,47 +643,65 @@ export function TranscriptRail(props: TranscriptRailProps) {
     });
   };
 
-  useEffect(() => {
-    // Searching, the list does not move on its own: the chosen hit stays put.
-    if (!follow || view !== 'lines' || searching) return;
-    if (activeIndex < 0) return;
-    const element = itemRefs.current[activeIndex];
-    const list = listRef.current;
-    if (!element || !list) return;
-    list.scrollTo({
-      top: element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2,
-      // Coming back to the view, position WITHOUT animating: the smooth scroll
-      // from 0 was the visible sweep on every tab switch (the mock does the
-      // same with its `justShown` branch).
-      behavior: prevViewRef.current === view ? 'smooth' : 'auto',
-    });
-  }, [activeIndex, follow, view, searching]);
-
-  /** The view as of the PREVIOUS commit: declared after the follow effect on
-   *  purpose, so that effect still reads the old value in the same pass. */
-  const prevViewRef = useRef(view);
-  useEffect(() => { prevViewRef.current = view; }, [view]);
-
-  // Coming back from «Palabras»: restore the position BEFORE paint (the mock
-  // does the same with `savedScrollTopRef` + `useLayoutEffect`). While the
-  // playhead owns the scroll (`follow`), the effect above wins instead.
-  // «Arrived here» — a DIFFERENT ref from `prevViewRef` above, which the follow
-  // effect reads one pass late on purpose. This one exists because the effect
-  // also runs when `follow` flips (a wheel turns it off), and writing the
-  // remembered offset at that moment threw away the offset the user had just
-  // scrolled to (measured: `restore target=0 now=260` right after the wheel).
-  const arrivedViewRef = useRef(view);
+  /**
+   * ONE position effect, ported from the prototype's `useLayoutEffect`
+   * (`savedScrollTopRef` + `justShown`). It replaces the old pair — a smooth
+   * `follow` effect plus an `arrivedViewRef` restore — whose blind spot was the
+   * FRESH MOUNT: `prevViewRef.current === view` was true on the first commit, so
+   * reopening the rail animated a sweep from 0 up to the active line (the
+   * owner's «se reinicia el subtítulo y scrollea hasta encontrarlo»). The mock
+   * never animates on `justShown`; it writes `scrollTop` and paints once.
+   *
+   *  · follow off / searching → keep the user's pixel position (restored, not
+   *    animated, when the list comes back);
+   *  · follow on → centre the active line: INSTANTLY on a (re)show, a filter
+   *    change or a far jump; smoothly only when the playhead walks one line.
+   */
+  const linesVisible = view === 'lines';
+  const prevSyncRef = useRef<{
+    linesVisible: boolean;
+    active: number;
+    follow: boolean;
+    lineFilter: LineFilter;
+    searching: boolean;
+  } | null>(null);
   useLayoutEffect(() => {
-    const arrived = arrivedViewRef.current !== view;
-    arrivedViewRef.current = view;
-    if (!arrived || view !== 'lines' || follow) return;
+    const prev = prevSyncRef.current;
+    prevSyncRef.current = { linesVisible, active: activeIndex, follow, lineFilter, searching };
+    if (!linesVisible) return;
     const list = listRef.current;
     if (!list) return;
-    const target = savedScrollRef.current;
-    // `0` included on purpose: a user who scrolled back to the top must not be
-    // thrown back down to where the list used to be.
-    if (Math.abs(list.scrollTop - target) >= 2) list.scrollTop = target;
-  }, [view, follow]);
+    const justShown = !prev || !prev.linesVisible;
+
+    // Keeping the user's place: `0` included on purpose — a user who scrolled
+    // back to the top must not be thrown back down to where the list used to be.
+    if (!follow || searching) {
+      if (justShown && Math.abs(list.scrollTop - savedScrollRef.current) >= 2) {
+        list.scrollTop = savedScrollRef.current;
+      }
+      return;
+    }
+    if (activeIndex < 0) return;
+    const element = itemRefs.current[activeIndex];
+    if (!element) return;
+
+    const filterChanged = !!prev && prev.lineFilter !== lineFilter;
+    const resumedFollow = !!prev && !prev.follow && follow;
+    const activeChanged = !prev || prev.active !== activeIndex;
+    if (!justShown && !filterChanged && !resumedFollow && !activeChanged) return;
+
+    const target = Math.max(0, element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2);
+    const delta = target - list.scrollTop;
+    const farJump = Math.abs(delta) > Math.max(320, list.clientHeight * 1.25);
+    if (justShown || filterChanged || farJump) {
+      // No animation where the prototype has none: assign and paint once.
+      list.scrollTop = target;
+      savedScrollRef.current = target;
+      railScrollMemory.savedScroll = target;
+    } else {
+      list.scrollTo({ top: target, behavior: 'smooth' });
+    }
+  }, [linesVisible, activeIndex, follow, lineFilter, searching]);
 
   const goToHit = (direction: 1 | -1) => {
     if (matchLines.length === 0) return;
@@ -936,7 +1006,11 @@ export function TranscriptRail(props: TranscriptRailProps) {
               active={translation === 'blur'}
               onClick={() => onTranslationChange(NEXT_TRANSLATION[translation])}
             >
-              {translation === 'hidden' ? <EyeOff size={16} /> : <Eye size={16} />}
+              {/* Mismo giro de icono que el tema del panel al ciclar la traducción
+                  (prototipo: `kvl-icon-spin` re-clavado por la clave del modo). */}
+              <span key={translation} className="kvl-icon-spin inline-flex items-center justify-center">
+                {translation === 'hidden' ? <EyeOff size={16} /> : <Eye size={16} />}
+              </span>
             </IconButton>
           )}
           <IconButton
@@ -1062,7 +1136,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
       >
           <div className="shrink-0 px-4 py-2.5 border-b border-black/[0.06] dark:border-white/[0.065]">
             {searchOpen ? (
-              <div className="relative">
+              // `key` re-mounts between the field and the chips: the same <div>
+              // would be reused and the mock's `kvl-toolbar-swap` never replays.
+              <div key="rail-search" className="kvl-toolbar-swap relative">
                 <Search
                   size={14}
                   aria-hidden="true"
@@ -1117,7 +1193,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 </span>
               </div>
             ) : (
-              <div className="flex items-start gap-2">
+              <div key="rail-filters" className="kvl-toolbar-swap flex items-start gap-2">
                 <FilterChips
                   className="flex-1 min-w-0"
                   ariaLabel={t('rail.filterAria')}
@@ -1145,11 +1221,14 @@ export function TranscriptRail(props: TranscriptRailProps) {
                 </IconButton>
               </div>
             )}
-            {!searchOpen && lineFilter === 'oneNew' && (
+            {/* El pie de «una palabra nueva» se despliega con la misma rejilla
+                animada que el prototipo (280ms var(--kvl-ease)): aparece al
+                elegir el filtro y se repliega al salir de él. */}
+            <Collapse open={!searchOpen && lineFilter === 'oneNew'}>
               <p className={`pt-2 ${CLS_TRANSC_1}`}>
                 {t('rail.oneNewCaption')}
               </p>
-            )}
+            </Collapse>
           </div>
 
           <div
