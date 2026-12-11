@@ -360,7 +360,7 @@ export const cards: AreaDict = {
     "recent.cancelEdit": "Cancel",
     "recent.discard": "Discard",
     "recent.edit": "Edit",
-    "recent.editTitle": "Edit this card's contextual meaning, note or sentence",
+    "recent.editTitle": "Edit contextual meaning, note or sentence for this card",
     "recent.emptyBody": "Hover a word in the subtitle and press Save. If Anki doesn't respond, the card waits here.",
     "recent.emptyTitle": "No cards saved yet",
     "recent.episodeCode": "S{s} E{e}",

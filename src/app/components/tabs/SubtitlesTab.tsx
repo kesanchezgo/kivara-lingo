@@ -65,21 +65,21 @@ function LiveSubtitleStage({
     <div
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="relative aspect-[16/6.4] rounded-2xl overflow-hidden ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.45)] bg-[radial-gradient(120%_90%_at_70%_20%,#3b3f6b_0%,#1c1d33_45%,#0b0b12_100%)] select-none"
+      className="relative aspect-[16/6.4] rounded-2xl overflow-hidden ring-1 ring-black/[0.08] dark:ring-white/[0.10] shadow-[0_12px_28px_-12px_rgba(0,0,0,0.45)] bg-black select-none"
     >
-      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/30" />
       <img src={extensionAssetUrl(cinemaScene)} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover opacity-85" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/15 to-black/30" />
       <span className="kvl-control-text absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/70 ring-1 ring-white/[0.12] text-[10px] font-medium text-zinc-200">
         {t('player.livePreview')}
       </span>
       <div
-        className="absolute inset-x-3 flex justify-center"
+        className="absolute inset-x-3 flex justify-center transition-[top] duration-150"
         style={{ top: `${vertical}%`, transform: 'translateY(-50%)' }}
       >
         <div
           data-new-marks={newMarks}
           data-i1-line=""
-          className={`rounded-xl px-3.5 py-1.5 ${hovered ? 'ring-1 ring-white/[0.14]' : ''}`}
+          className={`rounded-xl px-3.5 py-1.5 transition-[background-color,transform] duration-150 ${hovered ? 'ring-1 ring-white/[0.14]' : ''}`}
           style={{
             fontSize: `${scaledPx}px`,
             color: styles.color,
@@ -182,7 +182,7 @@ export function SubtitlesTab({
                 setStudy({ ...study, newMarks: DEFAULT_STUDY.newMarks });
               }}
               disabled={isDefault}
-              className={`group inline-flex items-center gap-1.5 text-[12px] font-medium h-6 px-2.5 -mr-1 rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] disabled:opacity-40 disabled:pointer-events-none kvl-press ${FOCUS}`}
+              className={`group inline-flex items-center gap-1.5 text-[12px] font-medium h-6 px-2.5 -mr-1 rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] disabled:opacity-40 disabled:pointer-events-none kvl-press ${FOCUS}`}
               title={t('subs.resetAllTitle')}
             >
               <RotateCcw size={12} className="transition-transform duration-500 group-hover:-rotate-180" />
@@ -213,7 +213,7 @@ export function SubtitlesTab({
                     aria-pressed={selected}
                     onClick={() => updateStyle('color', color)}
                     style={{ backgroundColor: color }}
-                    className={`kvl-press hover:scale-110 w-6 h-6 rounded-full p-0 border-0 cursor-pointer outline-none ring-offset-2 ring-offset-white dark:ring-offset-zinc-950 shadow-[inset_0_0_0_1px_rgba(0,0,0,.2)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,.14)] focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
+                    className={`kvl-press hover:scale-110 w-6 h-6 rounded-full p-0 border-0 cursor-pointer outline-none ring-offset-2 ring-offset-white dark:ring-offset-[#14141b] shadow-[inset_0_0_0_1px_rgba(0,0,0,.22)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,.16)] focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
                       selected ? 'ring-2 ring-indigo-500' : 'hover:scale-110'
                     }`}
                     aria-label={t('sub.ariaTextColor', { color })}
@@ -267,7 +267,7 @@ export function SubtitlesTab({
                     aria-pressed={selected}
                     onClick={() => updateStyle('backgroundColor', color)}
                     style={{ backgroundColor: color }}
-                    className={`kvl-press hover:scale-110 w-6 h-6 rounded-full p-0 border-0 cursor-pointer outline-none ring-offset-2 ring-offset-white dark:ring-offset-zinc-950 shadow-[inset_0_0_0_1px_rgba(0,0,0,.2)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,.14)] focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
+                    className={`kvl-press hover:scale-110 w-6 h-6 rounded-full p-0 border-0 cursor-pointer outline-none ring-offset-2 ring-offset-white dark:ring-offset-[#14141b] shadow-[inset_0_0_0_1px_rgba(0,0,0,.22)] dark:shadow-[inset_0_0_0_1px_rgba(255,255,255,.18)] focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
                       selected ? 'ring-2 ring-indigo-500' : 'hover:scale-110'
                     }`}
                     aria-label={t('sub.ariaColor', { color })}
@@ -364,7 +364,7 @@ export function SubtitlesTab({
                   />
                 ))}
               </div>
-              <div className="flex justify-between text-[12px] text-zinc-400 dark:text-zinc-400 mt-1.5 px-0.5">
+              <div className="flex justify-between text-[12px] text-zinc-400 dark:text-zinc-500 mt-1.5 px-0.5">
                 <span>{t('sub.posTop')}</span><span>{t('sub.posMiddle')}</span><span>{t('sub.posBottom')}</span>
               </div>
             </div>
@@ -470,7 +470,7 @@ function ToggleRow({
             onClick={onReset}
             title={t('subs.resetValueTitle')}
             aria-label={t('subs.resetValueTitle')}
-            className="opacity-0 group-hover/row:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity w-6 h-6 inline-flex items-center justify-center rounded-full text-zinc-400 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-900/[0.05] dark:hover:bg-white/[0.06] outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+            className="opacity-0 group-hover/row:opacity-100 focus:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity w-6 h-6 inline-flex items-center justify-center rounded-full text-zinc-400 dark:text-zinc-500 hover:text-zinc-950 dark:hover:text-white hover:bg-black/[0.06] dark:hover:bg-white/[0.08] outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
           >
             <RotateCcw size={12} />
           </button>

@@ -229,7 +229,7 @@ export function SentenceExplain({
       )}
 
       {state.status === 'ready' && (
-        <dl aria-live="polite">
+        <dl aria-live="polite" className="kvl-view-enter">
           <div className="px-3.5 pb-3">
             <dt className="sr-only">{t('explain.meaning')}</dt>
             <dd className="border-l-2 border-fuchsia-300/70 dark:border-fuchsia-700/60 pl-2.5 text-[13px] leading-[19px] text-zinc-800 dark:text-zinc-100">

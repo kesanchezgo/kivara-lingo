@@ -15,7 +15,7 @@ import {
   EpisodeWords, buildEpisodeVocabulary, type EpisodeWord, type EpisodeSaveWord,
 } from '../../src/content/ui/EpisodeWords';
 import {
-  coverageVerdictKey, episodeCoverage,
+  episodeCoverage,
 } from '../../src/app/components/tabs/episodeCoverage';
 import { t } from '../../src/shared/i18n';
 import type { StudyBinding } from '../../src/content/ui/study';
@@ -97,7 +97,7 @@ describe('EpisodeWords — search', () => {
 });
 
 describe('EpisodeWords — comprehensibility', () => {
-  it('paints the same shares and verdict as episodeCoverage', () => {
+  it('paints the prototype bar: known/learning/new widths over a decorative track', () => {
     const words = [
       word({ key: 'k', label: 'known-word', count: 9 }),
       word({ key: 'l', label: 'learning-word', count: 1 }),
@@ -106,29 +106,51 @@ describe('EpisodeWords — comprehensibility', () => {
     const { container } = render(<EpisodeWords words={words} study={study} />);
 
     const expected = episodeCoverage(words, study.statusOf);
-    const bar = container.querySelector('[data-coverage-bar]');
-    expect(bar?.getAttribute('aria-label')).toBe(t('ws.coverageAria', {
-      known: expected.pct('known'), learning: expected.pct('learning'), fresh: expected.pct('new'),
-    }));
-    expect(container.querySelector('[data-coverage-pct]')?.textContent).toBe(`${expected.knownPct}%`);
-    // 90% falls in the «followable» bucket (80–94), same key as the Vocabulary tab.
-    expect(container.querySelector('[data-coverage-verdict]')?.textContent).toBe(t(coverageVerdictKey(90)));
-    expect(container.querySelector('[data-coverage-verdict]')?.textContent).toBe(t('ws.coverageOk'));
+    // The share, as the prototype's text line («90% comprensible»), carries the info…
+    expect(container.querySelector('[data-coverage-pct]')?.textContent)
+      .toBe(t('ws.ep.comprehensible', { pct: expected.knownPct }));
+    expect(container.querySelector('[data-coverage-pct]')?.textContent).toBe('90% comprensible');
 
-    // One segment per status.
-    const segments = [...container.querySelectorAll('[data-coverage-segment]')]
-      .map((el) => el.getAttribute('data-coverage-segment'));
-    expect(segments).toEqual(['new', 'learning', 'known']);
+    // …so the bar is decorative, exactly like the prototype's compact bar.
+    const bar = container.querySelector<HTMLElement>('[data-coverage-bar]')!;
+    expect(bar.getAttribute('aria-hidden')).toBe('true');
+    expect(bar.getAttribute('role')).toBeNull();
+
+    // One segment per status, left to right: known, learning, new (the prototype's order).
+    const segments = [...container.querySelectorAll<HTMLElement>('[data-coverage-segment]')]
+      .map((el) => [el.getAttribute('data-coverage-segment'), el.style.width]);
+    expect(segments).toEqual([
+      ['known', '90%'],
+      ['learning', '10%'],
+      ['new', '0%'],
+    ]);
+
+    // 90% falls in the «followable» band (80–94); the label is the prototype's short Badge.
+    expect(container.querySelector('[data-coverage-verdict]')?.textContent).toBe(t('ws.ep.compGood'));
   });
 
-  it('shows the easy verdict from 95% up', () => {
+  it('draws the known share as its exact width (86% ⇒ 86% of the track)', () => {
+    const words = [
+      word({ key: 'k', label: 'known-word', count: 86 }),
+      word({ key: 'n', label: 'fresh-word', count: 14 }),
+    ];
+    const { study } = binding({ k: 'known', n: 'new' });
+    const { container } = render(<EpisodeWords words={words} study={study} />);
+
+    const known = container.querySelector<HTMLElement>('[data-coverage-segment="known"]')!;
+    expect(known.style.width).toBe('86%');
+    expect(container.querySelector('[data-coverage-pct]')?.textContent).toBe('86% comprensible');
+    expect(container.querySelector('[data-coverage-verdict]')?.textContent).toBe(t('ws.ep.compGood'));
+  });
+
+  it('shows the optimal verdict from 95% up', () => {
     const words = [
       word({ key: 'k', label: 'known-word', count: 19 }),
       word({ key: 'n', label: 'fresh-word', count: 1 }),
     ];
     const { study } = binding({ k: 'known', n: 'new' });
     const { container } = render(<EpisodeWords words={words} study={study} />);
-    expect(container.querySelector('[data-coverage-verdict]')?.textContent).toBe(t('ws.coverageEasy'));
+    expect(container.querySelector('[data-coverage-verdict]')?.textContent).toBe(t('ws.ep.compOptimal'));
   });
 });
 

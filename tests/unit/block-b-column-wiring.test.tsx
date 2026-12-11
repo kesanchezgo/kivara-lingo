@@ -158,10 +158,10 @@ describe('B1 — real SlideColumn animation and coupled container', () => {
 });
 
 describe('B3 — player motion and E2E closing filter', () => {
-  it('mounts NO motion stylesheet from App: the player resizes in one frame', async () => {
-    // PR #174: animating the player container re-scaled the DRM swapchain on
-    // every layout pass of the 300 ms ease. The columns sheet exists, the
-    // motion sheet never does.
+  it('mounts the columns sheet, and the motion sheet only on a TOGGLE', async () => {
+    // The prototype animates its stage 300 ms (the owner's call over the MPO
+    // saving PR #174 took). The first reservation is not animated: App mounts
+    // with the rail already placed, exactly like the prototype.
     const netflix = {
       platform: 'netflix',
       hideNativeSubtitles: vi.fn(),
@@ -171,7 +171,7 @@ describe('B3 — player motion and E2E closing filter', () => {
     } as unknown as Parameters<typeof App>[0]['adapter'];
     const { unmount } = await renderApp({ railOpen: true }, netflix);
     expect(document.getElementById('kivara-columns-netflix')).not.toBeNull();
-    expect(document.getElementById('kivara-col-motion-netflix')).toBeNull();
+    expect(document.getElementById('kivara-col-motion-netflix'), 'no ease on the first paint').toBeNull();
     unmount();
   });
 

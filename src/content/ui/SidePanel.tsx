@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import {
   Subtitles, LayoutGrid, SlidersHorizontal, X, ExternalLink, Moon, Sun, GripVertical, GraduationCap,
   AlignLeft,
@@ -12,15 +12,35 @@ import type { PanelPosition } from '../../shared/store';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import type { AnkiMapping, SubtitleStyles } from '../../shared/types';
 import { consumeOpenSettingsSection, settingsSectionFromHash, VALID_SETTINGS_SECTIONS } from '../../shared/open-settings-section';
-import { SubtitlesTab } from '../../app/components/tabs/SubtitlesTab';
-import { CardsTab } from '../../app/components/tabs/CardsTab';
-import { SettingsTab } from '../../app/components/tabs/SettingsTab';
-import { VocabTab, VOCAB_TAB_ENABLED } from '../../app/components/tabs/VocabTab';
+import { VocabTab } from '../../app/components/tabs/VocabTab';
+import { VOCAB_TAB_ENABLED } from '../../app/components/tabs/vocab-flag';
 import { useRecentCards, isPending } from '../../app/components/tabs/RecentCards';
 import { OPEN_CARDS_EVENT } from './save-actions';
 import { SegPill, segTrack, FOCUS } from '../../ui/primitives/settings-primitives';
 import type { CardPreviewData } from '../../app/components/tabs/CardPreview';
 import type { EpisodeCue } from './EpisodeWords';
+
+/**
+ * Subtitles, Cards and Preferences are 174 KB of UI nobody needs at page load:
+ * each is its own chunk, imported the first time the tab renders (§8). The
+ * `lazy(...)` + `<Suspense fallback={null}>` mirrors SettingsTab's
+ * `ShortcutEditor` precedent.
+ *
+ * `VocabTab` stays EAGER on purpose: it is the module that imports the bundled
+ * dictionary (`content/nlp/dictionary`), and making it lazy moves the >1 MB
+ * dictionary out of the content-script graph, which shifts the worker's
+ * baseline and renames the deterministic dictionary chunk. See §8 in
+ * docs/REDESIGN-V2.md.
+ */
+const SubtitlesTab = lazy(() =>
+  import('../../app/components/tabs/SubtitlesTab').then((m) => ({ default: m.SubtitlesTab })),
+);
+const CardsTab = lazy(() =>
+  import('../../app/components/tabs/CardsTab').then((m) => ({ default: m.CardsTab })),
+);
+const SettingsTab = lazy(() =>
+  import('../../app/components/tabs/SettingsTab').then((m) => ({ default: m.SettingsTab })),
+);
 
 /**
  * Side panel. The layout is the prototype's (16px header, segmented tab bar,
@@ -446,7 +466,7 @@ export function SidePanel({
               {tab.id === 'cards' && pendingCards > 0 && (
                 <span className="shrink-0 -ml-0.5 inline-flex items-center" title={t('recent.queuedCount', { n: pendingCards })}>
                   <span className="sr-only">{t('recent.queuedCount', { n: pendingCards })}</span>
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
+                  <span className="sl-animate-badge-pop w-1.5 h-1.5 rounded-full bg-amber-500 dark:bg-amber-400" aria-hidden="true" />
                 </span>
               )}
             </button>
@@ -467,23 +487,29 @@ export function SidePanel({
           className={`kvl-view-enter flex-1 min-h-0 overflow-hidden ${FOCUS} border-t border-black/[0.06] dark:border-white/[0.065] bg-inherit`}
         >
           {tab.id === 'subtitles' && (
-            <SubtitlesTab styles={styles} setStyles={setStyles} onOpenVocab={() => selectTabAndFocus('vocab')} />
+            <Suspense fallback={null}>
+              <SubtitlesTab styles={styles} setStyles={setStyles} onOpenVocab={() => selectTabAndFocus('vocab')} />
+            </Suspense>
           )}
           {tab.id === 'cards' && (
-            <CardsTab
-              mapping={mapping}
-              setMapping={setMapping}
-              mockData={mockData}
-              episodeLang={episodeLang}
-              onOpenVocab={() => selectTabAndFocus('vocab')}
-            />
+            <Suspense fallback={null}>
+              <CardsTab
+                mapping={mapping}
+                setMapping={setMapping}
+                mockData={mockData}
+                episodeLang={episodeLang}
+                onOpenVocab={() => selectTabAndFocus('vocab')}
+              />
+            </Suspense>
           )}
           {tab.id === 'settings' && (
-            <SettingsTab
-              initialSection={deepLink.section}
-              initialNonce={deepLink.nonce}
-              onOpenTab={(target) => selectTabAndFocus(target === 'vocab' ? 'vocab' : target)}
-            />
+            <Suspense fallback={null}>
+              <SettingsTab
+                initialSection={deepLink.section}
+                initialNonce={deepLink.nonce}
+                onOpenTab={(target) => selectTabAndFocus(target === 'vocab' ? 'vocab' : target)}
+              />
+            </Suspense>
           )}
           {tab.id === 'vocab' && (
             <VocabTab

@@ -269,7 +269,7 @@ test.describe('StudyBar buttons (mouse, closed shadow root)', () => {
    *
    * `compact` used to be computed from the bar's own width; hiding the labels
    * shrank the bar below the 760 px breakpoint for good, so a wide player never
-   * got its labels back. At 1280 the chips must read «Auto-pausa» / «Bucle»; at
+   * got its labels back. At 1280 the chips must read «Autopausa» / «Bucle»; at
    * 640 they are icons only.
    */
   for (const size of [{ width: 1280, height: 720, labels: true }, { width: 640, height: 360, labels: false }] as const) {
@@ -301,7 +301,7 @@ test.describe('StudyBar buttons (mouse, closed shadow root)', () => {
       expect(loop).toBeTruthy();
       if (size.labels) {
         expect(loop!.text).toBe(LABEL.loop);
-        expect(hits.find((h) => h.label === LABEL.autoPause)?.text).toBe('Auto-pausa');
+        expect(hits.find((h) => h.label === LABEL.autoPause)?.text).toBe('Autopausa');
       } else {
         expect(loop!.text).toBe('');
         expect(hits.find((h) => h.label === LABEL.autoPause)?.text).toBe('');

@@ -11,7 +11,7 @@
  * volume rides the same path, and fullscreen is requested synchronously inside
  * the user's gesture so Chromium keeps its user activation.
  */
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
   AlignLeft, ChevronLeft, ChevronRight, Layers, Maximize, Pause, Play, Repeat,
   RotateCcw, SkipForward, Subtitles, Volume1, Volume2, VolumeX,
@@ -92,6 +92,9 @@ interface PlayerBarProps {
   subtitlesVisible?: boolean;
   /** PR #176: the media reports a season/series — enough to offer Episodios. */
   isSeries?: boolean;
+  /** The series on screen: the episodes menu headers itself with it, next to
+   *  its slate glyph, exactly as the prototype does. */
+  seriesTitle?: string | null;
   /**
    * The multi-line A–B loop, already mapped to VIDEO milliseconds by `App`
    * (it owns the cues). Drawn as a band over the progress surface.
@@ -127,8 +130,13 @@ function ExitFullscreenIcon({ size = 18 }: { size?: number }) {
  *  a named export because `App` adds it to the caption lift. */
 export const OWNED_BAR_BOTTOM_OFFSET_PX = 0;
 
-const NAV = 'w-7.5 h-7.5 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-white/40';
-const chip = (on: boolean) => `kvl-control-text h-7.5 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${on ? 'bg-indigo-500 text-white' : 'text-zinc-300 hover:text-white hover:bg-white/[0.08]'}`;
+/** The study capsule's own navigation: the prototype's `pillIconBtn` — a
+ *  slightly softer ink than the stage buttons, because it sits ON the glass
+ *  pill, and the indigo focus ring that belongs to its surface. */
+const NAV = 'w-7.5 h-7.5 rounded-full flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50';
+/** The prototype's `pillModeBtn`: a translucent indigo with a ring when the
+ *  mode is on, zinc when it is off. */
+const chip = (on: boolean) => `kvl-control-text h-7.5 px-2.5 rounded-full flex items-center gap-1.5 text-[12px] font-medium whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${on ? 'bg-indigo-500/[0.24] text-white ring-1 ring-inset ring-indigo-400/40' : 'text-zinc-300 hover:text-white hover:bg-white/[0.06]'}`;
 const SMALL = 'w-9 h-9 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-white/40';
 /** The prototype's own active states: the rail/panel toggles wear indigo, every
  *  other stage button simply brightens. */
@@ -136,6 +144,12 @@ const SMALL_ON = `${SMALL} bg-indigo-500/[0.24] text-indigo-200 ring-1 ring-inse
 const SMALL_ACTIVE = `${SMALL} bg-white/[0.15] text-white`;
 const HIDE_AFTER_MS = 3000;
 const TEN_SECONDS_MS = 10_000;
+/**
+ * A stage click waits this long before it flips playback, so the two clicks of
+ * a double click (fullscreen) do not also toggle play/pause. The prototype's
+ * `onClick` + `onDoubleClick` net out to the same observable result.
+ */
+const DOUBLE_CLICK_GUARD_MS = 220;
 
 /**
  * `M:SS` up to an hour, `H:MM:SS` past it. A 62-minute episode reading "62:15"
@@ -176,6 +190,39 @@ function fmtTime(ms: number): string {
   return `${hours > 0 ? `${hours}:` : ''}${mm}:${String(seconds).padStart(2, '0')}`;
 }
 
+/**
+ * The time the SEEK surfaces read while a gesture or an in-flight seek owns
+ * them: the point that was ASKED for, not the media clock that has not moved
+ * yet.
+ *
+ * The prototype's clock IS its seek — `PlayerTimeline`'s pointer handler calls
+ * `onSeekTime`, which writes `playbackClock` synchronously — so its numbers and
+ * its thumb can never disagree. Ours cannot be that: the clock is the real
+ * `<video>`'s and Netflix's seek is asynchronous (MAIN-world bridge), so
+ * without this the thumb sat at 80 % while the clock still read `0:03`. A
+ * module store (not lifted state) keeps the shared value out of the tray's
+ * render path: only the two leaves that paint it re-render.
+ *
+ * `null` means "no gesture in flight — read the media clock".
+ */
+let seekDisplayMs: number | null = null;
+const seekDisplayListeners = new Set<() => void>();
+function publishSeekDisplay(ms: number | null): void {
+  if (ms === seekDisplayMs) return;
+  seekDisplayMs = ms;
+  seekDisplayListeners.forEach((listener) => listener());
+}
+function useSeekDisplayMs(): number | null {
+  return useSyncExternalStore(
+    (listener) => {
+      seekDisplayListeners.add(listener);
+      return () => { seekDisplayListeners.delete(listener); };
+    },
+    () => seekDisplayMs,
+    () => seekDisplayMs,
+  );
+}
+
 function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [], timeLeft = null, timeRight = null }: {
   duration: number;
   /** Fixed readings flanking the track (prototype: elapsed … total). */
@@ -199,9 +246,24 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   const savedSet = useMemo(() => new Set(savedCueIndices), [savedCueIndices]);
   const trackRef = useRef<HTMLDivElement>(null);
   const [dragMs, setDragMs] = useState<number | null>(null);
+  /**
+   * The committed seek target, held on screen until the MEDIA arrives there.
+   *
+   * Without it the indicator snapped straight back to the OLD time on
+   * mouseup (`dragMs` cleared, but the 10 Hz clock and the async MAIN-world
+   * seek had not moved yet) and only jumped forward when the seek landed — the
+   * "marks, returns, then repaints" the owner measured. The prototype keeps the
+   * drag authoritative until the gesture ends (its clock IS the seek); a real
+   * player must keep it until the seek's own answer does.
+   */
+  const [pendingMs, setPendingMs] = useState<number | null>(null);
   const [hoverMs, setHoverMs] = useState<number | null>(null);
   const [bufferedMs, setBufferedMs] = useState(0);
-  const shown = dragMs ?? time;
+  const shown = dragMs ?? pendingMs ?? time;
+  /** How close the real clock must land before the pinned value yields. */
+  const SEEK_ARRIVAL_MS = 500;
+  /** Nothing arrived in this long: stop pinning (an unseekable target). */
+  const SEEK_SETTLE_TIMEOUT_MS = 5_000;
   const pct = duration > 0 ? Math.min(100, Math.max(0, (shown / duration) * 100)) : 0;
   /** Far from the dialogue, the prototype offers the way back (its
    *  `outsideScene`: 2 s before the first cue, 2.5 s after the last one). */
@@ -218,74 +280,120 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
   // The global listeners of an in-flight drag, so an unmount mid-drag cannot
   // leave them attached to `window` (they would keep seeking a dead bar).
   const dragCleanup = useRef<(() => void) | null>(null);
+  /**
+   * The rail's box, measured ONCE per gesture (or hover entry) and reused by
+   * every `mousemove`. `getBoundingClientRect` inside a pointer handler forces
+   * a synchronous layout on each move — the practice the owner caught stalling
+   * the machine. The cache is dropped on resize/scroll (a flag, never a
+   * measure there) and taken again when the next gesture/hover begins.
+   */
+  const rectRef = useRef<{ left: number; width: number } | null>(null);
+  /** `setGliding` runs for 320 ms after a timed-out pin so the release is a
+   *  glide back to the clock, not a teleport (see the effect below). */
+  const [gliding, setGliding] = useState(false);
+  const glideTimer = useRef<number | null>(null);
+  const measureRect = useCallback(() => {
+    const rect = trackRef.current?.getBoundingClientRect();
+    rectRef.current = rect && rect.width > 0 ? { left: rect.left, width: rect.width } : null;
+  }, []);
+
+  useEffect(() => {
+    // Only a FLAG is cleared here: reading geometry inside `resize`/`scroll`
+    // would be the same hot-path measure in a different handler.
+    const drop = () => { rectRef.current = null; };
+    window.addEventListener('resize', drop);
+    window.addEventListener('scroll', drop, { passive: true });
+    return () => {
+      window.removeEventListener('resize', drop);
+      window.removeEventListener('scroll', drop);
+    };
+  }, []);
 
   // The loaded ranges, so the bar shows what is actually seekable instead of a
   // flat track. `buffered` is a TimeRanges: its END is what a player paints.
+  //
+  // PR #173 kept this off the per-frame time event; the seek's OWN events are
+  // added on top of `progress` so the fill is repainted at the JUMP and at the
+  // LANDING too. A destination the loaded range already covers must read as
+  // ready the instant the gesture ends — not wait for the next `progress` and
+  // look like a hang.
   useEffect(() => {
     if (!video) return;
     const sync = () => {
       const ranges = video.buffered;
       setBufferedMs(ranges && ranges.length > 0 ? ranges.end(ranges.length - 1) * 1000 : 0);
     };
-    // PR #173: `progress` + `loadedmetadata` only. The per-frame time event
-    // fired a setState on every playback frame, and a render per frame on a
-    // DRM surface is part of the storm this PR removes; the buffered fill
-    // moves when the player actually appends data, which is what `progress`
-    // reports.
     video.addEventListener('progress', sync);
     video.addEventListener('loadedmetadata', sync);
+    video.addEventListener('seeking', sync);
+    video.addEventListener('seeked', sync);
     sync();
     return () => {
       video.removeEventListener('progress', sync);
       video.removeEventListener('loadedmetadata', sync);
+      video.removeEventListener('seeking', sync);
+      video.removeEventListener('seeked', sync);
     };
   }, [video]);
 
   const fromClientX = (clientX: number): number => {
-    const rect = trackRef.current?.getBoundingClientRect();
-    if (!rect || rect.width === 0 || duration <= 0) return 0;
+    // A cache miss (first move before any hover entry) takes the measurement
+    // once; every other move reuses it.
+    if (!rectRef.current) measureRect();
+    const rect = rectRef.current;
+    if (!rect || duration <= 0) return 0;
     return Math.max(0, Math.min(duration, Math.round(((clientX - rect.left) / rect.width) * duration)));
   };
 
   const commit = useCallback((value: number) => {
     setDragMs(null);
+    // Hold the requested point until the playhead really reaches it, so the
+    // indicator never flicks back to where the video still is.
+    setPendingMs(value);
     onSeek(value);
   }, [onSeek]);
 
-  useEffect(() => () => { dragCleanup.current?.(); }, []);
+  // The reading the rail and the clock share: the requested point while a
+  // gesture or an in-flight seek owns them, the media clock otherwise. Written
+  // from an effect so the two leaves land in the same commit.
+  useEffect(() => { publishSeekDisplay(dragMs ?? pendingMs); }, [dragMs, pendingMs]);
+
+  // Drop the pinned value once the real clock arrives (or the seek never lands).
+  useEffect(() => {
+    if (pendingMs === null) return;
+    if (dragMs !== null) return;
+    if (Math.abs(time - pendingMs) <= SEEK_ARRIVAL_MS) {
+      setPendingMs(null);
+      return;
+    }
+    // An unseekable target: let go, but GLIDE back to the clock instead of
+    // teleporting — the pinned value is up to 5 s of time, and a hard jump
+    // reads as a glitch.
+    const handle = window.setTimeout(() => {
+      setGliding(true);
+      setPendingMs(null);
+      glideTimer.current = window.setTimeout(() => setGliding(false), 320);
+    }, SEEK_SETTLE_TIMEOUT_MS);
+    return () => window.clearTimeout(handle);
+  }, [time, pendingMs, dragMs]);
+
+  useEffect(() => () => {
+    dragCleanup.current?.();
+    if (glideTimer.current !== null) window.clearTimeout(glideTimer.current);
+    publishSeekDisplay(null);
+  }, []);
 
   return (
-    // The POINTER surface is this padded container: `py-2` gives 20 px of
-    // height over a 6 px track, so the user does not have to hit a hairline.
-    // `pointer-events` is explicit because the bar root sets `none`.
-    <div
-      data-kvl-seek-hit=""
-      className={`group/seek relative py-2 ${interactive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'}`}
-      onMouseMove={(e) => { if (interactive) setHoverMs(fromClientX(e.clientX)); }}
-      onMouseLeave={() => setHoverMs(null)}
-      onMouseDown={(e) => {
-        if (!interactive) return;
-        const value = fromClientX(e.clientX);
-        setDragMs(value);
-        const move = (ev: MouseEvent) => setDragMs(fromClientX(ev.clientX));
-        const up = (ev: MouseEvent) => {
-          const finalValue = fromClientX(ev.clientX);
-          dragCleanup.current?.();
-          commit(finalValue);
-        };
-        dragCleanup.current = () => {
-          window.removeEventListener('mousemove', move);
-          window.removeEventListener('mouseup', up);
-          dragCleanup.current = null;
-        };
-        window.addEventListener('mousemove', move);
-        window.addEventListener('mouseup', up);
-      }}
-    >
-      <div className="flex items-center gap-3">
+    // The prototype's own timeline row (`relative flex items-center gap-3.5
+    // select-none`): the two clock readings and the rail share one flex row.
+    // The seek surface is the RAIL'S OWN 20 px row (`flex-1 h-5`) and not the
+    // whole line — the prototype's `group/seek` wraps the track alone, so
+    // clicking the clock toggles the reading instead of seeking.
+    <div className="relative flex items-center gap-3.5 select-none">
       {timeLeft}
       <div
         ref={trackRef}
+        data-kvl-seek-hit=""
         role="slider"
         aria-label={t('player.seek')}
         aria-valuemin={0}
@@ -293,9 +401,36 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         aria-valuenow={Math.round(shown)}
         aria-valuetext={fmtTime(shown)}
         tabIndex={interactive ? 0 : -1}
-        className={`w-full rounded-full bg-white/[0.18] overflow-visible transition-[height] duration-150 relative outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 ${
-          dragMs !== null ? 'h-[5px]' : 'h-[3px] group-hover/seek:h-[5px]'
+        className={`group/seek relative flex-1 h-5 flex items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+          interactive ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
         }`}
+        onMouseEnter={() => { if (interactive) measureRect(); }}
+        onMouseMove={(e) => { if (interactive) setHoverMs(fromClientX(e.clientX)); }}
+        onMouseLeave={() => setHoverMs(null)}
+        onMouseDown={(e) => {
+          if (!interactive) return;
+          // A lost `mouseup` (released outside the window) would leave the
+          // previous drag's `window` listeners attached — the next gesture
+          // would then commit TWICE and seek twice. Drop them first.
+          dragCleanup.current?.();
+          // Measure the rail once, here — the drag's own moves only read it.
+          measureRect();
+          const value = fromClientX(e.clientX);
+          setDragMs(value);
+          const move = (ev: MouseEvent) => setDragMs(fromClientX(ev.clientX));
+          const up = (ev: MouseEvent) => {
+            const finalValue = fromClientX(ev.clientX);
+            dragCleanup.current?.();
+            commit(finalValue);
+          };
+          dragCleanup.current = () => {
+            window.removeEventListener('mousemove', move);
+            window.removeEventListener('mouseup', up);
+            dragCleanup.current = null;
+          };
+          window.addEventListener('mousemove', move);
+          window.addEventListener('mouseup', up);
+        }}
         onKeyDown={(e) => {
           if (!interactive) return;
           const delta = e.key === 'ArrowRight' ? 5_000 : e.key === 'ArrowLeft' ? -5_000
@@ -308,6 +443,11 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
           commit(Math.max(0, Math.min(duration, Math.round(time + delta))));
         }}
       >
+      <div
+        className={`relative w-full rounded-full bg-white/[0.18] overflow-visible transition-[height] duration-150 ${
+          dragMs !== null ? 'h-[5px]' : 'h-[3px] group-hover/seek:h-[5px]'
+        }`}
+      >
         {/* What is loaded, behind the head. */}
         <div
           data-kvl-seek-buffer=""
@@ -316,7 +456,9 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         />
         <div
           data-kvl-seek-progress=""
-          className="absolute top-0 left-0 h-full bg-white rounded-full pointer-events-none"
+          className={`absolute top-0 left-0 h-full bg-white rounded-full pointer-events-none${
+            gliding ? ' transition-[width] duration-300 ease-out' : ''
+          }`}
           style={{ width: `${pct}%` }}
         />
         {loopRangeMs && duration > 0 && loopRangeMs.end > loopRangeMs.start && (() => {
@@ -331,10 +473,14 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })()}
-        {/* Dialogue density: cues closer than 2.5 s read as one spoken block. */}
+        {/* Dialogue density: the prototype's continuous spoken block, with its
+            exact colour, 0.26 opacity and 0.35 % minimum width. The merge is
+            scene-level (cues ≤8 s apart read as one; see `timeline-model`) —
+            real SDH sentences sit ~2.6 s apart, so the prototype's 1.4 s left a
+            dashed line of 213 slivers where the mock shows one solid band. */}
         {duration > 0 && densityBands.map((band) => {
           const left = Math.max(0, Math.min(100, (band.start / duration) * 100));
-          const width = Math.max(0.3, Math.min(100 - left, ((band.end - band.start) / duration) * 100));
+          const width = Math.max(0.35, Math.min(100 - left, ((band.end - band.start) / duration) * 100));
           return (
             <span
               key={`density-${band.start}`}
@@ -372,21 +518,20 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })}
-        {/* The prototype previews the jump: the segment between the playhead
-            and the pointer lightens while the pointer is over the rail. */}
+        {/* The prototype previews the jump: the whole run up to the pointer
+            lightens — not the segment between the playhead and the pointer. */}
         {interactive && hoverMs !== null && duration > 0 && (
           <div
             data-kvl-seek-ghost=""
             aria-hidden="true"
-            className="absolute top-0 h-full bg-white/[0.28] rounded-full pointer-events-none"
-            style={{
-              left: `${Math.min(pct, hoverPct)}%`,
-              width: `${Math.abs(hoverPct - pct)}%`,
-            }}
+            className="absolute inset-y-0 left-0 bg-white/[0.28] rounded-full pointer-events-none"
+            style={{ width: `${hoverPct}%` }}
           />
         )}
         <div
-          className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-white shadow-[0_1px_6px_rgba(0,0,0,0.75)] transition-transform pointer-events-none ${
+          className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-white shadow-[0_1px_6px_rgba(0,0,0,0.75)] pointer-events-none ${
+            gliding ? 'transition-[left,transform] duration-300 ease-out' : 'transition-transform'
+          } ${
             dragMs !== null
               ? 'w-3.5 h-3.5 scale-110'
               : 'w-3 h-3 scale-0 group-hover/seek:scale-100 group-focus-within/seek:scale-100'
@@ -409,7 +554,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
                 </div>
               )}
               <div className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-300">
-                <span className="kvl-num tabular-nums">{fmtTime(hoverMs)}</span>
+                <TimeCode value={fmtTime(hoverMs)} />
                 {cue && (
                   <span className="kvl-num rounded-full bg-indigo-500/20 px-2 py-0.5 text-[10px] font-medium text-indigo-300 ring-1 ring-inset ring-indigo-400/30">
                     {t('player.cueBadge', { i: index + 1, n: timelineCues.length })}
@@ -428,6 +573,7 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
           );
         })()}
       </div>
+      </div>
       {/* Quick return when the playhead is far from the dialogue: the
           prototype's own chip, one click back to the first cue. */}
       {outsideDialogue && (
@@ -442,7 +588,6 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
         </button>
       )}
       {timeRight}
-      </div>
     </div>
   );
 }
@@ -490,7 +635,12 @@ function TimeReadout({ duration, variant, visible = true }: { duration: number; 
   // `variant="total"` at rest shows the DURATION: subscribing it to a 10 Hz
   // clock would re-render the tray over the DRM plane for a number that does
   // not change. It only follows the playhead once the user asks for `−mm:ss`.
-  const time = usePlaybackTimeMs(visible && (variant === 'elapsed' || showLeft));
+  const clock = usePlaybackTimeMs(visible && (variant === 'elapsed' || showLeft));
+  // The requested point wins while a gesture/seek owns the reading, so a thumb
+  // at 80 % is never labelled `0:03` (see `seekDisplayMs`). The hook above is
+  // still called unconditionally: this is a preference between two values, not
+  // a hook that comes and goes.
+  const time = useSeekDisplayMs() ?? clock;
   const remaining = Math.max(0, duration - time);
   const elapsed = fmtTime(time);
   // Left end: the fixed elapsed reading. Right end: the prototype's toggle —
@@ -512,7 +662,7 @@ function TimeReadout({ duration, variant, visible = true }: { duration: number; 
       onClick={() => setShowLeft((value) => !value)}
       title={showLeft ? t('player.total') : t('player.timeLeft')}
       aria-label={`${text} · ${showLeft ? t('player.timeLeft') : t('player.total')}`}
-      className="text-[12px] font-normal text-white/55 hover:text-white/90 min-w-[40px] text-right whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded"
+      className="text-[12px] font-normal text-white/55 hover:text-white/90 min-w-[40px] text-right whitespace-nowrap kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 rounded px-1 py-0.5"
     >
       <TimeCode value={text} />
     </button>
@@ -671,7 +821,7 @@ export function PlayerBar({
   onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
-  isSeries = false, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [],
+  isSeries = false, seriesTitle = null, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [],
 }: PlayerBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
   const speedRef = useRef<HTMLDivElement>(null);
@@ -684,6 +834,9 @@ export function PlayerBar({
     ? { a: cueIndexAt(timelineCues, loopRangeMs.start) + 1, b: cueIndexAt(timelineCues, loopRangeMs.end) + 1 }
     : null;
   const [popupOpen, setPopupOpen] = useState(false);
+  // El pulso HUD (play/pausa) del escenario: `seq` re-monta el nodo con `key`
+  // para que la animación `kvl-hud-pop` se re-dispare en cada alternancia.
+  const [hudPulse, setHudPulse] = useState<{ kind: 'play' | 'pause'; seq: number } | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const hideTimer = useRef<number | null>(null);
   // The duration the element reports. A `<video>` that mounts before metadata
@@ -709,12 +862,13 @@ export function PlayerBar({
   useEffect(() => {
     const el = barRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    // BORDER box, not content box: the band's own padding is part of the chrome
-    // the caption must clear. The decorative fade above the controls lives in
-    // its OWN layer, so it stays out of this measurement.
+    // TWO measurements, on purpose. The breakpoints read the prototype's own
+    // number: it observes its bar and takes `contentRect.width`, the row INSIDE
+    // the `px-6` padding. The HEIGHT App lifts the caption by is the BORDER
+    // box, because the caption has to clear the whole band.
     const observer = new ResizeObserver(([entry]) => {
       const border = entry.borderBoxSize?.[0];
-      setWidth(Math.round(border ? border.inlineSize : entry.contentRect.width));
+      setWidth(Math.round(entry.contentRect.width));
       setHeight(Math.round(border ? border.blockSize : entry.contentRect.height));
     });
     observer.observe(el);
@@ -829,11 +983,24 @@ export function PlayerBar({
   // is open — a menu that fades out with its own sheet is unusable.
   const [openPopover, setOpenPopover] = useState<'tracks' | 'episodes' | 'speed' | null>(null);
   const [catalog, setCatalog] = useState<NetflixEpisodesCatalog | null>(null);
-  const menuAnchorRef = useRef<HTMLDivElement>(null);
   // The auto-hide listener lives in an effect that must not re-subscribe on
   // every menu toggle, so it reads the menu state through a ref.
   const openPopoverRef = useRef<'tracks' | 'episodes' | 'speed' | null>(null);
   openPopoverRef.current = openPopover;
+  // The stage listener (below) must not re-subscribe on every render —
+  // `toggleFullscreen` and the props are fresh closures each time — so the
+  // latest values travel in refs.
+  const capturingRef = useRef(capturing);
+  capturingRef.current = capturing;
+  const popupOpenRef = useRef(popupOpen);
+  popupOpenRef.current = popupOpen;
+  const onTogglePlayRef = useRef(onTogglePlay);
+  onTogglePlayRef.current = onTogglePlay;
+  // El gesto del escenario decide el `kind` del pulso a partir del estado que
+  // tenía el vídeo ANTES de alternar; el `playing` del cierre quedaría obsoleto
+  // porque el listener se enlaza una sola vez.
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
   // PR #176: the combined selector covers both the modern and the legacy
   // Netflix control names, and the sticky answer survives the native bar's
   // idle teardown within one episode (resetKey = route + media source).
@@ -914,24 +1081,37 @@ export function PlayerBar({
       close();
       // Focus goes back to the button that OPENED the menu, not to whichever
       // button happens to be first in the strip.
-      menuAnchorRef.current
+      barRef.current
         ?.querySelector<HTMLElement>(`[data-kvl-trigger="${closing}"]`)
         ?.focus();
     };
+    // The tray is ONE hit region — the prototype's own rule: its outside-click
+    // guard exempts `barRef.current.contains(target)`. Every one of our controls
+    // AND the open menu live inside the tray, so a press on any of them must
+    // never count as "outside": the speed pill sits in the CENTRE capsule and
+    // its list hangs from it, and reading those as outside closed the menu on
+    // `pointerdown` so the following `click` re-opened it (the pill never
+    // closed) and swallowed a row's click before it landed. Only a press
+    // elsewhere — the page, or one of our overlays outside the tray — closes.
+    //
     // Two listeners, because a CLOSED root hides its inner nodes from a
-    // page-side event: `composedPath` stops at the host, so a page-level check
-    // would read a click on our own menu row as a click outside it — and close
-    // the menu before the click landed (the bug this pair exists for).
+    // page-side event: Chromium retargets the press to our HOST before the
+    // window sees it, so the page check can only read the id; the root's own
+    // capture listener sees the real node. Where nothing is retargeted (tests,
+    // or a host that mounts us openly) both apply the same `insideTray` rule.
     const root = barRef.current?.getRootNode() as (ParentNode & EventTarget) | null;
+    const insideTray = (target: Node | null): boolean =>
+      !!target && !!barRef.current?.contains(target);
     const onInside = (event: Event) => {
-      const target = event.target as Node | null;
-      if (menuAnchorRef.current && target && menuAnchorRef.current.contains(target)) return;
+      if (insideTray(event.target as Node | null)) return;
       close();
     };
     const onPage = (event: Event) => {
       const target = event.target as HTMLElement | null;
-      // Retargeted to our host means the click was inside our chrome.
+      // Retargeted to our host means the press was inside our chrome…
       if (target?.id?.startsWith('kivara-lingo')) return;
+      // …and a non-retargeted press inside the tray is still ours.
+      if (insideTray(target)) return;
       close();
     };
     window.addEventListener('keydown', onKey, true);
@@ -995,11 +1175,76 @@ export function PlayerBar({
     }
     nativeClick('[data-uia^="control-fullscreen-"]', onWakeNative);
   };
+  // The stage listener closes over `toggleFullscreen` (a fresh closure each
+  // render); keep the latest one in a ref so the listener is bound once.
+  const toggleFullscreenRef = useRef(toggleFullscreen);
+  toggleFullscreenRef.current = toggleFullscreen;
+
+  /**
+   * The stage: one click on the video toggles play/pause, a double click asks
+   * for fullscreen — the prototype's `handleStageClick` /
+   * `handleStageDoubleClick` (`VideoPlayer.tsx`).
+   *
+   * It listens on the `<video>` ELEMENT, so only a click whose topmost element
+   * IS the stage reaches it: the caption plate, the word card, the tray and the
+   * menus all paint above the video and own their clicks, so nothing of ours is
+   * stolen. The two clicks of a double click are coalesced so the gesture does
+   * not also flip playback.
+   */
+  useEffect(() => {
+    if (!video) return;
+    let timer: number | null = null;
+    const cancel = () => {
+      if (timer !== null) { window.clearTimeout(timer); timer = null; }
+    };
+    const onClick = () => {
+      // A menu, a capture or a native popup owns the frame: the stage is inert
+      // (the prototype returns early for `openMenu` / `capture`).
+      if (capturingRef.current || openPopoverRef.current !== null || popupOpenRef.current) return;
+      // Second click of a double click: drop the pending toggle; `dblclick`
+      // handles the gesture.
+      if (timer !== null) { cancel(); return; }
+      timer = window.setTimeout(() => {
+        timer = null;
+        // El pulso acompaña al GESTO del escenario (no a todo cambio de estado):
+        // mismo `kind` derivado del estado previo que el prototipo.
+        const next = !playingRef.current;
+        setHudPulse((prev) => ({ kind: next ? 'play' : 'pause', seq: (prev?.seq ?? 0) + 1 }));
+        onTogglePlayRef.current();
+      }, DOUBLE_CLICK_GUARD_MS);
+    };
+    const onDblClick = () => { cancel(); toggleFullscreenRef.current(); };
+    video.addEventListener('click', onClick);
+    video.addEventListener('dblclick', onDblClick);
+    return () => {
+      cancel();
+      video.removeEventListener('click', onClick);
+      video.removeEventListener('dblclick', onDblClick);
+    };
+  }, [video]);
 
   return (
-    <div
-      ref={barRef}
-      data-kvl-player-bar=""
+    <>
+      {/* El pulso HUD centrado del prototipo (VideoPlayer.tsx): aparece con el
+          clic en el escenario y nunca durante una captura limpia. `key={seq}`
+          re-monta el nodo para re-disparar `kvl-hud-pop` en cada alternancia; el
+          contenedor es `pointer-events-none` y se apaga solo (`forwards`). */}
+      {hudPulse && !capturing && (
+        <div
+          key={hudPulse.seq}
+          aria-hidden="true"
+          data-chrome=""
+          data-kvl-hud={hudPulse.kind}
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+        >
+          <div className="kvl-hud-pop w-16 h-16 rounded-full bg-[#0d0d13]/[0.92] ring-1 ring-white/[0.14] shadow-[0_18px_44px_-8px_rgba(0,0,0,0.85)] flex items-center justify-center text-white">
+            {hudPulse.kind === 'play' ? <Play size={26} fill="currentColor" className="ml-0.5" /> : <Pause size={26} fill="currentColor" />}
+          </div>
+        </div>
+      )}
+      <div
+        ref={barRef}
+        data-kvl-player-bar=""
       // The E2E bridge and the hit map read this: a hidden bar must publish
       // no boxes and no clickable controls.
       data-kvl-bar-hidden={reportedVisible ? undefined : ''}
@@ -1007,7 +1252,11 @@ export function PlayerBar({
       role="toolbar"
       aria-label={t('rail.title')}
       onFocusCapture={wakeOnFocus}
-      className={`absolute inset-x-0 bottom-0 px-6 pb-5 z-20 flex flex-col gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
+      // `z-[45]` while one of OUR menus is open: the caption layer rises to
+      // `z-35` the moment the pointer touches it (the word card belongs above
+      // the tray), and the tray's own `z-20` put the OPEN MENU under the
+      // caption — a click on a row landed on the subtitle instead of the row.
+      className={`absolute inset-x-0 bottom-0 px-6 pb-5 ${openPopover ? 'z-[45]' : 'z-20'} flex flex-col gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -1031,10 +1280,14 @@ export function PlayerBar({
         className={`${useCenteredGrid ? 'grid grid-cols-[1fr_auto_1fr] gap-3' : 'flex items-center justify-between gap-2'} text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
       >
         {/* ── Left: the video itself ─────────────────────────────────────── */}
-        <div className="flex items-center gap-1.5 min-w-0">
+        {/* The prototype's transport cluster. `-ml-1.5` pays back the first
+            button's padding on the left edge; `shrink-0` keeps the 36 px hit
+            areas at 36 px in a narrow row (without it the glyphs ran into each
+            other, squeezed to their own width). */}
+        <div className="flex items-center gap-1 -ml-1.5 shrink-0">
           <button type="button" onClick={onTogglePlay} title={playing ? t('player.pause') : t('player.play')}
             aria-label={playing ? t('player.pause') : t('player.play')}
-            className="w-9 h-9 rounded-full flex items-center justify-center text-white/85 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45">
+            className={SMALL}>
             <span key={playing ? 'pause' : 'play'} className="kvl-icon-morph inline-flex items-center justify-center">
               {playing ? <Pause size={21} fill="currentColor" /> : <Play size={21} fill="currentColor" className="ml-0.5" />}
             </span>
@@ -1073,33 +1326,37 @@ export function PlayerBar({
         {/* ── Centre: the Kivara study capsule ───────────────────────────── */}
         <div
           data-kvl-study-capsule=""
-          className="kvl-cinema-pill relative justify-self-center flex items-center gap-1 rounded-full px-1.5 py-1"
+          className="kvl-cinema-pill relative justify-self-center flex items-center gap-1 rounded-full px-1.5 py-1 shrink-0"
         >
-          <button type="button" onClick={onPrev} title={withCombo(t('shortcut.prev'), combo('prev'))} aria-label={t('shortcut.prev')} className={NAV}>
-            <ChevronLeft size={14} weight="bold" />
-          </button>
-          <button type="button" {...replay} title={`${withCombo(t('shortcut.replay'), combo('replay'))}
+          {/* The three cue controls are their own tighter group (`gap-0.5`): the
+              pill's own `gap-1` belongs to the separators between groups. */}
+          <div className="flex items-center gap-0.5">
+            <button type="button" onClick={onPrev} title={withCombo(t('shortcut.prev'), combo('prev'))} aria-label={t('shortcut.prev')} className={NAV}>
+              <ChevronLeft size={14} weight="bold" />
+            </button>
+            <button type="button" {...replay} title={`${withCombo(t('shortcut.replay'), combo('replay'))}
 ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('shortcut.replay')} className={NAV}>
-            <RotateCcw size={13} weight="bold" />
-          </button>
-          <button type="button" onClick={onNext} title={withCombo(t('shortcut.next'), combo('next'))} aria-label={t('shortcut.next')} className={NAV}>
-            <ChevronRight size={14} weight="bold" />
-          </button>
-          <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
+              <RotateCcw size={14} weight="bold" />
+            </button>
+            <button type="button" onClick={onNext} title={withCombo(t('shortcut.next'), combo('next'))} aria-label={t('shortcut.next')} className={NAV}>
+              <ChevronRight size={14} weight="bold" />
+            </button>
+          </div>
+          <span className="w-px h-3.5 bg-white/[0.1] mx-0.5" />
           <button type="button" onClick={onToggleAutoPause} title={withCombo(t('rail.autoPause'), combo('autoPause'))} aria-label={t('rail.autoPause')} aria-pressed={autoPauseCue} className={chip(autoPauseCue)}>
-            <Pause size={12} fill="currentColor" />{showChipLabels && t('rail.autoPauseShort')}
+            <Pause size={11.5} fill="currentColor" className={autoPauseCue ? 'text-indigo-300' : 'text-zinc-400'} />{showChipLabels && t('rail.autoPauseShort')}
           </button>
           <button
             type="button"
             onClick={loopRangeMs && onClearLoopRange ? onClearLoopRange : onToggleLoop}
-            title={loopRangeMs ? t('rail.loopRangeShort') : withCombo(t('rail.loop'), combo('loop'))}
-            aria-label={loopRangeMs ? t('rail.loopRangeShort') : t('rail.loop')}
+            title={loopCues ? t('rail.loopRangeClear', loopCues) : withCombo(t('shortcut.loop'), combo('loop'))}
+            aria-label={loopCues ? t('rail.loopRange', loopCues) : t('shortcut.loop')}
             aria-pressed={loopCue || Boolean(loopRangeMs)}
             className={chip(loopCue || Boolean(loopRangeMs))}
           >
-            <Repeat size={12} weight="bold" />{showSkip10 && (loopCues ? t('rail.loopRange', loopCues) : t('rail.loop'))}
+            <Repeat size={12.5} weight="bold" className={loopCue || loopRangeMs ? 'text-indigo-300' : 'text-zinc-400'} />{showChipLabels && (loopCues ? t('rail.loopRange', loopCues) : t('rail.loop'))}
           </button>
-          <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
+          <span className="w-px h-3.5 bg-white/[0.1] mx-0.5" />
           {/* The prototype's single speed pill + its precision popover: the
               wheel steps through the ladder, the pill opens the list. */}
           <div ref={speedRef} className="relative">
@@ -1107,6 +1364,9 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               type="button"
               data-wheel-control
               data-kvl-speed-pill=""
+              // Same anchor contract as the tracks/episodes triggers: Escape
+              // can hand the focus back to the button that opened the menu.
+              data-kvl-trigger="speed"
               onClick={() => setOpenPopover((open) => (open === 'speed' ? null : 'speed'))}
               aria-expanded={openPopover === 'speed'}
               // WCAG 2.5.3: the visible text (the rate) has to be part of the
@@ -1136,14 +1396,18 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
         </div>
 
         {/* ── Right: tracks, columns, fullscreen ─────────────────────────── */}
-        <div className="justify-self-end flex items-center gap-1.5">
-          <div ref={menuAnchorRef} className="relative flex items-center gap-1.5">
+        {/* The prototype's five icons in one cluster: `gap-1`, the same paid-back
+            negative margin on the right edge, and NO divider between the site's
+            own menus and the study views — the prototype draws the separator
+            only inside the pill. */}
+        <div className="relative flex items-center gap-1 -mr-1.5 shrink-0 justify-self-end">
+          <div className="relative flex items-center gap-1">
             <button type="button"
               data-kvl-trigger="tracks"
               onClick={() => setOpenPopover((open) => (open === 'tracks' ? null : 'tracks'))}
               aria-label={t('player.netflixSubtitles')} title={t('player.netflixSubtitles')}
               aria-haspopup="dialog" aria-expanded={openPopover === 'tracks'}
-              className={`${SMALL} relative`}>
+              className={`${openPopover === 'tracks' ? SMALL_ACTIVE : SMALL} relative`}>
               <Subtitles size={19} />
               {/* The dot means Kivara's subtitles are ON (the store's flag). */}
               {subtitlesVisible && (
@@ -1174,7 +1438,8 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                   });
                 }}
                 aria-label={t('player.episodes')} title={t('player.episodes')}
-                aria-haspopup="dialog" aria-expanded={openPopover === 'episodes'} className={SMALL}>
+                aria-haspopup="dialog" aria-expanded={openPopover === 'episodes'}
+                className={openPopover === 'episodes' ? SMALL_ACTIVE : SMALL}>
                 <Layers size={19} />
               </button>
             )}
@@ -1192,13 +1457,13 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
               <Suspense fallback={null}>
               <PlayerEpisodesPopover
                 catalog={catalog}
+                seriesTitle={seriesTitle ?? undefined}
                 onClose={() => setOpenPopover(null)}
                 availableAbovePx={availableAbovePx}
               />
               </Suspense>
             )}
           </div>
-          <span className="w-px h-4 bg-white/[0.1] mx-0.5" />
           <button type="button" onClick={onToggleRail} aria-pressed={railOpen} title={withCombo(t('rail.toggle'), combo('rail'))}
             aria-label={t('rail.toggle')}
             className={railOpen ? SMALL_ON : SMALL}>
@@ -1217,5 +1482,6 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
         </div>
       </div>
     </div>
+    </>
   );
 }

@@ -337,6 +337,35 @@ function notifyPlayerResize(platform: Platform): void {
   window.dispatchEvent(new Event('resize'));
 }
 
+/**
+ * The 300 ms ease the prototype gives its stage (`duration-300`), applied to
+ * whichever property this platform's player reserves with: `width` where the
+ * player is resized, `right` where it is only inset.
+ *
+ * `prefers-reduced-motion` turns it off, and a platform whose layout is not
+ * ours (YouTube's flex player) keeps its own transition: the sheet only ever
+ * names the selectors we drive.
+ */
+function applyColumnMotion(platform: Platform, enabled: boolean): void {
+  const id = `kivara-col-motion-${platform}`;
+  const existing = document.getElementById(id) as HTMLStyleElement | null;
+  const rules = RULES[platform] ?? RULES.generic;
+  const selectors = [...rules.shrink, ...rules.resize];
+  if (!enabled || selectors.length === 0) {
+    existing?.remove();
+    return;
+  }
+  const style = existing ?? document.createElement('style');
+  style.id = id;
+  style.textContent = `${selectors.join(', ')} {
+  transition: width 300ms cubic-bezier(.32, .72, 0, 1), right 300ms cubic-bezier(.32, .72, 0, 1) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  ${selectors.join(', ')} { transition: none !important; }
+}`;
+  if (!existing) document.documentElement.appendChild(style);
+}
+
 /** Inject (or remove) the reservation style. Idempotent per platform. */
 export function applyColumnsCss(options: ColumnsCssOptions): void {
   const platform = options.platform ?? 'generic';
@@ -344,12 +373,19 @@ export function applyColumnsCss(options: ColumnsCssOptions): void {
   const existing = document.getElementById(id) as HTMLStyleElement | null;
   const css = buildColumnsCss(options);
 
-  // PR #174: the width transition is GONE. Animating the player container
-  // re-scaled the DirectComposition/MPO swapchain on every one of the ~300 ms
-  // layout passes — over DRM video that is GPU churn for a cosmetic ease, and
-  // the column now snaps to its width in ONE layout/frame. Any sheet left by
-  // an older session is removed (mount-teardown also sweeps style[id^="kivara-"]).
-  document.getElementById(`kivara-col-motion-${platform}`)?.remove();
+  // The player's own resize is ANIMATED, like the prototype's
+  // `transition-[flex-basis] duration-300`: the picture narrows smoothly as the
+  // column opens and widens as it closes. PR #174 had removed it for the DRM
+  // swapchain, and the owner's call is that the prototype's motion wins — the
+  // ease is the design and the column is the same one the prototype animates.
+  // A separate sheet, so `#kivara-columns-*` keeps its no-columns contract.
+  // The FIRST reservation is not animated: the prototype opens with its rail
+  // already in place, and animating the mount made the player settle for 300 ms
+  // before anything could be measured or clicked. The ease is for the toggles.
+  // `data-kvl-columns` is the flag the sheet itself already publishes: set means
+  // the page has reserved before, so THIS apply is a change worth easing.
+  const reservedBefore = document.documentElement.getAttribute('data-kvl-columns') === '1';
+  applyColumnMotion(platform, options.enabled === true && reservedBefore);
 
   if (!css) {
     const removed = existing !== null;

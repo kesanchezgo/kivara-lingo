@@ -622,6 +622,12 @@ declare global {
     isPlaying?: () => boolean;
     /** Point 5: the id of the video this session is playing. */
     getCurrentVideoId?: () => string | undefined;
+    /**
+     * PR #179: current builds expose the session's video id as `getMovieId`
+     * (the legacy `getCurrentVideoId` is gone). Used to resolve the episode
+     * catalog when the /watch URL cannot be parsed.
+     */
+    getMovieId?: () => string | number | undefined;
     /** Subtitle track control — the app picks the learning language itself. */
     getTimedTextTrackList?: () => Array<{
       trackId?: string;
@@ -974,6 +980,12 @@ declare global {
       try {
         const session = netflixSessionPlayer();
         if (typeof session?.getCurrentVideoId === 'function') currentVideoId = session.getCurrentVideoId();
+        // PR #179: current builds renamed the accessor; `getMovieId` answers
+        // the same numeric id.
+        if (!currentVideoId && typeof session?.getMovieId === 'function') {
+          const id = session.getMovieId();
+          if (id !== undefined && id !== null) currentVideoId = String(id);
+        }
       } catch { /* no player API on this page */ }
       if (!currentVideoId && typeof window !== 'undefined') {
         currentVideoId = /\/watch\/(\d+)/.exec(window.location.pathname)?.[1];

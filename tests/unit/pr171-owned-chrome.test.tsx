@@ -39,6 +39,12 @@ const REQUIRED = [
   '[data-uia="player-skip-preplay"]',
   '[data-uia="next-episode-seamless-button"]',
   '[data-uia="next-episode-seamless-button-draining"]',
+  // The autoplay-blocked layer's TEXT: the site title (a bare `<h2>` with no
+  // `data-uia`) and "Back to Browse", both of which the bar paints itself. The
+  // layer and its play button stay — they are the only way to start playback
+  // while Cadmium waits for that gesture.
+  '.watch-video--autoplay-blocked h2',
+  '.watch-video--autoplay-blocked [data-uia="nfplayer-exit"]',
   // Native gradients.
   '.watch-video--bottom-gradient',
   '.watch-video--top-gradient',
@@ -78,7 +84,10 @@ describe('PR #171 · the chrome list', () => {
   });
 
   it('hides every one of them, measured on the DOM', () => {
-    const nodes = NETFLIX_OWNED_HIDE_SELECTORS.map((selector) => {
+    // Descendant selectors (the autoplay-blocked layer's own text) need a real
+    // tree: their own test builds it, so this sweep skips them.
+    const flat = NETFLIX_OWNED_HIDE_SELECTORS.filter((selector) => !selector.includes(' '));
+    const nodes = flat.map((selector) => {
       const el = materialise(selector);
       el.setAttribute('data-probe', selector);
       document.body.appendChild(el);
@@ -86,7 +95,7 @@ describe('PR #171 · the chrome list', () => {
     });
     applyOwnedBarCss(true, 'netflix');
     // The rule as a whole is a comma list that reaches them all.
-    const matched = Array.from(document.querySelectorAll(NETFLIX_OWNED_HIDE_SELECTORS.join(',')));
+    const matched = Array.from(document.querySelectorAll(flat.join(',')));
     for (const [selector, el] of nodes) {
       expect(matched, `${selector} matches its node`).toContain(el);
       const style = getComputedStyle(el);
@@ -95,6 +104,41 @@ describe('PR #171 · the chrome list', () => {
       // NEVER faded: the popups are descendants of some of these nodes.
       expect(style.opacity, `${selector} must not fade`).not.toBe('0');
     }
+  });
+
+  it('hides the autoplay-blocked layer TEXT and keeps its play control alive', () => {
+    // The real page's structure (read over CDP): the `<h2>` site title carries
+    // NO `data-uia`, only a hashed Emotion class, so the overlay is the only
+    // stable anchor — and the `<video>` sits in a SIBLING `video-canvas`, so
+    // hiding the overlay must leave the picture alone.
+    document.body.innerHTML = `
+      <div data-uia="player" class="watch-video--player-view">
+        <div data-uia="video-canvas"><video id="vid"></video></div>
+        <div class="watch-video--autoplay-blocked" role="button">
+          <div class="hash-1m81c36">
+            <div class="hash-gpipej"><h2 class="hash-1kl91x8">Stranger Things</h2>
+              <button data-uia="nfplayer-exit">Back to Browse</button></div>
+            <div class="hash-gpipej">
+              <button data-uia="player-blocked-play" aria-label="Play">play</button></div>
+          </div>
+        </div>
+      </div>
+    `;
+    applyOwnedBarCss(true, 'netflix');
+    const title = document.querySelector('.watch-video--autoplay-blocked h2') as HTMLElement;
+    const exit = document.querySelector('[data-uia="nfplayer-exit"]') as HTMLElement;
+    const play = document.querySelector('[data-uia="player-blocked-play"]') as HTMLElement;
+    for (const [name, el] of [['title', title], ['exit', exit]] as const) {
+      const style = getComputedStyle(el);
+      expect(style.visibility, `${name} hidden`).toBe('hidden');
+      expect(style.opacity, `${name} not faded`).not.toBe('0');
+    }
+    // …and the control that actually STARTS the video is NOT hidden: hiding it
+    // left a black picture nothing could start.
+    expect(getComputedStyle(play).visibility, 'the blocked-play button stays usable').not.toBe('hidden');
+    // The picture is untouched: the video is not a descendant of the overlay.
+    const video = document.getElementById('vid') as HTMLElement;
+    expect(getComputedStyle(video).visibility, 'the video stays visible').not.toBe('hidden');
   });
 
   it('keeps the native popups usable and never fades the row', () => {

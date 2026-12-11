@@ -36,7 +36,7 @@ import { normalizeStatusKey, type WordStatus } from '../../shared/study/wordStat
 import { StatusGlyph, MARK_INK, isLearnableToken } from './wordMarks';
 import { Badge, FilterChips, FOCUS, buttonCls } from '../../ui/primitives/settings-primitives';
 import { inputCls } from '../../ui/primitives/controls';
-import { coverageVerdictKey, episodeCoverage } from '../../app/components/tabs/episodeCoverage';
+import { COVERAGE_MIN, COVERAGE_OPTIMAL, episodeCoverage } from '../../app/components/tabs/episodeCoverage';
 import type { CreateCardKind, TranslationMode } from '../../shared/types';
 import type { StudyBinding } from './study';
 import { useQueuedWordKeys } from './queued-words';
@@ -151,11 +151,16 @@ const COVERAGE_FILL: Record<WordStatus, string> = {
   learning: 'bg-[var(--kvl-ink-learning)]',
   new: 'bg-[var(--kvl-ink-new)]',
 };
-const VERDICT_TONE: Record<string, string> = {
-  'ws.coverageEasy': 'text-emerald-600 dark:text-emerald-400',
-  'ws.coverageOk': 'text-indigo-600 dark:text-indigo-400',
-  'ws.coverageHard': 'text-amber-600 dark:text-amber-400',
-};
+/** Left-to-right order of the bar segments, as the prototype paints them. */
+const COVERAGE_ORDER: readonly WordStatus[] = ['known', 'learning', 'new'];
+/** Verdict label of each comprehension band (the prototype's short Badge). */
+const COMP_LABEL: readonly { at: number; key: string; tone: 'emerald' | 'indigo' | 'amber' }[] = [
+  { at: COVERAGE_OPTIMAL, key: 'ws.ep.compOptimal', tone: 'emerald' },
+  { at: COVERAGE_MIN, key: 'ws.ep.compGood', tone: 'indigo' },
+  { at: 0, key: 'ws.ep.compDense', tone: 'amber' },
+];
+/** Band of a known share: first threshold it clears (95%, then 80%, else dense). */
+const compBand = (knownPct: number) => COMP_LABEL.find((band) => knownPct >= band.at) ?? COMP_LABEL[COMP_LABEL.length - 1];
 const META_BADGE = 'text-[10.5px] font-semibold text-zinc-600 dark:text-zinc-300 bg-black/[0.055] dark:bg-white/[0.07] h-5 inline-flex items-center px-2 rounded-full shrink-0 tabular-nums';
 /** Row action: appears on hover or focus (always on touch screens), like «Undo» in Recent. */
 const ROW_ACTION = 'opacity-0 group-hover/w:opacity-100 group-focus-within/w:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity';
@@ -234,7 +239,7 @@ function EpisodeWordsView({
 
   // Same math as the Vocabulary tab: every running word counts, verdict by share.
   const coverage = useMemo(() => episodeCoverage(words, statusOf), [words, statusOf]);
-  const coverageVerdict = coverageVerdictKey(coverage.knownPct);
+  const comp = compBand(coverage.knownPct);
   const share = (status: WordStatus) => (coverage.total ? (coverage.occ[status] / coverage.total) * 100 : 0);
 
   // Search ignores the status filter (like the prototype) and folds case and
@@ -392,7 +397,7 @@ function EpisodeWordsView({
       {/* Two fixed rows, as in the prototype: the filters (and the magnifier
           that swaps the field in), then ONE line of comprehensibility. The list
           below may have hundreds of rows, so both rows stay pinned. */}
-      <div className="shrink-0 px-4 pt-3 pb-3 space-y-2 border-b border-zinc-900/[0.06] dark:border-white/[0.06]">
+      <div className="shrink-0 px-4 pt-3 pb-3 space-y-2 border-b border-black/[0.06] dark:border-white/[0.065]">
         <div className="flex items-center gap-1.5">
           <div ref={filterRef} className="min-w-0 flex-1">
             <FilterChips
@@ -458,55 +463,58 @@ function EpisodeWordsView({
           )}
         </div>
         )}
-        {/* Comprehension in ONE line: the share, the bar and the verdict. The
-            hooks under test (`data-coverage-pct` / `-bar` / `-segment` /
-            `-verdict`) and the verdict's exact text survive the compaction. */}
+        {/* Comprehension in ONE line, as the prototype: the share, the bar and
+            the verdict badge. The percentage and the verdict are the text a
+            screen reader gets, so the bar itself is decorative (`aria-hidden`),
+            exactly like the prototype's compact bar. The hooks under test
+            (`data-coverage-pct` / `-bar` / `-segment`) survive the sync. */}
         {coverage.total > 0 && (
-          <div className="flex items-center gap-2 min-w-0">
-            <Badge tone="neutral">
-              <span data-coverage-pct className="tabular-nums">{coverage.knownPct}%</span>
-            </Badge>
-            <div
-              data-coverage-bar
-              role="img"
-              aria-label={t('ws.coverageAria', {
-                known: coverage.pct('known'),
-                learning: coverage.pct('learning'),
-                fresh: coverage.pct('new'),
-              })}
-              title={t('ws.coverageHint')}
-              className="h-1.5 flex-1 min-w-0 rounded-full overflow-hidden flex bg-zinc-900/[0.07] dark:bg-white/[0.08]"
-            >
-              {FILTERS.map((status) => (
-                <span
-                  key={status}
-                  data-coverage-segment={status}
-                  className={`h-full ${COVERAGE_FILL[status]}`}
-                  style={{ width: `${share(status)}%` }}
-                />
-              ))}
+          <div className="flex items-center justify-between gap-2.5 pt-0.5">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span
+                data-coverage-pct
+                className="kvl-num text-[11.5px] font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap tabular-nums"
+              >
+                {t('ws.ep.comprehensible', { pct: coverage.knownPct })}
+              </span>
+              <div
+                data-coverage-bar
+                aria-hidden="true"
+                className="h-1.5 flex-1 max-w-[110px] rounded-full bg-black/[0.07] dark:bg-white/[0.08] overflow-hidden flex"
+              >
+                {COVERAGE_ORDER.map((status) => (
+                  <span
+                    key={status}
+                    data-coverage-segment={status}
+                    className={`h-full transition-[width] duration-300 ease-[var(--kvl-ease)] ${COVERAGE_FILL[status]}`}
+                    style={{ width: `${share(status)}%` }}
+                  />
+                ))}
+              </div>
             </div>
-            <span data-coverage-verdict className={`shrink-0 text-[11.5px] leading-4 ${VERDICT_TONE[coverageVerdict]}`}>
-              {t(coverageVerdict)}
-            </span>
+            <Badge tone={comp.tone}><span data-coverage-verdict>{t(comp.key)}</span></Badge>
           </div>
         )}
       </div>
 
       <div ref={scrollRef} data-kvl-words-scroll="" className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2">
         {list.length === 0 ? (
-          <p className={CLS_EPISOD_1}>
+          <p
+            key={searching ? 'empty-search' : `empty-${filter}`}
+            className={`kvl-list-fade ${CLS_EPISOD_1}`}
+          >
             {searching ? t('ws.ep.searchEmpty', { q: trimmedQuery }) : t(EMPTY_LABEL[filter])}
           </p>
         ) : (
           <ul
+            key={searching ? 'list-search' : `list-${filter}`}
             ref={listRef}
             role="list"
             aria-label={t('ws.ep.listAria', {
               status: searching ? t('ws.ep.search') : t(FILTER_LABEL[filter]),
               n: list.length,
             })}
-            className="px-3"
+            className="kvl-list-fade px-4 space-y-0.5"
           >
             {visible.map((word, i) => {
               const occurrences = word.cues && word.cues.length > 0 ? word.cues : [word.firstCue];
@@ -528,7 +536,7 @@ function EpisodeWordsView({
                   key={word.key}
                   role="listitem"
                   data-ep-row={word.label}
-                  className="group/w flex items-center gap-2.5 min-h-[40px] pl-2.5 pr-1.5 rounded-xl hover:bg-zinc-900/[0.03] dark:hover:bg-white/[0.03] transition-colors"
+                  className="group/w flex items-center gap-2 min-h-[42px] py-1 px-2.5 rounded-xl hover:bg-zinc-950/[0.035] dark:hover:bg-white/[0.035] transition-colors"
                 >
                   <span className="w-3 shrink-0 flex items-center justify-center"><StatusGlyph status={word.status} expr={word.expr} tint /></span>
                   <div className="min-w-0 flex-1 flex items-baseline gap-2">
@@ -540,7 +548,7 @@ function EpisodeWordsView({
                       // of jumping to the first cue and staying there.
                       onClick={() => jumpOccurrence(word)}
                       title={[jump, word.forms.join(', ')].filter(Boolean).join(' · ')}
-                      className={`shrink-0 max-w-[50%] truncate text-left text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-300 rounded px-0.5 -mx-0.5 ${FOCUS}`}
+                      className={`shrink-0 max-w-[55%] truncate text-left text-[13px] leading-[18px] font-medium text-zinc-800 dark:text-zinc-100 hover:text-indigo-600 dark:hover:text-indigo-300 rounded px-0.5 -mx-0.5 ${FOCUS}`}
                     >
                       {word.label}
                       <span className="sr-only">{` — ${jump}`}</span>
@@ -567,7 +575,7 @@ function EpisodeWordsView({
                   {/* Green = in Anki, in any status (same as the word card). */}
                   {inDeck && (
                     <span className="shrink-0 inline-flex text-emerald-600 dark:text-emerald-400" title={t('ws.ep.inAnki')} data-in-anki>
-                      <Check size={12} weight="bold" aria-hidden="true" />
+                      <Check size={12} weight="bold" aria-hidden="true" className="kvl-check-pop" />
                       <span className="sr-only">{t('ws.ep.inAnki')}</span>
                     </span>
                   )}
@@ -591,7 +599,7 @@ function EpisodeWordsView({
                       <span className="sr-only">{`${occurrenceText} — ${jump}`}</span>
                     </button>
                   ) : (
-                    <span className="shrink-0 text-[12px] tabular-nums text-zinc-400 dark:text-zinc-400" title={occurrenceText}>
+                    <span className="shrink-0 text-[12px] tabular-nums text-zinc-400 dark:text-zinc-500" title={occurrenceText}>
                       <span aria-hidden="true">×{word.count}</span>
                       <span className="sr-only">{occurrenceText}</span>
                     </span>
@@ -627,7 +635,7 @@ function EpisodeWordsView({
         )}
 
         {hasMore && (
-          <div className="px-3 pt-1">
+          <div className="px-4 pt-1">
             <button
               ref={moreRef}
               type="button"

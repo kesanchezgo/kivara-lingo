@@ -59,11 +59,16 @@ describe('B1 — one coupled column at a time', () => {
     expect(layout.panelWidth).toBeGreaterThan(0);
   });
 
-  it('no motion stylesheet exists while enabled on a shrink/resize platform', () => {
-    // PR #174: the width transition over the player container is gone (MPO).
+  it('reserves the player with the prototype own selectors', () => {
+    // The reservation itself (the player gives up the column's width).
     applyColumnsCss({ platform: 'netflix', enabled: true, state: { rail: true, panel: false }, viewportWidth: 1600 });
-    expect(document.getElementById('kivara-col-motion-netflix')).toBeNull();
-    expect(document.getElementById('kivara-columns-netflix')).not.toBeNull();
+    const sheet = document.getElementById('kivara-columns-netflix') as HTMLStyleElement | null;
+    expect(sheet, 'the reservation sheet exists').not.toBeNull();
+    expect(sheet!.textContent).toContain('.watch-video');
+    // The 300 ms ease that makes the picture narrow smoothly (the owner's call
+    // over the MPO saving PR #174 took) is pinned end to end in
+    // `netflix-owned-chrome` (the geometry is read once it has settled).
+    expect(sheet!.textContent).not.toContain('transition');
   });
 });
 

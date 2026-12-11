@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Kivara e2e Netflix cold-load fixture</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      .watch-video {
+        position: relative;
+        width: 640px;
+        height: 360px;
+        margin: 0 auto;
+      }
+      video {
+        width: 100%;
+        height: 100%;
+        background: #000;
+      }
+      .watch-video--autoplay-blocked {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.55);
+      }
+      .watch-video--autoplay-blocked h2 {
+        color: #fff;
+      }
+      [data-uia='player-blocked-play'] {
+        width: 72px;
+        height: 72px;
+        border-radius: 50%;
+        font-size: 28px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <!--
+      A Netflix watch page in miniature, loaded COLD: the video is parked and
+      NOT playing, and Cadmium's autoplay-blocked layer is up (the same
+      `.watch-video--autoplay-blocked` + `[data-uia="player-blocked-play"]`
+      the real page paints after F5). `cleanup-css.ts` deliberately keeps that
+      button visible — it is the only control Cadmium listens to in this state.
+
+      The page then models Cadmium's MEASURED cold start: pressing its own
+      button starts playback, and Cadmium's `syncWithVideoElement` fires ONE
+      `pause` after the playhead has played past a threshold — a MEDIA-CLOCK
+      event, not a wall-clock delay (on the real page it lands 0.86–0.97 s after
+      the click, and later in some traces). The SECOND play sticks. The spec
+      (cold-play.spec.ts) fixes that a single press of OUR play button ends up
+      playing anyway — which a fixed-timer recovery cannot do, because the timer
+      fires while the video is still playing and the revert lands afterwards.
+    -->
+    <button id="fs-page-button" style="position: fixed; top: 4px; left: 4px; z-index: 50">FS</button>
+    <div class="watch-video">
+      <video id="player" muted playsinline crossorigin="anonymous"></video>
+      <div class="watch-video--autoplay-blocked" role="button">
+        <h2>Stranger Things</h2>
+        <button data-uia="player-blocked-play" aria-label="Play" type="button">&#9654;</button>
+      </div>
+    </div>
+
+    <script>
+      document.getElementById('fs-page-button').addEventListener('click', () => {
+        const target = document.querySelector('.watch-video') || document.documentElement;
+        target
+          .requestFullscreen()
+          .then(function () { window.__fsErr = 'ok'; })
+          .catch(function (error) { window.__fsErr = error.name + ': ' + error.message; });
+      });
+    </script>
+
+    <script>
+      // Minimal player API stub (same shape the MAIN-world interceptor reads).
+      window.__kivaraSubtitleSwitch = [];
+      window.__kivaraSubtitleTracks = [
+        { trackId: 'T:es', bcp47: 'es', displayName: 'Español', trackType: 'PRIMARY', rawTrackType: 'SUBTITLES', isNoneTrack: false, isForcedNarrative: false },
+        { trackId: 'T:none', bcp47: '', displayName: 'Off', trackType: '', rawTrackType: 'NONE', isNoneTrack: true, isForcedNarrative: false },
+      ];
+      window.__kivaraAudioSwitch = [];
+      window.__kivaraAudioTracks = [
+        { trackId: 'A:es', bcp47: 'es', displayName: 'Español', trackType: 'DUB', isNative: true, channels: '2.0' },
+      ];
+      let currentSubtitle = window.__kivaraSubtitleTracks[0];
+      const session = {
+        seek: (timeMs) => {
+          const video = document.getElementById('player');
+          if (video && Number.isFinite(timeMs)) {
+            setTimeout(() => { video.currentTime = Math.max(0, timeMs / 1000); }, 300);
+          }
+        },
+        setPlaybackRate: () => {},
+        isPlaying: () => !document.getElementById('player').paused,
+        getCurrentVideoId: () => '80077375',
+        getAudioTrackList: () => window.__kivaraAudioTracks,
+        getAudioTrack: () => window.__kivaraAudioTracks[0],
+        setAudioTrack: () => {},
+        getTimedTextTrackList: () => window.__kivaraSubtitleTracks,
+        getTimedTextTrack: () => currentSubtitle,
+        setTimedTextTrack: (arg) => {
+          const id = typeof arg === 'string' ? arg : arg && arg.trackId;
+          window.__kivaraSubtitleSwitch.push(id);
+          const found = window.__kivaraSubtitleTracks.find((t) => t.trackId === id);
+          if (found) currentSubtitle = found;
+        },
+        getTimedTextVisibility: () => true,
+        setTimedTextVisible: () => {},
+      };
+      window.netflix = {
+        appContext: {
+          state: {
+            playerApp: {
+              getAPI: () => ({
+                getVideoMetadataByVideoId: () => null,
+                videoPlayer: {
+                  getAllPlayerSessionIds: () => ['session-1'],
+                  getVideoPlayerBySessionId: () => session,
+                  getPlayingSessionId: () => 'session-1',
+                  getAllPlayerStates: () => [session],
+                  getPlayerByIndex: () => session,
+                },
+              }),
+            },
+          },
+        },
+      };
+      window.netflix_falcor = { profilesList: {}, profiles: {}, avatars: {}, socialLinks: {}, sessionContext: {} };
+      window.netflix.falcorCache = window.netflix_falcor;
+    </script>
+
+    <script>
+      // Cadmium's cold start, modelled from the measured trace.
+      //
+      // The revert is deliberately NOT a fixed delay. On the real page the
+      // single `pause` arrives whenever Cadmium's `syncWithVideoElement` next
+      // runs — measured 0.86–0.97 s after the click, later in some traces — so
+      // here it is driven off the MEDIA CLOCK: the first cold start is reverted
+      // once the playhead has PLAYED PAST a threshold. A fixed `setTimeout` in
+      // the extension therefore cannot line up with it: it fires while the video
+      // is still playing (nothing to re-request) and the revert then parks it
+      // unopposed. Only reacting to the `pause` EVENT recovers this.
+      window.__kvlPlatformPlays = 0;
+      window.__kvlReverts = 0;
+      window.__kvlUserPauses = 0;
+      window.__kvlStartAt = 0;
+      window.__kvlRevertAt = 0;
+      const REVERT_AFTER_SECONDS = 1.8;
+      const video = document.getElementById('player');
+      const layer = document.querySelector('.watch-video--autoplay-blocked');
+      const platformPlay = document.querySelector('[data-uia="player-blocked-play"]');
+      let armed = false;
+      video.addEventListener('timeupdate', () => {
+        if (!armed || video.currentTime < REVERT_AFTER_SECONDS) return;
+        armed = false;
+        video.pause();
+        window.__kvlReverts += 1;
+        window.__kvlRevertAt = Math.round(performance.now());
+      });
+      platformPlay.addEventListener('click', () => {
+        window.__kvlPlatformPlays += 1;
+        window.__kvlStartAt = Math.round(performance.now());
+        // Cadmium drops its own blocked layer the moment it starts.
+        layer.remove();
+        armed = true;
+        void video.play().catch(() => {});
+      });
+      // A real user pause (never our own cold revert) is not modelled here:
+      // the spec's recovery assertion runs against the platform revert above.
+    </script>
+
+    <script>
+      const canvas = document.createElement('canvas');
+      canvas.width = 640;
+      canvas.height = 360;
+      const ctx = canvas.getContext('2d');
+      let frame = 0;
+      function draw() {
+        const gradient = ctx.createLinearGradient(0, 0, 640, 360);
+        gradient.addColorStop(0, `hsl(${(frame * 4) % 360}, 80%, 50%)`);
+        gradient.addColorStop(1, `hsl(${(frame * 4 + 120) % 360}, 80%, 40%)`);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, 640, 360);
+        ctx.fillStyle = '#fff';
+        ctx.font = '48px sans-serif';
+        ctx.fillText(`frame ${frame}`, 40, 200);
+        frame += 1;
+        if (recorder.state === 'recording') requestAnimationFrame(draw);
+      }
+      const stream = canvas.captureStream(25);
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      recorder.ondataavailable = (event) => {
+        if (event.data && event.data.size > 0) chunks.push(event.data);
+      };
+      recorder.onstop = async () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        video.src = URL.createObjectURL(blob);
+        video.load();
+        video.addEventListener('loadedmetadata', async () => {
+          window.__kivaraClipDuration = video.duration;
+          video.currentTime = 0.05;
+          // Cold load: NOT playing — Cadmium waits for its own button.
+          window.__kvlReadyPaused = video.paused;
+          try {
+            const res = await fetch('https://ipv4-c001.nflxvideo.net/sub/es/seg.xml?o=12345');
+            window.__kivaraTtmlBytes = (await res.text()).length;
+          } catch (err) {
+            window.__kivaraTtmlError = String(err);
+          }
+          window.__kivaraFixtureReady = true;
+        });
+      };
+      recorder.start();
+      draw();
+      setTimeout(() => recorder.stop(), 12000);
+    </script>
+  </body>
+</html>

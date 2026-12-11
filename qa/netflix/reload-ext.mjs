@@ -1,3 +1,5 @@
+import path from 'node:path';
+import os from 'node:os';
 import { chromium } from '@playwright/test';
 const QA = process.env.KIVARA_QA_DIR ?? path.join(os.tmpdir(), 'kivara-qa');
 const browser = await chromium.connectOverCDP('http://127.0.0.1:9222');

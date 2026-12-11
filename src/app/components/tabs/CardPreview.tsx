@@ -155,11 +155,11 @@ function ClozeSentence({ card, reveal }: { card: CardPreviewData; reveal: boolea
         ? (
           <span
             key={i}
-            className={`rounded-md px-1 py-px font-bold ${reveal
-              ? 'bg-indigo-500/10 dark:bg-indigo-400/15 text-indigo-600 dark:text-indigo-300'
-              : 'bg-indigo-500/10 dark:bg-indigo-400/15 tracking-[0.05em] text-indigo-600 dark:text-indigo-300'}`}
+            className={`rounded-md px-1 py-px font-semibold ${reveal
+              ? 'bg-indigo-500/12 dark:bg-indigo-400/18 text-indigo-700 dark:text-indigo-300'
+              : 'bg-indigo-500/12 dark:bg-indigo-400/18 tracking-[0.05em] text-indigo-700 dark:text-indigo-300'}`}
           >
-            {reveal ? p : '[ ... ]'}
+            {reveal ? p : '[ … ]'}
           </span>
         )
         : <React.Fragment key={i}>{p}</React.Fragment>))}
@@ -268,7 +268,7 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
 
       {!isEmpty(v('monolingual')) && (
         <div className="group/peek rounded-xl bg-zinc-50 dark:bg-white/[0.035] border border-dashed border-zinc-200 dark:border-white/10 px-3 py-2.5 cursor-help">
-          <div className={`${tplLabel} flex items-center gap-1.5 mb-1 transition-colors group-hover/peek:text-indigo-600 dark:group-hover/peek:text-indigo-400`}>
+          <div className={`${tplLabel} flex items-center gap-1.5 mb-1 transition-colors group-hover/peek:text-indigo-600 dark:group-hover/peek:text-indigo-300`}>
             <Info size={12} /> {t('cards.tplMono')}
           </div>
           <div className={`text-[13px] leading-snug text-zinc-700 dark:text-zinc-300 ${peek}`}>
@@ -286,7 +286,7 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
             {sentenceAudio.kind === 'audio' && <AudioDot what="sentence" />}
           </div>
           {!isEmpty(sentence) && (
-            <div className="text-[14px] italic leading-snug text-zinc-900 dark:text-zinc-100">
+            <div className="text-[13.5px] italic leading-snug text-zinc-900 dark:text-zinc-100">
               “{isTargetSentence(sentence, card)
                 ? <ClozeSentence card={card} reveal />
                 : <FieldNode value={sentence} card={card} side="back" />}”
@@ -294,7 +294,7 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
           )}
           {!isEmpty(translation) && (
             <div className="group/peek mt-2.5 pt-2 border-t border-dashed border-zinc-200 dark:border-white/10 cursor-help">
-              <div className={`${tplLabel} flex items-center gap-1.5 mb-0.5 transition-colors group-hover/peek:text-indigo-600 dark:group-hover/peek:text-indigo-400`}>
+              <div className={`${tplLabel} flex items-center gap-1.5 mb-0.5 transition-colors group-hover/peek:text-indigo-600 dark:group-hover/peek:text-indigo-300`}>
                 <Eye size={12} /> {t('cards.tplTranslation')}
               </div>
               <div className={`text-[13px] leading-snug text-zinc-600 dark:text-zinc-300 ${peek}`}>

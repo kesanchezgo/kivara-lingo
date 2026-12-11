@@ -8,7 +8,10 @@
  * input through Playwright, never with synthetic events.
  */
 import { expect, test } from './fixtures';
-import { boxesOf, hitsOf, readFixture, VIDEO_HOST } from './helpers';
+import {
+  boxesOf, findById, hitsOf, inClosedRoot, LABEL, parkAt, paused, readFixture, time, VIDEO_HOST, VIDEO_REACT_ROOT_ID,
+  type CdpNode,
+} from './helpers';
 
 const TTML = `<?xml version="1.0" encoding="utf-8"?>
 <tt xmlns="http://www.w3.org/ns/ttml" xml:lang="en"><body><div>
@@ -185,8 +188,8 @@ test('an auto-hidden bar yields every click to the video', async ({ context }) =
     expect(boxes.seek, 'a hidden bar publishes no seek surface').toBeNull();
     expect(boxes.seekHit, 'a hidden bar publishes no seek hit test').toBeNull();
     const labels = (await hitsOf(page, VIDEO_HOST)).map((h) => h.label);
-    expect(labels).not.toContain('Bucle');
-    expect(labels).not.toContain('Subtítulos de Netflix');
+    expect(labels).not.toContain(LABEL.ownBarLoop);
+    expect(labels).not.toContain('Audio y subtítulos');
 
     // The hit test INSIDE the root at the control row: with the bar hidden
     // nothing of ours may answer, so the pointer must fall through to the
@@ -232,7 +235,185 @@ test('moving the mouse brings the bar back and it accepts clicks again', async (
     const boxes = await boxesOf(page, VIDEO_HOST);
     expect(boxes.bar, 'the bar republishes its box').not.toBeNull();
     const labels = (await hitsOf(page, VIDEO_HOST)).map((h) => h.label);
-    expect(labels).toContain('Bucle');
+    expect(labels).toContain(LABEL.ownBarLoop);
+  } finally {
+    await page.close();
+  }
+});
+
+/** The progress fill's width, as the closed root rendered it (`style.width`). */
+async function progressPct(page: import('@playwright/test').Page): Promise<number> {
+  return inClosedRoot(page, VIDEO_REACT_ROOT_ID, function (this: ParentNode) {
+    const el = this.querySelector<HTMLElement>('[data-kvl-seek-progress]');
+    const parsed = el ? Number.parseFloat(el.style.width) : Number.NaN;
+    return Number.isFinite(parsed) ? parsed : -1;
+  });
+}
+
+test('a committed drag holds the indicator at the new point until the seek lands', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await openNetflix(context);
+  try {
+    // A paused playhead, so the "old" time cannot drift on its own.
+    await parkAt(page, 1);
+    const boxes = await boxesOf(page, VIDEO_HOST);
+    const seek = boxes.seek!;
+    const y = boxes.seekHit!.y;
+    const startX = seek.x + seek.width * 0.2;
+    const endX = seek.x + seek.width * 0.8;
+
+    await page.mouse.move(startX, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(startX + ((endX - startX) * i) / 10, y);
+      await page.waitForTimeout(20);
+    }
+    await page.mouse.up();
+
+    // Sample the fill across the seek's whole async landing window (the fixture
+    // delays it 300 ms, like the real bridge): it must NEVER fall back toward
+    // where the video still was — the "marks, returns, then repaints" defect.
+    let lowest = 100;
+    for (let i = 0; i < 14; i++) {
+      lowest = Math.min(lowest, await progressPct(page));
+      await page.waitForTimeout(40);
+    }
+    expect(lowest, 'the indicator never snaps back to the old position').toBeGreaterThan(60);
+
+    // And the media really did arrive at the requested point (80%, far past
+    // the 20% it started from).
+    await expect.poll(() => time(page), { timeout: 3_000 }).toBeGreaterThan(4);
+  } finally {
+    await page.close();
+  }
+});
+
+/**
+ * Reads the seek surfaces inside the closed root WITHOUT racing the gesture.
+ *
+ * `inClosedRoot` pays a full `DOM.getDocument {pierce}` per call — ~1 s over
+ * our tree on this fixture. Paying it here, before any mouse input, leaves the
+ * input queue empty for the gesture; the per-read `Runtime.callFunctionOn` is
+ * then a few milliseconds. (A long in-page poll with `awaitPromise` instead
+ * stalled Playwright's input and the drag never left its first sample.)
+ */
+async function seekSurfaceProbe(page: import('@playwright/test').Page) {
+  const client = await page.context().newCDPSession(page);
+  const { root } = (await client.send('DOM.getDocument', { depth: -1, pierce: true })) as { root: CdpNode };
+  const target = findById(root, VIDEO_REACT_ROOT_ID);
+  if (!target) throw new Error(`#${VIDEO_REACT_ROOT_ID} not found, even with shadow piercing`);
+  const { object } = (await client.send('DOM.resolveNode', { backendNodeId: target.backendNodeId })) as {
+    object: { objectId?: string };
+  };
+  if (!object.objectId) throw new Error('could not resolve the react root');
+  return {
+    /** The fill's width, the elapsed reading and the MEDIA clock, read
+     *  together in one round trip. The function travels as a STRING: it must
+     *  not close over anything from the spec. */
+    read: async () => {
+      const response = (await client.send('Runtime.callFunctionOn', {
+        objectId: object.objectId,
+        functionDeclaration: `function () {
+          const video = document.querySelector('video') || document.getElementById('player');
+          const fill = this.querySelector('[data-kvl-seek-progress]');
+          const clock = this.querySelector('[data-kvl-time="elapsed"]');
+          const progress = fill ? Number.parseFloat(fill.style.width) : NaN;
+          // The readout is mm:ss (the fixture clip is minutes long, not hours).
+          const parts = (clock ? clock.textContent : '').split(':').map((p) => Number.parseInt(p, 10));
+          const elapsed = parts.length >= 2 ? parts[parts.length - 2] * 60 + parts[parts.length - 1] : NaN;
+          return { progress, elapsed, ct: video ? video.currentTime : NaN };
+        }`,
+        returnByValue: true,
+      })) as { result: { value?: { progress: number; elapsed: number; ct: number } } };
+      return response.result.value ?? { progress: Number.NaN, elapsed: Number.NaN, ct: Number.NaN };
+    },
+    detach: () => client.detach().catch(() => {}),
+  };
+}
+
+test('a committed drag moves the clock reading with the indicator, not just the fill', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await openNetflix(context);
+  let probe: Awaited<ReturnType<typeof seekSurfaceProbe>> | null = null;
+  try {
+    // A paused playhead, so the "old" reading cannot drift on its own.
+    await parkAt(page, 1);
+    const clip = await page.evaluate(
+      () => (window as Window & { __kivaraClipDuration?: number }).__kivaraClipDuration ?? 0,
+    );
+    expect(clip, 'the fixture published the clip duration').toBeGreaterThan(2);
+    const boxes = await boxesOf(page, VIDEO_HOST);
+    const seek = boxes.seek!;
+    const y = boxes.seekHit!.y;
+    const startX = seek.x + seek.width * 0.2;
+    const endX = seek.x + seek.width * 0.8;
+
+    // The pierce is paid here, before any mouse input: doing it after the
+    // gesture leaves the input queue empty for the drag itself.
+    probe = await seekSurfaceProbe(page);
+
+    await page.mouse.move(startX, y);
+    await page.mouse.down();
+    for (let i = 1; i <= 10; i++) {
+      await page.mouse.move(startX + ((endX - startX) * i) / 10, y);
+      await page.waitForTimeout(20);
+    }
+    await page.mouse.up();
+
+    // Right after the drop the fill is pinned at the request while the media
+    // clock still sits where the video was (the fixture lands 300 ms late, like
+    // the real bridge). 8 tiny reads ride that whole window.
+    const samples: { progress: number; elapsed: number; ct: number }[] = [];
+    for (let i = 0; i < 8; i++) {
+      samples.push(await probe.read());
+      await page.waitForTimeout(10);
+    }
+
+    const forward = samples.filter((s) => s.progress > 60);
+    expect(forward.length, 'the fill reached the requested point').toBeGreaterThan(0);
+    // The samples taken BEFORE the media arrived are the ones that matter: a
+    // thumb at 80 % with the OLD clock (`0:01`) is the defect. The clock must
+    // read the request instead — the prototype's numbers never disagree with
+    // its thumb, ours must not either.
+    const inFlight = samples.filter((s) => s.progress > 60 && s.ct < clip * 0.5);
+    expect(inFlight.length, 'the drop was observed while the seek was in flight').toBeGreaterThan(0);
+    const derailed = inFlight.filter((s) => Math.abs(s.elapsed - clip * (s.progress / 100)) > 1);
+    expect(
+      derailed.map((s) => `prog=${s.progress.toFixed(1)} clock=${s.elapsed}s media=${s.ct.toFixed(2)}s`),
+      'the clock follows the request while the thumb is ahead of the media',
+    ).toEqual([]);
+
+    // And the media really did arrive at the requested point.
+    await expect.poll(() => time(page), { timeout: 3_000 }).toBeGreaterThan(clip * 0.5);
+  } finally {
+    await probe?.detach();
+    await page.close();
+  }
+});
+
+test('a real click on the video stage toggles play/pause', async ({ context }) => {
+  test.setTimeout(120_000);
+  const page = await openNetflix(context);
+  try {
+    await page.evaluate(() => document.querySelector('video')!.play());
+    const rect = await page.evaluate(() => {
+      const r = document.querySelector('video')!.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    });
+    // Clear of the caption plate (centre-bottom) and the tray (bottom): the
+    // stage proper, where the page's own hit test answers the `<video>`.
+    const x = Math.round(rect.x + rect.w * 0.5);
+    const y = Math.round(rect.y + rect.h * 0.28);
+    expect(
+      await page.evaluate(({ px, py }) => document.elementFromPoint(px, py)?.tagName, { px: x, py: y }),
+      'the probe point is the stage itself',
+    ).toBe('VIDEO');
+
+    expect(await paused(page), 'the clip is playing before the click').toBe(false);
+    await page.mouse.click(x, y);
+    await expect.poll(() => paused(page), { timeout: 3_000 }).toBe(true);
+    await page.mouse.click(x, y);
+    await expect.poll(() => paused(page), { timeout: 3_000 }).toBe(false);
   } finally {
     await page.close();
   }
