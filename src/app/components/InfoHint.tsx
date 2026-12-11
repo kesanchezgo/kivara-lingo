@@ -10,7 +10,7 @@ interface InfoHintProps {
   text: React.ReactNode;
   /** Icon size in px. Default: 13. */
   size?: number;
-  /** Tooltip max width. Default: 240. */
+  /** Tooltip max width. Default: 260 (same as the prototype's default). */
   maxWidth?: number;
   /** Extra class on the icon wrapper. */
   className?: string;
@@ -36,7 +36,7 @@ const VIEWPORT_PAD = 8;
  * — a layout pass before paint and a rAF pass once the tooltip has real
  * dimensions — so it never flashes at an off-screen coordinate.
  */
-export function InfoHint({ text, size = 13, maxWidth = 240, className = '' }: InfoHintProps) {
+export function InfoHint({ text, size = 13, maxWidth = 260, className = '' }: InfoHintProps) {
   const container = usePortalContainer();
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -140,7 +140,7 @@ export function InfoHint({ text, size = 13, maxWidth = 240, className = '' }: In
           tabIndex={0}
           role="button"
           aria-label={t('info.more')}
-          className={`inline-flex items-center text-zinc-400 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors cursor-help outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 rounded-full`}
+          className="inline-flex items-center text-zinc-500/80 dark:text-zinc-400/80 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors cursor-help outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 rounded-full"
         >
           <Info size={size} strokeWidth={1.75} />
         </span>
