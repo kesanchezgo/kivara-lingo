@@ -246,8 +246,12 @@ export function createNetflixPlaybackController(
     async play() {
       const video = getVideo();
       if (!video) return;
-      disarm();
+      // A redundant request — the element already plays — must NOT drop the
+      // watch a previous start armed: that watch is exactly what catches the
+      // platform's revert of THAT start. Only a real (re)start re-arms it, so
+      // the early return comes BEFORE the disarm.
       if (!video.paused) return;
+      disarm();
       // Cold start with autoplay blocked: Cadmium ignores/reverts an external
       // `play()` and waits for its OWN button, so press that instead of the
       // element. Either way the platform's single revert is caught on the
