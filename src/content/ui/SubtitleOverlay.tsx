@@ -11,13 +11,19 @@
  * the save promise resolves ok) and the hover signal App uses to pause the
  * video (kivaraPausedRef: only resume what Kivara paused).
  */
-import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../../shared/i18n';
 import { NoSubtitlesNotice } from './no-cues-notice';
 import { LanguageMismatchNotice } from './language-mismatch';
 import { sendMessage } from 'webext-bridge/content-script';
-import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
+import {
+  coalesceTranslation,
+  readTranslation,
+  rememberTranslation,
+  subscribeTranslations,
+  translationVersion,
+} from './translation-cache';
 import { StudyBadges } from './StudyBadges';
 import { ShadowingBar } from './ShadowingBar';
 import { getShadowRoot } from '../shadow-host';
@@ -800,6 +806,12 @@ export function SubtitleOverlay({
   );
   // PR #176: the stable identity of the lines, for the translation effect.
   const memberLinesKey = memberLines.join('\n');
+  // A per-CUE-INSTANCE identity: two consecutive cues that repeat the SAME text
+  // share `memberLinesKey`, and keying the expiry/retry on it alone made the
+  // second cue inherit the first one's "already released" reservation (its row
+  // then never even reserved a blank line). The cue id makes each cue its own
+  // instance.
+  const cueToken = `${cue?.id ?? ''}\u0000${memberLinesKey}`;
   const translationVisible = translation !== 'hidden' || peek;
   const sourceLang = cueLanguage || 'en';
   const keepBreaks = subtitleStyles.keepNativeLineBreaks;
@@ -810,6 +822,19 @@ export function SubtitleOverlay({
   // is in flight, a row worth reserving).
   const dualWanted = translationVisible && !sameLanguage && !nativeAltText && !!targetSentence.trim();
 
+  // The shared cache is module-level and bumps a version whenever a NEW
+  // translation lands — from the App prefetch, the transcript rail, or this
+  // plate. The plate must listen: the on-screen line can be answered by the
+  // RAIL (which the plate never awaited) while the plate still holds an empty
+  // answer, and without this subscription nothing re-rendered to pick it up —
+  // the row stayed blank and switching the Visible/Blurred/Hidden preference
+  // did not repair it. `cacheVersion` also feeds the render-time read below, so
+  // a late answer repaints in the same commit the version moves.
+  const cacheVersion = useSyncExternalStore(
+    subscribeTranslations,
+    translationVersion,
+    translationVersion,
+  );
   // The per-cue CACHE read runs DURING RENDER, not inside an effect. In the
   // prototype the translation is data of the cue (`Cue.native`), so both lines
   // are born in the same commit and there is never a frame with only one. In
@@ -825,37 +850,45 @@ export function SubtitleOverlay({
       return value ? normalizeCaptionText(value, keepBreaks) : '';
     });
     return out.some(Boolean) ? out : null;
+    // `cacheVersion` is a legitimate dependency: it is the signal that a
+    // translation landed somewhere else and this read must be redone. The
+    // other entries are the cache KEY. eslint-disable: memberLines is read
+    // from the same value the key was derived from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, keepBreaks, targetSentence]);
+  }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, keepBreaks, targetSentence, cacheVersion]);
 
   // The MT answer, tagged with the lines it belongs to: a slow response can
   // never land under a LATER cue's primary line, so the pair stays coherent
   // (the old untagged state painted the previous cue's translation under the
   // new primary for a frame, then dropped it — the "sometimes missing" flash).
   const [mtLines, setMtLines] = useState<{ key: string; lines: string[] } | null>(null);
-  // Once a request is treated as failed (timeout or an empty answer) the row is
-  // released, so a dead provider never leaves a permanent blank line.
+  // Once a request is treated as failed (timeout, an empty answer, or a spent
+  // retry) the row is released, so a dead provider never leaves a permanent
+  // blank line. Keyed by the cue INSTANCE, not the text.
   const [expiredKey, setExpiredKey] = useState<string | null>(null);
+  // One retry per cue instance for a line the provider answered empty: a
+  // transient blank must not stick for the whole cue.
+  const [retryNonce, setRetryNonce] = useState(0);
+  const retriedRef = useRef<string | null>(null);
   useEffect(() => {
     if (!dualWanted) return;
-    const key = memberLinesKey;
-    const id = setTimeout(() => setExpiredKey(key), 4000);
+    const token = cueToken;
+    const id = setTimeout(() => setExpiredKey(token), 4000);
     return () => clearTimeout(id);
-  }, [dualWanted, memberLinesKey]);
+  }, [dualWanted, cueToken]);
 
   useEffect(() => {
     if (!dualWanted) return;
     const src = targetSentence.trim();
     const lines = memberLines.length > 0 ? memberLines : [src];
     const cached = lines.map((line) => readTranslation(line, sourceLang, nativeLanguage));
-    const missing = lines.filter((_, index) => !cached[index]);
     // The render-time read already painted every line: no TRANSLATE to make.
     // EXCEPT when the answer landed between render and this effect (a
     // prefetch resolving in the same tick): then the render saw null and the
     // row is still the reserved blank one, and doing nothing would leave it
     // blank until the 4 s expiry forces a re-render. Commit the cache values
     // now so the reserved row fills in the next paint instead.
-    if (missing.length === 0) {
+    if (cached.every(Boolean)) {
       if (!cachedLines) {
         const filled = cached.map((value) => normalizeCaptionText(value ?? '', keepBreaks));
         if (filled.some((line) => line.trim())) setMtLines({ key: memberLinesKey, lines: filled });
@@ -863,39 +896,55 @@ export function SubtitleOverlay({
       return;
     }
     const key = memberLinesKey;
+    const token = cueToken;
     let cancelled = false;
     Promise.all(
-      missing.map((line) =>
-        // Coalesced with the rail's and the prefetch's requests for the SAME
-        // member line: one provider round trip, not one per caller.
-        coalesceTranslation(line, sourceLang, nativeLanguage, () =>
-          sendMessage(
-            'TRANSLATE',
-            { text: line, sourceLang, targetLang: nativeLanguage },
-            'background',
-          ),
-        ).catch(() => null),
+      lines.map((line, index) =>
+        cached[index]
+          ? Promise.resolve<string | TranslateResponse | null>(null)
+          // Coalesced with the rail's and the prefetch's requests for the SAME
+          // member line: one provider round trip, not one per caller.
+          : coalesceTranslation(line, sourceLang, nativeLanguage, () =>
+            sendMessage(
+              'TRANSLATE',
+              { text: line, sourceLang, targetLang: nativeLanguage },
+              'background',
+            ),
+          ).catch(() => null),
       ),
     )
       .then((results) => {
         if (cancelled) return;
-        const fresh = results.map((res, index) => {
-          const r = res as TranslateResponse | null;
+        const fresh = lines.map((line, index) => {
+          const r = results[index] as TranslateResponse | null;
           const value = r?.ok ? (r.translatedText ?? '') : '';
           const normalized = normalizeCaptionText(value, keepBreaks);
-          const useful = normalized.trim() && normalized.trim() !== missing[index] ? normalized : '';
+          const useful = normalized.trim() && normalized.trim() !== line ? normalized : '';
           // PR #176: the answer belongs to THIS text for the session — a
           // re-render (or the same line again next episode) reads the cache
-          // instead of paying another TRANSLATE round trip.
-          if (useful) rememberTranslation(missing[index], sourceLang, nativeLanguage, r);
+          // instead of paying another TRANSLATE round trip. An EMPTY answer is
+          // never remembered: it must not mark the key resolved, nor overwrite
+          // a good translation another caller already stored.
+          if (useful) rememberTranslation(line, sourceLang, nativeLanguage, r);
           return useful;
         });
-        const out = lines.map((line) =>
-          readTranslation(line, sourceLang, nativeLanguage) ?? fresh[missing.indexOf(line)] ?? '');
-        // The pair is settled (even when a line came back empty): tag the
-        // answer with THIS cue's key and release the reservation.
+        // The cache is the source of truth, freshly filled for the lines this
+        // batch answered: a value the rail ALREADY stored (or that this very
+        // answer just stored) wins over the empty slot of a fumbled response.
+        const out = lines.map((line, index) =>
+          readTranslation(line, sourceLang, nativeLanguage) ?? fresh[index] ?? '');
         setMtLines({ key, lines: out });
-        if (!out.some((line) => line.trim())) setExpiredKey(key);
+        // A line with no translation in hand is NOT settled: retry it ONCE with
+        // the same coalesced key before releasing the placeholder, so a
+        // transient blank never sticks for the whole cue. After the retry is
+        // spent, release — a dead provider must not leave a phantom blank row.
+        const unresolved = lines.some((line) => !readTranslation(line, sourceLang, nativeLanguage));
+        if (unresolved && retriedRef.current !== token) {
+          retriedRef.current = token;
+          setRetryNonce((nonce) => nonce + 1);
+        } else if (unresolved) {
+          setExpiredKey(token);
+        }
       })
       .catch(() => {
         /* network errors are non-fatal — the second line just stays empty */
@@ -906,10 +955,11 @@ export function SubtitleOverlay({
     // PR #176: the dependency is the LINES' CONTENT, not the array identity —
     // memberLines is rebuilt on every render, and a rebuild with the same text
     // used to cancel the in-flight TRANSLATE requests (the second line then
-    // never painted). eslint-disable: memberLines is read from the same value
-    // the key was derived from.
+    // never painted). `retryNonce` re-runs exactly once after a blank answer.
+    // eslint-disable: memberLines is read from the same value the key was
+    // derived from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, cue?.id, keepBreaks]);
+  }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, cue?.id, keepBreaks, retryNonce]);
 
   /**
    * The native-language rows the plate OWES, one slot per member line of the
@@ -919,23 +969,34 @@ export function SubtitleOverlay({
    * and the answer filling them changes text, never the plate's height. (The
    * old code reserved a single blank line and then painted two, which grew the
    * plate and shoved the primary line up the instant the answer landed.)
+   *
+   * A non-empty tagged answer wins slot by slot; an EMPTY slot falls back to
+   * the cache, so a fumbled/empty MT answer never SHADOWS a translation the
+   * rail (or a prefetch) has already stored for that very line — the old
+   * `mtLines ?? cachedLines` precedence kept a stale blank on top of a good
+   * cached value for the rest of the cue.
    */
   const dualSlots = useMemo<string[]>(() => {
     if (nativeAltText) return [nativeAltText];
     if (!dualWanted) return [];
-    // The answer tagged for THIS cue wins over the cache (it is the same value
-    // once remembered, but reading the tag keeps a fresh answer even if the
-    // LRU evicted the key in between).
-    const lines = (mtLines && mtLines.key === memberLinesKey ? mtLines.lines : null)
-      ?? cachedLines
-      ?? [];
+    const tagged = mtLines && mtLines.key === memberLinesKey ? mtLines.lines : null;
     const count = Math.max(1, memberLines.length);
-    return Array.from({ length: count }, (_, index) => lines[index] ?? '');
+    return Array.from({ length: count }, (_, index) => {
+      const fromAnswer = tagged?.[index] ?? '';
+      if (fromAnswer.trim()) return fromAnswer;
+      return cachedLines?.[index] ?? '';
+    });
   }, [nativeAltText, dualWanted, mtLines, memberLinesKey, cachedLines, memberLines.length]);
   // A slot is still owed but not here yet: HOLD its place (blank) so the answer
   // does not re-layout the intrinsically-sized, vertically-centred plate.
   const dualPending =
-    dualWanted && expiredKey !== memberLinesKey && dualSlots.some((line) => !line.trim());
+    dualWanted && expiredKey !== cueToken && dualSlots.some((line) => !line.trim());
+  // When the row is NOT reserved any more, an empty slot is a line the provider
+  // definitively failed on: paint only the slots that HAVE text, so a released
+  // reservation never leaves a phantom blank block under the primary.
+  const dualVisibleSlots = dualPending
+    ? dualSlots
+    : dualSlots.filter((line) => line.trim());
 
   // ── Hover / selection plumbing.
   const handleTokenEnter = (key: string, idx: number) => {
@@ -1719,8 +1780,9 @@ export function SubtitleOverlay({
             >
               {/* One block per owed line: the answer replaces the blank glyph in
                   place, so a two-line answer lands in two rows that were already
-                  reserved and the plate height is identical before and after. */}
-              {dualSlots.map((line, index) => (
+                  reserved and the plate height is identical before and after. A
+                  released reservation keeps only the slots that HAVE text. */}
+              {dualVisibleSlots.map((line, index) => (
                 <span
                   key={index}
                   aria-hidden={line.trim() ? undefined : true}
