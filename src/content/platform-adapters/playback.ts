@@ -144,6 +144,40 @@ export function createMediaPlaybackController(
 }
 
 /**
+ * Netflix paints this layer while it waits for the browser to release autoplay
+ * on a cold load (F5 / first navigation). Its button is a `BUTTON` with a
+ * stable `data-uia`; `cleanup-css.ts` deliberately leaves it VISIBLE (it hides
+ * only the layer's title and the "back to browse" line), because it is the one
+ * control Cadmium listens to in that state.
+ */
+const BLOCKED_LAYER_SELECTOR = '.watch-video--autoplay-blocked';
+const BLOCKED_PLAY_SELECTOR = '[data-uia="player-blocked-play"]';
+
+/**
+ * The platform's own play button, but ONLY while its autoplay-blocked layer is
+ * up (a stale node outside the layer is not a play control).
+ */
+export function blockedPlayButton(): HTMLButtonElement | null {
+  if (typeof document === 'undefined' || typeof HTMLButtonElement === 'undefined') return null;
+  const layer = document.querySelector(BLOCKED_LAYER_SELECTOR);
+  if (!layer) return null;
+  const button = layer.querySelector(BLOCKED_PLAY_SELECTOR);
+  return button instanceof HTMLButtonElement ? button : null;
+}
+
+/**
+ * How long after our delegated press Cadmium's own start is reverted.
+ *
+ * Measured on the watch page (Cadmium 6.0066.799.911): after ANY first play out
+ * of the blocked state — ours (`video.play()`), the platform's OWN button with a
+ * real trusted click, or its `videoPlayer.play()` API — Cadmium fires a single
+ * `pause` from `syncWithVideoElement` 0.9–1.2 s later (`safeVideoElementPause`),
+ * and the SECOND play then sticks. A `pause` the user (or we) asked for clears
+ * the recovery below; this delay only has to outlast the platform's revert.
+ */
+const COLD_START_RETRY_MS = 1_500;
+
+/**
  * Netflix controller. Play/pause and rate stay on the element (Netflix does
  * not fail on those); the seek is the fatal one, so it goes through the
  * player API in MAIN and is never emulated with `currentTime`.
@@ -151,6 +185,37 @@ export function createMediaPlaybackController(
 export function createNetflixPlaybackController(
   getVideo: () => HTMLVideoElement | null,
 ): PlaybackController {
+  // One pending cold-start recovery per controller. Cleared by any pause WE
+  // request (a real user pause must never be undone) and by a fresh play.
+  let coldRecovery: number | null = null;
+  const clearColdRecovery = () => {
+    if (coldRecovery !== null && typeof window !== 'undefined') {
+      window.clearTimeout(coldRecovery);
+    }
+    coldRecovery = null;
+  };
+  /**
+   * The user's own workaround, once: measured, the first play out of the
+   * blocked state is reverted by Cadmium and pressing play again works. Rather
+   * than leave the video stopped after one press, re-request playback a beat
+   * after that single revert. Never arms when the video is already playing, so
+   * it cannot fight an active playback.
+   */
+  const armColdRecovery = () => {
+    if (typeof window === 'undefined') return;
+    clearColdRecovery();
+    coldRecovery = window.setTimeout(() => {
+      coldRecovery = null;
+      const video = getVideo();
+      if (!video || !video.paused) return;
+      const again = blockedPlayButton();
+      if (again) {
+        again.click();
+        return;
+      }
+      void video.play().catch(() => {});
+    }, COLD_START_RETRY_MS);
+  };
   return {
     async seek(timeMs) {
       await seekThroughMainWorld(Math.max(0, timeMs));
@@ -158,9 +223,21 @@ export function createNetflixPlaybackController(
     async play() {
       const video = getVideo();
       if (!video) return;
+      clearColdRecovery();
+      if (!video.paused) return;
+      // Cold start with autoplay blocked: Cadmium ignores/reverts an external
+      // `play()` and waits for its OWN button, so press that instead of the
+      // element (the measured 0.9 s revert below is what follows).
+      const blocked = blockedPlayButton();
+      if (blocked) {
+        blocked.click();
+        armColdRecovery();
+        return;
+      }
       await video.play();
     },
     pause() {
+      clearColdRecovery();
       const video = getVideo();
       if (!video) return;
       try {
