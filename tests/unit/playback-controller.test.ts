@@ -36,10 +36,16 @@ class FakeVideo extends EventTarget {
 
   play(): Promise<void> {
     this.paused = false;
+    this.dispatchEvent(new Event('play'));
+    this.dispatchEvent(new Event('playing'));
     return Promise.resolve();
   }
   pause(): void {
+    // A media element fires `pause` only when it actually leaves playback —
+    // the same guard a real element has, and what the cold-revert double needs.
+    if (this.paused) return;
     this.paused = true;
+    this.dispatchEvent(new Event('pause'));
   }
 }
 
@@ -153,9 +159,13 @@ describe('Netflix PlaybackController', () => {
 /**
  * The owner's cold-play bug: after F5 the watch page sits in Cadmium's
  * autoplay-blocked state, and `controller.play()` used to call the element
- * directly — Cadmium reverted it (`safeVideoElementPause`, ~0.9 s later) and the
- * video stopped. The cold play now delegates to Cadmium's OWN button and, since
- * the measured revert lands on that path too, re-requests playback once.
+ * directly — Cadmium reverted it (`safeVideoElementPause`) and the video
+ * stopped. The cold play now delegates to Cadmium's OWN button and, because the
+ * revert is NOT a fixed delay (measured 0.86–0.97 s from our click, later in
+ * some traces), reacts to the `pause` EVENT instead of a timer.
+ *
+ * The double below reverts via the media event itself, at DIFFERENT delays: a
+ * fixed timer in the controller would pass one of these and fail another.
  */
 describe('Netflix cold start with autoplay blocked', () => {
   /** A minimal reproduction of the layer Cadmium paints while it waits. */
@@ -168,6 +178,20 @@ describe('Netflix cold start with autoplay blocked', () => {
     layer.appendChild(button);
     document.body.appendChild(layer);
     return { layer, button };
+  }
+
+  /**
+   * The platform's own button: it starts playback and Cadmium reverts that
+   * FIRST start ONCE, `delayMs` later, through the `pause` event. The layer is
+   * gone with the start, exactly as the real page drops it.
+   */
+  function blockedLayerThatStarts(video: FakeVideo, delayMs: number) {
+    const mounted = mountBlockedLayer(() => {
+      mounted.layer.remove();
+      void video.play();
+      setTimeout(() => video.pause(), delayMs);
+    });
+    return mounted;
   }
 
   beforeEach(() => {
@@ -189,52 +213,114 @@ describe('Netflix cold start with autoplay blocked', () => {
     expect(blockedPlayButton()).toBe(button);
   });
 
-  it('delegates to the platform button, then recovers the single revert', async () => {
+  // The measured revert range, plus the late tail a previous trace saw: a fixed
+  // 1.5 s timer fires before some of these (the video still looks live, so
+  // nothing is re-requested and the revert then parks it) and after others —
+  // every one of them must still end up playing. `playSpy` counts the
+  // platform's own start too, so the count of element plays is 1 (delegated
+  // start) unless the controller chased the revert, which adds exactly one.
+  for (const delay of [900, 1_500, 2_200]) {
+    it(`chases the revert and ends up playing when it lands ${delay} ms later`, async () => {
+      vi.useFakeTimers();
+      const fake = new FakeVideo();
+      const playSpy = vi.spyOn(fake, 'play');
+      blockedLayerThatStarts(fake, delay);
+      const controller = createNetflixPlaybackController(() => asVideo(fake));
+
+      await controller.play();
+      // The controller pressed the platform button: the only element play() so
+      // far is the platform's own start, which really did begin playing.
+      expect(playSpy, 'the delegated press starts, the element was not called by us').toHaveBeenCalledTimes(1);
+      expect(controller.isPaused(), 'the delegated start really played').toBe(false);
+
+      // The recovery is on the EVENT, so by the very next tick the controller
+      // has already re-requested — a fixed 1.5 s timer would still be asleep
+      // here (which is exactly how the owner's bug survived it).
+      await vi.advanceTimersByTimeAsync(delay + 20);
+      expect(controller.isPaused(), `a ${delay} ms revert ends up playing`).toBe(false);
+      expect(playSpy, 'the one revert is chased once').toHaveBeenCalledTimes(2);
+
+      // And it stays playing: no further self-pause.
+      await vi.advanceTimersByTimeAsync(6_000);
+      expect(playSpy).toHaveBeenCalledTimes(2);
+      expect(controller.isPaused()).toBe(false);
+    });
+  }
+
+  it('a pause the user asks for cancels the watch and is never undone', async () => {
     vi.useFakeTimers();
     const fake = new FakeVideo();
     const playSpy = vi.spyOn(fake, 'play');
-    // Cadmium's own button start is reverted once by its sync (net: still
-    // paused) and the layer is gone with it.
-    const { layer } = mountBlockedLayer(() => { layer.remove(); });
+    blockedLayerThatStarts(fake, 900);
     const controller = createNetflixPlaybackController(() => asVideo(fake));
 
     await controller.play();
-    // The element was NOT touched directly: Cadmium would revert that.
-    expect(playSpy).not.toHaveBeenCalled();
-    expect(controller.isPaused(), 'still paused right after the delegated press').toBe(true);
+    expect(controller.isPaused(), 'the delegated press is now playing').toBe(false);
+    controller.pause(); // the user pauses mid-window
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(playSpy, 'only the platform start — no retry after a user pause').toHaveBeenCalledTimes(1);
+    expect(controller.isPaused()).toBe(true);
+  });
 
-    await vi.advanceTimersByTimeAsync(1_600);
-    expect(playSpy, 'the one revert is chased once').toHaveBeenCalledTimes(1);
+  it('retries at most ONCE even if the restart is reverted again (no loop)', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    // Every start — the platform's own and our single retry — is reverted.
+    fake.addEventListener('play', () => {
+      setTimeout(() => fake.pause(), 800);
+    });
+    const { layer } = mountBlockedLayer(() => {
+      layer.remove();
+      void fake.play();
+    });
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+
+    await controller.play();
+    expect(playSpy, 'the platform start').toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(900); // the first revert
+    expect(playSpy, 'the first revert is chased once').toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(8_000); // the retry is reverted too
+    expect(playSpy, 'the second revert is NOT chased — no loop').toHaveBeenCalledTimes(2);
+    expect(controller.isPaused()).toBe(true);
+  });
+
+  it('expires its window when the start is not reverted', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    const { layer } = mountBlockedLayer(() => {
+      layer.remove();
+      void fake.play();
+    });
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+
+    await controller.play();
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(playSpy, 'a start that sticks is never re-requested').toHaveBeenCalledTimes(1);
     expect(controller.isPaused()).toBe(false);
   });
 
-  it('does not chase a play that sticks', async () => {
+  it('also chases the revert when the cold start went through video.play()', async () => {
+    // No blocked layer (the retry path, or a start Netflix reverted anyway):
+    // the controller calls the element, and that start is reverted once too.
     vi.useFakeTimers();
     const fake = new FakeVideo();
     const playSpy = vi.spyOn(fake, 'play');
-    const { layer } = mountBlockedLayer(() => { layer.remove(); void fake.play(); });
+    fake.addEventListener('play', () => {
+      setTimeout(() => fake.pause(), 700);
+    });
     const controller = createNetflixPlaybackController(() => asVideo(fake));
 
     await controller.play();
-    expect(playSpy).toHaveBeenCalledTimes(1);
-    await vi.advanceTimersByTimeAsync(1_600);
-    expect(playSpy, 'a live playback is never re-requested').toHaveBeenCalledTimes(1);
+    expect(playSpy, 'the element is played once directly').toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(750);
+    expect(playSpy, 'and its single revert is chased once').toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(playSpy, 'still just the one retry').toHaveBeenCalledTimes(2);
   });
 
-  it('a pause we request cancels the pending recovery', async () => {
-    vi.useFakeTimers();
-    const fake = new FakeVideo();
-    const playSpy = vi.spyOn(fake, 'play');
-    const { layer } = mountBlockedLayer(() => { layer.remove(); });
-    const controller = createNetflixPlaybackController(() => asVideo(fake));
-
-    await controller.play();
-    controller.pause();
-    await vi.advanceTimersByTimeAsync(1_600);
-    expect(playSpy, 'a user pause is never undone').not.toHaveBeenCalled();
-  });
-
-  it('without the blocked layer the element plays as before', async () => {
+  it('without the blocked layer a clean play is unchanged', async () => {
     const fake = new FakeVideo();
     const playSpy = vi.spyOn(fake, 'play');
     const controller = createNetflixPlaybackController(() => asVideo(fake));

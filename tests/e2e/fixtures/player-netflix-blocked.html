@@ -50,9 +50,12 @@
 
       The page then models Cadmium's MEASURED cold start: pressing its own
       button starts playback, and Cadmium's `syncWithVideoElement` fires ONE
-      `pause` ~0.9 s later (`safeVideoElementPause`); the SECOND play sticks.
-      The spec (cold-play.spec.ts) fixes that a single press of OUR play button
-      ends up playing anyway.
+      `pause` after the playhead has played past a threshold — a MEDIA-CLOCK
+      event, not a wall-clock delay (on the real page it lands 0.86–0.97 s after
+      the click, and later in some traces). The SECOND play sticks. The spec
+      (cold-play.spec.ts) fixes that a single press of OUR play button ends up
+      playing anyway — which a fixed-timer recovery cannot do, because the timer
+      fires while the video is still playing and the revert lands afterwards.
     -->
     <button id="fs-page-button" style="position: fixed; top: 4px; left: 4px; z-index: 50">FS</button>
     <div class="watch-video">
@@ -133,26 +136,39 @@
 
     <script>
       // Cadmium's cold start, modelled from the measured trace.
+      //
+      // The revert is deliberately NOT a fixed delay. On the real page the
+      // single `pause` arrives whenever Cadmium's `syncWithVideoElement` next
+      // runs — measured 0.86–0.97 s after the click, later in some traces — so
+      // here it is driven off the MEDIA CLOCK: the first cold start is reverted
+      // once the playhead has PLAYED PAST a threshold. A fixed `setTimeout` in
+      // the extension therefore cannot line up with it: it fires while the video
+      // is still playing (nothing to re-request) and the revert then parks it
+      // unopposed. Only reacting to the `pause` EVENT recovers this.
       window.__kvlPlatformPlays = 0;
       window.__kvlReverts = 0;
       window.__kvlUserPauses = 0;
+      window.__kvlStartAt = 0;
+      window.__kvlRevertAt = 0;
+      const REVERT_AFTER_SECONDS = 1.8;
       const video = document.getElementById('player');
       const layer = document.querySelector('.watch-video--autoplay-blocked');
       const platformPlay = document.querySelector('[data-uia="player-blocked-play"]');
-      let starts = 0;
+      let armed = false;
+      video.addEventListener('timeupdate', () => {
+        if (!armed || video.currentTime < REVERT_AFTER_SECONDS) return;
+        armed = false;
+        video.pause();
+        window.__kvlReverts += 1;
+        window.__kvlRevertAt = Math.round(performance.now());
+      });
       platformPlay.addEventListener('click', () => {
         window.__kvlPlatformPlays += 1;
-        starts += 1;
+        window.__kvlStartAt = Math.round(performance.now());
         // Cadmium drops its own blocked layer the moment it starts.
         layer.remove();
+        armed = true;
         void video.play().catch(() => {});
-        // ...and its sync reverts the FIRST cold start with a single pause.
-        if (starts === 1) {
-          setTimeout(() => {
-            if (!video.paused) video.pause();
-            window.__kvlReverts += 1;
-          }, 900);
-        }
       });
       // A real user pause (never our own cold revert) is not modelled here:
       // the spec's recovery assertion runs against the platform revert above.
