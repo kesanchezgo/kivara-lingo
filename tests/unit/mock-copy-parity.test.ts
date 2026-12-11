@@ -20,6 +20,7 @@ const MOCK_DIR = path.join(ROOT, '.mock/src/app/i18n');
 const PINNED: ReadonlyArray<readonly [key: string, es: string, en: string]> = [
   ['player.fontSize', 'Tamaño del subtítulo', 'Subtitle size'],
   ['popover.pronounceKeyHint', 'Reproducir pronunciación · tecla P', 'Play pronunciation · key P'],
+  ['player.pausedEndHint', 'Fin de frase · clic para continuar · Alt+R repite', 'End of cue · click to continue · Alt+R repeats'],
 ];
 
 describe('copy parity with the prototype', () => {

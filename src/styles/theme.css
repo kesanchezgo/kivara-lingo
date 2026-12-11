@@ -738,6 +738,14 @@
   animation: sl-info-tip-in 180ms var(--kvl-ease) both;
   transform-origin: top right;
 }
+/* Pulso HUD de play/pausa al hacer clic en el escenario (el prototipo lo
+ * re-dispara con `key` en cada alternancia). */
+@keyframes kvl-hud-pop {
+  0%   { opacity: 0; transform: scale(0.82); }
+  22%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.14); }
+}
+.kvl-hud-pop { animation: kvl-hud-pop 460ms var(--kvl-ease) forwards; }
 
 @media (prefers-reduced-motion: reduce) {
   .kvl-press, .kvl-lift, .kvl-seg-pill, .kvl-chevron, .kvl-hint { transition: none !important; }
@@ -750,6 +758,7 @@
   .kvl-icon-spin, .kvl-icon-morph, .kvl-check-pop, .kvl-card-pop,
   .kvl-stage-swap, .kvl-row-enter, .kvl-toast-bar,
   .kvl-pop-up-center, .kvl-pop-up-end, .kvl-pop-down-center, .kvl-pop-down-end,
+  .kvl-hud-pop,
   .sl-animate-fade-up, .sl-animate-step-fwd, .sl-animate-step-back,
   .sl-animate-celebrate, .sl-animate-badge-pop, .sl-animate-info-tip, .sl-animate-info-tip-up { animation: none !important; }
   .kvl-stagger > * { animation-delay: 0ms !important; }

@@ -199,11 +199,12 @@ function buildManifestCommandSet(): Set<string> {
  * Why the video is stopped, on the video itself (prototype parity).
  *
  * Two different pauses, two different shapes: an end-of-cue auto-pause is a
- * BUTTON that continues from the same line (`rail.pausedEnd` names Alt+R as
- * well), while a pause Kivara took to let you read a word is a passive pill —
- * it ends by itself when the lookup ends, so it must not look clickable.
+ * BUTTON that continues from the same line (`player.pausedEndHint` names the
+ * click AND Alt+R), while a pause Kivara took to let you read a word is a
+ * passive pill — it ends by itself when the lookup ends, so it must not look
+ * clickable.
  */
-function StudyPausedPill({
+export function StudyPausedPill({
   atCueEnd,
   lookupPaused,
   peekActive,
@@ -235,10 +236,10 @@ function StudyPausedPill({
         type="button"
         data-chrome
         onClick={onResume}
-        className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 bg-zinc-900/92 ring-1 ring-white/10 text-white/85 text-[11px] font-medium px-2.5 h-7 rounded-full shadow-lg hover:bg-zinc-800/80 transition-colors kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45"
+        className="pointer-events-auto absolute top-4 left-1/2 -translate-x-1/2 z-30 kvl-control-text kvl-cinema-pill kvl-pop-down-center flex items-center gap-2 !border-indigo-400/40 text-zinc-100 hover:text-white hover:bg-white/[0.08] text-[12px] font-semibold px-3.5 h-8 rounded-full kvl-press"
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-indigo-400" aria-hidden="true" />
-        {t('rail.pausedEnd')}
+        <span className="w-2 h-2 rounded-full bg-indigo-400" aria-hidden="true" />
+        {t('player.pausedEndHint')}
       </button>
     );
   }

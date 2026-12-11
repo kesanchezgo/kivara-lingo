@@ -834,6 +834,9 @@ export function PlayerBar({
     ? { a: cueIndexAt(timelineCues, loopRangeMs.start) + 1, b: cueIndexAt(timelineCues, loopRangeMs.end) + 1 }
     : null;
   const [popupOpen, setPopupOpen] = useState(false);
+  // El pulso HUD (play/pausa) del escenario: `seq` re-monta el nodo con `key`
+  // para que la animación `kvl-hud-pop` se re-dispare en cada alternancia.
+  const [hudPulse, setHudPulse] = useState<{ kind: 'play' | 'pause'; seq: number } | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const hideTimer = useRef<number | null>(null);
   // The duration the element reports. A `<video>` that mounts before metadata
@@ -993,6 +996,11 @@ export function PlayerBar({
   popupOpenRef.current = popupOpen;
   const onTogglePlayRef = useRef(onTogglePlay);
   onTogglePlayRef.current = onTogglePlay;
+  // El gesto del escenario decide el `kind` del pulso a partir del estado que
+  // tenía el vídeo ANTES de alternar; el `playing` del cierre quedaría obsoleto
+  // porque el listener se enlaza una sola vez.
+  const playingRef = useRef(playing);
+  playingRef.current = playing;
   // PR #176: the combined selector covers both the modern and the legacy
   // Netflix control names, and the sticky answer survives the native bar's
   // idle teardown within one episode (resetKey = route + media source).
@@ -1196,7 +1204,14 @@ export function PlayerBar({
       // Second click of a double click: drop the pending toggle; `dblclick`
       // handles the gesture.
       if (timer !== null) { cancel(); return; }
-      timer = window.setTimeout(() => { timer = null; onTogglePlayRef.current(); }, DOUBLE_CLICK_GUARD_MS);
+      timer = window.setTimeout(() => {
+        timer = null;
+        // El pulso acompaña al GESTO del escenario (no a todo cambio de estado):
+        // mismo `kind` derivado del estado previo que el prototipo.
+        const next = !playingRef.current;
+        setHudPulse((prev) => ({ kind: next ? 'play' : 'pause', seq: (prev?.seq ?? 0) + 1 }));
+        onTogglePlayRef.current();
+      }, DOUBLE_CLICK_GUARD_MS);
     };
     const onDblClick = () => { cancel(); toggleFullscreenRef.current(); };
     video.addEventListener('click', onClick);
@@ -1209,9 +1224,27 @@ export function PlayerBar({
   }, [video]);
 
   return (
-    <div
-      ref={barRef}
-      data-kvl-player-bar=""
+    <>
+      {/* El pulso HUD centrado del prototipo (VideoPlayer.tsx): aparece con el
+          clic en el escenario y nunca durante una captura limpia. `key={seq}`
+          re-monta el nodo para re-disparar `kvl-hud-pop` en cada alternancia; el
+          contenedor es `pointer-events-none` y se apaga solo (`forwards`). */}
+      {hudPulse && !capturing && (
+        <div
+          key={hudPulse.seq}
+          aria-hidden="true"
+          data-chrome=""
+          data-kvl-hud={hudPulse.kind}
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+        >
+          <div className="kvl-hud-pop w-16 h-16 rounded-full bg-[#0d0d13]/[0.92] ring-1 ring-white/[0.14] shadow-[0_18px_44px_-8px_rgba(0,0,0,0.85)] flex items-center justify-center text-white">
+            {hudPulse.kind === 'play' ? <Play size={26} fill="currentColor" className="ml-0.5" /> : <Pause size={26} fill="currentColor" />}
+          </div>
+        </div>
+      )}
+      <div
+        ref={barRef}
+        data-kvl-player-bar=""
       // The E2E bridge and the hit map read this: a hidden bar must publish
       // no boxes and no clickable controls.
       data-kvl-bar-hidden={reportedVisible ? undefined : ''}
@@ -1449,5 +1482,6 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
         </div>
       </div>
     </div>
+    </>
   );
 }
