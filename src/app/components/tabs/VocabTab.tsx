@@ -33,8 +33,14 @@ import { buildEpisodeVocabulary, type EpisodeCue } from '../../../content/ui/Epi
 import { EpisodeGroup } from './EpisodeGroup';
 import { episodeCoverage } from './episodeCoverage';
 
-/** F5 opens the tab: the word status, the level and the check are real now. */
-export const VOCAB_TAB_ENABLED = true;
+/**
+ * F5 opens the tab: the word status, the level and the check are real now.
+ *
+ * The flag itself lives in `vocab-flag.ts` so eager readers (SidePanel,
+ * SettingsTab) do not pull this tab's dictionary import into their closure;
+ * re-exported here to keep the existing importers working.
+ */
+export { VOCAB_TAB_ENABLED } from './vocab-flag';
 
 export interface VocabTabProps {
   /** Jump to the Cards tab (the Anki row); absent on hosts without tabs. */

@@ -164,6 +164,26 @@ export default defineConfig({
         // because the global initialization runs in the wrong scope.
         manualChunks(id) {
           if (id.includes('lamejs')) return 'offscreen'; // works for both the CJS and the ESM fork
+          // Pin the bundled dictionary to one deterministically named chunk
+          // (docs/REDESIGN-V2.md §1). Once the panel tabs that read it became
+          // lazy, rollup stopped naming the >1 MB chunk after the dictionary
+          // and started naming it after whichever module happened to land first
+          // (`wordStatus-*`), which breaks the build contract the size audit
+          // diffs across builds — see tests/unit/dist-artifacts.test.ts,
+          // "emits the bundled dictionary as one deterministically named chunk".
+          //
+          // The dictionary is ONE data payload: the module, its JSON (the two
+          // `assets/…` families) and the yomitan parsers that decode the same
+          // format. Pinning them together keeps the ~2 MB chunk excluded by
+          // `DICTIONARY_CHUNK_MIN_BYTES`, exactly as the natural chunking named
+          // it `yomitan-parse-*` before the tabs went lazy.
+          if (
+            id.includes('yomitan') ||
+            /[\\/]nlp[\\/]dictionary\.ts$/.test(id) ||
+            /[\\/]assets[\\/](dictionaries|mwes|collocations|thesaurus)[\\/]/.test(id)
+          ) {
+            return 'yomitan';
+          }
         },
       },
     },

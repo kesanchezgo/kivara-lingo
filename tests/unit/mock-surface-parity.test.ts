@@ -60,6 +60,11 @@ const SURFACES: Record<string, string[]> = {
 /**
  * Keys the app words differently ON PURPOSE. Each needs a reason; a copy drift
  * that is NOT listed here fails the value-by-value check below.
+ *
+ * Copy-parity pass 2 (the 17 drifted keys the audit measured) aligned every
+ * purely-copy drift to the prototype; only the keys below stay different, each
+ * because copying the prototype verbatim would either break the behaviour the
+ * key describes or drop prototype-only language into the product.
  */
 const DEVIATIONS: Record<string, string> = {
   'player.seek':
@@ -70,10 +75,24 @@ const DEVIATIONS: Record<string, string> = {
     'The prototype names each season pill ("Temporada 1") but has no radiogroup label; ours names the group "Temporadas" for screen readers.',
   'player.currentEpisode':
     'The prototype marks the playing episode with a visible "Reproduciendo" badge; we keep the prototype roundel + a screen-reader-only "Actual".',
-  'rail.shiftLoopHint':
-    'Both name Shift+click; the prototype says "fija un bucle entre dos frases", we spell the A–B range out.',
-  'ws.ep.search':
-    'Episode-words search placeholder: the prototype says "Buscar palabra o significado", we say "Buscar en las palabras del episodio".',
+  'player.returnDialogue':
+    'Same wording, dynamic time: the prototype hardcodes the cue time into the label ("Volver al diálogo · 13:56"); the app takes it as a {time} placeholder.',
+  'set.cleanupDesc':
+    'The prototype describes a screenshot cleanup ("para que la captura salga limpia"); the product setting hides the chrome while the pointer is idle and restores it on activity — tests/unit/cleanup-behavior.test.ts pins that copy and forbids the prototype phrase.',
+  'aicompat.formatHint':
+    'The prototype lists the providers it ships (Qwen, Kimi, GLM) and a "Responses" wire format the app does not implement; the app enumerates its own closed curated set (host-permission bound) and only the two formats it ships.',
+  'ws.evTestOnlyEn':
+    'Prototype-only language: the prototype says "En el prototipo, solo en inglés"; the product says "La prueba mide vocabulario en inglés" — English-only by design, not by prototype limitation.',
+  'ws.otherLangBody':
+    'Prototype-only aside: the prototype appends "(la demo no tiene)"; the product has no demo, so the sentence ends at "…contenido en {lang}".',
+  'ws.newMarksI1Hint':
+    'Prototype-only parenthetical: the prototype adds "(comprensión óptima por contexto)" explaining its highlight rule; the product states the rule without the aside.',
+  'vipx.err401Fix':
+    'Prototype names one source (Unsplash); the product reuses the family key for EVERY source and carries the prototype\'s named line verbatim as vipx.fixUnsplash401.',
+  'vipx.err403Fix':
+    'Prototype names one source (reverso.net); the product reuses the family key for every source and carries the named line as vipx.fixReverso403.',
+  'vipx.err429Fix':
+    'Prototype names one source (Pixabay); the product reuses the family key for every source and carries the named line as vipx.fixPixabay429.',
 };
 
 /** Collect the string literals of one locale from every prototype i18n file. */
@@ -106,9 +125,13 @@ describe('surface copy parity with the prototype (bar, trays, plate, rail)', () 
     }
   });
 
-  it('every deviation carries a reason', () => {
-    for (const key of Object.keys(SURFACES).flatMap((s) => SURFACES[s])) {
-      if (key in DEVIATIONS) expect(DEVIATIONS[key].length, `reason for ${key}`).toBeGreaterThan(10);
+  it('every deviation carries a reason and names a real key', () => {
+    for (const [key, reason] of Object.entries(DEVIATIONS)) {
+      expect(reason.length, `reason for ${key}`).toBeGreaterThan(10);
+      expect(
+        ALL_MESSAGES.es[key] ?? ALL_MESSAGES.en[key],
+        `deviation key ${key} must exist in the dictionary`,
+      ).toBeTypeOf('string');
     }
   });
 
