@@ -328,6 +328,33 @@ describe('Netflix cold start with autoplay blocked', () => {
     expect(playSpy).toHaveBeenCalledTimes(1);
     expect(controller.isPaused()).toBe(false);
   });
+
+  // The owner's cold start is a DOUBLE request: our play() and the platform's
+  // own start can arrive back to back (a double tap, or the tray and the host
+  // control raced). The revert is caught on the EVENT, so a second request in
+  // the same beat must NOT orphan the watch — the FIRST revert is still chased
+  // and the video ends up playing, with at most one retry.
+  it('a double play() request still chases the platform revert exactly once', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    blockedLayerThatStarts(fake, 1_500);
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+
+    await controller.play();
+    await controller.play(); // the second request in the same beat
+    expect(playSpy, 'the delegated press starts; the element was not called by us').toHaveBeenCalledTimes(1);
+
+    // The platform's single revert lands late (a fixed timer would miss it).
+    await vi.advanceTimersByTimeAsync(1_520);
+    expect(controller.isPaused(), 'the double request still ends up playing').toBe(false);
+    expect(playSpy, 'the one revert is chased exactly once').toHaveBeenCalledTimes(2);
+
+    // A SECOND revert is not chased again: one retry, no loop.
+    fake.pause();
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(playSpy, 'the second revert is not chased').toHaveBeenCalledTimes(2);
+  });
 });
 
 describe('cueIndexAt', () => {
