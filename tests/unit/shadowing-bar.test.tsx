@@ -176,6 +176,39 @@ describe('ShadowingBar recording state machine', () => {
   });
 });
 
+/**
+ * The bar's tokens come verbatim from the prototype's `ShadowingBar`: the
+ * `kvl-cinema-pill` capsule and the `kvl-control-text` typography on EVERY
+ * control (label, listen, record, stop, comparing, compare) — the same token
+ * the app's own `SubtitleOverlay` toolbar already carries.
+ */
+describe('ShadowingBar — prototype tokens', () => {
+  const capsule = () => document.querySelector<HTMLElement>('[role="region"]')!;
+  const controlText = (name: string) => screenButton(name).className.includes('kvl-control-text');
+
+  it('uses the prototype capsule and puts kvl-control-text on every control', async () => {
+    renderBar();
+
+    const cls = capsule().className;
+    for (const token of [
+      'kvl-cinema-pill', 'kvl-pop-up-center', 'absolute -top-12 z-20',
+      'overflow-x-auto', '!border-indigo-400/40', 'rounded-full',
+    ]) {
+      expect(cls, `capsule token missing: ${token}`).toContain(token);
+    }
+    expect(document.querySelector('.kvl-control-text')).toBeTruthy();
+    expect(controlText(t('shadow.listenScene')), 'listen button').toBe(true);
+    expect(controlText(t('shadow.record')), 'record button').toBe(true);
+
+    fireEvent.click(screenButton(t('shadow.record')));
+    await flushRecordStart();
+    expect(controlText(t('shadow.stop')), 'stop button').toBe(true);
+
+    fireEvent.click(screenButton(t('shadow.stop')));
+    expect(controlText(t('shadow.compare')), 'compare button').toBe(true);
+  });
+});
+
 function screenButton(name: string): HTMLElement {
   const found = Array.from(document.querySelectorAll<HTMLElement>('button'))
     .find((node) => node.getAttribute('aria-label') === name || node.textContent?.trim() === name);

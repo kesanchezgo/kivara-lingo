@@ -129,4 +129,21 @@ describe('play/pause HUD pulse rides the stage-click gesture', () => {
     act(() => { vi.advanceTimersByTime(220); });
     expect(hud(container), 'a capture owns the frame').toBeNull();
   });
+
+  it('a stage double click (fullscreen) never pulses and never toggles play', () => {
+    vi.useFakeTimers();
+    const video = document.createElement('video');
+    const props = barProps();
+    const { container } = render(<PlayerBar {...props} video={video} />);
+
+    // The mock's two clicks coalesce: the second drops the pending toggle and
+    // `dblclick` asks for fullscreen instead.
+    act(() => { fireEvent.click(video); });
+    act(() => { fireEvent.click(video); });
+    act(() => { fireEvent.doubleClick(video); });
+    act(() => { vi.advanceTimersByTime(400); });
+
+    expect(hud(container), 'a fullscreen double click must not pulse').toBeNull();
+    expect(props.onTogglePlay, 'the double click must not also flip playback').not.toHaveBeenCalled();
+  });
 });

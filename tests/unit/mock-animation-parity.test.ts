@@ -32,6 +32,16 @@ const UTILITIES: ReadonlyArray<readonly [name: string, declaration: string]> = [
   ['kvl-row-enter', 'animation: kvl-row-in 220ms var(--kvl-ease) both;'],
 ];
 
+/**
+ * The play/pause HUD pulse is declared NEXT TO the toast/info-tip rules — both
+ * the mock and the real stylesheet keep it OUTSIDE `@layer utilities` — so it is
+ * checked apart from the entry/morph utilities above (which the layer test
+ * pins inside the layer).
+ */
+const OUTSIDE_LAYER_UTILITIES: ReadonlyArray<readonly [name: string, declaration: string]> = [
+  ['kvl-hud-pop', 'animation: kvl-hud-pop 460ms var(--kvl-ease) forwards;'],
+];
+
 /** Keyframe name → body, whitespace-normalized. */
 const KEYFRAMES: ReadonlyArray<readonly [name: string, body: string]> = [
   ['kvl-fade-only', 'from { opacity: 0; } to { opacity: 1; }'],
@@ -43,6 +53,7 @@ const KEYFRAMES: ReadonlyArray<readonly [name: string, body: string]> = [
   ['kvl-stage-in', 'from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); }'],
   ['kvl-row-in', 'from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); }'],
   ['kvl-toast-countdown', 'from { transform: scaleX(1); } to { transform: scaleX(0); }'],
+  ['kvl-hud-pop', '0% { opacity: 0; transform: scale(0.82); } 22% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.14); }'],
 ];
 
 function squash(css: string): string {
@@ -95,6 +106,15 @@ describe('Block E animation parity with the mock', () => {
     }
   });
 
+  it('declares the HUD pulse outside the utilities layer with the mock curve', () => {
+    for (const [name, declaration] of OUTSIDE_LAYER_UTILITIES) {
+      expect(MOCK, `${name} missing from the mock`).toContain(`.${name} {`);
+      expect(MOCK, `${name} mock declaration drifted`).toContain(declaration);
+      expect(REAL, `${name} missing from the real theme`).toContain(`.${name} {`);
+      expect(REAL, `${name} real declaration drifted`).toContain(declaration);
+    }
+  });
+
   it('drives the toast countdown from a duration custom property and pauses on hover/focus-within', () => {
     expect(REAL, 'duration must come from --kvl-toast-duration').toContain(
       'animation-duration: var(--kvl-toast-duration',
@@ -110,7 +130,7 @@ describe('Block E animation parity with the mock', () => {
     const reduced = squash(extractBlock(REAL, '@media (prefers-reduced-motion: reduce)'));
     expect(reduced, 'reduced-motion block missing').not.toBe('');
     expect(reduced, 'animations must be switched off').toContain('animation: none !important;');
-    for (const [name] of UTILITIES) {
+    for (const [name] of [...UTILITIES, ...OUTSIDE_LAYER_UTILITIES]) {
       expect(reduced, `${name} is not neutralized under reduced motion`).toContain(`.${name}`);
     }
     expect(reduced, 'kvl-toast-bar is not neutralized under reduced motion').toContain('.kvl-toast-bar');

@@ -42,3 +42,36 @@ describe('copy parity with the prototype', () => {
     }
   });
 });
+
+/**
+ * The two surfaces that only ever ran inside a video — the shadowing capsule
+ * and the session-harvest card — pull every visible string from `shadow.*` /
+ * `harvest.*`. Parse the prototype's `popover.ts` (es object first, en second)
+ * and compare value by value, so a drift in either locale fails here even
+ * without the prototype pinned key by key.
+ */
+const SURFACE_PREFIXES = ['shadow.', 'harvest.'] as const;
+
+describe('shadowing / harvest copy parity with the prototype', () => {
+  it('matches every shadow./harvest. value in both locales', () => {
+    const mockPopover = path.join(MOCK_DIR, 'popover.ts');
+    if (!existsSync(mockPopover)) return; // prototype absent in CI.
+    const pairs = new Map<string, string[]>();
+    for (const line of readFileSync(mockPopover, 'utf8').split('\n')) {
+      const match = line.match(/^\s*'([A-Za-z][\w.]*)':\s*'(.*)',?\s*$/);
+      if (!match) continue;
+      const values = pairs.get(match[1]) ?? [];
+      values.push(match[2]);
+      pairs.set(match[1], values);
+    }
+    let checked = 0;
+    for (const [key, values] of pairs) {
+      if (!SURFACE_PREFIXES.some((prefix) => key.startsWith(prefix))) continue;
+      expect(values.length, `${key} must appear once per locale in the prototype`).toBeGreaterThanOrEqual(2);
+      expect(ALL_MESSAGES.es[key], `es ${key}`).toBe(values[0]);
+      expect(ALL_MESSAGES.en[key], `en ${key}`).toBe(values[1]);
+      checked += 1;
+    }
+    expect(checked, 'the prototype parse found no shadow./harvest. keys').toBeGreaterThan(20);
+  });
+});
