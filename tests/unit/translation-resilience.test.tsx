@@ -26,6 +26,7 @@ afterEach(() => {
   cleanup();
   sendMessage.mockReset();
   clearTranslationCache();
+  vi.useRealTimers();
   useKivaraStore.setState({
     study: { ...useKivaraStore.getState().study, translation: 'hidden', listenFirst: false },
     translate: { ...useKivaraStore.getState().translate, targetLanguage: 'es' },
@@ -236,8 +237,68 @@ describe('translation cache: an empty answer settles nothing', () => {
  * blank: a provider that is DOWN (rejects), a HIDDEN preference held open by
  * peek, and Listen-first (which blurs, never unmounts).
  */
-describe('dual caption: no holes in the odd states', () => {
-  it('a dead provider (rejected request) releases the row — no stuck blank block', async () => {
+describe('dual caption: transient failures retry with a growing backoff', () => {
+  /**
+   * A 429 (or a 5xx/timeout/rejected call) is TRANSIENT: the line is NOT
+   * settled, the row stays reserved, and the plate retries on a growing
+   * schedule (300/900/2000 ms) instead of the old "one retry then release at
+   * 4 s" — which dropped the second caption on a provider hiccup.
+   */
+  it('a 429 does not settle the line and is retried with a growing backoff', async () => {
+    vi.useFakeTimers();
+    setTranslation('visible');
+    sendMessage.mockImplementation(() => Promise.resolve({ ok: false, error: '429', transient: true } as never));
+
+    render(overlay({ id: 'c0', text: 'Cold line' }));
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+
+    // Let the first (transient) answer settle: still reserved, NOT released.
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(pending(), 'a transient 429 keeps the row reserved').toBe(true);
+
+    // 300 ms later the second attempt is out.
+    await act(async () => { vi.advanceTimersByTime(300); await Promise.resolve(); await Promise.resolve(); });
+    expect(sendMessage.mock.calls.length, 'retried after 300 ms').toBe(2);
+    expect(pending()).toBe(true);
+
+    // 900 ms later the third.
+    await act(async () => { vi.advanceTimersByTime(900); await Promise.resolve(); await Promise.resolve(); });
+    expect(sendMessage.mock.calls.length, 'retried after 900 ms').toBe(3);
+    expect(pending()).toBe(true);
+
+    // 2000 ms later the fourth.
+    await act(async () => { vi.advanceTimersByTime(2000); await Promise.resolve(); await Promise.resolve(); });
+    expect(sendMessage.mock.calls.length, 'retried after 2000 ms').toBe(4);
+
+    // Only once the schedule is spent does the row let go — never a hole first.
+    await act(async () => { vi.advanceTimersByTime(2000); await Promise.resolve(); });
+    expect(pending(), 'released only after the backoff is spent').toBe(false);
+    expect(dual()).toBeNull();
+  });
+
+  it('a TRANSIENT failure that recovers paints the line without ever releasing it', async () => {
+    vi.useFakeTimers();
+    setTranslation('visible');
+    let call = 0;
+    sendMessage.mockImplementation(() =>
+      Promise.resolve(
+        (call += 1) === 1
+          ? ({ ok: false, error: '503', transient: true } as never)
+          : ({ ok: true, translatedText: 'Recuperada' } as never),
+      ),
+    );
+    render(overlay({ id: 'c0', text: 'Cold line' }));
+
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(pending()).toBe(true);
+    // The row never blinked away: it goes straight from reserved to filled.
+    await act(async () => { vi.advanceTimersByTime(300); await Promise.resolve(); await Promise.resolve(); });
+    expect(dual()?.textContent).toContain('Recuperada');
+    expect(pending()).toBe(false);
+  });
+
+  it('a rejected call is transient: the row is held through the backoff, then released', async () => {
+    vi.useFakeTimers();
     setTranslation('visible');
     sendMessage.mockImplementation(() => Promise.reject(new Error('provider down')));
     render(overlay({ id: 'c0', text: 'Down line' }));
@@ -245,12 +306,20 @@ describe('dual caption: no holes in the odd states', () => {
     await act(async () => {
       for (let i = 0; i < 8; i += 1) await Promise.resolve();
     });
-    // The provider was asked (and retried once), then the row let go: never a
-    // permanent blank line under the primary.
-    expect(sendMessage.mock.calls.length).toBeGreaterThanOrEqual(1);
+    // A rejected request is a transient network failure: the row is still owed.
+    expect(sendMessage.mock.calls.length, 'the provider was asked').toBeGreaterThanOrEqual(1);
+    expect(pending(), 'a rejected call does not drop the row').toBe(true);
+
+    // Walk the whole backoff; only then is the row released.
+    for (const delay of [300, 900, 2000, 2000]) {
+      await act(async () => { vi.advanceTimersByTime(delay); await Promise.resolve(); await Promise.resolve(); });
+    }
     expect(pending()).toBe(false);
     expect(dual()).toBeNull();
   });
+});
+
+describe('dual caption: no holes in the odd states', () => {
 
   it('peek reveals a hidden translation row in place, never blurred', () => {
     setTranslation('hidden');

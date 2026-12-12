@@ -82,6 +82,22 @@ const TB45 =
 const TB50 =
   'w-7 h-7 flex items-center justify-center text-zinc-300 hover:text-white hover:bg-white/[0.08] rounded-full kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50';
 
+/**
+ * Growing backoff for a TRANSIENT MT failure (429 / 5xx / timeout / a rejected
+ * bridge call). While the schedule runs the dual row stays RESERVED, so a
+ * provider hiccup never drops the second caption; only a definitive failure
+ * (an empty answer, or a non-transient error) releases it, and a provider
+ * slower than the cue's whole life still lets go once the schedule is spent.
+ */
+const TRANSLATION_RETRY_DELAYS_MS = [300, 900, 2000];
+/**
+ * A hang guard, NOT the old 4 s release: a request that never settles (a
+ * stalled socket) must still not leave an eternal blank row. It is longer than
+ * the whole backoff budget (300+900+2000 = 3200 ms), so it can never cut a
+ * transient retry short.
+ */
+const TRANSLATION_HANG_GUARD_MS = 6000;
+
 /** A line that OPENS a speaker's turn: a dialogue dash or a `NAME:` tag. */
 const TURN_LINE = /^[-–—][ \t]*\S|^[\p{Lu}\p{N}][\p{Lu}\p{M}\p{N} .'’&#-]{0,30}:/u;
 
@@ -862,20 +878,32 @@ export function SubtitleOverlay({
   // (the old untagged state painted the previous cue's translation under the
   // new primary for a frame, then dropped it — the "sometimes missing" flash).
   const [mtLines, setMtLines] = useState<{ key: string; lines: string[] } | null>(null);
-  // Once a request is treated as failed (timeout, an empty answer, or a spent
-  // retry) the row is released, so a dead provider never leaves a permanent
-  // blank line. Keyed by the cue INSTANCE, not the text.
+  // Once a request is treated as failed (a spent backoff, an empty answer, or
+  // a non-transient error, or the hang guard) the row is released, so a dead
+  // provider never leaves a permanent blank line. Keyed by the cue INSTANCE,
+  // not the text.
   const [expiredKey, setExpiredKey] = useState<string | null>(null);
-  // One retry per cue instance for a line the provider answered empty: a
-  // transient blank must not stick for the whole cue.
-  const [retryNonce, setRetryNonce] = useState(0);
-  const retriedRef = useRef<string | null>(null);
+  // A re-run trigger for a SCHEDULED retry. A transient failure waits out its
+  // backoff (see TRANSLATION_RETRY_DELAYS_MS) before re-running the effect.
+  const [retryTick, setRetryTick] = useState(0);
+  // Retries already spent for this cue INSTANCE, split by failure kind: a
+  // transient failure walks the backoff schedule, a definitive one gets a
+  // single immediate retry before the row is released.
+  const attemptsRef = useRef<{ token: string; transient: number; definitive: number } | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!dualWanted) return;
     const token = cueToken;
-    const id = setTimeout(() => setExpiredKey(token), 4000);
+    const id = setTimeout(() => setExpiredKey(token), TRANSLATION_HANG_GUARD_MS);
     return () => clearTimeout(id);
   }, [dualWanted, cueToken]);
+  // A pending retry timer must not outlive the plate.
+  useEffect(
+    () => () => {
+      if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!dualWanted) return;
@@ -898,19 +926,33 @@ export function SubtitleOverlay({
     const key = memberLinesKey;
     const token = cueToken;
     let cancelled = false;
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    if (attemptsRef.current?.token !== token) {
+      attemptsRef.current = { token, transient: 0, definitive: 0 };
+    }
+    // A rejected bridge call (a network/timeout failure) is TRANSIENT too, so
+    // flag it — a `null` alone would be indistinguishable from an empty answer.
+    let rejected = false;
     Promise.all(
       lines.map((line, index) =>
         cached[index]
           ? Promise.resolve<string | TranslateResponse | null>(null)
-          // Coalesced with the rail's and the prefetch's requests for the SAME
-          // member line: one provider round trip, not one per caller.
+          // Coalesced with the rail's, the App prefetch's and the cue-arrival
+          // warmer's requests for the SAME member line: one provider round
+          // trip, not one per caller.
           : coalesceTranslation(line, sourceLang, nativeLanguage, () =>
             sendMessage(
               'TRANSLATE',
               { text: line, sourceLang, targetLang: nativeLanguage },
               'background',
             ),
-          ).catch(() => null),
+          ).catch(() => {
+            rejected = true;
+            return null;
+          }),
       ),
     )
       .then((results) => {
@@ -934,17 +976,33 @@ export function SubtitleOverlay({
         const out = lines.map((line, index) =>
           readTranslation(line, sourceLang, nativeLanguage) ?? fresh[index] ?? '');
         setMtLines({ key, lines: out });
-        // A line with no translation in hand is NOT settled: retry it ONCE with
-        // the same coalesced key before releasing the placeholder, so a
-        // transient blank never sticks for the whole cue. After the retry is
-        // spent, release — a dead provider must not leave a phantom blank row.
+        // A line with no translation in hand is NOT settled. A TRANSIENT
+        // failure (429/5xx/timeout/reject) walks the growing backoff while the
+        // row stays RESERVED; a definitive one (an empty answer, or a
+        // non-transient error) gets a single immediate retry before releasing —
+        // a dead provider must not leave a phantom blank row forever.
         const unresolved = lines.some((line) => !readTranslation(line, sourceLang, nativeLanguage));
-        if (unresolved && retriedRef.current !== token) {
-          retriedRef.current = token;
-          setRetryNonce((nonce) => nonce + 1);
-        } else if (unresolved) {
+        if (!unresolved) return;
+        const attempts = attemptsRef.current ?? { token, transient: 0, definitive: 0 };
+        attemptsRef.current = attempts;
+        const transient = rejected
+          || results.some((r) => (r as TranslateResponse | null)?.transient === true);
+        if (transient) {
+          if (attempts.transient < TRANSLATION_RETRY_DELAYS_MS.length) {
+            const delay = TRANSLATION_RETRY_DELAYS_MS[attempts.transient];
+            attempts.transient += 1;
+            retryTimerRef.current = setTimeout(() => setRetryTick((tick) => tick + 1), delay);
+            return;
+          }
           setExpiredKey(token);
+          return;
         }
+        if (attempts.definitive < 1) {
+          attempts.definitive += 1;
+          setRetryTick((tick) => tick + 1);
+          return;
+        }
+        setExpiredKey(token);
       })
       .catch(() => {
         /* network errors are non-fatal — the second line just stays empty */
@@ -955,11 +1013,12 @@ export function SubtitleOverlay({
     // PR #176: the dependency is the LINES' CONTENT, not the array identity —
     // memberLines is rebuilt on every render, and a rebuild with the same text
     // used to cancel the in-flight TRANSLATE requests (the second line then
-    // never painted). `retryNonce` re-runs exactly once after a blank answer.
+    // never painted). `retryTick` re-runs after a blank answer (immediately for
+    // a definitive one, after the backoff for a transient one).
     // eslint-disable: memberLines is read from the same value the key was
     // derived from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, cue?.id, keepBreaks, retryNonce]);
+  }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, cue?.id, keepBreaks, retryTick]);
 
   /**
    * The native-language rows the plate OWES, one slot per member line of the

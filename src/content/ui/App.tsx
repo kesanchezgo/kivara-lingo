@@ -77,7 +77,7 @@ import { useChromeLocal } from '../../ui/hooks/useChromeLocal';
 import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
 import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
-import { cueTranslationLines } from './cue-lines';
+import { cueTranslationLines, prefetchWindowStart, warmCueTranslation } from './cue-lines';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
 const FULLSCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const;
@@ -567,6 +567,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   const [altCue, setAltCue] = useState<ActiveCue | null>(null);
   const [saveTick, setSaveTick] = useState<number | null>(null);
   const cueLanguageRef = useRef('en');
+  // The playback position a `seeked` event landed on, in ms — a SEEK ANCHOR for
+  // the translation prefetch. A seek does not wait for the adapter to publish
+  // the destination cue, so resolving the prefetch window from the previous
+  // active cue's start warmed the wrong six cues. Set on `seeked` and cleared
+  // the next time the adapter announces a real cue change (playback).
+  const seekAnchorRef = useRef<number | null>(null);
   // Same value as a state: the study profile follows the subtitle language, so
   // it must re-render when the track changes (the ref does not).
   const [cueLanguage, setCueLanguage] = useState('en');
@@ -1097,6 +1103,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         return;
       }
       const first = cues[0];
+      // The adapter announced a REAL cue: the playback position is now the
+      // cue's, so a stale seek anchor must stop overriding the window.
+      seekAnchorRef.current = null;
       // The TRACK's language, not the learned one: a Spanish track labelled
       // `en` sends every card to an English dictionary. When the adapter
       // declares nothing, the detector answers (it samples the first cues);
@@ -1140,6 +1149,26 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 align: alt.align,
               }
             : null,
+        );
+      }
+      // Start the incoming cue's translation THE MOMENT the adapter announces
+      // it — a commit before the plate's own post-commit effect would. The
+      // plate's request for the same member line joins this one through
+      // `coalesceTranslation` (one provider round trip, never two), and the
+      // primary line never waits: this is fire-and-forget.
+      const warmTarget = (useKivaraStore.getState().translate.targetLanguage || 'es').slice(0, 2);
+      const warmSource = (cueLanguageRef.current || 'en').slice(0, 2);
+      if (
+        useKivaraStore.getState().study.translation !== 'hidden'
+        && warmSource !== warmTarget
+        && !getTrackByLanguage(warmTarget)
+      ) {
+        warmCueTranslation(first.text ?? '', warmSource, warmTarget, (line) =>
+          sendMessage(
+            'TRANSLATE',
+            { text: line, sourceLang: warmSource, targetLang: warmTarget },
+            'background',
+          ),
         );
       }
     });
@@ -1206,14 +1235,20 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   const [prefetchTick, setPrefetchTick] = useState(0);
   useEffect(() => {
     if (!videoElement) return;
-    const onSeeked = () => setPrefetchTick((tick) => tick + 1);
+    const onSeeked = () => {
+      // Resolve the window from the NEW time, not the cue we are leaving.
+      seekAnchorRef.current = videoElement.currentTime * 1000;
+      setPrefetchTick((tick) => tick + 1);
+    };
     videoElement.addEventListener('seeked', onSeeked);
     return () => videoElement.removeEventListener('seeked', onSeeked);
   }, [videoElement]);
   useEffect(() => {
     if (!showDualSubtitlePref) return;
-    if (activeCueStart == null) return;
-    const activeStart = activeCueStart;
+    // A `seeked` set the anchor to the destination time; otherwise the window
+    // is anchored on the cue the adapter says is on screen.
+    const activeStart = seekAnchorRef.current ?? activeCueStart;
+    if (activeStart == null) return;
     const allCues = getActiveTrackCues();
     if (!allCues || allCues.length === 0) return;
     const nativeLang = (useKivaraStore.getState().translate.targetLanguage || 'es').slice(0, 2);
@@ -1223,23 +1258,19 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     // the bilingual line will use it directly via `getAltCueAt`.
     if (getTrackByLanguage(nativeLang)) return;
     let cancelled = false;
-    let activeIdx = allCues.findIndex(
-      (c) => Math.abs(c.start - activeStart) < 50,
-    );
-    if (activeIdx < 0) {
-      activeIdx = allCues.findIndex((c) => c.start >= activeStart);
-      if (activeIdx < 0) return;
-    }
-    // The cue ON SCREEN is the overlay's own request (it fires the moment the
-    // cue mounts, even when there is no cue list to prefetch from), so this
-    // batch warms what comes NEXT. The window is PER MEMBER LINE and warms
-    // SEVERAL cues ahead with a small concurrency cap: a long cue is exactly
-    // the one the platform split with `<br/>` into two lines, so warming only
-    // its joined text (or only one cue ahead) left the row a round trip late.
-    // Keys are the same per-line keys the overlay reads during render (see
-    // cueTranslationLines), so the next cue's lines are already in the cache
-    // when it enters the screen and both paint in the same commit.
-    const upcoming = allCues.slice(activeIdx + 1, activeIdx + 7);
+    const activeIdx = prefetchWindowStart(allCues, activeStart);
+    if (activeIdx < 0) return;
+    // The window MUST include the cue ON SCREEN (`activeIdx`), not start at the
+    // next one: the plate's own request only fires in a post-commit effect, so
+    // with the active cue left out of every warmer its second line fell a whole
+    // provider round trip behind — and never painted when the provider was
+    // slower than the cue's life. The slice from `activeIdx` warms the visible
+    // cue TOGETHER WITH the several that follow; the window is PER MEMBER LINE
+    // and runs with a small concurrency cap, because a long cue is exactly the
+    // one the platform split with `<br/>` into two lines. Keys are the same
+    // per-line keys the overlay reads during render (see cueTranslationLines),
+    // so a prefetched cue has both lines in the same commit.
+    const upcoming = allCues.slice(activeIdx, activeIdx + 7);
     if (upcoming.length === 0) return;
     // One request per MISSING line, deduped across cues, capped a few at a
     // time so a burst of long cues cannot fire a dozen simultaneous calls.
