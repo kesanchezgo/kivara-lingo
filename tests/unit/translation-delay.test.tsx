@@ -19,8 +19,7 @@ vi.mock('webext-bridge/content-script', () => ({ sendMessage: (...args: unknown[
 
 import { SubtitleOverlay } from '../../src/content/ui/SubtitleOverlay';
 import { clearTranslationCache, coalesceTranslation, readTranslation, rememberTranslation } from '../../src/content/ui/translation-cache';
-import { cueTranslationLines, prefetchWindowStart, warmCueTranslation } from '../../src/content/ui/cue-lines';
-import { cueLineSpans } from '../../src/content/ui/save-request';
+import { cueTranslationText, prefetchWindowStart, warmCueTranslation } from '../../src/content/ui/cue-lines';
 import { App } from '../../src/content/ui/App';
 import { useKivaraStore } from '../../src/shared/use-kivara-store';
 
@@ -170,71 +169,68 @@ describe('dual caption timing', () => {
     expect(dualPending()).toBe(false);
   });
 
-  it('paints a LONG two-line cue prefetched PER LINE in the first commit', () => {
+  it('paints a LONG wrapped cue from ONE prefetched unit in the first commit', () => {
     showTranslation();
     const line1 = 'This is the first half of a long subtitle line the platform wrapped';
     const line2 = 'and this is the second half, split by a hard line break';
-    // The prefetch stores one entry per member line (the keys the overlay
-    // reads). The old code stored the JOINED text under one key, so a wrapped
-    // cue missed the cache entirely and the row landed a round trip late.
-    rememberTranslation(line1, 'en', 'es', { ok: true, translatedText: 'Primera mitad' } as never);
-    rememberTranslation(line2, 'en', 'es', { ok: true, translatedText: 'Segunda mitad' } as never);
+    // ONE unit per cue — the prototype's `Cue.native` is a single string, and
+    // the cache key collapses the wrap identically on both sides, so the warmer
+    // and the plate name the same text.
+    rememberTranslation(`${line1} ${line2}`, 'en', 'es', { ok: true, translatedText: 'Una sola frase traducida' } as never);
     sendMessage.mockImplementation(() => new Promise(() => {}));
 
     render(overlay({ id: 'c0', text: `${line1}\n${line2}` }));
-    // No waitFor: both translated lines must be in the FIRST painted frame.
-    expect(dual()?.textContent).toContain('Primera mitad');
-    expect(dual()?.textContent).toContain('Segunda mitad');
+    // No waitFor: the translation is in the FIRST painted frame.
+    expect(dual()?.textContent).toContain('Una sola frase traducida');
     expect(dualPending()).toBe(false);
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  it('holds one reserved block PER LINE while a LONG cue translates, so height never changes', async () => {
+  it('holds ONE reserved paragraph while a wrapped cue translates, and asks the provider ONCE', async () => {
     showTranslation();
     const line1 = 'A long first subtitle line that goes on and on and on';
     const line2 = 'and a second long line underneath it, before the answer lands';
-    const resolvers: Array<(value: unknown) => void> = [];
-    sendMessage.mockImplementation(() => new Promise((res) => { resolvers.push(res); }));
+    let resolve!: (value: unknown) => void;
+    sendMessage.mockImplementation(() => new Promise((res) => { resolve = res; }));
 
     render(overlay({ id: 'c0', text: `${line1}\n${line2}` }));
     const plate = document.querySelector<HTMLElement>('[data-kivara-caption-box]');
     const primaryBefore = plate?.querySelector<HTMLElement>(':scope > span')?.textContent;
     const row = dual()!;
     expect(row.hasAttribute('data-kivara-dual-pending')).toBe(true);
-    // The plate reserves ONE block per owed line up front: a two-line answer
-    // cannot grow the row when it lands.
-    const blocks = () => row.querySelectorAll(':scope > span.block').length;
-    const before = blocks();
-    expect(before, 'one block per member line, reserved up front').toBe(2);
-    for (const block of Array.from(row.querySelectorAll(':scope > span.block'))) {
-      expect((block.textContent ?? '').trim()).toBe('');
-    }
+    // ONE block inside the row — the mock's shape. The platform's caption wrap
+    // is the platform's: frozen into the translation it produced a two-row
+    // second line under a one-row primary (the owner's report).
+    const blocks = () => row.querySelectorAll(':scope > span').length;
+    expect(blocks(), 'one paragraph, never one per caption line').toBe(1);
+    expect((row.textContent ?? '').trim()).toBe('');
+    // And ONE provider round trip for the whole cue, not one per caption line:
+    // per-line requests also made the second row land a full latency late.
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    expect((sendMessage.mock.calls[0]?.[1] as { text?: string })?.text)
+      .toBe(`${line1} ${line2}`);
     expect(plate?.querySelector(':scope > span')?.textContent, 'primary line untouched while in flight').toBe(primaryBefore);
 
     await act(async () => {
-      resolvers[0]?.({ ok: true, translatedText: 'Primera línea' });
-      resolvers[1]?.({ ok: true, translatedText: 'Segunda línea' });
+      resolve({ ok: true, translatedText: 'Toda la frase traducida de una vez' });
       await Promise.resolve();
     });
-    expect(row.textContent).toContain('Primera línea');
-    expect(row.textContent).toContain('Segunda línea');
+    expect(row.textContent).toContain('Toda la frase traducida de una vez');
     expect(row.hasAttribute('data-kivara-dual-pending')).toBe(false);
-    // Same shaped row before and after: the reserved height was the answer's.
-    expect(blocks()).toBe(before);
+    expect(blocks()).toBe(1);
     expect(plate?.querySelector(':scope > span')?.textContent, 'the primary line never moves').toBe(primaryBefore);
   });
 
-  it('splits a cue into the very keys the overlay reads (prefetch/read agreement)', () => {
+  it('reads a cue as ONE unit — the old per-line keys no longer answer it', () => {
     const text = 'First long line here\nSecond long line there';
-    expect(cueTranslationLines(text)).toEqual(cueLineSpans(text).map((span) => span.text));
-    // The bug, pinned: a JOINED-key entry does not satisfy the per-line reads.
-    rememberTranslation('First long line here Second long line there', 'en', 'es', {
-      ok: true,
-      translatedText: 'junta',
-    } as never);
-    for (const unit of cueTranslationLines(text)) {
-      expect(readTranslation(unit, 'en', 'es'), `missing per-line key for ${JSON.stringify(unit)}`).toBeNull();
-    }
+    expect(cueTranslationText(text)).toBe('First long line here Second long line there');
+    // The stale per-line entries a previous build wrote cannot paint a broken
+    // two-row translation any more: the plate reads the cue's own text.
+    rememberTranslation('First long line here', 'en', 'es', { ok: true, translatedText: 'primera' } as never);
+    rememberTranslation('Second long line there', 'en', 'es', { ok: true, translatedText: 'segunda' } as never);
+    expect(readTranslation(cueTranslationText(text), 'en', 'es')).toBeNull();
+    rememberTranslation(cueTranslationText(text), 'en', 'es', { ok: true, translatedText: 'junta' } as never);
+    expect(readTranslation(cueTranslationText(text), 'en', 'es')).toBe('junta');
   });
 
   it('shares ONE in-flight TRANSLATE between the plate, the prefetch and the rail', async () => {
@@ -265,21 +261,24 @@ describe('dual caption timing', () => {
  * same per-line key so a prefetched answer is the one the plate reads.
  */
 describe('dual caption: the visible cue is warmed, and early', () => {
-  it('starts the provider request the moment the cue arrives, one coalesced call per line', () => {
+  it('starts ONE provider request the moment the cue arrives, for the whole cue', () => {
     // `start` is the provider call the App wires to the bridge. A never-settling
     // promise models a request still in flight when the plate mounts.
-    // The mock takes the LINE the bridge would receive, so the assertions on
+    // The mock takes the TEXT the bridge would receive, so the assertions on
     // `mock.calls[0]` below type-check (a 0-arg mock has an empty tuple).
     const start = vi.fn((_line?: string) => new Promise(() => {}));
     // Cue ARRIVAL fires this — synchronously, before any post-commit effect.
     warmCueTranslation('Line one here\nLine two here', 'en', 'es', start as unknown as (line: string) => Promise<unknown>);
-    expect(start, 'both member lines are requested at arrival').toHaveBeenCalledTimes(2);
-    expect(start.mock.calls.map((call) => call[0])).toEqual(['Line one here', 'Line two here']);
+    // ONE unit per cue (the prototype's `Cue.native` is a single string):
+    // asking per caption line froze the platform's wrap into the translation and
+    // doubled the round trips, so the second row landed a latency late.
+    expect(start, 'the whole cue, requested once, at arrival').toHaveBeenCalledTimes(1);
+    expect(start.mock.calls.map((call) => call[0])).toEqual(['Line one here Line two here']);
 
-    // The plate's own request for the SAME line joins the in-flight one: a
+    // The plate's own request for the SAME text joins the in-flight one: a
     // second provider round trip is never started (coalesced, not duplicated).
-    const plate = coalesceTranslation('Line one here', 'en', 'es', () => start('Line one here'));
-    expect(start, 'the plate request coalesces with the arrival request').toHaveBeenCalledTimes(2);
+    const plate = coalesceTranslation('Line one here Line two here', 'en', 'es', () => start('Line one here Line two here'));
+    expect(start, 'the plate request coalesces with the arrival request').toHaveBeenCalledTimes(1);
     void plate;
   });
 
@@ -312,21 +311,22 @@ describe('dual caption: the visible cue is warmed, and early', () => {
     expect(prefetchWindowStart(cues, 9000)).toBe(-1);
   });
 
-  it('prefetch and plate derive IDENTICAL keys for the same line', async () => {
+  it('prefetch and plate derive IDENTICAL keys for the same cue', async () => {
     const text = 'The first member line\nand the second member line';
-    const start = vi.fn(async () => ({ ok: true, translatedText: 'x' }));
+    const start = vi.fn(async (_line?: string) => ({ ok: true, translatedText: 'x' }));
     warmCueTranslation(text, 'en', 'es', start as unknown as (line: string) => Promise<unknown>);
     await act(async () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    // The plate's render-time keys (cueLineSpans) are exactly the ones the
-    // prefetch wrote — no joined-blob key that the plate never reads.
-    const plateKeys = cueLineSpans(text).map((span) => span.text);
-    expect(plateKeys).toHaveLength(2);
-    for (const key of plateKeys) {
-      expect(readTranslation(key, 'en', 'es'), `key the plate reads: ${JSON.stringify(key)}`).not.toBeNull();
-    }
+    // ONE unit, and the very text the plate reads during render — never a
+    // per-caption-line key the plate would not look up (the two-row bug) nor a
+    // joined blob under a different key.
+    expect(start).toHaveBeenCalledTimes(1);
+    expect(start.mock.calls[0]?.[0]).toBe('The first member line and the second member line');
+    const plateKey = cueTranslationText(text);
+    expect(plateKey).toBe('The first member line and the second member line');
+    expect(readTranslation(plateKey, 'en', 'es'), 'the key the plate reads').not.toBeNull();
   });
 
   it('App fires the TRANSLATE from the cue-change callback, not from a post-commit effect', () => {

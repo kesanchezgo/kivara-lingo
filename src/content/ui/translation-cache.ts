@@ -7,6 +7,7 @@
  * fixed cap; the oldest entry is evicted on overflow.
  */
 import type { TranslateResponse } from '../../shared/types';
+import { isEchoTranslation } from '../../shared/translation-echo';
 
 const CAPACITY = 512;
 const cache = new Map<string, string>();
@@ -84,6 +85,12 @@ export function rememberTranslation(
   if (!response?.ok) return;
   const value = response.translatedText?.trim();
   if (!value) return;
+  // NEVER store an echo. A provider with no answer hands the source back —
+  // sometimes labelled with the target language (`«es» …`) — and this cache is
+  // read straight into the second caption line, so an echo stored once would be
+  // painted for the rest of the session. The durable (IndexedDB) cache has the
+  // same guard on its read, where a row written by an older build can survive.
+  if (isEchoTranslation(value, text)) return;
   const key = translationCacheKey(text, sourceLang, targetLang);
   const previous = cache.get(key);
   cache.delete(key);

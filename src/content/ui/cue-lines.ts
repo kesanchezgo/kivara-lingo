@@ -1,26 +1,13 @@
 import type { TranslateResponse } from '../../shared/types';
+import { cueTranslationText } from './caption-text';
 import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
 
 /**
- * The per-line translation units of a cue, in the plate's order.
- *
- * The dual caption translates and caches PER MEMBER LINE, not per cue blob:
- * `SubtitleOverlay` reads the cache per member line during render, and
- * `translationCacheKey` collapses inner whitespace (and trims), so the keys
- * this helper writes are exactly the keys the overlay reads. A long cue the
- * platform split with `<br/>` (`"a\nb"`) must therefore be warmed as TWO
- * units — "a" and "b" — never as the joined "a b", or the prefetch lands under
- * a key the overlay never reads and the translation row arrives a whole round
- * trip late. Measured before the fix: 0/2 cache hits for a two-line cue.
+ * The translation UNIT of a cue — one text, re-exported here so the warmer and
+ * every caller name it the same way. See `caption-text.ts` for why it is the
+ * whole cue and never one unit per caption line.
  */
-export function cueTranslationLines(text: string): string[] {
-  const out: string[] = [];
-  for (const raw of text.replace(/\r\n?/g, '\n').split('\n')) {
-    const line = raw.replace(/\s+/g, ' ').trim();
-    if (line) out.push(line);
-  }
-  return out;
-}
+export { cueTranslationText };
 
 /**
  * The index of the cue that is ON SCREEN at `anchorStart` (a time in ms), or
@@ -52,21 +39,25 @@ export function prefetchWindowStart(
 }
 
 /**
- * Kick the translation of a cue the instant it ARRIVES, one coalesced request
- * per member line, fire-and-forget.
+ * Kick the translation of a cue the instant it ARRIVES, ONE coalesced request
+ * for the whole cue, fire-and-forget.
  *
  * The plate only asks for its own line in a POST-commit effect, so in the cold
  * case (the first cue after a load, or the destination of a seek) the request
  * started a whole commit late. Starting it here, from the adapter's cue-change
  * callback — a moment BEFORE React commits the new active cue — gives the
  * round trip a head start, and `coalesceTranslation` guarantees the plate's own
- * request for the same line joins this one instead of firing a second provider
+ * request for the same text joins this one instead of firing a second provider
  * call. The primary line never waits: nothing here is awaited.
  *
+ * ONE unit per cue (the prototype's `Cue.native` is one string): the request is
+ * the whole cue, and the answer is remembered under exactly the key the plate
+ * reads during render (see `cueTranslationText`). Splitting a wrapped cue into
+ * one request per caption line used to double the round trips and freeze the
+ * platform's wrap into the translation.
+ *
  * `start` performs the actual provider call (it lives at the call site, so this
- * module keeps no dependency on the bridge transport). A line already in the
- * cache is skipped; the answer is remembered under exactly the per-line key the
- * plate reads during render (see `cueTranslationLines`).
+ * module keeps no dependency on the bridge transport).
  */
 export function warmCueTranslation(
   text: string,
@@ -74,14 +65,14 @@ export function warmCueTranslation(
   targetLang: string,
   start: (line: string) => Promise<unknown>,
 ): void {
-  for (const line of cueTranslationLines(text)) {
-    if (readTranslation(line, sourceLang, targetLang)) continue;
-    void coalesceTranslation(line, sourceLang, targetLang, () => start(line))
-      .then((response) =>
-        rememberTranslation(line, sourceLang, targetLang, response as TranslateResponse | null),
-      )
-      .catch(() => {
-        /* best-effort: the plate still requests the on-screen cue itself */
-      });
-  }
+  const unit = cueTranslationText(text);
+  if (!unit) return;
+  if (readTranslation(unit, sourceLang, targetLang)) return;
+  void coalesceTranslation(unit, sourceLang, targetLang, () => start(unit))
+    .then((response) =>
+      rememberTranslation(unit, sourceLang, targetLang, response as TranslateResponse | null),
+    )
+    .catch(() => {
+      /* best-effort: the plate still requests the on-screen cue itself */
+    });
 }

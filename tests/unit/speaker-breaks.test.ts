@@ -16,7 +16,7 @@
  * wrong member line — which is what the save path carries into the card.
  */
 import { describe, expect, it } from 'vitest';
-import { normalizeCaptionText } from '../../src/content/ui/SubtitleOverlay';
+import { normalizeCaptionText } from '../../src/content/ui/caption-text';
 import { cueLineSpans, lineIndexOfOffset } from '../../src/content/ui/save-request';
 
 const TWO_TURNS = "-Hands behind your back. You're okay.\n-Get down. Get down.";
