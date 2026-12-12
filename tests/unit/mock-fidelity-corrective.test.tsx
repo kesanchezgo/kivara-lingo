@@ -129,8 +129,11 @@ describe('caption box, offsets and cache', () => {
     expect(plate.classList.contains('w-fit'), 'the plate hugs its text').toBe(true);
     expect(plate.classList.contains('w-full'), 'the plate never spans the player').toBe(false);
     expect(dual.parentElement).toBe(plate);
+    // ONE alignment for the whole plate: the prototype states the same
+    // expression on both lines and knows no per-cue alignment, so the
+    // translation can never sit on another axis than the line above it.
     expect(plate.style.textAlign).toBe('right');
-    expect(dual.style.textAlign).toBe('left');
+    expect(dual.style.textAlign).toBe('right');
   });
 
   it('uses a canonical composite key, LRU eviction and clean language invalidation', () => {
