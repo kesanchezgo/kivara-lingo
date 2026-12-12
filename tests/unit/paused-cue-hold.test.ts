@@ -103,7 +103,7 @@ describe('la placa no se vacía al pausar', () => {
     expect(adapter.getActiveCue()?.text).toContain('the next line');
   });
 
-  it('never resurrects a stale line after a seek', () => {
+  it('con un seek, la línea es la del punto al que saltaste (la regla del mock)', () => {
     const video = mountTrack();
     adapter = createInterceptedAdapter({ platform: 'netflix', hideNativeCss: '.player-timedtext' });
     bus.listeners.forEach((l) => l(EN_TRACK));
@@ -113,10 +113,36 @@ describe('la placa no se vacía al pausar', () => {
     vi.advanceTimersByTime(60);
     expect(adapter.getActiveCue()?.text).toContain('just heard');
 
-    // A pause 20 s later (a seek, another scene) is not "the line I just heard".
+    // Pause 20 s later: the mock resolves the caption as the LAST cue whose
+    // start has passed, so the plate shows the line that belongs to where the
+    // playhead is — the second cue, not the one from before the jump.
     video.currentTime = 24;
     play(video, false);
     vi.advanceTimersByTime(60);
-    expect(adapter.getActiveCue()).toBeNull();
+    expect(adapter.getActiveCue()?.text).toContain('the next line');
+
+    // And before the first line there is nothing to hold.
+    video.currentTime = 0.1;
+    play(video, false);
+    vi.advanceTimersByTime(60);
+    expect(adapter.getActiveCue()?.text ?? '').not.toContain('the next line');
+  });
+
+  it('en pausa tras un silencio largo sigue mostrando la última línea (regla del mock)', () => {
+    const video = mountTrack();
+    adapter = createInterceptedAdapter({ platform: 'netflix', hideNativeCss: '.player-timedtext' });
+    bus.listeners.forEach((l) => l(EN_TRACK));
+
+    play(video, true);
+    video.currentTime = 6;
+    vi.advanceTimersByTime(60);
+    expect(adapter.getActiveCue()?.text).toContain('the next line');
+
+    // The prototype NEVER blanks: with the video paused it answers the last
+    // cue whose start has passed, however long the silence has been.
+    video.currentTime = 20;
+    play(video, false);
+    vi.advanceTimersByTime(60);
+    expect(adapter.getActiveCue()?.text, 'la placa no se vacía en pausa').toContain('the next line');
   });
 });
