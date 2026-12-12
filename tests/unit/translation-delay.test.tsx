@@ -19,8 +19,9 @@ vi.mock('webext-bridge/content-script', () => ({ sendMessage: (...args: unknown[
 
 import { SubtitleOverlay } from '../../src/content/ui/SubtitleOverlay';
 import { clearTranslationCache, coalesceTranslation, readTranslation, rememberTranslation } from '../../src/content/ui/translation-cache';
-import { cueTranslationLines } from '../../src/content/ui/cue-lines';
+import { cueTranslationLines, prefetchWindowStart, warmCueTranslation } from '../../src/content/ui/cue-lines';
 import { cueLineSpans } from '../../src/content/ui/save-request';
+import { App } from '../../src/content/ui/App';
 import { useKivaraStore } from '../../src/shared/use-kivara-store';
 
 afterEach(() => {
@@ -254,5 +255,129 @@ describe('dual caption timing', () => {
     await expect(plate).resolves.toEqual({ ok: true, translatedText: 'Línea compartida' });
     await expect(prefetch).resolves.toEqual({ ok: true, translatedText: 'Línea compartida' });
     await expect(rail).resolves.toEqual({ ok: true, translatedText: 'Línea compartida' });
+  });
+});
+
+/**
+ * The three failures the on-screen-plus-prefetch fix pins down: the request has
+ * to be OUT the moment a cue arrives (not one post-commit effect late), the
+ * prefetch window has to COVER the cue on screen, and both must derive the very
+ * same per-line key so a prefetched answer is the one the plate reads.
+ */
+describe('dual caption: the visible cue is warmed, and early', () => {
+  it('starts the provider request the moment the cue arrives, one coalesced call per line', () => {
+    // `start` is the provider call the App wires to the bridge. A never-settling
+    // promise models a request still in flight when the plate mounts.
+    // The mock takes the LINE the bridge would receive, so the assertions on
+    // `mock.calls[0]` below type-check (a 0-arg mock has an empty tuple).
+    const start = vi.fn((_line?: string) => new Promise(() => {}));
+    // Cue ARRIVAL fires this — synchronously, before any post-commit effect.
+    warmCueTranslation('Line one here\nLine two here', 'en', 'es', start as unknown as (line: string) => Promise<unknown>);
+    expect(start, 'both member lines are requested at arrival').toHaveBeenCalledTimes(2);
+    expect(start.mock.calls.map((call) => call[0])).toEqual(['Line one here', 'Line two here']);
+
+    // The plate's own request for the SAME line joins the in-flight one: a
+    // second provider round trip is never started (coalesced, not duplicated).
+    const plate = coalesceTranslation('Line one here', 'en', 'es', () => start('Line one here'));
+    expect(start, 'the plate request coalesces with the arrival request').toHaveBeenCalledTimes(2);
+    void plate;
+  });
+
+  it('skips a line already answered by the rail without a second request', () => {
+    rememberTranslation('Warm line', 'en', 'es', { ok: true, translatedText: 'Caliente' } as never);
+    // The mock takes the LINE the bridge would receive, so the assertions on
+    // `mock.calls[0]` below type-check (a 0-arg mock has an empty tuple).
+    const start = vi.fn((_line?: string) => new Promise(() => {}));
+    warmCueTranslation('Warm line', 'en', 'es', start as unknown as (line: string) => Promise<unknown>);
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('the prefetch window includes the cue ON SCREEN', () => {
+    const cues = [
+      { start: 0, end: 1000 },
+      { start: 1000, end: 2000 },
+      { start: 2000, end: 3000 },
+    ];
+    // Anchored on the active cue's START (the active-cue path).
+    expect(prefetchWindowStart(cues, 0)).toBe(0);
+    expect(prefetchWindowStart(cues, 1000)).toBe(1);
+    // Anchored mid-cue (a SEEK destination): the CONTAINING cue wins, so the
+    // window is resolved from the new time, not the cue being left.
+    expect(prefetchWindowStart(cues, 1500)).toBe(1);
+    // The window slice therefore STARTS at the on-screen cue.
+    const anchor = prefetchWindowStart(cues, 1500);
+    expect(cues.slice(anchor, anchor + 7)[0]).toEqual(cues[1]);
+
+    // Past the end there is nothing to warm.
+    expect(prefetchWindowStart(cues, 9000)).toBe(-1);
+  });
+
+  it('prefetch and plate derive IDENTICAL keys for the same line', async () => {
+    const text = 'The first member line\nand the second member line';
+    const start = vi.fn(async () => ({ ok: true, translatedText: 'x' }));
+    warmCueTranslation(text, 'en', 'es', start as unknown as (line: string) => Promise<unknown>);
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    // The plate's render-time keys (cueLineSpans) are exactly the ones the
+    // prefetch wrote — no joined-blob key that the plate never reads.
+    const plateKeys = cueLineSpans(text).map((span) => span.text);
+    expect(plateKeys).toHaveLength(2);
+    for (const key of plateKeys) {
+      expect(readTranslation(key, 'en', 'es'), `key the plate reads: ${JSON.stringify(key)}`).not.toBeNull();
+    }
+  });
+
+  it('App fires the TRANSLATE from the cue-change callback, not from a post-commit effect', () => {
+    useKivaraStore.setState({
+      enabled: true,
+      panelOpen: false,
+      isPopupMode: false,
+      study: { ...useKivaraStore.getState().study, translation: 'visible' },
+      translate: { ...useKivaraStore.getState().translate, targetLanguage: 'es' },
+    });
+    const callbacks: Array<(cues: unknown[]) => void> = [];
+    const adapter = {
+      platform: 'netflix',
+      hideNativeSubtitles: () => {},
+      showNativeSubtitles: () => {},
+      onCueChange: (cb: (cues: unknown[]) => void) => {
+        callbacks.push(cb);
+        return () => {};
+      },
+      getCurrentTime: () => 0,
+      playback: null,
+    } as unknown as Parameters<typeof App>[0]['adapter'];
+    const overlay = document.createElement('div');
+    document.body.append(overlay);
+    render(
+      <App
+        adapter={adapter}
+        videoElement={document.createElement('video')}
+        videoOverlayRoot={overlay}
+      />,
+    );
+    expect(callbacks.length, 'the adapter registered its cue listener').toBeGreaterThan(0);
+    // Nothing on screen yet: no cue, so no request has fired. The provider call
+    // stays in flight for the plate to join.
+    sendMessage.mockClear();
+    sendMessage.mockImplementation(() => new Promise(() => {}));
+    let translate: unknown[] | undefined;
+    act(() => {
+      callbacks[callbacks.length - 1]([
+        { id: 'c1', text: 'A brand new line', start: 0, end: 1000, language: 'en' },
+      ]);
+      // Asserted INSIDE the callback's own synchronous body: the request is out
+      // the instant the cue arrives, a commit before the plate's post-commit
+      // effect would have asked.
+      translate = sendMessage.mock.calls.find((call) => call[0] === 'TRANSLATE');
+    });
+    expect(translate, 'a TRANSLATE was requested at cue arrival').toBeTruthy();
+    expect((translate?.[1] as { text: string }).text).toBe('A brand new line');
+    // And the plate's own request for the same line coalesced with it: one
+    // provider round trip, never two.
+    expect(sendMessage.mock.calls.filter((call) => call[0] === 'TRANSLATE')).toHaveLength(1);
+    overlay.remove();
   });
 });

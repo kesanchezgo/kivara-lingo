@@ -178,6 +178,14 @@ export interface TranslateResponse {
   provider?: string;
   cached?: boolean;
   error?: string;
+  /**
+   * True when the failure is likely to clear on its own (network error,
+   * timeout, 429, 5xx). The dual caption uses this to RETRY a failed line with
+   * a growing backoff while keeping its row reserved — a transient provider
+   * hiccup must not settle the line as empty and drop the second caption. A
+   * non-transient failure (misconfiguration, an empty answer) releases the row.
+   */
+  transient?: boolean;
 }
 
 export interface TtsSpeakRequest {

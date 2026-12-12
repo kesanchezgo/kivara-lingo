@@ -30,6 +30,7 @@
     "*://*.nflxvideo.net/*",
     "*://*.primevideo.com/*",
     "*://*.youtube.com/*",
+    "https://translate.googleapis.com/*",
     "http://127.0.0.1:8765/*",
     "http://127.0.0.1/*",
     "http://[::1]:8765/*",

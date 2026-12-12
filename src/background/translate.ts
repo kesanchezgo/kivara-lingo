@@ -207,7 +207,7 @@ export async function translateText(req: TranslateRequest): Promise<TranslateRes
   // 3. Decide which mode we're in and execute.
   let result:
     | { ok: true; translatedText: string; provider: TranslateProvider; attempted?: ChainStep[] }
-    | { ok: false; error: string; provider: TranslateProvider; attempted?: ChainStep[] };
+    | { ok: false; error: string; provider: TranslateProvider; attempted?: ChainStep[]; transient?: boolean };
   if (settings.mode === 'single') {
     if (settings.provider === 'offline') {
       return {
@@ -219,7 +219,7 @@ export async function translateText(req: TranslateRequest): Promise<TranslateRes
     const r = await callOne(settings.provider, text, req.sourceLang, target, settings);
     result = r.ok
       ? { ok: true, translatedText: r.translatedText, provider: r.provider }
-      : { ok: false, error: r.error, provider: r.provider };
+      : { ok: false, error: r.error, provider: r.provider, transient: r.transient };
   } else {
     const chain = buildChain(settings);
     if (chain.length === 0) {
@@ -279,6 +279,10 @@ export async function translateText(req: TranslateRequest): Promise<TranslateRes
           error: r.error,
           provider: 'offline',
           attempted: r.attempted,
+          // The whole chain failed: the failure is transient (worth a retry)
+          // only when EVERY provider that was tried failed transiently — a
+          // misconfiguration or a hard rejection would just fail again.
+          transient: r.attempted.length > 0 && r.attempted.every((step) => step.transient === true),
         };
   }
 
@@ -311,5 +315,10 @@ export async function translateText(req: TranslateRequest): Promise<TranslateRes
     };
   }
 
-  return { ok: false, error: result.error, provider: result.provider };
+  return {
+    ok: false,
+    error: result.error,
+    provider: result.provider,
+    transient: result.transient,
+  };
 }
