@@ -1551,9 +1551,10 @@ export function SubtitleOverlay({
             fontFamily: 'var(--kvl-font-sans)',
             textShadow,
             transform: learning ? 'scale(1.025)' : 'scale(1)',
-            boxShadow: learning
-              ? '0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.1)'
-              : 'none',
+            // The prototype's own hover shadow, verbatim: the plate lifts with
+            // one soft, low shadow (`0 16px 36px -8px rgba(0,0,0,0.72)`); ours
+            // had invented a two-layer one.
+            boxShadow: learning ? '0 16px 36px -8px rgba(0, 0, 0, 0.72)' : 'none',
             // PR #173: cero backdrop-filter sobre el <video> DRM — la
             // legibilidad la dan hoverBgOpacity + boxShadow.
           }}
