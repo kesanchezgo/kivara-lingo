@@ -300,54 +300,57 @@ describe('TranscriptRail', () => {
   it('paints the translation of a long two-line cue from the shared cache in the first commit', () => {
     const line1 = 'These days, Nicola';
     const line2 = "won't give up travel.";
-    rememberTranslation(line1, 'en', 'es', { ok: true, translatedText: 'Estos días, Nicola' } as never);
-    rememberTranslation(line2, 'en', 'es', { ok: true, translatedText: 'no renuncia a viajar.' } as never);
+    // ONE unit per cue — the prototype's `Cue.native` is a single string, and it
+    // is the very text the plate reads (the cache key collapses the wrap).
+    rememberTranslation(`${line1} ${line2}`, 'en', 'es', {
+      ok: true,
+      translatedText: 'Estos días, Nicola no renuncia a viajar.',
+    } as never);
     const longCue: SubtitleCue[] = [
       { id: 'x', start: 0, end: 3000, text: `${line1}\n${line2}`, language: 'en' },
     ];
     const { container } = render(<TranscriptRail {...props({ cues: longCue })} />);
     const gloss = container.querySelector('[data-kvl-native]');
-    expect(gloss?.textContent).toBe('Estos días, Nicola\nno renuncia a viajar.');
-    // Warmed per member line: nothing left to fetch.
+    expect(gloss?.textContent).toBe('Estos días, Nicola no renuncia a viajar.');
+    // Warm: nothing left to fetch.
     expect(sendMessage).not.toHaveBeenCalled();
   });
 
-  it('uses the per-member-line cache keys the plate reads, not the joined cue text', () => {
+  it('reads the SAME cue unit the plate does — a stale per-line key no longer answers the row', () => {
     const longCue: SubtitleCue[] = [
       { id: 'x', start: 0, end: 3000, text: 'First long half\nSecond long half', language: 'en' },
     ];
-    // A JOINED-key entry is what the plate never reads — the rail must not
-    // either (the PR #176 mismatch, pinned for the rail).
-    rememberTranslation('First long half Second long half', 'en', 'es', {
+    // The per-member-line keys an older build wrote are not what either surface
+    // reads any more: the row stays empty instead of painting half a sentence
+    // under the other half of the cue.
+    rememberTranslation('First long half', 'en', 'es', {
       ok: true,
-      translatedText: 'junta',
+      translatedText: 'primera',
     } as never);
     const { container } = render(<TranscriptRail {...props({ cues: longCue })} />);
     expect(container.querySelector('[data-kvl-native]')).toBeNull();
   });
 
-  it('warms a cold line once per member line and paints it when the answer lands', async () => {
+  it('warms a cold cue ONCE (not per caption line) and paints it when the answer lands', async () => {
     const resolvers: Array<(value: unknown) => void> = [];
     sendMessage.mockImplementation(() => new Promise((resolve) => { resolvers.push(resolve); }));
     const longCue: SubtitleCue[] = [
       { id: 'x', start: 0, end: 3000, text: 'First half\nSecond half', language: 'en' },
     ];
     const { container } = render(<TranscriptRail {...props({ cues: longCue })} />);
-    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
     expect((sendMessage.mock.calls.map((call) => (call[1] as { text: string }).text))).toEqual([
-      'First half',
-      'Second half',
+      'First half Second half',
     ]);
     // No premature gloss while the answer is in flight.
     expect(container.querySelector('[data-kvl-native]')).toBeNull();
 
     await act(async () => {
-      resolvers[0]?.({ ok: true, translatedText: 'Primera' });
-      resolvers[1]?.({ ok: true, translatedText: 'Segunda' });
+      resolvers[0]?.({ ok: true, translatedText: 'Primera y segunda' });
       await Promise.resolve();
     });
     await waitFor(() =>
-      expect(container.querySelector('[data-kvl-native]')?.textContent).toBe('Primera\nSegunda'),
+      expect(container.querySelector('[data-kvl-native]')?.textContent).toBe('Primera y segunda'),
     );
   });
 

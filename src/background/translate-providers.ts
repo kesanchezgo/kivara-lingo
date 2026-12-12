@@ -3,6 +3,7 @@
 import type { TranslateProvider, TranslateSettings } from '../shared/types';
 import { t } from '../shared/i18n/sw';
 import { readBodyBounded } from '../shared/net-guard';
+import { isEchoTranslation } from '../shared/translation-echo';
 
 export interface ProviderResult {
   ok: true;
@@ -252,7 +253,7 @@ export async function callGoogleFree(
     const json = await readBounded(res, (t) => JSON.parse(t) as unknown);
     const translated = readGoogleWebSegments(json);
     if (!translated) return { ok: false, error: 'Google web empty response', provider: 'google' };
-    return { ok: true, translatedText: translated, provider: 'google' };
+    return guardEcho({ ok: true, translatedText: translated, provider: 'google' }, text);
   } catch (err) {
     return {
       ok: false,
@@ -477,6 +478,38 @@ async function callLingva(
  * `translate.ts` *before* we even consider hitting a provider.
  */
 export async function callOne(
+  provider: TranslateProvider,
+  text: string,
+  source: string,
+  target: string,
+  settings: TranslateSettings,
+): Promise<ProviderResult | ProviderError> {
+  const result = await callRaw(provider, text, source, target, settings);
+  return guardEcho(result, text);
+}
+
+/**
+ * The echo guard for EVERY provider, not just MyMemory (which carries its own,
+ * older check): a step whose answer is the source text handed back — bare or
+ * with a language label in front (`«es» …`) — is a FAILURE, so the chain falls
+ * through to the next provider instead of caching the source as its own
+ * translation. Definitive, not transient: the same request hands back the same
+ * echo.
+ */
+function guardEcho(
+  result: ProviderResult | ProviderError,
+  text: string,
+): ProviderResult | ProviderError {
+  if (!result.ok) return result;
+  if (!isEchoTranslation(result.translatedText, text)) return result;
+  return {
+    ok: false,
+    error: t('translate.echoedSource', { provider: result.provider }),
+    provider: result.provider,
+  };
+}
+
+async function callRaw(
   provider: TranslateProvider,
   text: string,
   source: string,

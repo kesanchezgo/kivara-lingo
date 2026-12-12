@@ -77,7 +77,6 @@ function setTranslation(mode: 'visible' | 'blur' | 'hidden'): void {
 }
 
 const dual = () => document.querySelector<HTMLElement>('[data-kivara-dual]');
-const blocks = () => Array.from(dual()?.querySelectorAll(':scope > span.block') ?? []);
 const pending = () => dual()?.hasAttribute('data-kivara-dual-pending') ?? false;
 
 describe('dual caption: empty answers and late fills', () => {
@@ -106,7 +105,7 @@ describe('dual caption: empty answers and late fills', () => {
     expect(pending()).toBe(false);
   });
 
-  it('after a spent retry releases the row and keeps no phantom blank block', async () => {
+  it('after a spent retry releases the row and keeps no phantom blank paragraph', async () => {
     setTranslation('visible');
     const line1 = 'first member line here';
     const line2 = 'second member line here';
@@ -114,22 +113,21 @@ describe('dual caption: empty answers and late fills', () => {
     sendMessage.mockImplementation(() => new Promise((res) => { resolvers.push(res); }));
 
     render(overlay({ id: 'c0', text: `${line1}\n${line2}` }));
+    // ONE request for the whole cue, never one per caption line.
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolvers[0]?.({ ok: true, translatedText: '' });
+      await Promise.resolve();
+    });
+    // The empty answer is retried once.
     expect(sendMessage).toHaveBeenCalledTimes(2);
     await act(async () => {
-      resolvers[0]?.({ ok: true, translatedText: 'primera' });
-      resolvers[1]?.({ ok: true, translatedText: '' });
+      resolvers[1]?.({ ok: true, translatedText: '' }); // retry also empty
       await Promise.resolve();
     });
-    // The failed line is retried once (its own line only — line 1 is cached).
-    expect(sendMessage).toHaveBeenCalledTimes(3);
-    await act(async () => {
-      resolvers[2]?.({ ok: true, translatedText: '' }); // retry also empty
-      await Promise.resolve();
-    });
-    // Reservation released: only the good line is painted, no blank block.
+    // Reservation released: no blank paragraph left under the primary.
     expect(pending()).toBe(false);
-    expect(blocks()).toHaveLength(1);
-    expect(dual()?.textContent).toContain('primera');
+    expect(dual()).toBeNull();
   });
 
   it('repaints when another caller (the rail) fills the on-screen line late', async () => {

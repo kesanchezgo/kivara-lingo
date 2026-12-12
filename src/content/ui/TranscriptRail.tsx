@@ -79,7 +79,7 @@ import { SentenceExplain } from './SentenceExplain';
 import { QUICK_SPEEDS } from '../platform-adapters/playback';
 import { usePlaybackTimeMs } from './useStudyPlayback';
 import { takeSwitchFocus } from './column-switch-focus';
-import { cueTranslationLines } from './cue-lines';
+import { cueTranslationText } from './cue-lines';
 import {
   coalesceTranslation,
   readTranslation,
@@ -493,9 +493,13 @@ export function TranscriptRail(props: TranscriptRailProps) {
     () => alignNativeLines(cues, nativeCues ?? []),
     [cues, nativeCues],
   );
-  /** The cache/translation unit of each line's text: one entry per member line. */
-  const memberLinesByCue = useMemo(
-    () => cues.map((cue) => cueTranslationLines(cue.text)),
+  /**
+   * The cache/translation unit of each cue: ONE entry per cue (the prototype's
+   * `Cue.native` is a single string), so the row reads — and the warmer below
+   * requests — exactly what the video plate does.
+   */
+  const unitByCue = useMemo(
+    () => cues.map((cue) => cueTranslationText(cue.text)),
     [cues],
   );
   const cacheVersion = useSyncExternalStore(
@@ -514,25 +518,24 @@ export function TranscriptRail(props: TranscriptRailProps) {
       const platform = platformNative[index];
       if (platform) return platform;
       if (!mtPossible) return null;
-      const members = memberLinesByCue[index] ?? [];
-      if (members.length === 0) return null;
-      const values = members.map((line) => readTranslation(line, lang, nativeLang));
-      if (!values.some(Boolean)) return null;
-      // One `<p>` with `whitespace-pre-line`: keep the member-line breaks the
-      // plate keeps, so a wrapped cue reads as two lines here too.
-      return values.map((value) => value ?? '').join('\n');
+      const unit = unitByCue[index];
+      if (!unit) return null;
+      // ONE paragraph with `whitespace-pre-line`, exactly like the prototype:
+      // the file's own breaks survive, natural wrapping does the rest.
+      return readTranslation(unit, lang, nativeLang);
     });
     // `cacheVersion` is the signal that a translation landed anywhere; the
     // fresh read is what actually refreshes the row.
-  }, [cues, platformNative, memberLinesByCue, lang, nativeLang, cacheVersion]);
+  }, [cues, platformNative, unitByCue, lang, nativeLang, cacheVersion]);
 
   /**
-   * Warm the lines the learner is reading: the active cue and a small window
-   * around it. Bounded on purpose — the rail renders every cue of the episode,
-   * and translating all ~900 in one burst would hammer the provider. Requests
-   * share the cache and the in-flight coalescing with the plate and the App
-   * prefetch, so a line either side already asked for costs no second round
-   * trip. With the platform's own translated track there is nothing to fetch.
+   * Warm the cues the learner is reading: the active one and a small window
+   * around it, ONE request per cue. Bounded on purpose — the rail renders every
+   * cue of the episode, and translating all ~900 in one burst would hammer the
+   * provider. Requests share the cache and the in-flight coalescing with the
+   * plate and the App prefetch, so a cue either side already asked for costs no
+   * second round trip. With the platform's own translated track there is
+   * nothing to fetch.
    */
   useEffect(() => {
     if (translation === 'hidden') return;
@@ -546,12 +549,11 @@ export function TranscriptRail(props: TranscriptRailProps) {
     const seen = new Set<string>();
     const units: string[] = [];
     for (let index = from; index <= to; index += 1) {
-      for (const line of memberLinesByCue[index] ?? []) {
-        if (seen.has(line)) continue;
-        seen.add(line);
-        if (readTranslation(line, lang, nativeLang) !== null) continue;
-        units.push(line);
-      }
+      const unit = unitByCue[index];
+      if (!unit || seen.has(unit)) continue;
+      seen.add(unit);
+      if (readTranslation(unit, lang, nativeLang) !== null) continue;
+      units.push(unit);
     }
     if (units.length === 0) return;
     let cancelled = false;
@@ -584,7 +586,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     return () => {
       cancelled = true;
     };
-  }, [cues, activeIndex, translation, lang, nativeLang, platformNative, memberLinesByCue]);
+  }, [cues, activeIndex, translation, lang, nativeLang, platformNative, unitByCue]);
 
   const searchHits = useMemo(
     () =>
