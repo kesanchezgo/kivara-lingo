@@ -51,6 +51,16 @@ function buildHideStyle(css: string): HTMLStyleElement | null {
   return style;
 }
 
+/**
+ * How long a line stays on screen after it ended, while the video is PAUSED.
+ *
+ * The auto-pause parks the player a few milliseconds past the cue's end (one
+ * 50 ms tick), and the prototype keeps that line visible while the learner
+ * reads it. Three seconds covers that instant plus a pause taken right after a
+ * line; anything further away is a seek and must not resurrect a stale line.
+ */
+const HELD_CUE_WINDOW_MS = 3000;
+
 export function createInterceptedAdapter(opts: InterceptedAdapterOptions): SubtitleSource {
   const listeners: CueListener[] = [];
   let track: InterceptedTrack | null = null;
@@ -59,6 +69,8 @@ export function createInterceptedAdapter(opts: InterceptedAdapterOptions): Subti
   let hideStyle: HTMLStyleElement | null = null;
   let lastVideo: HTMLVideoElement | null = null;
   let pollHandle: number | null = null;
+  /** The last cue the playhead actually entered, for the paused hold below. */
+  let heldCue: SubtitleCue | null = null;
   /** F6: subscribers of the full track. */
   const trackCueListeners: Array<(cues: SubtitleCue[]) => void> = [];
 
@@ -107,7 +119,28 @@ export function createInterceptedAdapter(opts: InterceptedAdapterOptions): Subti
       }
       return;
     }
-    const cue = pickCueAt(video.currentTime * 1000);
+    const at = video.currentTime * 1000;
+    const direct = pickCueAt(at);
+    if (direct) heldCue = direct;
+    /**
+     * A PAUSED player keeps the line it just played — the prototype's rule.
+     *
+     * Measured on the owner's Netflix with «Auto-pausa» on: the player parks a
+     * few milliseconds PAST the cue's end, and that instant belongs to no cue
+     * (a headline gap between lines is normal in a TTML), so the plate — with
+     * its translation — disappeared exactly when it had to be read. The
+     * prototype never blanks: `cueIndexAt(time)` answers the last cue whose
+     * START has passed, so at the auto-pause instant the line you just heard is
+     * still on screen.
+     *
+     * The hold is bounded: it only applies while paused, only for the cue that
+     * just ended (within `HELD_CUE_WINDOW_MS`), and a jump further away — a
+     * seek, a different scene — never resurrects a stale line.
+     */
+    const held = video.paused && heldCue && at >= heldCue.end && at - heldCue.end <= HELD_CUE_WINDOW_MS
+      ? heldCue
+      : null;
+    const cue = direct ?? held;
     if (cue?.id !== lastEmittedId) {
       activeCue = cue;
       lastEmittedId = cue?.id ?? null;
