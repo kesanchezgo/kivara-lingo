@@ -98,6 +98,18 @@ export function extractTrackUrl(track: unknown): string | null {
       if (url) return url;
     }
   }
+  // The PLAYBACK SESSION's hydrated track (not the manifest) carries the
+  // SIGNED CDN URL here: `urls: [{ cdnId, url }]`. Only the SELECTED track has
+  // it — which is exactly what the native-track hydration reads once it has
+  // asked the player for the target language.
+  const urls = t.urls;
+  if (Array.isArray(urls)) {
+    for (const entry of urls) {
+      if (typeof entry === 'string' && entry) return entry;
+      const url = (entry as Record<string, unknown> | null)?.url;
+      if (typeof url === 'string' && url) return url;
+    }
+  }
   const direct = t.url ?? t.downloadUrl;
   return typeof direct === 'string' && direct ? direct : null;
 }

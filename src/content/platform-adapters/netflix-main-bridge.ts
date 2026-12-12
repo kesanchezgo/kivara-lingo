@@ -195,6 +195,25 @@ export function syncNetflixManifestThroughMainWorld(timeoutMs = DEFAULT_TIMEOUT_
   return playbackCommand({ cmd: 'subtitles', action: 'syncManifest' }, timeoutMs).then(() => undefined);
 }
 
+/**
+ * Ask the player to hydrate the NATIVE-language track and read its TTML.
+ *
+ * Netflix signs the CDN URL of the SELECTED track only, and the interceptable
+ * manifest ships no URL per track (measured: four `es` tracks, `ttDownloadUrl:
+ * ""`). The MAIN world therefore selects the target track for a moment, reads
+ * the signed URL, downloads the TTML and puts the user's track back, publishing
+ * the result as the AUXILIARY native line (never as a source caption).
+ */
+export function hydrateNativeTrackThroughMainWorld(
+  lang: string,
+  timeoutMs = 6000,
+): Promise<{ url?: boolean; bytes?: number; already?: boolean } | undefined> {
+  return playbackCommand<{ url?: boolean; bytes?: number; already?: boolean }>(
+    { cmd: 'subtitles', action: 'hydrateNative', lang },
+    timeoutMs,
+  );
+}
+
 export function listEpisodesThroughMainWorld(
   timeoutMs = DEFAULT_TIMEOUT_MS,
 ): Promise<import('./netflix-episodes').NetflixEpisodesCatalog | null> {

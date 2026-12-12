@@ -327,8 +327,19 @@ declare global {
     if (detectSubtitleKind(url, body) === null && !looksLikeDashManifest(body, url)) {
       return;
     }
+    // The native-track hydration asks the player for the target-language track
+    // and reads its TTML itself, to publish it as the AUXILIARY line. That same
+    // response must never ALSO travel as a source caption, or the line on
+    // screen would switch languages for the length of the hydration.
+    if (hydratingUrl && url === hydratingUrl) return;
     postCues(url, body);
   }
+
+  /**
+   * The URL the native-track hydration is reading right now, set only while
+   * that read is in flight (see the `hydrateNative` action below).
+   */
+  let hydratingUrl: string | null = null;
 
   const origFetch = window.fetch;
   window.fetch = async function patchedFetch(...args: Parameters<typeof fetch>): Promise<Response> {
@@ -864,6 +875,195 @@ declare global {
             ),
           );
         })();
+        return;
+      }
+      /**
+       * Hydrate the NATIVE-language track so the second caption line can be the
+       * platform's OWN subtitle instead of a machine translation.
+       *
+       * Netflix signs the TTML URL of the SELECTED track only
+       * (`…tracks.timedTextTrack.urls`), and the manifest we can intercept
+       * ships no URL per track — measured on a live page: four `es` tracks,
+       * `ttDownloadUrl: ""` on every one of them. So we ask the player for it:
+       * select the target-language track for a moment, read the signed URL the
+       * session hydrates, fetch the TTML (MAIN-world ORIG fetch, the same rule
+       * the manifest flow follows) and put the user's track back. The body goes
+       * to the bus as the AUXILIARY native line, never as a source caption.
+       *
+       * The switch is invisible: Kivara hides the platform's own caption layer,
+       * and it is asked for while the video is PAUSED (Netflix paints no
+       * caption of its own while paused either).
+       */
+      if (data.action === 'hydrateNative') {
+        const wanted = String(data.lang ?? '').toLowerCase().split(/[-_]/)[0];
+        type HydrationTrack = {
+          trackId?: string;
+          bcp47?: string;
+          displayName?: string;
+          isNoneTrack?: boolean;
+          isForcedNarrative?: boolean;
+          isImageBased?: boolean;
+          rawTrackType?: string;
+          urls?: unknown;
+        };
+        const list = tracks as unknown as HydrationTrack[];
+        const candidate = list
+          .filter((track) => track
+            && (track.bcp47 ?? '').split(/[-_]/)[0].toLowerCase() === wanted
+            && !track.isNoneTrack
+            && !track.isForcedNarrative
+            && !track.isImageBased)
+          // Plain SUBTITLES first: a CLOSEDCAPTIONS track carries sound
+          // descriptions (`[door slams]`) a translation should not show.
+          .sort((a, b) => (a.rawTrackType === 'SUBTITLES' ? 0 : 1) - (b.rawTrackType === 'SUBTITLES' ? 0 : 1))[0];
+        if (!candidate?.trackId) {
+          reply(false, 'no native track for that language');
+          return;
+        }
+        /**
+         * The track the PLAYBACK SESSION is actually pulling.
+         *
+         * Measured on a live page: `session.getTimedTextTrack()` answers the
+         * player's PUBLIC descriptor (`trackId`, `bcp47`, `displayName`, …) and
+         * NEVER carries the signed URL; the URL lives in the playgraph's own
+         * track object (`…playback.tracks.timedTextTrack.urls`, three entries
+         * for the selected language). Reading the public one is why the first
+         * version of this action always came back empty-handed.
+         */
+        const readPlaygraphTrack = (): HydrationTrack | null => {
+          try {
+            const graph = (session as unknown as {
+              playgraphManager?: {
+                playbackStrategy?: {
+                  segmentManager?: {
+                    currSession?: {
+                      player?: {
+                        playback?: { tracks?: { timedTextTrack?: unknown } };
+                      };
+                    };
+                  };
+                };
+              };
+            }).playgraphManager?.playbackStrategy?.segmentManager?.currSession?.player?.playback;
+            const track = graph?.tracks?.timedTextTrack;
+            return track && typeof track === 'object' ? (track as HydrationTrack) : null;
+          } catch {
+            return null;
+          }
+        };
+        const readSelected = (): HydrationTrack | null => {
+          const graph = readPlaygraphTrack();
+          if (graph?.trackId) return graph;
+          try {
+            return (session.getTimedTextTrack?.() ?? null) as HydrationTrack | null;
+          } catch {
+            return null;
+          }
+        };
+        const previous = readSelected();
+        if ((previous?.bcp47 ?? '').split(/[-_]/)[0].toLowerCase() === wanted) {
+          // The player is already ON the native track. If its signed URL is
+          // hydrated there is nothing to switch: read it as it is.
+          const hydrated = extractTrackUrl(previous);
+          if (!hydrated) {
+            reply(true, undefined, { already: true, url: false });
+            return;
+          }
+        }
+        const select = (track: HydrationTrack): void => {
+          // Object first, id second: builds differ on which one they accept.
+          try { session.setTimedTextTrack?.(track as unknown as string); } catch { /* try the id */ }
+          if (readSelected()?.trackId !== track.trackId && track.trackId) {
+            try { session.setTimedTextTrack?.(track.trackId as string); } catch { /* give up */ }
+          }
+        };
+        // The handler itself is synchronous (the bus answers over postMessage),
+        // so the hydration runs as its own task and replies when it is done.
+        void (async () => {
+        if ((previous?.bcp47 ?? '').split(/[-_]/)[0].toLowerCase() !== wanted) select(candidate);
+        // The signed URL lands with the hydration (a few hundred ms) — but only
+        // while the player is actually pulling that track, so the caller asks
+        // during playback. A throw while reading must NOT strand the loop: the
+        // restore below is what puts the user's own track back, and it has to
+        // run whatever happened here.
+        const readHydratedUrl = (): string | null => {
+          const selected = readSelected();
+          return selected && selected.trackId === candidate.trackId
+            ? extractTrackUrl(selected)
+            : null;
+        };
+        let url: string | null = null;
+        try {
+          for (let tries = 0; tries < 50 && !url; tries += 1) {
+            url = readHydratedUrl();
+            if (!url) await new Promise((resolve) => window.setTimeout(resolve, 100));
+          }
+        } catch {
+          url = null;
+        }
+        let body: string | null = null;
+        if (url) {
+          hydratingUrl = url;
+          try {
+            const res = await origFetch.call(window, url);
+            if (res.ok) body = await res.text();
+          } catch {
+            body = null; // the bus keeps its machine-translation fallback
+          }
+        }
+        // Put the user's own track back — but only while OURS is still the
+        // selected one, so a manual change during the window is never undone.
+        // The source-language track is the fallback when the previous selection
+        // could not be read: leaving the user on the native track would change
+        // the line they are studying.
+        const restoreTo = previous
+          ?? list.find((track) => (track.bcp47 ?? '').split(/[-_]/)[0].toLowerCase() === 'en')
+          ?? null;
+        if (restoreTo?.trackId) {
+          // The player debounces rapid switches: the object form can be accepted
+          // and applied a moment LATER, so each attempt is verified against the
+          // session's own track and retried (object, then id) before giving up.
+          for (let attempt = 0; attempt < 3; attempt += 1) {
+            if (readSelected()?.trackId !== candidate.trackId) break;
+            try { session.setTimedTextTrack?.(restoreTo as unknown as string); } catch { /* try the id */ }
+            await new Promise((resolve) => window.setTimeout(resolve, 250));
+            if (readSelected()?.trackId !== candidate.trackId) break;
+            try { session.setTimedTextTrack?.(restoreTo.trackId as string); } catch { /* next round */ }
+            await new Promise((resolve) => window.setTimeout(resolve, 250));
+          }
+        }
+        hydratingUrl = null;
+        if (body) {
+          // Auxiliary publication: `handleNetflixManifest` stores it with
+          // `background: true`, so it answers the dual caption through
+          // `getAltCueAt` and never becomes the source line.
+          const published = [{
+            bcp47: candidate.bcp47,
+            isNoneTrack: false,
+            isForcedNarrative: false,
+            isImageBased: false,
+            ttDownloadUrl: url ?? undefined,
+          }];
+          withNonce(() =>
+            window.postMessage(
+              {
+                source: NETFLIX_MANIFEST_EVENT,
+                tracks: published,
+                nativeBody: body,
+                nativeUrl: url,
+                nonce: currentNonce(),
+              },
+              '*',
+            ),
+          );
+        }
+        reply(true, undefined, { url: !!url, bytes: body?.length ?? 0, restored: previous?.trackId ?? null });
+        })().catch((err) => {
+          // The task ALWAYS answers: a caller waiting on a promise that never
+          // settles would leave the player on the native track for good.
+          hydratingUrl = null;
+          reply(false, err instanceof Error ? err.message : String(err));
+        });
         return;
       }
       if (data.action === 'selectTrack') {
