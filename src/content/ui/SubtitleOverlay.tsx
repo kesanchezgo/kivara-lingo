@@ -1775,14 +1775,14 @@ export function SubtitleOverlay({
               so the answer changes text, never the layout. */}
           {dualVisible && translationVisible && (
             <div
-              // The prototype re-keys this line to replay `kvl-cue-fade` on it.
-              // Here the fade stays OFF: that animation opens at `opacity: 0.42`,
-              // and a sample taken mid-flight fails the WCAG AA contrast check the
-              // a11y spec runs (needs 4.5:1). The line still fades in through
-              // `transition-opacity`, and the plate above it carries the cue fade.
+              // The prototype re-keys this line on its own text so the cue fade
+              // replays for the translation too (`kvl-cue-fade`, 140 ms from
+              // 42 %): the second line arrives with its own entrance instead of
+              // appearing fully formed under an already-settled primary.
+              key={nativeLine}
               data-kivara-dual=""
               data-kivara-dual-pending={dualPending ? '' : undefined}
-              className="mt-1 w-full text-[0.62em] font-normal tracking-[-0.005em] leading-snug transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
+              className="kvl-cue-fade mt-1 w-full text-[0.62em] font-normal tracking-[-0.005em] leading-snug transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
               style={{
                 // The prototype's rule, literally: the file's own breaks survive
                 // only with `keepNativeLineBreaks`. A turn break can survive even

@@ -96,7 +96,7 @@ describe('segunda línea · un párrafo, como el mock', () => {
     render(<div data-popover-boundary><SubtitleOverlay {...overlayProps('Primary line')} /></div>);
 
     const line = dual()!;
-    for (const cls of ['mt-1', 'text-[0.62em]', 'font-normal', 'tracking-[-0.005em]', 'leading-snug', 'overflow-hidden', 'max-h-20']) {
+    for (const cls of ['kvl-cue-fade', 'mt-1', 'text-[0.62em]', 'font-normal', 'tracking-[-0.005em]', 'leading-snug', 'overflow-hidden', 'max-h-20']) {
       expect(line.classList.contains(cls), `el mock usa ${cls}`).toBe(true);
     }
     // `text-zinc-200/85` is the prototype's own ink for this line.

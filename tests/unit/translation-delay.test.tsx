@@ -215,8 +215,11 @@ describe('dual caption timing', () => {
       resolve({ ok: true, translatedText: 'Toda la frase traducida de una vez' });
       await Promise.resolve();
     });
-    expect(row.textContent).toContain('Toda la frase traducida de una vez');
-    expect(row.hasAttribute('data-kivara-dual-pending')).toBe(false);
+    // The row is re-keyed on its own text (the prototype replays `kvl-cue-fade`
+    // for the translation), so the node captured BEFORE the answer is gone: read
+    // the live one.
+    expect(dual()?.textContent).toContain('Toda la frase traducida de una vez');
+    expect(dual()?.hasAttribute('data-kivara-dual-pending')).toBe(false);
     expect(blocks()).toBe(1);
     expect(plate?.querySelector(':scope > span')?.textContent, 'the primary line never moves').toBe(primaryBefore);
   });
