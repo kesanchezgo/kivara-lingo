@@ -996,8 +996,18 @@ export function SubtitleOverlay({
     if (tagged.trim()) return tagged;
     return cachedTranslation ?? '';
   }, [nativeAltText, dualWanted, mtLine, dualUnit, cachedTranslation]);
-  // The line is still owed but not here yet: HOLD its place (blank) so the
-  // answer does not re-layout the intrinsically-sized, vertically-centred plate.
+  /**
+   * The line is still owed but not here yet: HOLD its place (blank) so the
+   * answer cannot re-layout the intrinsically-sized, vertically-centred plate.
+   *
+   * This ONLY happens in the machine-translation FALLBACK: when the platform
+   * hands us its own subtitles (Netflix hydration, YouTube `tlang`, DASH/MPD,
+   * or any alt track), the second line is DATA of the same cue — `getAltCueAt`
+   * answers synchronously, so both lines are born in the same commit, exactly
+   * like the prototype's `Cue.native`, and this row is never reserved. The
+   * reservation exists for the case where there is no native track and a
+   * provider has to answer over the network.
+   */
   const dualPending = dualWanted && expiredKey !== cueToken && !nativeLine.trim();
   // The row is drawn while it is owed (blank) or as soon as it has text: a
   // released reservation with nothing to show is a line the provider
@@ -1271,6 +1281,14 @@ export function SubtitleOverlay({
    * for the second line (an invention of ours, `dualAlign`) put the translation
    * on a different axis from the line above it whenever the two tracks declared
    * different alignment — the owner's «no respeta la alineación configurada».
+   *
+   * The one place the FUNCTIONAL reading wins over the mock's literal `left`:
+   * the setting itself promises «Mantiene … la alineación del archivo de
+   * subtítulos», and the file's real alignment is data the prototype does not
+   * have (its cues carry no alignment). So the cue's own `align` is read, and
+   * BOTH lines take it — the mock's rule is the shared axis, not the literal
+   * value. (Owner's call, 2026-12-12: «esto es funcional, se mantiene la
+   * alineación del archivo».)
    */
   const plateAlign = alignFor(cue?.align);
 
