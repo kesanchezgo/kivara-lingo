@@ -15,7 +15,8 @@ import { listSubtitleTracks, mediaThroughMainWorld, listEpisodesThroughMainWorld
 import { switchSubtitleToLanguage } from './subtitle-switch';
 import { createSubtitleTrackWatcher } from './subtitle-track-watcher';
 import { getTrackByLanguage, onTrack } from './intercepted-bus';
-import { syncNetflixManifestThroughMainWorld } from './netflix-main-bridge';
+import { hydrateNativeTrackThroughMainWorld, syncNetflixManifestThroughMainWorld } from './netflix-main-bridge';
+import { createNativeTrackHydrator } from './native-track-hydration';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { devLog } from '../../shared/logger';
 import { getDomMediaInfo } from './media-info';
@@ -327,6 +328,39 @@ export function createNetflixAdapter(): SubtitleSource {
     if (getTrackByLanguage(targetPrimary)) return;
     void syncNetflixManifestThroughMainWorld().catch(() => {});
   };
+  /**
+   * El subtítulo del STREAM es la fuente principal de la segunda línea; la
+   * traducción es el respaldo. El manifest no trae la URL de la pista nativa,
+   * así que se la pedimos al reproductor (ver `native-track-hydration`): hasta
+   * que llegue, la línea cae a la cadena de traducción.
+   */
+  const hydrator = createNativeTrackHydrator({
+    sourceLanguage: () => useKivaraStore.getState().translate.sourceLang || 'en',
+    targetLanguage: () => useKivaraStore.getState().translate.targetLanguage || 'es',
+    hasNativeTrack: (primary) => !!getTrackByLanguage(primary),
+    isPaused: () => {
+      const video = findNetflixVideo();
+      return !video || video.paused;
+    },
+    currentTimeMs: () => {
+      const video = findNetflixVideo();
+      return Math.round((video?.currentTime ?? 0) * 1000);
+    },
+    hydrate: (primary) => hydrateNativeTrackThroughMainWorld(primary).catch(() => undefined),
+    enabled: () => useKivaraStore.getState().enabled !== false,
+    log: (...args) => devLog('netflix', 'native track', ...args),
+  });
+  let hydrationTimer: number | null = null;
+  /** Late la hidratación hasta que el reproductor esté asentado (ver arriba). */
+  const armNativeHydration = () => {
+    hydrationTimer = window.setInterval(() => {
+      const settled = hydrator.tick();
+      if (settled && hydrationTimer !== null) {
+        window.clearInterval(hydrationTimer);
+        hydrationTimer = null;
+      }
+    }, 1500);
+  };
   // PR #177: ZERO Cadmium traffic at t = 0. Netflix is still negotiating the
   // stream (the <video> has no metadata yet); a bridge command here lands in
   // the middle of the player's own boot and stalls the video load. Wait for
@@ -353,6 +387,7 @@ export function createNetflixAdapter(): SubtitleSource {
     video.addEventListener('canplay', arm, { once: true });
   };
   armDeferredNativeTrack();
+  armNativeHydration();
   return {
     ...adapter,
     // PR #172: a track chosen in OUR menu must survive the automatic switch.
@@ -365,6 +400,7 @@ export function createNetflixAdapter(): SubtitleSource {
     },
     destroy() {
       if (manifestSyncTimer !== null) window.clearTimeout(manifestSyncTimer);
+      if (hydrationTimer !== null) window.clearInterval(hydrationTimer);
       if (settleListener !== null) {
         findNetflixVideo()?.removeEventListener('loadedmetadata', settleListener);
         findNetflixVideo()?.removeEventListener('canplay', settleListener);
