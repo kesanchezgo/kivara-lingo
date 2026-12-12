@@ -206,8 +206,17 @@ async function callGoogle(
  * lingva.ml 403, translate.plausibility.cloud 502, lingva.lunar.icu an expired
  * certificate, anonymous LibreTranslate failing too. The bilingual line then
  * vanished with no error the user could act on. This endpoint answered the
- * exact on-screen sentence — `Access-Control-Allow-Origin: *`, so the worker
- * reaches it with no host grant — and it needs no key.
+ * exact on-screen sentence — `Access-Control-Allow-Origin: *` — and it needs
+ * no key.
+ *
+ * HONESTY: `translate.googleapis.com` is a DIFFERENT origin from the paid
+ * `translation.googleapis.com` and from `translate.google.com`, so the
+ * optional, gesture-granted translate/tts hosts never covered it. A MV3
+ * service-worker fetch still needs the host DECLARED, so it lives in the
+ * manifest's `host_permissions` (one host, no wildcard) rather than in
+ * `optional_host_permissions`: this fallback fires automatically on a failed
+ * chain, where there is no user gesture to request an optional grant from —
+ * declaring it optional would leave the "last resort" permanently dead.
  *
  * It is called ONLY after every configured provider failed (see translate.ts),
  * never ahead of them and never in single mode, where the user chose a
