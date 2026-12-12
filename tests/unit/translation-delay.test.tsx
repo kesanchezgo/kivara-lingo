@@ -215,9 +215,8 @@ describe('dual caption timing', () => {
       resolve({ ok: true, translatedText: 'Toda la frase traducida de una vez' });
       await Promise.resolve();
     });
-    // The row is re-keyed on its own text (the prototype replays `kvl-cue-fade`
-    // for the translation), so the node captured BEFORE the answer is gone: read
-    // the live one.
+    // Read the LIVE row: the answer can land in a fresh node, and a captured
+    // reference would keep pointing at the reserved blank one.
     expect(dual()?.textContent).toContain('Toda la frase traducida de una vez');
     expect(dual()?.hasAttribute('data-kivara-dual-pending')).toBe(false);
     expect(blocks()).toBe(1);

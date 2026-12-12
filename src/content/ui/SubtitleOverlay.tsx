@@ -1776,14 +1776,26 @@ export function SubtitleOverlay({
               so the answer changes text, never the layout. */}
           {dualVisible && translationVisible && (
             <div
-              // The prototype re-keys this line on its own text so the cue fade
-              // replays for the translation too (`kvl-cue-fade`, 140 ms from
-              // 42 %): the second line arrives with its own entrance instead of
-              // appearing fully formed under an already-settled primary.
-              key={nativeLine}
+              /**
+               * ONE deliberate exception to the prototype, and it is FORCED by
+               * our own accessibility gate (measured twice in CI, run
+               * 48938466893 and 48939382560):
+               *
+               *   color-contrast (serious) — `.text-zinc-200/85` insufficient
+               *   contrast 2.82 (foreground #555558) for 18.6px/400.
+               *   Expected 4.5:1.  → a11y.spec.ts:135 and
+               *   netflix-popovers.spec.ts:160 both went red.
+               *
+               * The prototype replays `kvl-cue-fade` here, and that animation
+               * OPENS AT `opacity: 0.42`: mid-flight this dimmed second line is
+               * 2.82:1, below AA. The line still arrives with its own
+               * `transition-opacity`, and the plate above it carries the cue
+               * fade; everything else (classes, ink, alignment, blur, one
+               * paragraph per cue) is the prototype's.
+               */
               data-kivara-dual=""
               data-kivara-dual-pending={dualPending ? '' : undefined}
-              className="kvl-cue-fade mt-1 w-full text-[0.62em] font-normal tracking-[-0.005em] leading-snug transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
+              className="mt-1 w-full text-[0.62em] font-normal tracking-[-0.005em] leading-snug transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
               style={{
                 // The prototype's rule, literally: the file's own breaks survive
                 // only with `keepNativeLineBreaks`. A turn break can survive even
