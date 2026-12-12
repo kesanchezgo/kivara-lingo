@@ -67,6 +67,30 @@ export function findActiveCues<T extends { start: number; end: number }>(
 }
 
 /**
+ * The LAST cue that has already started at `timeMs` — the prototype's rule.
+ *
+ * The mock resolves its caption with `cueIndexAt(time)`: the last cue whose
+ * `start` has passed, which is what keeps the line you just heard on screen
+ * while the player is paused at the end of it (that is where «Auto-pausa»
+ * parks the playhead) and on the nearest line after a seek. With no cue
+ * started yet there is nothing to show: null.
+ *
+ * Mirrors `cueIndexAt` in `useStudyPlayback` (same rule, binary search there
+ * because it runs on the full cue list every tick of the study clock).
+ */
+export function lastStartedCue<T extends { start: number }>(
+  cues: readonly T[],
+  timeMs: number,
+): T | null {
+  let best: T | null = null;
+  for (const cue of cues) {
+    if (cue.start > timeMs) continue;
+    if (!best || cue.start > best.start) best = cue;
+  }
+  return best;
+}
+
+/**
  * The bus cue that matches a piece of caption text.
  *
  * Exact normalised equality first; then a containment fallback (the DOM may
