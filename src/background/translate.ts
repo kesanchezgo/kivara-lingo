@@ -15,6 +15,7 @@ import type { ChainStep } from './translate-providers';
 import { getDB, translationCacheKey } from '../shared/db';
 import { resolveSecret } from '../shared/secret-store';
 import { normalizeTtlDays } from '../shared/cache-ttl';
+import { isEchoTranslation } from '../shared/translation-echo';
 
 let lastCallAt = 0;
 const DEBOUNCE_MS = 200;
@@ -183,14 +184,26 @@ export async function translateText(req: TranslateRequest): Promise<TranslateRes
   try {
     const cached = await getDB().translation_cache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
-      return {
-        ok: true,
-        // Older cached entries may predate the sanitizer — clean on read so
-        // existing users don't have to nuke IndexedDB.
-        translatedText: sanitizeTranslation(cached.translatedText),
-        provider: cacheProvider,
-        cached: true,
-      };
+      // Older cached entries may predate the sanitizer — clean on read so
+      // existing users don't have to nuke IndexedDB.
+      const cleaned = sanitizeTranslation(cached.translatedText);
+      // A stored ECHO is not a translation. This cache is DURABLE, so the
+      // `«es» <source>` rows a provider without an answer produced — and older
+      // builds happily stored — would otherwise be re-served for the whole TTL
+      // (30 days by default) as the caption's second line. Drop the row and
+      // translate for real instead.
+      if (isEchoTranslation(cleaned, text)) {
+        await getDB().translation_cache.delete(cacheKey).catch(() => {
+          /* the stale row is refused either way */
+        });
+      } else {
+        return {
+          ok: true,
+          translatedText: cleaned,
+          provider: cacheProvider,
+          cached: true,
+        };
+      }
     }
   } catch (err) {
     console.warn('[Kivara Lingo] translation cache read failed', err);

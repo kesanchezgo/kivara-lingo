@@ -89,14 +89,19 @@ describe('1 — word card two-row footer', () => {
 });
 
 describe('2 — native subtitle format options', () => {
-  it('honours each surface own alignment when keepNativeAlignment is on', () => {
+  it('honours the cue alignment on BOTH lines when keepNativeAlignment is on', () => {
+    // The prototype states one expression twice — on the plate and on the
+    // translation row — and reads no per-cue alignment of its own: with the
+    // toggle on, both lines take the CUE's alignment. Reading the alt track's
+    // own alignment for the second line put the translation on another axis
+    // when the two tracks disagreed (the owner's report).
     render(<div data-popover-boundary><SubtitleOverlay {...overlayProps()} /></div>);
     const plate = document.querySelector<HTMLElement>('[data-kivara-caption-box]')!;
     const dual = document.querySelector<HTMLElement>('[data-kivara-dual]')!;
     expect(plate).not.toBeNull();
     expect(dual).not.toBeNull();
     expect(plate.style.textAlign).toBe('right');
-    expect(dual.style.textAlign).toBe('left');
+    expect(dual.style.textAlign).toBe('right');
   });
 
   it('applies the line-break toggle to the secondary line too', () => {
@@ -179,6 +184,6 @@ describe('2 — native subtitle format options', () => {
     expect(plate).not.toBeNull();
     expect(dual).not.toBeNull();
     expect(plate.style.textAlign).toBe('right');
-    expect(dual.style.textAlign).toBe('left');
+    expect(dual.style.textAlign).toBe('right');
   });
 });

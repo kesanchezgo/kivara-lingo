@@ -77,7 +77,7 @@ import { useChromeLocal } from '../../ui/hooks/useChromeLocal';
 import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
 import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
-import { cueTranslationLines, prefetchWindowStart, warmCueTranslation } from './cue-lines';
+import { cueTranslationText, prefetchWindowStart, warmCueTranslation } from './cue-lines';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
 const FULLSCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const;
@@ -1265,24 +1265,24 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     // with the active cue left out of every warmer its second line fell a whole
     // provider round trip behind — and never painted when the provider was
     // slower than the cue's life. The slice from `activeIdx` warms the visible
-    // cue TOGETHER WITH the several that follow; the window is PER MEMBER LINE
-    // and runs with a small concurrency cap, because a long cue is exactly the
-    // one the platform split with `<br/>` into two lines. Keys are the same
-    // per-line keys the overlay reads during render (see cueTranslationLines),
-    // so a prefetched cue has both lines in the same commit.
+    // cue TOGETHER WITH the several that follow. Keys are the same cue-text keys
+    // the overlay reads during render (see cueTranslationText), so a prefetched
+    // cue has both lines in the same commit.
     const upcoming = allCues.slice(activeIdx, activeIdx + 7);
     if (upcoming.length === 0) return;
-    // One request per MISSING line, deduped across cues, capped a few at a
+    // One request per MISSING cue text, deduped across cues, capped a few at a
     // time so a burst of long cues cannot fire a dozen simultaneous calls.
+    // ONE unit per cue, never one per caption line: the prototype's secondary
+    // line is one string per cue, and warming per line used to double the round
+    // trips and freeze the platform's wrap into the translation.
     const seen = new Set<string>();
     const units: string[] = [];
     for (const cue of upcoming) {
-      for (const line of cueTranslationLines(cue.text ?? '')) {
-        if (seen.has(line)) continue;
-        seen.add(line);
-        if (readTranslation(line, sourceLang, nativeLang)) continue;
-        units.push(line);
-      }
+      const unit = cueTranslationText(cue.text ?? '');
+      if (!unit || seen.has(unit)) continue;
+      seen.add(unit);
+      if (readTranslation(unit, sourceLang, nativeLang)) continue;
+      units.push(unit);
     }
     if (units.length === 0) return;
     const PREFETCH_CONCURRENCY = 3;

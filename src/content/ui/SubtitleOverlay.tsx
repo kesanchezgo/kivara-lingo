@@ -57,6 +57,7 @@ import { aiConfigured } from '../../shared/ai-configured';
 import { WordPopover } from './WordPopover';
 import { CARD_UNDONE_EVENT, cardKindOf } from './save-actions';
 import { cueLineSpans, cueLineSpansExact, lineIndexOfOffset } from './save-request';
+import { cueTranslationText, normalizeCaptionText } from './caption-text';
 import { markOf, markAttrs, markContainerAttrs } from './wordMarks';
 import type { StudyBinding } from './study';
 import {
@@ -97,33 +98,6 @@ const TRANSLATION_RETRY_DELAYS_MS = [300, 900, 2000];
  * transient retry short.
  */
 const TRANSLATION_HANG_GUARD_MS = 6000;
-
-/** A line that OPENS a speaker's turn: a dialogue dash or a `NAME:` tag. */
-const TURN_LINE = /^[-–—][ \t]*\S|^[\p{Lu}\p{N}][\p{Lu}\p{M}\p{N} .'’&#-]{0,30}:/u;
-
-/**
- * One text rule for BOTH caption surfaces, exactly as in the prototype.
- *
- * `keepNativeLineBreaks` off collapses the track's own wrapping — but a break
- * that starts a SECOND SPEAKER is not wrapping, it is who is talking. Measured
- * on Netflix, one cue holding two turns came out as
- *
- *   -Hands behind your back. You're okay. -Get down. Get down.
- *
- * i.e. two people glued into one sentence, which is also the phrase that got
- * saved. Only those breaks survive; every other one becomes a space.
- */
-export function normalizeCaptionText(text: string, keepBreaks: boolean): string {
-  if (keepBreaks) return text.replace(/\r\n?/g, '\n');
-  return text
-    .split(/\r?\n+/)
-    .map((line) => line.replace(/[ \t]{2,}/g, ' ').trim())
-    .filter(Boolean)
-    // The separator is the break itself when a turn opens, a space otherwise:
-    // joining with a space first would leave one before the newline.
-    .map((line, index) => (index === 0 ? line : `${TURN_LINE.test(line) ? '\n' : ' '}${line}`))
-    .join('');
-}
 
 export interface SubtitleOverlayProps {
   subtitleStyles: SubtitleStyles;
@@ -810,24 +784,25 @@ export function SubtitleOverlay({
   const nativeAltText = altCue
     ? normalizeCaptionText(altCue.text.trim(), subtitleStyles.keepNativeLineBreaks)
     : null;
-  // One translation per member line, in the plate's order: translating the
-  // joined text as a single blob put a two-line translation under a two-line
-  // plate with no way to tell which line was which. The prototype keeps hard
-  // breaks on BOTH tracks when the native-format toggle is on.
-  const memberLines = useMemo(
-    () => subtitleStyles.keepNativeLineBreaks
-      ? sourceText.split('\n').map((line) => line.trim()).filter(Boolean)
-      : lineSpans.map((span) => span.text),
-    [lineSpans, sourceText, subtitleStyles.keepNativeLineBreaks],
-  );
-  // PR #176: the stable identity of the lines, for the translation effect.
-  const memberLinesKey = memberLines.join('\n');
+  /**
+   * The translation UNIT: the WHOLE cue as ONE text.
+   *
+   * The prototype's secondary caption is `Cue.native` — a single string per cue,
+   * so it wraps by WIDTH and its breaks are the subtitle file's (kept only with
+   * `keepNativeLineBreaks`). Asking the provider for one unit per caption line
+   * froze the platform's own wrap into the translation: measured on the owner's
+   * Netflix, a cue the platform split in two came out as a one-row primary with
+   * a two-row translation under it, and each row cost its own round trip (1.2 s
+   * each in the QA provider's log), so the second row landed a full latency
+   * late. One cue, one text, one request, one row.
+   */
+  const dualUnit = useMemo(() => cueTranslationText(targetSentence), [targetSentence]);
   // A per-CUE-INSTANCE identity: two consecutive cues that repeat the SAME text
-  // share `memberLinesKey`, and keying the expiry/retry on it alone made the
-  // second cue inherit the first one's "already released" reservation (its row
-  // then never even reserved a blank line). The cue id makes each cue its own
+  // share the unit text, and keying the expiry/retry on it alone made the second
+  // cue inherit the first one's "already released" reservation (its row then
+  // never even reserved a blank line). The cue id makes each cue its own
   // instance.
-  const cueToken = `${cue?.id ?? ''}\u0000${memberLinesKey}`;
+  const cueToken = `${cue?.id ?? ''}\u0000${dualUnit}`;
   const translationVisible = translation !== 'hidden' || peek;
   const sourceLang = cueLanguage || 'en';
   const keepBreaks = subtitleStyles.keepNativeLineBreaks;
@@ -858,26 +833,21 @@ export function SubtitleOverlay({
   // one seen before) must paint BOTH lines in the same commit as the primary.
   // Reading it post-paint made even a WARM cache flash a plate with no second
   // row for a frame — the "delay" the owner reported on a cached cue.
-  const cachedLines = useMemo(() => {
-    if (!dualWanted) return null;
-    const lines = memberLines.length > 0 ? memberLines : [targetSentence.trim()];
-    const out = lines.map((line) => {
-      const value = readTranslation(line, sourceLang, nativeLanguage);
-      return value ? normalizeCaptionText(value, keepBreaks) : '';
-    });
-    return out.some(Boolean) ? out : null;
+  const cachedTranslation = useMemo(() => {
+    if (!dualWanted || !dualUnit) return null;
+    const value = readTranslation(dualUnit, sourceLang, nativeLanguage);
+    return value ? normalizeCaptionText(value, keepBreaks) : null;
     // `cacheVersion` is a legitimate dependency: it is the signal that a
     // translation landed somewhere else and this read must be redone. The
-    // other entries are the cache KEY. eslint-disable: memberLines is read
-    // from the same value the key was derived from.
+    // other entries are the cache KEY.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, keepBreaks, targetSentence, cacheVersion]);
+  }, [dualWanted, dualUnit, sourceLang, nativeLanguage, keepBreaks, cacheVersion]);
 
-  // The MT answer, tagged with the lines it belongs to: a slow response can
-  // never land under a LATER cue's primary line, so the pair stays coherent
-  // (the old untagged state painted the previous cue's translation under the
-  // new primary for a frame, then dropped it — the "sometimes missing" flash).
-  const [mtLines, setMtLines] = useState<{ key: string; lines: string[] } | null>(null);
+  // The MT answer, tagged with the text it belongs to: a slow response can never
+  // land under a LATER cue's primary line, so the pair stays coherent (the old
+  // untagged state painted the previous cue's translation under the new primary
+  // for a frame, then dropped it — the "sometimes missing" flash).
+  const [mtLine, setMtLine] = useState<{ key: string; text: string } | null>(null);
   // Once a request is treated as failed (a spent backoff, an empty answer, or
   // a non-transient error, or the hang guard) the row is released, so a dead
   // provider never leaves a permanent blank line. Keyed by the cue INSTANCE,
@@ -906,24 +876,22 @@ export function SubtitleOverlay({
   );
 
   useEffect(() => {
-    if (!dualWanted) return;
-    const src = targetSentence.trim();
-    const lines = memberLines.length > 0 ? memberLines : [src];
-    const cached = lines.map((line) => readTranslation(line, sourceLang, nativeLanguage));
-    // The render-time read already painted every line: no TRANSLATE to make.
+    if (!dualWanted || !dualUnit) return;
+    const cached = readTranslation(dualUnit, sourceLang, nativeLanguage);
+    // The render-time read already painted the line: no TRANSLATE to make.
     // EXCEPT when the answer landed between render and this effect (a
     // prefetch resolving in the same tick): then the render saw null and the
     // row is still the reserved blank one, and doing nothing would leave it
-    // blank until the 4 s expiry forces a re-render. Commit the cache values
-    // now so the reserved row fills in the next paint instead.
-    if (cached.every(Boolean)) {
-      if (!cachedLines) {
-        const filled = cached.map((value) => normalizeCaptionText(value ?? '', keepBreaks));
-        if (filled.some((line) => line.trim())) setMtLines({ key: memberLinesKey, lines: filled });
+    // blank until the hang guard forces a re-render. Commit the cache value now
+    // so the reserved row fills in the next paint instead.
+    if (cached) {
+      if (!cachedTranslation) {
+        const filled = normalizeCaptionText(cached, keepBreaks);
+        if (filled.trim()) setMtLine({ key: dualUnit, text: filled });
       }
       return;
     }
-    const key = memberLinesKey;
+    const key = dualUnit;
     const token = cueToken;
     let cancelled = false;
     if (retryTimerRef.current) {
@@ -936,57 +904,47 @@ export function SubtitleOverlay({
     // A rejected bridge call (a network/timeout failure) is TRANSIENT too, so
     // flag it — a `null` alone would be indistinguishable from an empty answer.
     let rejected = false;
-    Promise.all(
-      lines.map((line, index) =>
-        cached[index]
-          ? Promise.resolve<string | TranslateResponse | null>(null)
-          // Coalesced with the rail's, the App prefetch's and the cue-arrival
-          // warmer's requests for the SAME member line: one provider round
-          // trip, not one per caller.
-          : coalesceTranslation(line, sourceLang, nativeLanguage, () =>
-            sendMessage(
-              'TRANSLATE',
-              { text: line, sourceLang, targetLang: nativeLanguage },
-              'background',
-            ),
-          ).catch(() => {
-            rejected = true;
-            return null;
-          }),
+    // Coalesced with the rail's, the App prefetch's and the cue-arrival
+    // warmer's request for the SAME cue text: one provider round trip, not one
+    // per caller.
+    coalesceTranslation(dualUnit, sourceLang, nativeLanguage, () =>
+      sendMessage(
+        'TRANSLATE',
+        { text: dualUnit, sourceLang, targetLang: nativeLanguage },
+        'background',
       ),
     )
-      .then((results) => {
+      .catch(() => {
+        rejected = true;
+        return null;
+      })
+      .then((response) => {
         if (cancelled) return;
-        const fresh = lines.map((line, index) => {
-          const r = results[index] as TranslateResponse | null;
-          const value = r?.ok ? (r.translatedText ?? '') : '';
-          const normalized = normalizeCaptionText(value, keepBreaks);
-          const useful = normalized.trim() && normalized.trim() !== line ? normalized : '';
-          // PR #176: the answer belongs to THIS text for the session — a
-          // re-render (or the same line again next episode) reads the cache
-          // instead of paying another TRANSLATE round trip. An EMPTY answer is
-          // never remembered: it must not mark the key resolved, nor overwrite
-          // a good translation another caller already stored.
-          if (useful) rememberTranslation(line, sourceLang, nativeLanguage, r);
-          return useful;
-        });
-        // The cache is the source of truth, freshly filled for the lines this
-        // batch answered: a value the rail ALREADY stored (or that this very
-        // answer just stored) wins over the empty slot of a fumbled response.
-        const out = lines.map((line, index) =>
-          readTranslation(line, sourceLang, nativeLanguage) ?? fresh[index] ?? '');
-        setMtLines({ key, lines: out });
-        // A line with no translation in hand is NOT settled. A TRANSIENT
-        // failure (429/5xx/timeout/reject) walks the growing backoff while the
-        // row stays RESERVED; a definitive one (an empty answer, or a
+        const r = response as TranslateResponse | null;
+        const value = r?.ok ? (r.translatedText ?? '') : '';
+        const normalized = normalizeCaptionText(value, keepBreaks);
+        const useful = normalized.trim() ? normalized : '';
+        // The answer belongs to THIS cue for the session — a re-render (or the
+        // same cue again next episode) reads the cache instead of paying
+        // another TRANSLATE round trip. An EMPTY answer is never remembered: it
+        // must not mark the key resolved, nor overwrite a good translation
+        // another caller already stored. An ECHO is refused by the cache itself
+        // (see `translation-cache`), so a provider that hands back the source
+        // can never become the second line.
+        rememberTranslation(dualUnit, sourceLang, nativeLanguage, useful ? r : null);
+        // The cache is the source of truth: a value the rail ALREADY stored (or
+        // that this very answer just stored) wins over a fumbled response.
+        const settled = readTranslation(dualUnit, sourceLang, nativeLanguage);
+        setMtLine({ key, text: settled ?? useful });
+        // No translation in hand is NOT settled. A TRANSIENT failure
+        // (429/5xx/timeout/reject) walks the growing backoff while the row stays
+        // RESERVED; a definitive one (an empty answer, an echo, or a
         // non-transient error) gets a single immediate retry before releasing —
         // a dead provider must not leave a phantom blank row forever.
-        const unresolved = lines.some((line) => !readTranslation(line, sourceLang, nativeLanguage));
-        if (!unresolved) return;
+        if (settled) return;
         const attempts = attemptsRef.current ?? { token, transient: 0, definitive: 0 };
         attemptsRef.current = attempts;
-        const transient = rejected
-          || results.some((r) => (r as TranslateResponse | null)?.transient === true);
+        const transient = rejected || r?.transient === true;
         if (transient) {
           if (attempts.transient < TRANSLATION_RETRY_DELAYS_MS.length) {
             const delay = TRANSLATION_RETRY_DELAYS_MS[attempts.transient];
@@ -1010,52 +968,41 @@ export function SubtitleOverlay({
     return () => {
       cancelled = true;
     };
-    // PR #176: the dependency is the LINES' CONTENT, not the array identity —
-    // memberLines is rebuilt on every render, and a rebuild with the same text
-    // used to cancel the in-flight TRANSLATE requests (the second line then
+    // The dependency is the cue's TEXT, not an array identity: a re-render with
+    // the same text used to cancel the in-flight TRANSLATE (the second line then
     // never painted). `retryTick` re-runs after a blank answer (immediately for
     // a definitive one, after the backoff for a transient one).
-    // eslint-disable: memberLines is read from the same value the key was
-    // derived from.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dualWanted, memberLinesKey, sourceLang, nativeLanguage, cue?.id, keepBreaks, retryTick]);
+  }, [dualWanted, dualUnit, sourceLang, nativeLanguage, cue?.id, keepBreaks, retryTick]);
 
   /**
-   * The native-language rows the plate OWES, one slot per member line of the
-   * source (one slot for the platform's own alt cue). A slot is '' until its
-   * translation is known, so the row is already the FULL height the answer
-   * will need: a long cue the platform split into two lines reserves two rows,
-   * and the answer filling them changes text, never the plate's height. (The
-   * old code reserved a single blank line and then painted two, which grew the
-   * plate and shoved the primary line up the instant the answer landed.)
+   * The native-language line the plate OWES: the platform's own alt cue when
+   * there is one, else the MT answer for the whole cue, else nothing.
    *
-   * A non-empty tagged answer wins slot by slot; an EMPTY slot falls back to
-   * the cache, so a fumbled/empty MT answer never SHADOWS a translation the
-   * rail (or a prefetch) has already stored for that very line — the old
-   * `mtLines ?? cachedLines` precedence kept a stale blank on top of a good
-   * cached value for the rest of the cue.
+   * It is ONE string, exactly like the prototype's `Cue.native`: it wraps by
+   * width inside the plate, so the primary and the translation are laid out the
+   * same way and a two-line translation is the text being long, never the
+   * platform's caption wrap frozen into it.
+   *
+   * A tagged answer wins while it belongs to THIS cue's text; otherwise the
+   * cache answers, so a fumbled/empty MT answer never SHADOWS a translation the
+   * rail (or a prefetch) already stored, and the render-time cache read paints
+   * a warm line in the cue's first commit.
    */
-  const dualSlots = useMemo<string[]>(() => {
-    if (nativeAltText) return [nativeAltText];
-    if (!dualWanted) return [];
-    const tagged = mtLines && mtLines.key === memberLinesKey ? mtLines.lines : null;
-    const count = Math.max(1, memberLines.length);
-    return Array.from({ length: count }, (_, index) => {
-      const fromAnswer = tagged?.[index] ?? '';
-      if (fromAnswer.trim()) return fromAnswer;
-      return cachedLines?.[index] ?? '';
-    });
-  }, [nativeAltText, dualWanted, mtLines, memberLinesKey, cachedLines, memberLines.length]);
-  // A slot is still owed but not here yet: HOLD its place (blank) so the answer
-  // does not re-layout the intrinsically-sized, vertically-centred plate.
-  const dualPending =
-    dualWanted && expiredKey !== cueToken && dualSlots.some((line) => !line.trim());
-  // When the row is NOT reserved any more, an empty slot is a line the provider
-  // definitively failed on: paint only the slots that HAVE text, so a released
-  // reservation never leaves a phantom blank block under the primary.
-  const dualVisibleSlots = dualPending
-    ? dualSlots
-    : dualSlots.filter((line) => line.trim());
+  const nativeLine = useMemo<string>(() => {
+    if (nativeAltText) return nativeAltText;
+    if (!dualWanted) return '';
+    const tagged = mtLine && mtLine.key === dualUnit ? mtLine.text : '';
+    if (tagged.trim()) return tagged;
+    return cachedTranslation ?? '';
+  }, [nativeAltText, dualWanted, mtLine, dualUnit, cachedTranslation]);
+  // The line is still owed but not here yet: HOLD its place (blank) so the
+  // answer does not re-layout the intrinsically-sized, vertically-centred plate.
+  const dualPending = dualWanted && expiredKey !== cueToken && !nativeLine.trim();
+  // The row is drawn while it is owed (blank) or as soon as it has text: a
+  // released reservation with nothing to show is a line the provider
+  // definitively failed on, and a phantom blank row would only look like a bug.
+  const dualVisible = !!nativeAltText || (dualWanted && (dualPending || !!nativeLine.trim()));
 
   // ── Hover / selection plumbing.
   const handleTokenEnter = (key: string, idx: number) => {
@@ -1315,10 +1262,17 @@ export function SubtitleOverlay({
     if (align === 'end' || align === 'right') return 'right';
     return 'center';
   };
+  /**
+   * ONE alignment for the whole plate, primary and translation together.
+   *
+   * The prototype states this expression twice — once on the plate and once on
+   * the translation row — and never reads a per-cue alignment: with «Mantener
+   * alineación» on, BOTH lines are left. Reading the alt track's own alignment
+   * for the second line (an invention of ours, `dualAlign`) put the translation
+   * on a different axis from the line above it whenever the two tracks declared
+   * different alignment — the owner's «no respeta la alineación configurada».
+   */
   const plateAlign = alignFor(cue?.align);
-  // The translated line belongs to the ALT track: it must use its own
-  // alignment, not inherit the primary cue's (the mock keeps both independent).
-  const dualAlign = alignFor(altCue?.align ?? cue?.align);
 
   const learning = !reading && isHovered;
   // Listen-first: while the line plays the text blurs; pausing or hovering reveals it.
@@ -1810,46 +1764,42 @@ export function SubtitleOverlay({
 
           {/* Translation: visible, blurred until hover, or hidden — the same
               study setting as the transcript. Listen-first also waits for the pause.
+              ONE paragraph, exactly like the prototype's `{native}`: the same
+              `kvl-cue-fade` on the cue, the file's breaks only with
+              `keepNativeLineBreaks`, and the SAME alignment expression the plate
+              uses above — the mock gives both lines one setting, so the
+              translation can never sit off-centre under a left-aligned primary.
               `data-kivara-dual` lets the e2e suite read this line through the
               host's published box map (the root is closed); inert in production.
-              The row always carries ONE BLOCK PER OWED LINE (a blank glyph
-              while a line is still in flight): the plate already holds the full
-              height the answer needs, so its arrival changes text, never the
-              layout, and a long cue's second row never moves the primary. */}
-          {(dualSlots.length > 0) && (dualPending || dualSlots.some((line) => line.trim())) && translationVisible && (
+              While the line is still in flight the row is held (a blank glyph),
+              so the answer changes text, never the layout. */}
+          {dualVisible && translationVisible && (
             <div
-              // The prototype also re-keys this line to replay `kvl-cue-fade` on
-              // it. Here the fade stays OFF: that animation opens at
-              // `opacity: 0.42`, and this is the DIMMED line (zinc-300 over the
-              // plate's own black), so a sample taken mid-flight fails the WCAG
-              // AA contrast check the a11y spec runs (needs 4.5:1, measures
-              // 3.15:1). The line still fades in through `transition-opacity`,
-              // and the plate above it carries the cue fade.
+              // The prototype re-keys this line to replay `kvl-cue-fade` on it.
+              // Here the fade stays OFF: that animation opens at `opacity: 0.42`,
+              // and a sample taken mid-flight fails the WCAG AA contrast check the
+              // a11y spec runs (needs 4.5:1). The line still fades in through
+              // `transition-opacity`, and the plate above it carries the cue fade.
               data-kivara-dual=""
               data-kivara-dual-pending={dualPending ? '' : undefined}
               className="mt-1 w-full text-[0.62em] font-normal tracking-[-0.005em] leading-snug transition-opacity duration-300 overflow-hidden max-h-20 opacity-100"
               style={{
-                // A turn break can survive inside a dual line too (see
-                // normalizeCaptionText): without `pre-line` the browser
-                // collapses it and two speakers read as one.
-                whiteSpace: dualSlots.some((line) => line.includes('\n')) ? 'pre-line' : undefined,
-                textAlign: dualAlign,
+                // The prototype's rule, literally: the file's own breaks survive
+                // only with `keepNativeLineBreaks`. A turn break can survive even
+                // with it off (see normalizeCaptionText) — without `pre-line` the
+                // browser collapses it and two speakers read as one.
+                whiteSpace: keepBreaks || nativeLine.includes('\n') ? 'pre-line' : undefined,
+                textAlign: plateAlign,
                 ...blurText(listenHide || (translation === 'blur' && !isHovered && !peek)),
               }}
             >
-              {/* One block per owed line: the answer replaces the blank glyph in
-                  place, so a two-line answer lands in two rows that were already
-                  reserved and the plate height is identical before and after. A
-                  released reservation keeps only the slots that HAVE text. */}
-              {dualVisibleSlots.map((line, index) => (
-                <span
-                  key={index}
-                  aria-hidden={line.trim() ? undefined : true}
-                  className="block text-zinc-300"
-                >
-                  {line.trim() ? line : '\u00a0'}
-                </span>
-              ))}
+              {/* `text-zinc-200/85`, the prototype's own ink for this line. */}
+              <span
+                aria-hidden={nativeLine.trim() ? undefined : true}
+                className="text-zinc-200/85"
+              >
+                {nativeLine.trim() ? nativeLine : '\u00a0'}
+              </span>
             </div>
           )}
         </div>
