@@ -454,25 +454,6 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
           className="absolute top-0 left-0 h-full bg-white/[0.22] rounded-full pointer-events-none"
           style={{ width: `${bufferPct}%` }}
         />
-        <div
-          data-kvl-seek-progress=""
-          className={`absolute top-0 left-0 h-full bg-white rounded-full pointer-events-none${
-            gliding ? ' transition-[width] duration-300 ease-out' : ''
-          }`}
-          style={{ width: `${pct}%` }}
-        />
-        {loopRangeMs && duration > 0 && loopRangeMs.end > loopRangeMs.start && (() => {
-          const left = Math.max(0, Math.min(100, (loopRangeMs.start / duration) * 100));
-          const width = Math.max(0.4, Math.min(100 - left, ((loopRangeMs.end - loopRangeMs.start) / duration) * 100));
-          return (
-            <span
-              data-kvl-loop-range=""
-              aria-hidden="true"
-              className="absolute -inset-y-[1px] rounded-full bg-indigo-400/45 ring-1 ring-indigo-300/70 pointer-events-none"
-              style={{ left: `${left}%`, width: `${width}%` }}
-            />
-          );
-        })()}
         {/* Dialogue density: the prototype's continuous spoken block, with its
             exact colour, 0.26 opacity and 0.35 % minimum width. The merge is
             scene-level (cues ≤8 s apart read as one; see `timeline-model`) —
@@ -491,6 +472,38 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })}
+        {/* The prototype previews the jump: the whole run up to the pointer
+            lightens — not the segment between the playhead and the pointer —
+            and it is painted UNDER the played run (the mock's own DOM order),
+            so the white progress stays white and only the unplayed part to the
+            pointer lightens. */}
+        {interactive && hoverMs !== null && duration > 0 && (
+          <div
+            data-kvl-seek-ghost=""
+            aria-hidden="true"
+            className="absolute inset-y-0 left-0 bg-white/[0.28] rounded-full pointer-events-none"
+            style={{ width: `${hoverPct}%` }}
+          />
+        )}
+        <div
+          data-kvl-seek-progress=""
+          className={`absolute top-0 left-0 h-full bg-white rounded-full pointer-events-none${
+            gliding ? ' transition-[width] duration-300 ease-out' : ''
+          }`}
+          style={{ width: `${pct}%` }}
+        />
+        {loopRangeMs && duration > 0 && loopRangeMs.end > loopRangeMs.start && (() => {
+          const left = Math.max(0, Math.min(100, (loopRangeMs.start / duration) * 100));
+          const width = Math.max(0.4, Math.min(100 - left, ((loopRangeMs.end - loopRangeMs.start) / duration) * 100));
+          return (
+            <span
+              data-kvl-loop-range=""
+              aria-hidden="true"
+              className="absolute -inset-y-[1px] rounded-full bg-indigo-400/45 ring-1 ring-indigo-300/70 z-10 pointer-events-none"
+              style={{ left: `${left}%`, width: `${width}%` }}
+            />
+          );
+        })()}
         {/* Saved-card cues and i+1 cues, by CUE INDEX (same lemma rule as the rail). */}
         {duration > 0 && savedCueIndices.map((index) => {
           const cue = timelineCues[index];
@@ -518,16 +531,6 @@ function SeekBar({ duration, onSeek, interactive, video, visible, loopRangeMs = 
             />
           );
         })}
-        {/* The prototype previews the jump: the whole run up to the pointer
-            lightens — not the segment between the playhead and the pointer. */}
-        {interactive && hoverMs !== null && duration > 0 && (
-          <div
-            data-kvl-seek-ghost=""
-            aria-hidden="true"
-            className="absolute inset-y-0 left-0 bg-white/[0.28] rounded-full pointer-events-none"
-            style={{ width: `${hoverPct}%` }}
-          />
-        )}
         <div
           className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 rounded-full bg-white shadow-[0_1px_6px_rgba(0,0,0,0.75)] pointer-events-none ${
             gliding ? 'transition-[left,transform] duration-300 ease-out' : 'transition-transform'
@@ -1256,7 +1259,7 @@ export function PlayerBar({
       // `z-35` the moment the pointer touches it (the word card belongs above
       // the tray), and the tray's own `z-20` put the OPEN MENU under the
       // caption — a click on a row landed on the subtitle instead of the row.
-      className={`absolute inset-x-0 bottom-0 px-6 pb-5 ${openPopover ? 'z-[45]' : 'z-20'} flex flex-col gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
+      className={`kvl-ui absolute inset-x-0 bottom-0 px-6 pb-5 ${openPopover ? 'z-[45]' : 'z-20'} flex flex-col gap-3 transition-opacity duration-300 pointer-events-none focus-within:opacity-100 [@media(hover:none)]:opacity-100 ${
         reportedVisible ? 'opacity-100' : 'opacity-0'
       }`}
     >
@@ -1277,14 +1280,14 @@ export function PlayerBar({
         timeRight={showTimeLabels ? <TimeReadout duration={duration} variant="total" visible={reportedVisible} /> : null} />
       <div
         data-kvl-player-row=""
-        className={`${useCenteredGrid ? 'grid grid-cols-[1fr_auto_1fr] gap-3' : 'flex items-center justify-between gap-2'} text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
+        className={`${useCenteredGrid ? 'grid grid-cols-[1fr_auto_1fr] items-center gap-3' : 'flex items-center justify-between gap-2'} text-white ${interactive ? 'pointer-events-auto' : 'pointer-events-none'}`}
       >
         {/* ── Left: the video itself ─────────────────────────────────────── */}
         {/* The prototype's transport cluster. `-ml-1.5` pays back the first
             button's padding on the left edge; `shrink-0` keeps the 36 px hit
             areas at 36 px in a narrow row (without it the glyphs ran into each
             other, squeezed to their own width). */}
-        <div className="flex items-center gap-1 -ml-1.5 shrink-0">
+        <div className="flex items-center gap-1 -ml-1.5 shrink-0 justify-self-start">
           <button type="button" onClick={onTogglePlay} title={playing ? t('player.pause') : t('player.play')}
             aria-label={playing ? t('player.pause') : t('player.play')}
             className={SMALL}>

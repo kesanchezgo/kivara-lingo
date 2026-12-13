@@ -369,11 +369,11 @@ const SECTION_LABEL =
 /** The prototype's cap for the card BODY (`max-h-[420px]`). */
 const CARD_BODY_CAP = 420;
 const META_BADGE =
-  'text-[11px] font-medium text-zinc-600 dark:text-zinc-300 bg-black/[0.055] dark:bg-white/[0.08] h-5 inline-flex items-center px-2 rounded-full shrink-0 normal-case';
+  'kvl-control-text inline-flex items-center gap-1 h-5 px-2 rounded-full text-[11px] leading-none font-medium text-zinc-700 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] ring-1 ring-inset ring-black/[0.065] dark:ring-white/[0.075] shrink-0 whitespace-nowrap normal-case [&>svg]:size-3';
 const META_CHIP =
-  'text-zinc-600 dark:text-zinc-300 bg-black/[0.055] dark:bg-white/[0.08] ring-1 ring-inset ring-black/[0.065] dark:ring-white/[0.075] h-5 px-2 rounded-full inline-flex items-center text-[11px] leading-none font-medium normal-case transition-colors';
+  'kvl-control-text inline-flex items-center h-5 px-2 rounded-full text-[11px] leading-none font-medium text-zinc-700 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] ring-1 ring-inset ring-black/[0.065] dark:ring-white/[0.075] normal-case';
 const IPA_PILL =
-  'font-mono text-[11px] leading-none text-zinc-600 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] ring-1 ring-inset ring-black/[0.08] dark:ring-white/[0.08] h-5 px-2 rounded-full inline-flex items-center shrink-0 normal-case';
+  'font-mono text-[11px] leading-none text-zinc-600 dark:text-zinc-300 bg-black/[0.045] dark:bg-white/[0.06] ring-1 ring-inset ring-black/[0.065] dark:ring-white/[0.075] h-5 px-2 rounded-full inline-flex items-center shrink-0 normal-case';
 const RECESSED =
   'rounded-xl bg-black/[0.03] dark:bg-white/[0.035] ring-1 ring-inset ring-black/[0.065] dark:ring-white/[0.07]';
 
@@ -1096,7 +1096,7 @@ export function WordPopover({
           ) : (
             <>
               <div className="space-y-1 normal-case">
-                <div className="text-[15px] font-semibold text-zinc-900 dark:text-zinc-50 leading-snug">{meta.translation || '—'}</div>
+                <div className="text-[15px] font-semibold text-zinc-900 dark:text-white leading-snug">{meta.translation || '—'}</div>
                 {meta.bilingual && meta.bilingual !== meta.translation && (
                   <div className="text-[12px] leading-[17px] text-zinc-600 dark:text-zinc-300">{meta.bilingual}</div>
                 )}
@@ -1115,7 +1115,7 @@ export function WordPopover({
                         <Sparkles size={11.5} className={CLS_WORDPO_2} />
                         <span className={SECTION_LABEL}>{t('popover.inThisScene')}</span>
                       </div>
-                      <div className="text-[13px] leading-[18px] font-semibold text-zinc-900 dark:text-zinc-50">
+                      <div className="text-[13px] leading-[18px] font-semibold text-zinc-900 dark:text-white">
                         {sceneSense}
                       </div>
                     </div>

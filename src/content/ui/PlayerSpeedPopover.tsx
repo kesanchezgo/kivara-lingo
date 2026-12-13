@@ -38,7 +38,7 @@ export function PlayerSpeedPopover({ open, onClose, speed, onSpeed, shortcutHint
       aria-label={t('rail.speed')}
       data-kvl-speed-popover=""
       onClick={(event) => event.stopPropagation()}
-      className="kvl-obsidian-popover kvl-pop-up-center absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-[184px] rounded-2xl p-1.5 text-zinc-100 z-[40]"
+      className="kvl-ui dark kvl-obsidian-popover kvl-pop-up-center absolute bottom-full left-1/2 -translate-x-1/2 mb-3 w-[184px] rounded-2xl p-1.5 text-zinc-100 z-[40]"
     >
       <div className="flex items-center justify-between gap-2 px-2.5 pt-1.5 pb-2 border-b border-white/[0.07]">
         <span className="kvl-control-text flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">

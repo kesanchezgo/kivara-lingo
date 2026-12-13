@@ -24,6 +24,14 @@ import type { MediaInfo } from '../../shared/types';
 import type { NetflixEpisodesCatalog } from './netflix-episodes';
 import type { SubtitleSource } from './types';
 
+/**
+ * TRUE while the native-track hydration is borrowing the player's track (it
+ * selects the target language for a few hundred ms to read its signed TTML
+ * URL). The subtitle-track watcher stands down while it lasts: switching the
+ * track back mid-read would starve the hydration.
+ */
+let hydratingNative = false;
+
 const HIDE_NATIVE_CSS = `
   .player-timedtext,
   .player-timedtext-text-container,
@@ -258,6 +266,8 @@ function makeTrackWatcher() {
     },
     learningLang: () => (useKivaraStore.getState().translate.sourceLang || 'en').split(/[-_]/)[0].toLowerCase(),
     autoEnabled: () => useKivaraStore.getState().study.autoSubtitleTrack !== false,
+    // Quiet while the native-track hydration borrows the player's track.
+    isSuspended: () => hydratingNative,
     hasTrackFor: (lang) => {
       // A background-published native track is NOT a player caption: do not
       // treat it as "already on" or the watcher skips switching to the
@@ -346,7 +356,14 @@ export function createNetflixAdapter(): SubtitleSource {
       const video = findNetflixVideo();
       return Math.round((video?.currentTime ?? 0) * 1000);
     },
-    hydrate: (primary) => hydrateNativeTrackThroughMainWorld(primary).catch(() => undefined),
+    hydrate: (primary) => {
+      hydratingNative = true;
+      return hydrateNativeTrackThroughMainWorld(primary)
+        .catch(() => undefined)
+        .finally(() => {
+          hydratingNative = false;
+        });
+    },
     enabled: () => useKivaraStore.getState().enabled !== false,
     log: (...args) => devLog('netflix', 'native track', ...args),
   });

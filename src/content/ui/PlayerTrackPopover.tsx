@@ -201,7 +201,7 @@ export function PlayerTrackPopover({
                     active ? 'bg-indigo-500/[0.16] text-white font-medium' : SOFT
                   }`}
                 >
-                  <span className="w-3.5 shrink-0">{active && <Check size={13} weight="bold" />}</span>
+                  <span className="w-4 h-4 flex items-center justify-center shrink-0">{active && <Check size={13} weight="bold" className="text-indigo-400" />}</span>
                   <span className="truncate">{track.displayName ?? track.bcp47 ?? track.trackId}</span>
                   {track.isNative && <span className={BADGE}>{t('player.originalAudio')}</span>}
                   {track.trackType === 'ASSISTIVE' && <span className={BADGE}>AD</span>}

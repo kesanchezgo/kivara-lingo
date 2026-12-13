@@ -129,7 +129,7 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
                   episode.current ? 'bg-indigo-500 text-white' : 'bg-white/[0.06] text-zinc-400'
                 }`}
               >
-                {episode.current ? <Play size={12} weight="fill" /> : <span className="kvl-num">{episode.number}</span>}
+                {episode.current ? <Play size={12} fill="currentColor" /> : <span className="kvl-num">{episode.number}</span>}
               </span>
               <span className="flex-1 min-w-0">
                 <span className="flex items-center justify-between gap-2">
