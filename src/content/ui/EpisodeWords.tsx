@@ -497,7 +497,7 @@ function EpisodeWordsView({
         )}
       </div>
 
-      <div ref={scrollRef} data-kvl-words-scroll="" className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2">
+      <div ref={scrollRef} data-kvl-words-scroll="" className="flex-1 min-h-0 overflow-y-auto kvl-scroll py-2 [overflow-anchor:none]">
         {list.length === 0 ? (
           <p
             key={searching ? 'empty-search' : `empty-${filter}`}

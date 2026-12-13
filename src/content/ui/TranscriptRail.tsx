@@ -1245,7 +1245,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) stopFollow();
             }}
-            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-2.5 space-y-1"
+            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-2.5 space-y-1 [overflow-anchor:none]"
           >
             {shown.length === 0 && (
               <p
