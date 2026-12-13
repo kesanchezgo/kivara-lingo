@@ -43,6 +43,7 @@ import { createSaveGate } from './save-gate';
 import { applySavedScene, captureAnchor, sceneIdentity, sceneSurface, type SubtitleAudioAnchor } from './save-scene';
 import { normalizeAnkiMapping } from '../../shared/anki-model';
 import { resolvePlayerRoot, shouldRenderFloatingStudyBar, shouldUseOwnedPlayerBar, useNativeBarSlot } from './native-bar-slot';
+import { bridgeSelector } from './player-controls';
 import { OWNED_BAR_BOTTOM_OFFSET_PX, PlayerBar } from './PlayerBar';
 import { PlayerTopBar } from './PlayerTopBar';
 import { PlayerSkipPrompt } from './PlayerSkipPrompt';
@@ -1041,14 +1042,15 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   /**
    * Next episode is the platform's own affordance: wake its row and click the
    * native control. The harvest card only shows the action when this callback
-   * exists, so a platform without the control gets no dead button.
+   * exists, so a platform without the control gets no dead button. El nombre
+   * del control lo dice la tabla (`player-controls`), no un literal aquí.
    */
   const goNextEpisode = useCallback(() => {
     wakeNativeControls();
     document
-      .querySelector<HTMLElement>('[data-uia="control-next"], [data-uia="next-episode-seamless-button"]')
+      .querySelector<HTMLElement>(bridgeSelector(adapter?.platform, 'nextEpisode') ?? '')
       ?.click();
-  }, [wakeNativeControls]);
+  }, [adapter?.platform, wakeNativeControls]);
 
   // Apply the "Limpieza visual" CSS whenever the toggles change. The CSS is
   // platform-aware (the matching selectors live in cleanup-css.ts) so the
@@ -2909,6 +2911,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onWakeNative={wakeNativeControls}
               isSeries={Boolean(episode.media?.season || episode.media?.series)}
               seriesTitle={episode.media?.series ?? episode.media?.title ?? null}
+              platform={adapter?.platform}
               autoPauseCue={study.autoPauseCue}
               loopCue={studyPlayback.loop}
               loopRangeMs={loopRangeMs}

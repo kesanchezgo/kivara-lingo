@@ -426,11 +426,39 @@ export const NETFLIX_OWNED_HIDE_SELECTORS: readonly string[] = [
 const OWNED_BAR_SELECTORS: Partial<Record<Platform, string[]>> = {
   netflix: [...NETFLIX_OWNED_HIDE_SELECTORS],
   /**
-   * mapple.fun: su propia fila (play, ±10 s, volumen, ajustes, pantalla
-   * completa). La app pinta esos mismos controles en su barra, así que dejarla
-   * visible sería DUPLICARLOS — que es lo que el dueño reportó.
+   * mapple.fun: su fila (play, ±10 s, volumen, ajustes, imagen en imagen,
+   * pantalla completa) más los dos botones del cluster de ARRIBA a la derecha
+   * (Fuentes de vídeo y Enviar a dispositivo). Todos esos controles los pinta
+   * nuestra barra —la fila entera y, del cluster, los dos botones— así que
+   * dejarlos visibles era DUPLICARLOS y, además, dejar chrome del sitio suelto
+   * sobre nuestro reproductor (lo que el dueño reportó).
+   *
+   * Del cluster se ocultan SÓLO los botones, nunca su contenedor: el menú
+   * «Fuentes de vídeo» se monta DENTRO de ese contenedor (`div.absolute`), y
+   * ocultarlo con `visibility: hidden` —que se hereda— dejaría el menú
+   * invisible cuando nuestra barra lo abre.
    */
-  mapple: ['.mapple-controls'],
+  mapple: [
+    '.mapple-controls',
+    '[aria-label^="Seleccionar fuente"]',
+    '[aria-label^="Select video source"]',
+    '[aria-label="Enviar a dispositivo"]',
+    '[aria-label="Send to device"]',
+  ],
+};
+
+/**
+ * Menús nativos que el chrome oculto NO puede tapar, por plataforma.
+ *
+ * Regla: si ocultas un contenedor, enumera aquí los menús que viven dentro —o
+ * en un portal anclado a él— porque `visibility: hidden` se hereda y el menú se
+ * abriría invisible. Netflix los tiene todos dentro de la fila que ocultamos;
+ * en mapple el menú de fuentes y los diálogos de episodios/ajustes se montan
+ * FUERA de lo que ocultamos (medido), así que no necesita exenciones.
+ */
+const OWNED_BAR_POPUP_SELECTORS: Partial<Record<Platform, readonly string[]>> = {
+  netflix: NETFLIX_POPUP_CSS_SELECTORS,
+  mapple: [],
 };
 
 /**
@@ -455,15 +483,20 @@ export function applyOwnedBarCss(enabled: boolean, platform?: Platform): void {
   }
   const style = existing ?? document.createElement('style');
   style.id = id;
+  const popups = OWNED_BAR_POPUP_SELECTORS[platform ?? 'generic'] ?? [];
   style.textContent = `${selectors.join(SEP)} {
   visibility: hidden !important;
   pointer-events: none !important;
 }
-
-${NETFLIX_POPUP_CSS_SELECTORS.join(SEP)} {
+${
+  popups.length > 0
+    ? `
+${popups.join(SEP)} {
   visibility: visible !important;
   opacity: 1 !important;
   pointer-events: auto !important;
+}`
+    : ''
 }`;
   if (!existing) document.documentElement.appendChild(style);
 }
