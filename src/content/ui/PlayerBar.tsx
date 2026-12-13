@@ -1213,12 +1213,21 @@ export function PlayerBar({
   }, [openPopover]);
   const NEXT_EPISODE_SELECTOR = bridgeSelector(platform, 'nextEpisode');
   const nextEpisode = useStickyNativeControl(NEXT_EPISODE_SELECTOR, stickyResetKey);
+  // Los controles EXTRA de la plataforma (los que sólo el sitio sabe hacer y
+  // los propios como imagen en imagen) sólo se pintan si la fila los admite.
+  // Medido en mapple estrechando la barra en el DOM: con sus tres botones la
+  // fila ocupa 6 px de más a 1000 px de ancho —el MISMO residuo que la barra
+  // base, que sale de los márgenes negativos— y 87 px a 900, 183 px a 800. Por
+  // debajo del umbral la barra se queda con lo que dibuja el prototipo.
+  const showPlatformExtras = width >= 1000;
   // Los controles que la TABLA añade a la barra para esta plataforma (hoy:
   // ajustes de vídeo, fuentes y enviar a dispositivo en mapple). Los tres que
   // se pintan a mano quedan fuera.
   const extraBridges = (NATIVE_BRIDGES[platform ?? 'generic'] ?? [])
     .filter((bridge) => !HAND_WIRED_BRIDGES.has(bridge.id));
-  const [pipActive, togglePip] = usePictureInPicture(hasOwnControl(platform, 'pip') ? video : null);
+  const [pipActive, togglePip] = usePictureInPicture(
+    showPlatformExtras && hasOwnControl(platform, 'pip') ? video : null,
+  );
   // PR #176: the next episode of the SAME season, or the first episode of the
   // next one once the current season runs out. From the catalog the bus read —
   // no guessing, no scraping.
@@ -1561,7 +1570,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                 declara (ajustes de vídeo, fuentes, enviar a dispositivo…), y el
                 botón abre el menú real del sitio. Episodios, pistas y siguiente
                 van arriba porque tienen menú propio o respaldo por catálogo. */}
-            {extraBridges.map((bridge) => {
+            {extraBridges.length > 0 && showPlatformExtras && extraBridges.map((bridge) => {
               const Icon = BRIDGE_ICONS[bridge.id];
               return (
                 <button
@@ -1576,7 +1585,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                 </button>
               );
             })}
-            {hasOwnControl(platform, 'pip') && (
+            {showPlatformExtras && hasOwnControl(platform, 'pip') && (
               <button type="button"
                 data-kvl-own="pip"
                 onClick={togglePip}
