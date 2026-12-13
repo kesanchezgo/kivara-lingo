@@ -2790,7 +2790,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     studyPlayback.resume,
     studyPlayback.replaySlow,
     peekActive,
-    resolvedCardTheme, cueFlash]);
+    resolvedCardTheme,
+    // The cue-nav HUD label: a prop of the memoized subtree (the QA rule this
+    // whole list exists for — a prop missing here never updates).
+    cueFlash,
+  ]);
 
   // One props object for both panel surfaces. `panelTab` lives in App, so the
   // docked → floating hand-off cannot reset the tab the user was reading.
