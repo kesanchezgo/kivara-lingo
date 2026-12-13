@@ -356,23 +356,83 @@ export function createNetflixAdapter(): SubtitleSource {
       const video = findNetflixVideo();
       return Math.round((video?.currentTime ?? 0) * 1000);
     },
-    hydrate: (primary) => {
+    hydrate: async (primary) => {
       hydratingNative = true;
-      return hydrateNativeTrackThroughMainWorld(primary)
-        .catch(() => undefined)
-        .finally(() => {
+      try {
+        await hydrateNativeTrackThroughMainWorld(primary).catch(() => undefined);
+      } finally {
+        /**
+         * Put the LEARNED language back, and make sure it stuck.
+         *
+         * The hydration selects the native track for a moment to read its TTML
+         * URL; the MAIN world restores the previous one, but Netflix debounces
+         * rapid switches — measured on the owner's episode, the restore could
+         * lose the race and the player stayed on the native track (the overlay
+         * then showed Spanish as the SOURCE line and the notice read «No pude
+         * cambiarlos a English»). So the isolated side verifies and re-asserts
+         * the source language itself; three rounds, because the first one takes.
+         */
+        const source = (useKivaraStore.getState().translate.sourceLang || 'en')
+          .split(/[-_]/)[0]
+          .toLowerCase();
+        for (let attempt = 0; attempt < 3; attempt += 1) {
+          const current = await listSubtitleTracks()
+            .then((list) => (list.current?.bcp47 ?? '').split(/[-_]/)[0].toLowerCase())
+            .catch(() => '');
+          if (!current || current === source) break;
+          await switchSubtitleToLanguage(source).catch(() => undefined);
+          await new Promise((resolve) => window.setTimeout(resolve, 600));
+        }
+        // Keep the watcher quiet through the restore: its tick would race the
+        // switch, lose, and spend its one automatic attempt for the episode.
+        window.setTimeout(() => {
           hydratingNative = false;
-        });
+          restoreSourceTrack();
+        }, 1200);
+        return undefined;
+      }
     },
     enabled: () => useKivaraStore.getState().enabled !== false,
     log: (...args) => devLog('netflix', 'native track', ...args),
   });
   let hydrationTimer: number | null = null;
+  /** TRUE when the user picked a subtitle track by hand: hands off. */
+  let manualTrackChoice = false;
+  /**
+   * The player must END UP on the language being learned.
+   *
+   * The hydration borrows the track for a moment, and Netflix debounces rapid
+   * switches: measured on the owner's episode, the player could stay on the
+   * NATIVE track (the source line turned Spanish and the notice read «No pude
+   * cambiarlos a English»). The watcher cannot repair it — it only acts while
+   * we do NOT have a track for the learning language, and after a hydration we
+   * do. So this guard checks the player's own selection and puts it back.
+   * Bounded: a couple of checks per episode, and never after a manual choice.
+   */
+  const restoreSourceTrack = (): void => {
+    if (manualTrackChoice) return;
+    const source = (useKivaraStore.getState().translate.sourceLang || 'en')
+      .split(/[-_]/)[0]
+      .toLowerCase();
+    void listSubtitleTracks()
+      .then((list) => {
+        const current = (list.current?.bcp47 ?? '').split(/[-_]/)[0].toLowerCase();
+        if (!current || current === source || manualTrackChoice) return;
+        return switchSubtitleToLanguage(source);
+      })
+      .catch(() => undefined);
+  };
   /** Late la hidratación hasta que el reproductor esté asentado (ver arriba). */
   const armNativeHydration = () => {
+    let ticks = 0;
     hydrationTimer = window.setInterval(() => {
+      ticks += 1;
       const settled = hydrator.tick();
-      if (settled && hydrationTimer !== null) {
+      // The guard runs on its own beats: the hydration may have settled long
+      // ago (the track already in the bus) and still have left the player on
+      // the native track.
+      if (ticks === 2 || ticks === 6) restoreSourceTrack();
+      if (settled && ticks >= 6 && hydrationTimer !== null) {
         window.clearInterval(hydrationTimer);
         hydrationTimer = null;
       }
@@ -412,6 +472,7 @@ export function createNetflixAdapter(): SubtitleSource {
       // Two sides of the same decision: the watcher stops switching for this
       // episode, and the adapter adopts the track that arrives next even if it
       // is not in the learning language.
+      manualTrackChoice = true;
       adapter.markManualTrack?.();
       trackWatcher.markManualChoice();
     },

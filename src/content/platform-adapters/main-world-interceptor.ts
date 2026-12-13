@@ -1109,16 +1109,38 @@ declare global {
         reply(false, 'no track for that language');
         return;
       }
+      /**
+       * The ID string FIRST (PR #172: it is what the language path hands over,
+       * and what the fixtures record), and the track OBJECT as the fallback
+       * when the player ignored it. Measured on a live page (2026-12-13): this
+       * build REFUSES the bare id — `setTimedTextTrack('T:2:0;1;es;…')` leaves
+       * the selection untouched — so an id-only call made every automatic
+       * switch look like a refusal («No pude cambiarlos a English») while a
+       * manual pick, which tries the object, worked. Each attempt is verified
+       * against the session's own selection before the next one is tried.
+       */
+      const pickedTrack = (tracks as unknown as Array<{ trackId?: string }>)
+        .find((track) => track?.trackId === picked.trackId);
+      let applied = false;
       try {
         session.setTimedTextTrack?.(picked.trackId);
+        applied = session.getTimedTextTrack?.()?.trackId === picked.trackId;
       } catch {
-        reply(false, 'setTimedTextTrack threw');
-        return;
+        applied = false;
+      }
+      if (!applied && pickedTrack) {
+        try {
+          session.setTimedTextTrack?.(pickedTrack as unknown as string);
+          applied = session.getTimedTextTrack?.()?.trackId === picked.trackId;
+        } catch {
+          reply(false, 'setTimedTextTrack threw');
+          return;
+        }
       }
       try {
         if (session.getTimedTextVisibility?.() === false) session.setTimedTextVisible?.(true);
       } catch { /* visibility is best effort */ }
-      reply(true, undefined, { trackId: picked.trackId, bcp47: picked.bcp47 });
+      reply(true, undefined, { trackId: picked.trackId, bcp47: picked.bcp47, applied });
       return;
     }
 
