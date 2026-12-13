@@ -129,6 +129,15 @@ export interface SubtitleSource {
    * episode words view and the explain card all read from here.
    */
   getTrackCues?(): SubtitleCue[];
+  /**
+   * La pista NATIVA cuando no viene de la plataforma sino del propio adaptador
+   * (mapple.fun: subtítulos de un addon libre). La placa y el rail deben leer
+   * LA MISMA línea: si el rail no la ve, cae a la traducción automática y las dos
+   * superficies enseñan textos distintos — exactamente lo que el dueño reportó.
+   */
+  getNativeTrack?(): { language: string; cues: readonly { start: number; end: number; text: string }[] } | null;
+  /** Avisa cuando la pista nativa del adaptador llega (es asíncrona). */
+  onNativeTrack?(cb: () => void): () => void;
 
   /** Subscribe to track updates (the track can arrive in pieces, and a DASH
    *  download can finish after mount). Returns the unsubscribe function. */

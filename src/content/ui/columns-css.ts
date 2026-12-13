@@ -244,6 +244,12 @@ const RULES: Record<Platform, ColumnsRules> = {
     shrink: ['.webPlayerSDKContainer', '.atvwebplayersdk-player-container'],
     resize: [],
   },
+  mapple: {
+    // Medido en su reproductor (`h-dvh`, contenedor propio): `width` mueve su
+    // area de vídeo igual que en Netflix/YouTube. `right` no haría nada.
+    shrink: [],
+    resize: ['.watch-player-layout'],
+  },
   generic: { shrink: [], resize: [] },
 };
 

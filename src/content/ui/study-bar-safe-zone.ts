@@ -66,6 +66,12 @@ const STUDY_BAR_SAFE_ZONES: Record<Platform, SafeZone> = {
     margins: { top: 8, bottom: 170, right: 140 },
     controls: ['.atvwebplayersdk-overlays-container'],
   },
+  mapple: {
+    // Su fila de controles ocupa el pie del reproductor (~90 px) y el botón de
+    // «saltar intro» flota arriba; la barra flotante se aparta de ambos.
+    margins: { top: 64, bottom: 120, right: 16 },
+    controls: ['.mapple-controls'],
+  },
   generic: {
     margins: { top: 12, bottom: 170, right: 12 },
     controls: [],
