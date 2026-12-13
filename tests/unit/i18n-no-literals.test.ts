@@ -264,6 +264,22 @@ function isExemptPath(file: string): boolean {
 }
 
 /**
+ * ¿El candidato está DENTRO de un selector CSS?
+ *
+ * `[aria-label="Enviar a dispositivo"]` no es copy nuestra: es la etiqueta que
+ * el SITIO le puso a su propio botón, en SU idioma (mapple.fun está en
+ * español), y aquí sólo sirve para encontrarlo (tabla `player-controls`). Lo
+ * delata el `[` del selector, o que el propio valor empiece por `[` cuando el
+ * selector viaja dentro de una prop (`onFallbackNative={'[aria-label="…"]'}`).
+ * Un `title="Enviar a dispositivo"` —copy de verdad— no lleva corchete y sigue
+ * siendo un fallo.
+ */
+function insideSelector(line: string, matchIndex: number, value: string): boolean {
+  if (value.trimStart().startsWith('[')) return true;
+  return line[matchIndex - 1] === '[';
+}
+
+/**
  * Scan one source file. Exported so the self-tests can run the detector over
  * fixtures instead of trusting the repository scan to exercise every branch.
  */
@@ -317,18 +333,21 @@ export function scanSource(file: string, src: string): string[] {
     for (const m of line.matchAll(/([A-Za-z][\w-]*)="([^"]*)"/g)) {
       const [, prop, value] = m;
       if (NON_COPY_PROPS.has(prop)) continue;
+      if (insideSelector(line, m.index ?? 0, value)) continue;
       if (spanishCandidate(value)) push(no, `${prop}="`, `${value}"`);
     }
     // `prop={'...'}`
     for (const m of line.matchAll(/([A-Za-z][\w-]*)=\{'([^']*)'\}/g)) {
       const [, prop, value] = m;
       if (NON_COPY_PROPS.has(prop)) continue;
+      if (insideSelector(line, m.index ?? 0, value)) continue;
       if (spanishCandidate(value)) push(no, `${prop}={'`, `${value}'}`);
     }
     // `prop={`...`}`
     for (const m of line.matchAll(/([A-Za-z][\w-]*)=\{`([^`]*)`\}/g)) {
       const [, prop, value] = m;
       if (NON_COPY_PROPS.has(prop)) continue;
+      if (insideSelector(line, m.index ?? 0, value)) continue;
       if (spanishCandidate(value)) push(no, `${prop}={`, `\`${value}\``);
     }
     // `label: '...'` / `description: "..."` — object-literal copy.
@@ -581,6 +600,23 @@ describe('no hardcoded Spanish copy in the UI', () => {
     expect(
       scanSource('src/shared/i18n/sw.ts', '"capture.noDeck": "No se ha configurado un mazo de Anki.",'),
     ).toEqual([]);
+  });
+
+  it('un selector de atributo del SITIO no es copy nuestra', () => {
+    // Los sitios etiquetan sus botones en SU idioma; el selector sólo sirve
+    // para encontrarlos (tabla `player-controls`).
+    expect(
+      scanSource('src/content/ui/example.ts', [
+        "const SELECTORS = ['[aria-label=\"Enviar a dispositivo\"]'];",
+        'document.querySelector(\'[aria-label="Ajustes"]\')?.click();',
+      ].join('\n')),
+    ).toEqual([]);
+    // La MISMA frase como copy de verdad sigue siendo un fallo.
+    const bad = scanSource(
+      'src/content/ui/example.tsx',
+      '<button aria-label="Enviar a dispositivo" title="Ajustes" />',
+    );
+    expect(bad).toHaveLength(2);
   });
 
   it('flags a Spanish sentence in a background file through every raw shape', () => {

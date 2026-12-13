@@ -92,6 +92,8 @@ const barProps = () => ({
   onTogglePanel: vi.fn(),
   onSeek: vi.fn(),
   onWakeNative: vi.fn(),
+  // La barra decide sus controles por plataforma (tabla `player-controls`).
+  platform: 'netflix' as const,
 });
 
 /**

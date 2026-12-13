@@ -12,11 +12,12 @@ duplicada, o el panel tapando el vídeo. Esto es la lista, en orden.
 | Detección | `src/content/platform-adapters/index.ts` | una rama por host |
 | Identidad de plataforma | `src/shared/types.ts` → `MediaPlatform` | un id propio si el sitio necesita reglas propias (como `mapple`) |
 | Adaptador | `src/content/platform-adapters/<sitio>.ts` | vídeo, cues, playback, media info |
+| Controles del reproductor | `src/content/ui/player-controls.ts` | `NATIVE_BRIDGES` (los que sólo el sitio sabe hacer) y `OWN_CONTROLS` (los que la barra implementa y él también tiene) |
 
 Al añadir el id a `MediaPlatform`, TypeScript señala TODAS las tablas que faltan:
 `columns-css.ts`, `native-bar-slot.ts`, `cleanup-css.ts`,
-`study-bar-safe-zone.ts`, `cards.ts`. Eso es a propósito: son las reglas por
-sitio y ninguna puede quedarse sin entrada.
+`study-bar-safe-zone.ts`, `cards.ts`, `player-controls.ts`. Eso es a propósito:
+son las reglas por sitio y ninguna puede quedarse sin entrada.
 
 ## 2. La segunda línea tiene UNA sola fuente
 
@@ -45,6 +46,21 @@ la entrada genérica y el castellano sólo si no hay nada mejor.
   tiene su propio reproductor con controles: la app pinta su barra completa
   (play, ±10 s, volumen, velocidad, pistas, episodios, rail, panel, pantalla
   completa).
+- **Los controles del sitio se declaran en la TABLA**, no con literales sueltos:
+  `src/content/ui/player-controls.ts` → `NATIVE_BRIDGES[platform]` (botón propio
+  que despierta y pulsa el control real del sitio: episodios, ajustes, fuentes,
+  enviar a dispositivo) y `OWN_CONTROLS[platform]` (los que implementamos
+  nosotros y el sitio también tiene: imagen en imagen). Al añadir un id a
+  `MediaPlatform`, TypeScript obliga a rellenar las dos tablas.
+  - Un control que la plataforma NO tiene es `null` y la barra **no pinta el
+    botón** (nada de botones muertos), en vez de caer a un selector de Netflix.
+  - El CSS del chrome oculto sale de la misma declaración: `OWNED_BAR_SELECTORS`
+    (`cleanup-css.ts`) + `OWNED_BAR_POPUP_SELECTORS` (los menús que viven DENTRO
+    de lo que se oculta, que hay que eximir porque `visibility: hidden` se
+    hereda).
+  - **Si ocultas un contenedor, oculta sólo los botones si dentro vive un menú
+    que abrimos**: en mapple «Fuentes de vídeo» se monta dentro del cluster de
+    arriba, así que se ocultan los dos botones y NO su contenedor.
 - Su fila de controles se oculta con `OWNED_BAR_SELECTORS` (`cleanup-css.ts`),
   sólo mientras la barra propia está activa. Ninguna función se ofrece dos veces.
 - `PLAYER_ROOT_SELECTORS[platform]` es el contenedor del reproductor: la barra y

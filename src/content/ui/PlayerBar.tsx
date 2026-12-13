@@ -13,8 +13,9 @@
  */
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  AlignLeft, ChevronLeft, ChevronRight, Layers, Maximize, Pause, Play, Repeat,
-  RotateCcw, SkipForward, Subtitles, Volume1, Volume2, VolumeX,
+  AlignLeft, Cast, ChevronLeft, ChevronRight, Layers, Maximize, Pause,
+  PictureInPicture, Play, RefreshCw, Repeat, RotateCcw, Settings, SkipForward,
+  Subtitles, Volume1, Volume2, VolumeX,
 } from '../../ui/icons';
 import { BrandGlyph } from '../../ui/BrandGlyph';
 import { t } from '../../shared/i18n';
@@ -24,6 +25,8 @@ import { cueIndexAt, mergeDialogueBands, type TimelineCue } from './timeline-mod
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { nativePopupOpen } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
+import { NATIVE_BRIDGES, bridgeSelector, hasOwnControl } from './player-controls';
+import type { NativeControlId } from './player-controls';
 import { comboOf, withCombo } from './combo-hints';
 import { readPlaybackTimeMs, usePlaybackTimeMs } from './useStudyPlayback';
 import { onDomChanged } from './dom-observer';
@@ -37,6 +40,7 @@ const PlayerEpisodesPopover = lazy(() => import('./PlayerEpisodesPopover').then(
 import { episodeWatchUrl } from '../platform-adapters/netflix-episodes';
 import { listEpisodesThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 import type { NetflixEpisodesCatalog } from '../platform-adapters/netflix-episodes';
+import type { MediaPlatform } from '../../shared/types';
 
 interface PlayerBarProps {
   playing: boolean;
@@ -96,6 +100,12 @@ interface PlayerBarProps {
   onManualSubtitleChoice?: () => void;
   /** Kivara's subtitles are on: the tray's CC dot mirrors the store. */
   subtitlesVisible?: boolean;
+  /**
+   * La plataforma del adaptador: decide QUÉ controles nativos ofrece esta
+   * barra (tabla `player-controls`). Antes se deducía del id de la hoja de
+   * estilos (`kivara-owned-bar-netflix`), que sólo sabía decir «netflix».
+   */
+  platform?: MediaPlatform;
   /** PR #176: the media reports a season/series — enough to offer Episodios. */
   isSeries?: boolean;
   /** The series on screen: the episodes menu headers itself with it, next to
@@ -135,6 +145,54 @@ function ExitFullscreenIcon({ size = 18 }: { size?: number }) {
 /** The band sits flush with the frame's bottom edge: no gap under it. Kept as
  *  a named export because `App` adds it to the caption lift. */
 export const OWNED_BAR_BOTTOM_OFFSET_PX = 0;
+
+/**
+ * El icono de cada control de la tabla. Los tres primeros (episodios, pistas,
+ * siguiente) se pintan a mano arriba porque tienen menú propio o respaldo por
+ * catálogo; el resto los pinta el bucle de la tabla.
+ */
+const BRIDGE_ICONS: Record<NativeControlId, typeof Layers> = {
+  episodes: Layers,
+  tracks: Subtitles,
+  nextEpisode: SkipForward,
+  settings: Settings,
+  sources: RefreshCw,
+  cast: Cast,
+};
+
+/** Los que NO se pintan a mano: los que la tabla añade a la barra. */
+const HAND_WIRED_BRIDGES = new Set<NativeControlId>(['episodes', 'tracks', 'nextEpisode']);
+
+/**
+ * Imagen en imagen: la pide el navegador, no el sitio, así que la barra puede
+ * ofrecerla en cualquier plataforma cuyo reproductor la tenga (`OWN_CONTROLS`).
+ * El estado sale del DOM (`document.pictureInPictureElement`), que es quien
+ * manda: el usuario puede cerrar la ventana flotante sin tocar nuestro botón.
+ */
+function usePictureInPicture(video?: HTMLVideoElement | null): [boolean, () => void] {
+  const [active, setActive] = useState(false);
+  useEffect(() => {
+    if (!video) return;
+    const sync = () => setActive(document.pictureInPictureElement === video);
+    sync();
+    video.addEventListener('enterpictureinpicture', sync);
+    video.addEventListener('leavepictureinpicture', sync);
+    return () => {
+      video.removeEventListener('enterpictureinpicture', sync);
+      video.removeEventListener('leavepictureinpicture', sync);
+    };
+  }, [video]);
+  const toggle = useCallback(() => {
+    if (!video) return;
+    if (document.pictureInPictureElement === video) {
+      void document.exitPictureInPicture?.().catch(() => {});
+      return;
+    }
+    // Dentro del gesto del usuario: Chromium exige activación para PiP.
+    void video.requestPictureInPicture?.().catch(() => {});
+  }, [video]);
+  return [active, toggle];
+}
 
 /** The study capsule's own navigation: the prototype's `pillIconBtn` — a
  *  slightly softer ink than the stage buttons, because it sits ON the glass
@@ -781,10 +839,9 @@ function VolumeControl({ video, onSetVolume, onSetMuted }: {
  * these); the generic menu/dialog selectors are scoped to the player root
  * there, so a page-level dialog never makes the bar yield.
  */
-function popupOpenNow(): boolean {
-  const platform = document.getElementById('kivara-owned-bar-netflix') ? 'netflix' : undefined;
+function popupOpenNow(platform?: MediaPlatform): boolean {
   const root = platform
-    ? resolvePlayerRoot('netflix', document.querySelector<HTMLVideoElement>('video'))
+    ? resolvePlayerRoot(platform, document.querySelector<HTMLVideoElement>('video'))
     : null;
   return nativePopupOpen(root ?? document.body);
 }
@@ -798,11 +855,15 @@ function popupOpenNow(): boolean {
  * stays true until the episode changes. The observer keeps the answer live
  * through the shared, coalesced sweep.
  */
-function useStickyNativeControl(selector: string, resetKey: string): boolean {
-  const [present, setPresent] = useState(() => typeof document !== 'undefined' && !!document.querySelector(selector));
+function useStickyNativeControl(selector: string | null, resetKey: string): boolean {
+  const [present, setPresent] = useState(() => typeof document !== 'undefined' && !!selector && !!document.querySelector(selector));
   const seen = useRef(false);
   useEffect(() => {
     seen.current = false;
+    if (!selector) {
+      setPresent(false);
+      return;
+    }
     setPresent(!!document.querySelector(selector));
     const check = () => {
       const found = !!document.querySelector(selector);
@@ -815,8 +876,9 @@ function useStickyNativeControl(selector: string, resetKey: string): boolean {
   return present;
 }
 
-/** Wake Netflix's detached native row, then click the real control. */
-function nativeClick(selector: string, wake: () => void): void {
+/** Wake the site's detached native row, then click the real control. */
+function nativeClick(selector: string | null, wake: () => void): void {
+  if (!selector) return;
   wake();
   window.setTimeout(() => {
     document.querySelector<HTMLElement>(selector)?.click();
@@ -830,6 +892,7 @@ export function PlayerBar({
   onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
+  platform,
   isSeries = false, seriesTitle = null, loopRangeMs = null, timelineCues = [], iPlusOneCueIndices = [], savedCueIndices = [],
 }: PlayerBarProps) {
   const barRef = useRef<HTMLDivElement>(null);
@@ -903,12 +966,12 @@ export function PlayerBar({
   // our closed root. While it is open the row must yield pointer events or the
   // user's click lands on our transparent chrome instead of the menu.
   useEffect(() => {
-    const check = () => setPopupOpen(popupOpenNow());
+    const check = () => setPopupOpen(popupOpenNow(platform));
     check();
     // PR #173: same shared observer as the control probes — one sweep, one
     // React render per coalesced batch.
     return onDomChanged(check);
-  }, []);
+  }, [platform]);
   // The icon follows the real state, which the browser owns, not us.
   useEffect(() => {
     const sync = () => setIsFullscreen(!!document.fullscreenElement);
@@ -1020,7 +1083,9 @@ export function PlayerBar({
   // PR #176: the combined selector covers both the modern and the legacy
   // Netflix control names, and the sticky answer survives the native bar's
   // idle teardown within one episode (resetKey = route + media source).
-  const EPISODES_SELECTOR = '[data-uia="control-episodes-selector"], [data-uia="control-episodes"]';
+  // El nombre del control por plataforma vive en la TABLA (`player-controls`):
+  // mapple llama «Episodios» a su botón y Netflix `control-episodes-selector`.
+  const EPISODES_SELECTOR = bridgeSelector(platform, 'episodes');
   const stickyResetKey = `${window.location.pathname}#${video?.currentSrc ?? ''}`;
   const episodes = useStickyNativeControl(EPISODES_SELECTOR, stickyResetKey);
   // How much room is there REALLY above the tray? The tray's own height (~86px)
@@ -1046,7 +1111,14 @@ export function PlayerBar({
   // The catalog belongs to the VIDEO, and the graph may hydrate late: it is
   // re-read on every video change and once more when the user reaches for the
   // menu with nothing cached.
+  //
+  // El catálogo es NETFLIX: lo lee el puente MAIN-world de falcorCache. En
+  // mapple (o cualquier otro sitio) no hay nada que leer, así que el botón
+  // «Episodios» va directo al menú de la plataforma en vez de pedirle datos a
+  // un reproductor que no está.
+  const hasCatalog = platform === 'netflix';
   const refreshCatalog = useCallback(async (): Promise<NetflixEpisodesCatalog | null> => {
+    if (!hasCatalog) return null;
     try {
       const next = await listEpisodesThroughMainWorld();
       setCatalog(next);
@@ -1055,7 +1127,7 @@ export function PlayerBar({
       setCatalog(null);
       return null;
     }
-  }, []);
+  }, [hasCatalog]);
   // PR #173: the catalog is read ON DEMAND — a click (or hover) on Episodios
   // asks the graph then. Netflix starts the video the moment the tray mounts,
   // and walking a real falcorCache on that frame stole time from the decoder:
@@ -1065,13 +1137,13 @@ export function PlayerBar({
   // runs on frame 0.
   const deferredCatalogTried = useRef(false);
   useEffect(() => {
-    if (episodes || deferredCatalogTried.current) return;
+    if (!hasCatalog || episodes || deferredCatalogTried.current) return;
     const handle = window.setTimeout(() => {
       deferredCatalogTried.current = true;
       void refreshCatalog();
     }, 2500);
     return () => window.clearTimeout(handle);
-  }, [episodes, refreshCatalog]);
+  }, [hasCatalog, episodes, refreshCatalog]);
   // The tray holds still while a menu is open, and any interruption (a capture,
   // a native popup) closes it: its anchors move under those conditions.
   useEffect(() => {
@@ -1139,7 +1211,14 @@ export function PlayerBar({
       window.removeEventListener('pointerdown', onPage, true);
     };
   }, [openPopover]);
-  const nextEpisode = useStickyNativeControl('[data-uia="control-next"]', stickyResetKey);
+  const NEXT_EPISODE_SELECTOR = bridgeSelector(platform, 'nextEpisode');
+  const nextEpisode = useStickyNativeControl(NEXT_EPISODE_SELECTOR, stickyResetKey);
+  // Los controles que la TABLA añade a la barra para esta plataforma (hoy:
+  // ajustes de vídeo, fuentes y enviar a dispositivo en mapple). Los tres que
+  // se pintan a mano quedan fuera.
+  const extraBridges = (NATIVE_BRIDGES[platform ?? 'generic'] ?? [])
+    .filter((bridge) => !HAND_WIRED_BRIDGES.has(bridge.id));
+  const [pipActive, togglePip] = usePictureInPicture(hasOwnControl(platform, 'pip') ? video : null);
   // PR #176: the next episode of the SAME season, or the first episode of the
   // next one once the current season runs out. From the catalog the bus read —
   // no guessing, no scraping.
@@ -1320,8 +1399,9 @@ export function PlayerBar({
           )}
           {(nextEpisode || nextEpisodeId !== null) && (
             <button type="button"
+              data-kvl-bridge={NEXT_EPISODE_SELECTOR ? 'nextEpisode' : undefined}
               onClick={() => {
-                nativeClick('[data-uia="control-next"]', onWakeNative);
+                nativeClick(NEXT_EPISODE_SELECTOR, onWakeNative);
                 // PR #176: when the native node is gone (or the click was
                 // swallowed by the idle teardown), the catalog knows the id:
                 // navigate after a beat unless the player already did it.
@@ -1423,6 +1503,9 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
           <div className="relative flex items-center gap-1">
             <button type="button"
               data-kvl-trigger="tracks"
+              // El menú es NUESTRO (con respaldo en el del sitio, si lo tiene):
+              // la marca sólo dice qué control de la plataforma hace de puente.
+              data-kvl-bridge={bridgeSelector(platform, 'tracks') ? 'tracks' : undefined}
               onClick={() => setOpenPopover((open) => (open === 'tracks' ? null : 'tracks'))}
               aria-label={t('player.netflixSubtitles')} title={t('player.netflixSubtitles')}
               aria-haspopup="dialog" aria-expanded={openPopover === 'tracks'}
@@ -1438,15 +1521,26 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                 />
               )}
             </button>
-            {(episodes || isSeries || (catalog?.seasons.length ?? 0) > 0) && (
+            {/* El botón se pinta cuando HAY algo detrás: nuestro catálogo
+                (Netflix) o el control de episodios del sitio. Sin ninguno de
+                los dos sería un botón muerto. */}
+            {((catalog?.seasons.length ?? 0) > 0 || (isSeries && EPISODES_SELECTOR !== null) || (EPISODES_SELECTOR !== null && episodes)) && (
               <button type="button"
                 data-kvl-trigger="episodes"
+                data-kvl-bridge={EPISODES_SELECTOR ? 'episodes' : undefined}
                 // Reaching for the button is the moment the graph is worth
                 // reading: a prefetch that costs nothing when it is cached.
                 onPointerEnter={() => { if (!catalog) void refreshCatalog(); }}
                 onClick={() => {
                   if ((catalog?.seasons.length ?? 0) > 0) {
                     setOpenPopover((open) => (open === 'episodes' ? null : 'episodes'));
+                    return;
+                  }
+                  // Sin catálogo propio (mapple), el menú del sitio es el menú:
+                  // se pulsa su botón, que es el que tiene las viñetas, la
+                  // sinopsis y el progreso de cada episodio.
+                  if (!hasCatalog) {
+                    nativeClick(EPISODES_SELECTOR, onWakeNative);
                     return;
                   }
                   // The graph can hydrate after the mount: one more look before
@@ -1462,12 +1556,42 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                 <Layers size={19} />
               </button>
             )}
+            {/* ── Controles de la plataforma que la barra no reimplementa ──
+                Tabla `player-controls`: sólo se pinta lo que ESTA plataforma
+                declara (ajustes de vídeo, fuentes, enviar a dispositivo…), y el
+                botón abre el menú real del sitio. Episodios, pistas y siguiente
+                van arriba porque tienen menú propio o respaldo por catálogo. */}
+            {extraBridges.map((bridge) => {
+              const Icon = BRIDGE_ICONS[bridge.id];
+              return (
+                <button
+                  key={bridge.id}
+                  type="button"
+                  data-kvl-bridge={bridge.id}
+                  onClick={() => nativeClick(bridgeSelector(platform, bridge.id), onWakeNative)}
+                  aria-label={t(bridge.labelKey)} title={t(bridge.labelKey)}
+                  className={SMALL}
+                >
+                  <Icon size={19} />
+                </button>
+              );
+            })}
+            {hasOwnControl(platform, 'pip') && (
+              <button type="button"
+                data-kvl-own="pip"
+                onClick={togglePip}
+                aria-label={pipActive ? t('player.pipExit') : t('player.pip')}
+                title={pipActive ? t('player.pipExit') : t('player.pip')}
+                className={pipActive ? SMALL_ON : SMALL}>
+                <PictureInPicture size={19} />
+              </button>
+            )}
             {openPopover === 'tracks' && (
               <Suspense fallback={null}>
               <PlayerTrackPopover
                 onClose={() => setOpenPopover(null)}
                 onManualChoice={onManualSubtitleChoice}
-                onFallbackNative={() => nativeClick('[data-uia="control-audio-subtitle"]', onWakeNative)}
+                onFallbackNative={() => nativeClick(bridgeSelector(platform, 'tracks'), onWakeNative)}
                 availableAbovePx={availableAbovePx}
               />
               </Suspense>

@@ -29,17 +29,35 @@ export interface ExternalSubtitlesIdentity {
   episode?: number;
 }
 
+/** Por debajo de esto el desfase es ruido de segmentación, no un release movido. */
+const MATERIAL_OFFSET_MS = 400;
+/** Cuánto puede separarse una diferencia de la mediana y seguir siendo «la misma». */
+const CONSISTENCY_TOLERANCE_MS = 300;
+/** Fracción mínima de diferencias que tienen que estar de acuerdo. */
+const CONSISTENT_SHARE = 0.6;
+
 /**
  * El desplazamiento entre las dos pistas, en milisegundos.
  *
- * Medido en mapple.fun (Agatha S1E1): el subtítulo inglés del addon empieza en
- * 13,333 s y el español en 10,666 s — son releases distintos, cada uno con su
- * recorte de intro. Buscar la línea nativa por tiempo sin corregir eso devuelve
- * OTRA frase (`De la de Westview.` bajo `[Agnes] Mmm-hmm.`, lo que el dueño vio)
- * mientras el rail, que tolera mejor el desfase, sí encontraba la correcta.
+ * Para qué sirve: las dos líneas pueden venir de releases distintos y un
+ * release puede estar desplazado ENTERO respecto al vídeo (un WEB-DL contra un
+ * HDTV: 2,5 s). Si eso pasa, la segunda línea de la placa cae en otra frase y
+ * el rail en la correcta; esto lo corrige.
  *
- * Se estima con la mediana de la diferencia al cue más cercano de las primeras
- * frases (robusta a huecos y a líneas fusionadas) y se descarta si sale absurda.
+ * Medido en mapple.fun (Agatha S1E1, 2026-12-13) — el caso REAL de hoy:
+ *   EN 446 líneas empieza en 13,333 s; ES 386 líneas empieza en 10,666 s.
+ *   Delta al cue más cercano (mediana) por tramos: inicio −1 ms · ¼ −1 ms ·
+ *   medio 0 ms · ¾ −1 ms · final 0 ms.
+ * Es decir: las DOS pistas ya están alineadas con el vídeo, y la diferencia de
+ * 2,667 s es SÓLO la primera línea del español (una frase que el inglés no
+ * tiene). La frase equivocada que se vio salía de buscar la nativa por tiempo
+ * sin mirar el rango de la frase fuente; eso lo resuelve `pickBestAltCue`
+ * eligiendo por SOLAPAMIENTO, no un desfase global.
+ *
+ * Por eso el estimador es conservador: sólo mueve las pistas si el desfase es
+ * MATERIAL (≥ 400 ms) y CONSISTENTE (la mayoría de las diferencias pegadas a la
+ * mediana). El ruido de segmentación —una pista fusiona líneas, la otra no— no
+ * basta para desplazar una pista que estaba bien.
  */
 export function computeTrackOffsetMs(
   source: readonly { start: number }[],
@@ -59,11 +77,14 @@ export function computeTrackOffsetMs(
     }
     if (nearest < 8_000) diffs.push(delta);
   }
-  if (diffs.length < 3) return 0;
+  if (diffs.length < 5) return 0;
   diffs.sort((a, b) => a - b);
   const median = diffs[Math.floor(diffs.length / 2)] ?? 0;
   // Más de 20 s de desfase no es un recorte de intro: es otra pista o nada.
-  return Math.abs(median) > 20_000 ? 0 : median;
+  if (Math.abs(median) > 20_000) return 0;
+  if (Math.abs(median) < MATERIAL_OFFSET_MS) return 0;
+  const agreeing = diffs.filter((delta) => Math.abs(delta - median) <= CONSISTENCY_TOLERANCE_MS).length;
+  return agreeing / diffs.length >= CONSISTENT_SHARE ? median : 0;
 }
 
 export interface ExternalSubtitleAdapterOptions {
@@ -211,11 +232,10 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
         ? cuesFromRawTrack(parsed.native.cues as RawCue[], parsed.native.lang, 'external')
         : [];
       /**
-       * Las dos pistas vienen de releases distintos: se alinean entre sí, o la
-       * segunda línea de la placa cae en OTRA frase (medido: `De la de Westview.`
-       * bajo `[Agnes] Mmm-hmm.`, mientras el rail sí acertaba). El rail recibe la
-       * pista YA corregida por `getNativeTrack`, así que las dos superficies
-       * vuelven a decir lo mismo.
+       * Si las dos pistas vienen de releases desplazados entre sí, se alinean
+       * (`computeTrackOffsetMs` sólo actúa con un desfase material y
+       * consistente). El rail recibe la pista YA corregida por
+       * `getNativeTrack`, así que las dos superficies dicen lo mismo.
        */
       const offset = computeTrackOffsetMs(sourceCues, nativeCues);
       if (offset !== 0) {
