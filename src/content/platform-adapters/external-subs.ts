@@ -129,7 +129,7 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
 
   // The element only: these sites hand us a plain <video>, like the generic
   // adapter (no player-API bridge, no rate bridge).
-  const playback: PlaybackController = createMediaPlaybackController(getVideo);
+  const playback: PlaybackController = createMediaPlaybackController(getVideo, { platform: opts.platform });
 
   const notifyTrack = () => {
     trackListeners.forEach((listener) => {

@@ -423,3 +423,135 @@ describe('rate application per platform', () => {
     spy.mockRestore();
   });
 });
+
+/**
+ * Un seek no cambia el estado de reproducción.
+ *
+ * Medido en mapple.fun (2026-12-13): su reproductor llama a `video.play()` en
+ * CADA `canplay` (pila capturada: `onCanPlay ← …/_next/static/chunks/…js`), y
+ * todo seek termina en `canplay`. Con eso, ±10 s, la línea de tiempo o «frase
+ * siguiente» con el vídeo en pausa lo arrancaban. El falso de abajo reproduce
+ * esa manía: en `canplay`, el «sitio» da play.
+ */
+class SiteAutoplayVideo extends FakeVideo {
+  /** Veces que el SITIO llamó a play() desde su `canplay`. */
+  sitePlays = 0;
+  /** Veces que el vídeo dejó de verdad la reproducción. */
+  realPauses = 0;
+  /** Un seek dispara `canplay` en el mismo turno, como en mapple. */
+  canPlayOnSeek = true;
+
+  constructor() {
+    super();
+    this.addEventListener('pause', () => { this.realPauses += 1; });
+    // Registrado ANTES que el listener del controlador, igual que el del sitio
+    // (React lo monta con el reproductor): su play() corre primero.
+    this.addEventListener('canplay', () => {
+      this.sitePlays += 1;
+      void this.play();
+    });
+  }
+
+  override set currentTime(value: number) {
+    super.currentTime = value;
+    if (this.canPlayOnSeek) this.dispatchEvent(new Event('canplay'));
+  }
+
+  override get currentTime(): number {
+    return super.currentTime;
+  }
+}
+
+describe('a seek keeps the paused state', () => {
+  /** El controlador como lo crea el adaptador de mapple. */
+  const mapple = (fake: FakeVideo) =>
+    createMediaPlaybackController(() => asVideo(fake), { platform: 'mapple' });
+
+  it('el sitio arranca el vídeo en `canplay` y el controlador lo devuelve a pausa', async () => {
+    const fake = new SiteAutoplayVideo();
+    const controller = mapple(fake);
+    await controller.seek(10_000);
+    expect(fake.currentTime).toBe(10);
+    expect(fake.sitePlays).toBe(1); // el sitio hizo lo suyo…
+    expect(fake.paused).toBe(true); // …y seguimos en pausa
+    expect(controller.isPaused()).toBe(true);
+  });
+
+  it('un `canplay` tardío (el buffer) también se corrige', async () => {
+    const fake = new SiteAutoplayVideo();
+    fake.canPlayOnSeek = false;
+    const controller = mapple(fake);
+    await controller.seek(20_000);
+    expect(fake.paused).toBe(true);
+    // El vídeo ya estaba listo para reproducir cuando llegó el canplay.
+    fake.currentTime = 21;
+    fake.dispatchEvent(new Event('canplay'));
+    expect(fake.sitePlays).toBe(1);
+    expect(fake.paused).toBe(true);
+  });
+
+  it('si la app encadena seek → play, el play gana', async () => {
+    const fake = new SiteAutoplayVideo();
+    const controller = mapple(fake);
+    await controller.seek(30_000).then(() => controller.play());
+    expect(fake.paused).toBe(false);
+  });
+
+  it('un play pedido DURANTE el seek también gana', async () => {
+    const fake = new SiteAutoplayVideo();
+    fake.canPlayOnSeek = false;
+    const controller = mapple(fake);
+    const seeking = controller.seek(40_000);
+    await controller.play();
+    await seeking;
+    // El canplay del seek llega después: no debe deshacer el play del usuario.
+    fake.dispatchEvent(new Event('canplay'));
+    expect(fake.paused).toBe(false);
+  });
+
+  it('un vídeo reproduciéndose sigue reproduciéndose', async () => {
+    const fake = new SiteAutoplayVideo();
+    const controller = mapple(fake);
+    await controller.play();
+    await controller.seek(50_000);
+    expect(fake.paused).toBe(false);
+    expect(fake.realPauses).toBe(0);
+  });
+
+  it('en mapple, un vídeo ya en pausa no emite ni un pause de más', async () => {
+    const fake = new SiteAutoplayVideo();
+    const controller = mapple(fake);
+    await controller.seek(60_000);
+    expect(fake.paused).toBe(true);
+    expect(fake.realPauses).toBe(1); // sólo el que deshace el play del sitio
+  });
+
+  it('en las demás plataformas no se arma nada: un play del sitio es del usuario', async () => {
+    // La corrección podría pisar un play de verdad durante el buffer de un
+    // seek; por eso sólo vale para las plataformas medidas.
+    for (const platform of ['generic', 'youtube', 'disney', 'hbo', 'prime'] as const) {
+      const fake = new SiteAutoplayVideo();
+      const controller = createMediaPlaybackController(() => asVideo(fake), { platform });
+      await controller.seek(70_000);
+      expect(fake.paused, platform).toBe(false);
+      expect(fake.realPauses, platform).toBe(0);
+    }
+  });
+
+  it('la vigilancia termina: un canplay muy posterior ya es del usuario', async () => {
+    vi.useFakeTimers();
+    try {
+      const fake = new SiteAutoplayVideo();
+      fake.canPlayOnSeek = false;
+      const controller = mapple(fake);
+      await controller.seek(80_000);
+      // Pasa la ventana del seek: el usuario da play con el reproductor del sitio.
+      await vi.advanceTimersByTimeAsync(2000);
+      void fake.play();
+      fake.dispatchEvent(new Event('canplay'));
+      expect(fake.paused).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

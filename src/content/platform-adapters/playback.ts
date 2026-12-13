@@ -38,6 +38,25 @@ export const SLOW_REPLAY_RATE = 0.75;
 const MIN_RATE = 0.25;
 const MAX_RATE = 4;
 const SEEK_TIMEOUT_MS = 1200;
+/**
+ * Cuánto se vigila tras un seek hecho en pausa. El arranque del sitio llega con
+ * el `canplay` del propio seek (medido en mapple: el mismo turno que `seeked`);
+ * la ventana sólo tiene que cubrir un `canplay` tardío por buffer.
+ */
+const SEEK_PAUSE_HOLD_MS = 1500;
+/**
+ * Plataformas cuyo reproductor arranca el vídeo en CADA `canplay` (medido).
+ *
+ * mapple.fun (2026-12-13): pila capturada tras `v.pause(); v.currentTime += 10`
+ * → `HTMLMediaElement.play ← onCanPlay (…/_next/static/chunks/2mfu8qjvmy4b4.js)`.
+ *
+ * Es una tabla y no «para todos» a propósito: la corrección vuelve a pausar un
+ * vídeo que el sitio acaba de arrancar, y en un sitio que NO tiene la manía eso
+ * podría pisar un play de verdad del usuario durante el buffer de un seek. En
+ * los demás sitios no se toca nada; al medir la manía en uno nuevo, se añade
+ * aquí (docs/PLATFORM-INTEGRATION.md §6).
+ */
+const AUTOPLAY_ON_CANPLAY: Partial<Record<PlaybackPlatform, true>> = { mapple: true };
 
 export const clampRate = (rate: number): number => {
   if (!Number.isFinite(rate)) return 1;
@@ -80,16 +99,48 @@ export function createMediaPlaybackController(
   opts: { platform?: PlaybackPlatform } = {},
 ): PlaybackController {
   const useRateBridge = opts.platform === 'youtube';
+  const holdPause = AUTOPLAY_ON_CANPLAY[opts.platform ?? 'generic'] === true;
+  /** Sube con cada `play()` pedido A TRAVÉS de este controlador. */
+  let playRequests = 0;
+  /**
+   * Un seek NO cambia el estado de reproducción: en pausa, sigue en pausa.
+   *
+   * Medido en mapple.fun (2026-12-13): su reproductor tiene un `onCanPlay`
+   * que llama a `video.play()` en CADA `canplay`, y todo seek termina en
+   * `canplay`. Pila capturada tras `v.pause(); v.currentTime += 10`:
+   *   `HTMLMediaElement.play ← onCanPlay (…/_next/static/chunks/2mfu8qjvmy4b4.js)`
+   * Con eso, nuestros ±10 s, la línea de tiempo o «frase siguiente» con el
+   * vídeo en pausa lo ARRANCABAN — al revés que el prototipo y que Netflix.
+   *
+   * Si el vídeo estaba en pausa antes del seek y el sitio lo arranca, se
+   * vuelve a pausar; pero sólo si nadie pidió `play()` por el controlador
+   * desde entonces (el usuario dio play durante el seek, o la app encadenó
+   * `seek().then(() => play())`). Sólo en las plataformas de
+   * `AUTOPLAY_ON_CANPLAY`: en las demás no se arma nada.
+   */
+  const holdPauseAfterSeek = (video: HTMLVideoElement, requestAtSeek: number): void => {
+    const restore = () => {
+      if (playRequests !== requestAtSeek) return;
+      if (!video.paused) video.pause();
+    };
+    restore();
+    video.addEventListener('canplay', restore, { once: true });
+    window.setTimeout(() => video.removeEventListener('canplay', restore), SEEK_PAUSE_HOLD_MS);
+  };
   return {
     async seek(timeMs) {
       const video = getVideo();
       if (!video) throw new Error('no video element');
       const seconds = Math.max(0, timeMs) / 1000;
+      const wasPaused = video.paused;
+      const requestAtSeek = playRequests;
       await seekElement(video, seconds);
+      if (holdPause && wasPaused) holdPauseAfterSeek(video, requestAtSeek);
     },
     async play() {
       const video = getVideo();
       if (!video) return;
+      playRequests += 1;
       await video.play();
     },
     pause() {
