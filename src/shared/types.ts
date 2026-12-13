@@ -188,6 +188,37 @@ export interface TranslateResponse {
   transient?: boolean;
 }
 
+/**
+ * Subtítulos de un addon libre (OpenSubtitles vía Stremio) para plataformas sin
+ * pista propia — mapple.fun y compañía. Sin clave: el título resuelve el id de
+ * IMDb y de ahí salen las dos líneas (la que aprende el usuario y la nativa).
+ */
+export interface ExternalSubtitlesRequest {
+  kind: 'series' | 'movie';
+  title: string;
+  year?: number;
+  season?: number;
+  episode?: number;
+  /** Idioma que aprende el usuario (dos letras). */
+  learn: string;
+  /** Su idioma nativo (dos letras). */
+  native: string;
+}
+
+export interface ExternalSubtitleCueWire {
+  start: number;
+  end: number;
+  text: string;
+}
+
+export interface ExternalSubtitlesResponse {
+  ok: boolean;
+  error?: string;
+  imdbId?: string;
+  source?: { lang: string; file?: string; cues: ExternalSubtitleCueWire[] };
+  native?: { lang: string; file?: string; cues: ExternalSubtitleCueWire[] };
+}
+
 export interface TtsSpeakRequest {
   text: string;
   lang: string;
