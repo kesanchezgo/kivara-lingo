@@ -155,14 +155,36 @@ function readEpisodeFacts(cache: unknown, node: unknown, state: WalkState): Epis
  * runtime, or a nonsensical pair → undefined, and the popover draws nothing.
  */
 export function readProgress(summary: unknown, durationSec: number | undefined): number | undefined {
-  const raw = numberFrom(
+  if (!durationSec || durationSec <= 0) return undefined;
+  /**
+   * Measured on a live page (2026-12-13): the API metadata carries the watched
+   * position per episode as a NESTED object in SECONDS —
+   *
+   *   show.seasons[0].episodes[1].bookmark = { offset: 3368 }   // a 56-min episode
+   *   show.seasons[1].episodes[2].bookmark = {}                 // never watched
+   *
+   * `{}` is the "no bookmark" answer, so the bar does not render (the mock's
+   * own `(ep.progress ?? 0) > 0`). The scalar names are kept as fallbacks for
+   * other builds; only the nested `offset` is known to be SECONDS, so the
+   * scalar path keeps the seconds-or-milliseconds guess.
+   */
+  const nested = safeRead(safeRead(summary, 'bookmark'), 'offset')
+    ?? safeRead(safeRead(summary, 'bookmark'), 'position')
+    ?? safeRead(safeRead(summary, 'bookmark'), 'seconds');
+  const nestedSec = numberFrom(nested);
+  const scalar = numberFrom(
     safeRead(summary, 'bookmarkPosition'),
-    safeRead(summary, 'bookmark'),
     safeRead(summary, 'viewableBookmark'),
     safeRead(summary, 'currentBookmark'),
   );
-  if (raw === undefined || raw <= 0 || !durationSec || durationSec <= 0) return undefined;
-  const positionSec = raw > durationSec * 36 ? raw / 1_000 : raw;
+  const positionSec = nestedSec !== undefined
+    ? nestedSec
+    : scalar === undefined
+      ? undefined
+      : scalar > durationSec * 36
+        ? scalar / 1_000
+        : scalar;
+  if (positionSec === undefined || positionSec <= 0) return undefined;
   const pct = Math.round((positionSec / durationSec) * 100);
   if (!Number.isFinite(pct) || pct <= 0) return undefined;
   return Math.min(100, pct);
@@ -422,6 +444,12 @@ function apiSeason(
       title: stringFrom(safeRead(episode, 'title'), safeRead(episode, 'name')) ?? `E${items.length + 1}`,
       // Netflix stores the runtime in seconds; some builds in milliseconds.
       durationSec: runtime === undefined ? undefined : (runtime > 36_000 ? Math.round(runtime / 1_000) : Math.round(runtime)),
+      // The API metadata keeps the watched position ON the episode node
+      // (`bookmark: { offset }`), which is where the popover's bar comes from.
+      progress: readProgress(
+        episode,
+        runtime === undefined ? undefined : (runtime > 36_000 ? Math.round(runtime / 1_000) : Math.round(runtime)),
+      ),
       synopsis: stringFrom(safeRead(episode, 'synopsis'), safeRead(episode, 'shortSynopsis')),
       current: id === currentEpisodeId,
     });

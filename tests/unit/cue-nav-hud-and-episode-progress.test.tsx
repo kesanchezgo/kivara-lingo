@@ -56,17 +56,19 @@ describe('HUD de navegación de frases', () => {
 
 describe('progreso por episodio', () => {
   it('normaliza el bookmark del grafo y descarta lo que no sirve', () => {
-    // Segundos.
+    // La forma REAL medida en la página (2026-12-13): objeto anidado, en segundos.
+    expect(readProgress({ bookmark: { offset: 900 } }, 1_800)).toBe(50);
+    // `{}` es el "sin ver" del reproductor: sin barra.
+    expect(readProgress({ bookmark: {} }, 1_800)).toBeUndefined();
+    // Escalares de otros builds, con la ambigüedad s/ms de `runtime`.
     expect(readProgress({ bookmarkPosition: 900 }, 1_800)).toBe(50);
-    // Milisegundos (la misma ambigüedad que `runtime`).
     expect(readProgress({ bookmarkPosition: 900_000 }, 1_800)).toBe(50);
-    // Alias por build.
-    expect(readProgress({ bookmark: 450 }, 1_800)).toBe(25);
+    expect(readProgress({ viewableBookmark: 450 }, 1_800)).toBe(25);
     // Sin bookmark, sin runtime o bookmark a cero → sin barra, como el mock.
     expect(readProgress({}, 1_800)).toBeUndefined();
-    expect(readProgress({ bookmarkPosition: 900 }, undefined)).toBeUndefined();
-    expect(readProgress({ bookmarkPosition: 0 }, 1_800)).toBeUndefined();
-    // Nunca por encima del 100 %.
-    expect(readProgress({ bookmarkPosition: 9_999 }, 1_800)).toBe(100);
+    expect(readProgress({ bookmark: { offset: 900 } }, undefined)).toBeUndefined();
+    expect(readProgress({ bookmark: { offset: 0 } }, 1_800)).toBeUndefined();
+    // Un episodio visto entero (offset por encima del runtime) se queda en 100 %.
+    expect(readProgress({ bookmark: { offset: 3_368 } }, 3_360)).toBe(100);
   });
 });
