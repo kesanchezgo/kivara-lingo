@@ -147,6 +147,27 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
                     {episode.synopsis}
                   </span>
                 )}
+                {/* The prototype's own progress bar: only when the graph gave a
+                    bookmark (`(ep.progress ?? 0) > 0`), with the indigo fill and
+                    the «Reproduciendo» label on the episode being played. */}
+                {(episode.progress ?? 0) > 0 && (
+                  <span className="mt-2 flex items-center gap-2">
+                    <span className="flex-1 h-1 rounded-full bg-white/[0.10] overflow-hidden">
+                      <span
+                        data-kvl-ep-progress=""
+                        className={`block h-full rounded-full transition-[width] duration-300 ease-[var(--kvl-ease)] ${
+                          episode.current ? 'bg-indigo-400' : 'bg-zinc-400'
+                        }`}
+                        style={{ width: `${episode.progress}%` }}
+                      />
+                    </span>
+                    {episode.current && (
+                      <span className="text-[10.5px] font-semibold text-indigo-300">
+                        {t('player.nowPlaying')}
+                      </span>
+                    )}
+                  </span>
+                )}
                 {/* The prototype marks the playing episode with the roundel
                     alone; a screen reader cannot see a glyph. */}
                 {episode.current && <span className="sr-only">{t('player.currentEpisode')}</span>}

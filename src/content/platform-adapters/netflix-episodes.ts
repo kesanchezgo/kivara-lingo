@@ -17,6 +17,13 @@ export interface NetflixEpisodeItem {
   number: number;
   title: string;
   durationSec?: number;
+  /**
+   * How far into this episode the profile got, 0–100 (the prototype's
+   * `ep.progress`): the popover paints its bar and the «Reproduciendo» label
+   * from it. Absent when the graph has no bookmark — the bar then does not
+   * render at all, exactly like the mock's `(ep.progress ?? 0) > 0` gate.
+   */
+  progress?: number;
   synopsis?: string;
   current: boolean;
 }
@@ -83,6 +90,7 @@ interface EpisodeFacts {
   number: number;
   title: string;
   durationSec?: number;
+  progress?: number;
   synopsis?: string;
 }
 
@@ -134,7 +142,30 @@ function readEpisodeFacts(cache: unknown, node: unknown, state: WalkState): Epis
     // Netflix stores the runtime in seconds; some builds in milliseconds.
     durationSec: runtime === undefined ? undefined : (runtime > 36_000 ? Math.round(runtime / 1_000) : Math.round(runtime)),
     synopsis: stringFrom(safeRead(summary, 'synopsis'), safeRead(summary, 'shortSynopsis')),
+    progress: readProgress(summary, runtime === undefined ? undefined : (runtime > 36_000 ? Math.round(runtime / 1_000) : Math.round(runtime))),
   };
+}
+
+/**
+ * The watched fraction of an episode, 0–100, from the graph's own bookmark.
+ *
+ * Netflix stores the position in the video's summary under a few names across
+ * builds, in seconds AND in milliseconds (the same ambiguity `runtime` has), so
+ * it is normalised against the runtime we already read. No bookmark, no
+ * runtime, or a nonsensical pair → undefined, and the popover draws nothing.
+ */
+export function readProgress(summary: unknown, durationSec: number | undefined): number | undefined {
+  const raw = numberFrom(
+    safeRead(summary, 'bookmarkPosition'),
+    safeRead(summary, 'bookmark'),
+    safeRead(summary, 'viewableBookmark'),
+    safeRead(summary, 'currentBookmark'),
+  );
+  if (raw === undefined || raw <= 0 || !durationSec || durationSec <= 0) return undefined;
+  const positionSec = raw > durationSec * 36 ? raw / 1_000 : raw;
+  const pct = Math.round((positionSec / durationSec) * 100);
+  if (!Number.isFinite(pct) || pct <= 0) return undefined;
+  return Math.min(100, pct);
 }
 
 /** The season's own label, when the graph carries one. */
@@ -240,11 +271,15 @@ function relationalSeason(cache: unknown, videos: unknown, seasonId: string, cur
       safeRead(epSummary, 'shortSynopsis'),
     );
     const number = numberFrom(safeRead(epSummary, 'number'), safeRead(epSummary, 'episodeNumber')) ?? index + 1;
+    const durationSec = runtime === undefined
+      ? undefined
+      : (runtime > 36_000 ? Math.round(runtime / 1_000) : Math.round(runtime));
     items.push({
       id: epId,
       number,
       title,
-      durationSec: runtime === undefined ? undefined : (runtime > 36_000 ? Math.round(runtime / 1_000) : Math.round(runtime)),
+      durationSec,
+      progress: readProgress(epSummary, durationSec) ?? readProgress(epNode, durationSec),
       synopsis,
       current: epId === currentVideoId,
     });
