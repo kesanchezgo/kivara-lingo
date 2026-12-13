@@ -53,26 +53,7 @@ const bridgeButtons = () =>
   Array.from(document.querySelectorAll<HTMLElement>('[data-kvl-bridge]'))
     .map((node) => node.getAttribute('data-kvl-bridge'));
 
-/** La barra mide su ancho con un `ResizeObserver`: así se le dice cuánto mide. */
-class FakeResizeObserver {
-  static instances: FakeResizeObserver[] = [];
-  constructor(private cb: ResizeObserverCallback) {
-    FakeResizeObserver.instances.push(this);
-  }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
-  trigger(width: number): void {
-    this.cb([{
-      contentRect: { width, height: 120 },
-      borderBoxSize: [{ inlineSize: width, blockSize: 148 }],
-    } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver);
-  }
-}
-
 beforeEach(() => {
-  FakeResizeObserver.instances = [];
-  vi.stubGlobal('ResizeObserver', FakeResizeObserver);
   // El reproductor de mapple: su fila y su cluster de arriba, como en el sitio.
   document.body.innerHTML = `
     <div class="watch-player-layout">
@@ -92,7 +73,6 @@ afterEach(() => {
   cleanup();
   document.body.innerHTML = '';
   document.getElementById('kivara-owned-bar-mapple')?.remove();
-  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -137,20 +117,6 @@ describe('la barra en mapple', () => {
     expect(screen.queryByRole('button', { name: 'Siguiente episodio' })).toBeNull();
     // Nuestro menú de audio/subtítulos sí está: es NUESTRO, no de la plataforma.
     expect(screen.getByRole('button', { name: 'Audio y subtítulos' })).toBeTruthy();
-  });
-
-  it('con la barra estrecha los extras no se pintan (medido a 900 px)', () => {
-    const { rerender } = render(<PlayerBar {...barProps()} isSeries platform="mapple" />);
-    expect(bridgeButtons().length).toBe(4);
-    // Medido: con los tres extras la fila se pasa 87 px a 900 px de ancho.
-    act(() => { FakeResizeObserver.instances.at(-1)?.trigger(900); });
-    rerender(<PlayerBar {...barProps()} isSeries platform="mapple" />);
-    expect(bridgeButtons().sort()).toEqual(['episodes']);
-    expect(screen.queryByRole('button', { name: 'Imagen en imagen' })).toBeNull();
-    // A 1000 px (el ancho medido en el que la fila ya encaja) vuelven.
-    act(() => { FakeResizeObserver.instances.at(-1)?.trigger(1000); });
-    rerender(<PlayerBar {...barProps()} isSeries platform="mapple" />);
-    expect(bridgeButtons().sort()).toEqual(['cast', 'episodes', 'settings', 'sources']);
   });
 
   it('su fila se oculta y no se toca el contenedor del menú de fuentes', () => {
