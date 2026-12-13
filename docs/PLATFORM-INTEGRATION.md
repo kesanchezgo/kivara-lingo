@@ -1,6 +1,6 @@
 # Integrar una plataforma nueva (reglas)
 
-Cada sitio nuevo tiene que entrar por las MISMAS cuatro puertas. Si una se salta,
+Cada sitio nuevo tiene que entrar por las MISMAS puertas. Si una se salta,
 aparece un bug que ya hemos visto: el rail traduciendo por su cuenta, la barra
 duplicada, o el panel tapando el vídeo. Esto es la lista, en orden.
 
@@ -13,6 +13,7 @@ duplicada, o el panel tapando el vídeo. Esto es la lista, en orden.
 | Identidad de plataforma | `src/shared/types.ts` → `MediaPlatform` | un id propio si el sitio necesita reglas propias (como `mapple`) |
 | Adaptador | `src/content/platform-adapters/<sitio>.ts` | vídeo, cues, playback, media info |
 | Controles del reproductor | `src/content/ui/player-controls.ts` | `NATIVE_BRIDGES` (los que sólo el sitio sabe hacer) y `OWN_CONTROLS` (los que la barra implementa y él también tiene) |
+| Manías al buscar | `src/content/platform-adapters/playback.ts` | `AUTOPLAY_ON_CANPLAY`, si el sitio arranca el vídeo en cada `canplay` (§6) |
 
 Al añadir el id a `MediaPlatform`, TypeScript señala TODAS las tablas que faltan:
 `columns-css.ts`, `native-bar-slot.ts`, `cleanup-css.ts`,
@@ -91,13 +92,44 @@ subtítulos disponibles»):
   de traducción y la principal se queda sin texto (el sitio puede permitir subir
   un archivo a mano; no inventamos texto).
 
-## 6. Verificación mínima antes de decir «está»
+## 6. Buscar en pausa deja el vídeo en pausa
+
+Medido en mapple.fun (2026-12-13): su reproductor llama a `video.play()` en
+CADA `canplay` (pila: `onCanPlay` de `_next/static/chunks/…`), y todo seek
+termina en `canplay`. Con eso, ±10 s, la línea de tiempo o «frase anterior» con
+el vídeo en pausa lo ARRANCABAN, al revés que el prototipo.
+
+El invariante vive en el controlador HTML5 (`playback.ts`,
+`holdPauseAfterSeek`): si el vídeo estaba en pausa antes del seek y el sitio lo
+arranca, se vuelve a pausar — salvo que alguien haya pedido `play()` por el
+controlador desde entonces (la app encadena `seek().then(play)` en la
+navegación por frases, y ahí el play gana).
+
+Sólo se arma en las plataformas de la tabla `AUTOPLAY_ON_CANPLAY` (`playback.ts`),
+no en todas: la corrección vuelve a pausar un vídeo que el sitio acaba de
+arrancar, y en un sitio que NO tiene la manía podría pisar un play de verdad
+del usuario durante el buffer de un seek. **Al integrar un sitio, medir esto**:
+pausar, buscar, y mirar `video.paused` un segundo después; si arranca, añadirlo
+a la tabla. Ojo: el adaptador tiene que pasarle su `platform` al controlador
+(`createMediaPlaybackController(getVideo, { platform })`), o la fila no aplica.
+
+## 7. Verificación mínima antes de decir «está»
 
 1. La app monta (hosts + panel) y la barra propia sustituye a la del sitio sin
    duplicar botones.
 2. Con el panel abierto, el vídeo se estrecha (medir la caja del `<video>` antes
    y después).
 3. Las dos superficies enseñan la MISMA segunda línea (comparar el texto de la
-   placa con el del rail en el mismo cue).
+   placa con la del rail en el mismo cue).
 4. Play/pausa, ±10 s, velocidad, bucle, auto-pausa y «Escucha primero» responden.
-5. Foto + los números medidos, en el informe.
+5. **Cada control de la barra, con el estado del vídeo antes y después**: en
+   especial «buscar en pausa sigue en pausa» (§6) y que «frase siguiente» /
+   «repetir» sí reproducen (es su diseño).
+6. Los puentes a los controles del sitio abren SU menú real (con texto).
+7. Foto + los números medidos, en el informe.
+
+Dos trampas de medición, aprendidas a golpes: en una pestaña **oculta**
+Chromium congela las animaciones y los diálogos del sitio se quedan en opacidad
+0 (parecen «no abiertos»); y mover el ratón por encima de los subtítulos
+dispara «Pausar al consultar», que pausa y luego **reanuda** el vídeo — una
+sonda que pasee el ratón puede ver arrancar un vídeo que ella misma pausó.
