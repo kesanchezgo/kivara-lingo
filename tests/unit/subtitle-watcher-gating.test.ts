@@ -93,6 +93,28 @@ describe('subtitle track watcher — the master switch', () => {
     watcher.stop();
   });
 
+  it('se aparta mientras la hidratación de la pista nativa tiene el reproductor', async () => {
+    // Medido: la hidratación selecciona la pista del idioma que aprendes unos
+    // cientos de ms para leer su URL firmada. Si el watcher la devolviera al
+    // idioma de origen en medio de esa lectura, la hidratación se queda sin
+    // pista (y gasta sus intentos).
+    let suspended = true;
+    const h = harness({ isSuspended: () => suspended });
+    const watcher = createSubtitleTrackWatcher(h.deps);
+    watcher.start();
+
+    h.tickAll();
+    h.fireTrack('es');
+    await Promise.resolve();
+    expect(h.switches, 'nada mientras la hidratación tiene el reproductor').toEqual([]);
+
+    suspended = false;
+    h.fireTrack('es');
+    await Promise.resolve();
+    expect(h.switches).toContain('en');
+    watcher.stop();
+  });
+
   it('acts once Kivara is on', async () => {
     const h = harness();
     h.setEnabled(false);

@@ -288,7 +288,7 @@ export function Select({
         role="listbox"
         aria-label={aria['aria-label']}
         tabIndex={-1}
-        className="max-h-[280px] overflow-y-auto kvl-scroll rounded-2xl bg-white dark:bg-[#14141b] ring-1 ring-black/[0.09] dark:ring-white/[0.10] shadow-[0_20px_48px_-10px_rgba(0,0,0,.28)] dark:shadow-[0_24px_54px_-10px_rgba(0,0,0,.84)] p-1.5"
+        className="kvl-pop-in max-h-[280px] overflow-y-auto kvl-scroll rounded-2xl bg-white dark:bg-[#14141b] ring-1 ring-black/[0.09] dark:ring-white/[0.10] shadow-[0_20px_48px_-10px_rgba(0,0,0,.28)] dark:shadow-[0_24px_54px_-10px_rgba(0,0,0,.84)] p-1.5"
       >
         {groups.map((group, groupIndex) => (
           <React.Fragment key={`g-${groupIndex}`}>

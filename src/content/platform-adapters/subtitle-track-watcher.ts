@@ -33,6 +33,15 @@ export interface SubtitleTrackWatcherDeps {
   onTrack(listener: (language: string) => void): () => void;
   /** Subscribe to store changes (the master switch). */
   subscribeEnabled(listener: () => void): () => void;
+  /**
+   * TRUE while Kivara itself is doing something with the player's track that
+   * needs a moment of quiet — the NATIVE-TRACK HYDRATION selects the
+   * target-language track for a few hundred milliseconds to read its signed
+   * TTML URL. Switching the track back in the middle of that read would starve
+   * the hydration (and burn its attempts), so the loop stands down while it
+   * happens.
+   */
+  isSuspended?(): boolean;
   setInterval(handler: () => void, ms: number): number;
   clearInterval(id: number): void;
   log(...args: unknown[]): void;
@@ -89,6 +98,7 @@ export function createSubtitleTrackWatcher(deps: SubtitleTrackWatcherDeps): Subt
       return;
     }
     if (settled) return;
+    if (deps.isSuspended?.()) return;
     const lang = deps.learningLang();
     if (!lang || switching || deps.hasTrackFor(lang)) return;
     switching = true;
