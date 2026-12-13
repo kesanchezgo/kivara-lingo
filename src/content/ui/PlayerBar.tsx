@@ -19,7 +19,7 @@ import {
 import { BrandGlyph } from '../../ui/BrandGlyph';
 import { t } from '../../shared/i18n';
 import { useLongPress } from '../../ui/hooks/useLongPress';
-import { fmtSpeed, PLAYBACK_SPEEDS } from '../platform-adapters/playback';
+import { fmtSpeed, PLAYBACK_SPEEDS, SLOW_REPLAY_RATE } from '../platform-adapters/playback';
 import { cueIndexAt, mergeDialogueBands, type TimelineCue } from './timeline-model';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { nativePopupOpen } from './cleanup-css';
@@ -53,6 +53,12 @@ interface PlayerBarProps {
   onPrev: () => void;
   onReplay: () => void;
   onReplaySlow: () => void;
+  /**
+   * The prototype's cue-nav HUD: a transient label over the video when an
+   * action changes what you are listening to (`−10 s`, the previous line, the
+   * new speed…). It lives in the player, so the bar just reports it.
+   */
+  onCueNav?: (label: string) => void;
   onNext: () => void;
   onToggleAutoPause: () => void;
   onToggleLoop: () => void;
@@ -820,7 +826,7 @@ function nativeClick(selector: string, wake: () => void): void {
 export function PlayerBar({
   playing, duration: durationProp, video, autoPauseCue, loopCue, speed, railOpen, panelOpen,
   capturing = false,
-  onTogglePlay, onPrev, onReplay, onReplaySlow, onNext,
+  onTogglePlay, onPrev, onReplay, onReplaySlow, onNext, onCueNav,
   onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
@@ -952,11 +958,14 @@ export function PlayerBar({
       // FASTER. The app had it the other way round, so the pill answered
       // backwards to the gesture the prototype documents.
       const next = Math.min(PLAYBACK_SPEEDS.length - 1, Math.max(0, index + (delta < 0 ? 1 : -1)));
-      if (next !== index) onSpeed(PLAYBACK_SPEEDS[next]);
+      if (next !== index) {
+        onSpeed(PLAYBACK_SPEEDS[next]);
+        onCueNav?.(t('player.speedNow', { speed: fmtSpeed(PLAYBACK_SPEEDS[next]) }));
+      }
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [speed, onSpeed]);
+  }, [speed, onSpeed, onCueNav]);
   // The bar-level guard the prototype also keeps: a wheel over ANY of its wheel
   // controls must not scroll the page under it (YouTube scrolls the document
   // when a video's own controls swallow nothing). React registers `onWheel` as
@@ -970,7 +979,11 @@ export function PlayerBar({
     el.addEventListener('wheel', guard, { passive: false });
     return () => el.removeEventListener('wheel', guard);
   }, []);
-  const replay = useLongPress(onReplay, onReplaySlow);
+  // Long press = the slow pass. Both report the HUD label the mock does.
+  const replay = useLongPress(
+    () => { onReplay(); onCueNav?.(t('shortcut.replay')); },
+    () => { onReplaySlow(); onCueNav?.(t('player.slowReplay', { speed: fmtSpeed(SLOW_REPLAY_RATE) })); },
+  );
   // Shortcut hints, exactly like StudyBar: the user's live combo, formatted
   // by the one helper so both bars read the same.
   const shortcuts = useKivaraStore((state) => state.shortcuts);
@@ -1297,10 +1310,10 @@ export function PlayerBar({
           </button>
           {showSkip10 && (
             <>
-              <button type="button" onClick={() => seekBy(-TEN_SECONDS_MS)} aria-label={t('player.back10')} title={t('player.back10')} className={SMALL}>
+              <button type="button" onClick={() => { seekBy(-TEN_SECONDS_MS); onCueNav?.('−10 s'); }} aria-label={t('player.back10')} title={t('player.back10')} className={SMALL}>
                 <SeekStep10Glyph />
               </button>
-              <button type="button" onClick={() => seekBy(TEN_SECONDS_MS)} aria-label={t('player.forward10')} title={t('player.forward10')} className={SMALL}>
+              <button type="button" onClick={() => { seekBy(TEN_SECONDS_MS); onCueNav?.('+10 s'); }} aria-label={t('player.forward10')} title={t('player.forward10')} className={SMALL}>
                 <SeekStep10Glyph forward />
               </button>
             </>
@@ -1334,14 +1347,14 @@ export function PlayerBar({
           {/* The three cue controls are their own tighter group (`gap-0.5`): the
               pill's own `gap-1` belongs to the separators between groups. */}
           <div className="flex items-center gap-0.5">
-            <button type="button" onClick={onPrev} title={withCombo(t('shortcut.prev'), combo('prev'))} aria-label={t('shortcut.prev')} className={NAV}>
+            <button type="button" onClick={() => { onPrev(); onCueNav?.(t('shortcut.prev')); }} title={withCombo(t('shortcut.prev'), combo('prev'))} aria-label={t('shortcut.prev')} className={NAV}>
               <ChevronLeft size={14} weight="bold" />
             </button>
             <button type="button" {...replay} title={`${withCombo(t('shortcut.replay'), combo('replay'))}
 ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('shortcut.replay')} className={NAV}>
               <RotateCcw size={14} weight="bold" />
             </button>
-            <button type="button" onClick={onNext} title={withCombo(t('shortcut.next'), combo('next'))} aria-label={t('shortcut.next')} className={NAV}>
+            <button type="button" onClick={() => { onNext(); onCueNav?.(t('shortcut.next')); }} title={withCombo(t('shortcut.next'), combo('next'))} aria-label={t('shortcut.next')} className={NAV}>
               <ChevronRight size={14} weight="bold" />
             </button>
           </div>
@@ -1390,7 +1403,10 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                   open
                   onClose={() => setOpenPopover(null)}
                   speed={speed}
-                  onSpeed={onSpeed}
+                  onSpeed={(value) => {
+                    onSpeed(value);
+                    onCueNav?.(t('player.speedNow', { speed: fmtSpeed(value) }));
+                  }}
                   shortcutHint={[combo('slower'), combo('faster')].filter(Boolean).join(' / ')}
                 />
               </Suspense>

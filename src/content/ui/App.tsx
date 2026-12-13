@@ -9,7 +9,7 @@ import { CaptureOverlay, type CaptureAudio, type CaptureView } from './CaptureOv
 import { applyCleanupCss, applyOwnedBarCss, wakeNativeRow } from './cleanup-css';
 import { usePointerIdleOverPlayer } from './pointer-idle';
 import { playSound } from '../../ui/sounds';
-import { Eye, Pause } from '../../ui/icons';
+import { Eye, Pause, RotateCcw } from '../../ui/icons';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { requestedPanelTab } from './panel-message';
 import { captureBestFrame, captureFrame, hasEncryptedMediaKeys } from '../capture/frame';
@@ -208,12 +208,20 @@ export function StudyPausedPill({
   atCueEnd,
   lookupPaused,
   peekActive,
+  flash,
   onResume,
 }: {
   atCueEnd: boolean;
   lookupPaused: boolean;
   /** Alt+W is down: the translation is showing through. */
   peekActive: boolean;
+  /**
+   * The prototype's cue-nav HUD: the label of the action just taken (`−10 s`,
+   * the previous line, the new speed…), on screen for 900 ms. It outranks the
+   * end-of-cue banner exactly as the mock has it (`!cueFlash` gates the
+   * banner, `autoPaused || cueFlash` paints the pill).
+   */
+  flash?: string | null;
   onResume: () => void;
 }) {
   // The prototype's own indicator for the hold-to-peek key (`peek.active`): the
@@ -227,6 +235,19 @@ export function StudyPausedPill({
       >
         <Eye size={13} className="text-indigo-300" aria-hidden="true" />
         {t('peek.active')}
+      </div>
+    );
+  }
+  if (flash) {
+    return (
+      <div
+        key={flash}
+        data-chrome=""
+        data-kvl-cue-nav=""
+        className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 z-30 kvl-control-text kvl-cinema-pill kvl-pop-down-center flex items-center gap-1.5 text-zinc-100 text-[12px] font-semibold px-3.5 h-8 rounded-full"
+      >
+        <RotateCcw size={12} className="text-indigo-300" aria-hidden="true" />
+        <span>{flash}</span>
       </div>
     );
   }
@@ -636,6 +657,21 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // two lines. Owned here because both the tick and the owned player bar read
   // it: the hook loops end → start, the bar paints the band.
   const [studyLoopRange, setStudyLoopRange] = useState<{ start: number; end: number } | null>(null);
+  /**
+   * The cue-nav HUD of the prototype: an action that changes what you hear
+   * flashes its label over the video for 900 ms (mock `flashCue`).
+   */
+  const [cueFlash, setCueFlash] = useState<string | null>(null);
+  const cueFlashTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flashCue = useCallback((label: string) => {
+    if (cueFlashTimer.current) clearTimeout(cueFlashTimer.current);
+    setCueFlash(label);
+    cueFlashTimer.current = setTimeout(() => setCueFlash(null), 900);
+  }, []);
+  useEffect(() => () => {
+    if (cueFlashTimer.current) clearTimeout(cueFlashTimer.current);
+  }, []);
+
   const studyPlayback = useStudyPlayback({
     controller: episode.controller,
     cues: episode.cues,
@@ -2690,6 +2726,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               atCueEnd={studyPlayback.autoPaused}
               lookupPaused={lookupPaused}
               peekActive={peekActive}
+              flash={cueFlash}
               onResume={studyPlayback.resume}
             />
           )}
@@ -2753,8 +2790,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     studyPlayback.resume,
     studyPlayback.replaySlow,
     peekActive,
-    resolvedCardTheme,
-  ]);
+    resolvedCardTheme, cueFlash]);
 
   // One props object for both panel surfaces. `panelTab` lives in App, so the
   // docked → floating hand-off cannot reset the tab the user was reading.
@@ -2862,6 +2898,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               panelOpen={panelOpen}
               onTogglePlay={studyPlayback.togglePlay}
               onPrev={studyPlayback.prev}
+              onCueNav={flashCue}
               onReplay={studyPlayback.replay}
               onReplaySlow={studyPlayback.replaySlow}
               onNext={studyPlayback.next}
