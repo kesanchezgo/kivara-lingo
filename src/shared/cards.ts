@@ -70,7 +70,11 @@ const STATUSES: CardStatus[] = ['sending', 'saved', 'queued', 'failed'];
 
 /** Platform id of a `MediaInfo` → the `CardSource.platform` the tags know. */
 function cardPlatform(platform: MediaInfo['platform']): Platform {
-  return platform === 'hbo' ? 'max' : platform;
+  if (platform === 'hbo') return 'max';
+  // `mapple` es una web con reproductor propio: las etiquetas de origen no
+  // tienen entrada para ella, y `generic` es exactamente lo que es.
+  if (platform === 'mapple') return 'generic';
+  return platform;
 }
 
 /** Inverse of {@link cardSourceFromMedia}, for rebuilding a retry request. */

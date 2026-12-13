@@ -29,7 +29,46 @@ export interface ExternalSubtitlesIdentity {
   episode?: number;
 }
 
+/**
+ * El desplazamiento entre las dos pistas, en milisegundos.
+ *
+ * Medido en mapple.fun (Agatha S1E1): el subtítulo inglés del addon empieza en
+ * 13,333 s y el español en 10,666 s — son releases distintos, cada uno con su
+ * recorte de intro. Buscar la línea nativa por tiempo sin corregir eso devuelve
+ * OTRA frase (`De la de Westview.` bajo `[Agnes] Mmm-hmm.`, lo que el dueño vio)
+ * mientras el rail, que tolera mejor el desfase, sí encontraba la correcta.
+ *
+ * Se estima con la mediana de la diferencia al cue más cercano de las primeras
+ * frases (robusta a huecos y a líneas fusionadas) y se descarta si sale absurda.
+ */
+export function computeTrackOffsetMs(
+  source: readonly { start: number }[],
+  native: readonly { start: number }[],
+): number {
+  if (source.length < 4 || native.length < 4) return 0;
+  const diffs: number[] = [];
+  for (const cue of source.slice(0, 60)) {
+    let nearest = Number.POSITIVE_INFINITY;
+    let delta = 0;
+    for (const other of native) {
+      const distance = Math.abs(other.start - cue.start);
+      if (distance < nearest) {
+        nearest = distance;
+        delta = other.start - cue.start;
+      }
+    }
+    if (nearest < 8_000) diffs.push(delta);
+  }
+  if (diffs.length < 3) return 0;
+  diffs.sort((a, b) => a - b);
+  const median = diffs[Math.floor(diffs.length / 2)] ?? 0;
+  // Más de 20 s de desfase no es un recorte de intro: es otra pista o nada.
+  return Math.abs(median) > 20_000 ? 0 : median;
+}
+
 export interface ExternalSubtitleAdapterOptions {
+  /** La plataforma para las tablas por sitio (barra propia, columnas, chrome). */
+  platform?: SubtitleSource['platform'];
   /** La identidad del vídeo en pantalla, o `null` mientras la página no la dice. */
   identity: () => ExternalSubtitlesIdentity | null;
   getVideo: () => HTMLVideoElement | null;
@@ -50,6 +89,7 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
   const trackListeners: Array<(cues: SubtitleCue[]) => void> = [];
   let sourceCues: SubtitleCue[] = [];
   let nativeCues: SubtitleCue[] = [];
+  const nativeTrackListeners = new Set<() => void>();
   let activeCue: SubtitleCue | null = null;
   let lastEmittedId: string | null = null;
   let pollHandle: number | null = null;
@@ -170,10 +210,32 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
       nativeCues = parsed.native
         ? cuesFromRawTrack(parsed.native.cues as RawCue[], parsed.native.lang, 'external')
         : [];
+      /**
+       * Las dos pistas vienen de releases distintos: se alinean entre sí, o la
+       * segunda línea de la placa cae en OTRA frase (medido: `De la de Westview.`
+       * bajo `[Agnes] Mmm-hmm.`, mientras el rail sí acertaba). El rail recibe la
+       * pista YA corregida por `getNativeTrack`, así que las dos superficies
+       * vuelven a decir lo mismo.
+       */
+      const offset = computeTrackOffsetMs(sourceCues, nativeCues);
+      if (offset !== 0) {
+        nativeCues = nativeCues.map((cue) => ({
+          ...cue,
+          start: Math.max(0, cue.start - offset),
+          end: Math.max(0, cue.end - offset),
+        }));
+      }
       loadedKey = key;
       attempts = 0;
       lastEmittedId = null;
       notifyTrack();
+      nativeTrackListeners.forEach((listener) => {
+        try {
+          listener();
+        } catch {
+          /* one bad subscriber must not break the others */
+        }
+      });
       tick();
     } catch {
       loadedKey = null;
@@ -196,7 +258,7 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
   startPolling();
 
   return {
-    platform: 'generic',
+    platform: opts.platform ?? 'generic',
     onCueChange(listener: CueListener) {
       listeners.push(listener);
     },
@@ -210,6 +272,21 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
     },
     getTrackCues() {
       return sourceCues;
+    },
+    /**
+     * La segunda línea la sirve ESTE adaptador: el rail la lee de aquí, así que
+     * enseña el mismo texto que la placa (y no una traducción distinta).
+     */
+    getNativeTrack() {
+      if (nativeCues.length === 0) return null;
+      return {
+        language: opts.nativeLang(),
+        cues: nativeCues.map((cue) => ({ start: cue.start, end: cue.end, text: cue.text })),
+      };
+    },
+    onNativeTrack(cb: () => void) {
+      nativeTrackListeners.add(cb);
+      return () => nativeTrackListeners.delete(cb);
     },
     getActiveCue() {
       return activeCue;

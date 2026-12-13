@@ -94,6 +94,9 @@ export function createMappleAdapter(): SubtitleSource | null {
   const video = document.querySelector<HTMLVideoElement>('video');
   if (!video) return null;
   return createExternalSubtitleAdapter({
+    // Su propia entrada en las tablas por plataforma: barra propia, reserva de
+    // columnas y ocultado de SU fila de controles.
+    platform: 'mapple',
     identity: () => readMappleIdentity(),
     getVideo: () => document.querySelector<HTMLVideoElement>('video'),
     // Los mismos ajustes que en el resto de plataformas: lo que aprende y su

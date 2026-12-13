@@ -147,6 +147,10 @@ const RULES: Record<Platform, PlatformRules> = {
       '[class*="atvwebplayersdk"][class*="gradient" i]',
     ],
   },
+  // mapple.fun: su fila de controles la oculta la hoja de la BARRA PROPIA
+  // (`OWNED_BAR_SELECTORS`), no el cleanup general — el cleanup sólo esconde
+  // capas decorativas que el usuario pide quitar.
+  mapple: { hideUI: [], hideShadows: [] },
   generic: { hideUI: [], hideShadows: [] },
 };
 
@@ -421,6 +425,12 @@ export const NETFLIX_OWNED_HIDE_SELECTORS: readonly string[] = [
  */
 const OWNED_BAR_SELECTORS: Partial<Record<Platform, string[]>> = {
   netflix: [...NETFLIX_OWNED_HIDE_SELECTORS],
+  /**
+   * mapple.fun: su propia fila (play, ±10 s, volumen, ajustes, pantalla
+   * completa). La app pinta esos mismos controles en su barra, así que dejarla
+   * visible sería DUPLICARLOS — que es lo que el dueño reportó.
+   */
+  mapple: ['.mapple-controls'],
 };
 
 /**

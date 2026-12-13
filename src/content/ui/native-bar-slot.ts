@@ -18,7 +18,7 @@ type Platform = SubtitleSource['platform'];
 export const BAR_SLOT_ID = 'kivara-lingo-bar-slot';
 
 /** Platforms where Kivara owns the whole bar instead of injecting a row. */
-const OWNED_BAR_PLATFORMS = new Set<Platform>(['netflix']);
+const OWNED_BAR_PLATFORMS = new Set<Platform>(['netflix', 'mapple']);
 
 export function shouldUseOwnedPlayerBar(platform?: Platform): boolean {
   return !!platform && OWNED_BAR_PLATFORMS.has(platform);
@@ -31,6 +31,9 @@ const PLAYER_ROOT_SELECTORS: Record<Platform, readonly string[]> = {
   disney: ['.btm-media-player', '.btm-media-overlays'],
   hbo: ['[data-testid="player-container"]', '[class*="Fuse-Web-Play"]', '[class*="PlayerContainer"]'],
   prime: ['.webPlayerSDKContainer', '.atvwebplayersdk-player-container'],
+  // mapple.fun: su reproductor vive en `.watch-player-layout` y su fila de
+  // controles es `.mapple-controls` (la oculta la hoja de la barra propia).
+  mapple: ['.watch-player-layout', '.mapple-netflix-player'],
   generic: [],
 };
 

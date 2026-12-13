@@ -1082,7 +1082,13 @@ export interface CaptureContext {
 }
 
 /** Platform id every adapter reports and every card tag understands. */
-export type MediaPlatform = 'netflix' | 'youtube' | 'disney' | 'hbo' | 'prime' | 'generic';
+/**
+ * `mapple` es una plataforma de las que traen su PROPIO reproductor y NINGÚN
+ * subtítulo (ver `docs/PLATFORM-INTEGRATION.md`): la app le inyecta su barra, le
+ * reserva espacio para las columnas y le trae las dos líneas de un addon libre.
+ * Cada sitio nuevo de ese tipo añade su entrada en las tablas por plataforma.
+ */
+export type MediaPlatform = 'netflix' | 'youtube' | 'disney' | 'hbo' | 'prime' | 'mapple' | 'generic';
 
 /**
  * Best-effort episode metadata for a playing piece of media

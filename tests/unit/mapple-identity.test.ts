@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { readMappleIdentity, showNameFromPage } from '../../src/content/platform-adapters/mapple';
+import { computeTrackOffsetMs } from '../../src/content/platform-adapters/external-subs';
 
 function doc(body: string): Document {
   const parsed = new DOMParser().parseFromString(`<body>${body}</body>`, 'text/html');
@@ -47,5 +48,32 @@ describe('mapple · identidad', () => {
 
   it('una ruta que no es de reproducción no da identidad', () => {
     expect(readMappleIdentity({ href: '/browse', doc: doc('<p>Agatha All Along · S1 E1</p>') })).toBeNull();
+  });
+});
+
+/**
+ * Las dos pistas vienen de releases distintos y cada uno recorta la intro a su
+ * manera: medido en Agatha S1E1, el inglés del addon empieza en 13,333 s y el
+ * español en 10,666 s. Sin corregir ese desfase, la segunda línea de la placa
+ * cae en OTRA frase.
+ */
+describe('sincronización entre las dos pistas', () => {
+  it('estima el desfase con la mediana y lo aplica', () => {
+    const source = [
+      { start: 13_333 }, { start: 39_375 }, { start: 80_000 }, { start: 120_000 }, { start: 160_000 },
+    ];
+    // El español va 2.667 s por delante (su propia intro).
+    const native = source.map((cue) => ({ start: cue.start - 2_667 }));
+    expect(computeTrackOffsetMs(source, native)).toBe(-2_667);
+  });
+
+  it('un desfase absurdo (otra pista) no se aplica', () => {
+    const source = [{ start: 10_000 }, { start: 20_000 }, { start: 30_000 }, { start: 40_000 }];
+    const native = source.map((cue) => ({ start: cue.start + 90_000 }));
+    expect(computeTrackOffsetMs(source, native)).toBe(0);
+  });
+
+  it('con muy pocos cues no inventa nada', () => {
+    expect(computeTrackOffsetMs([{ start: 1_000 }], [{ start: 2_000 }])).toBe(0);
   });
 });

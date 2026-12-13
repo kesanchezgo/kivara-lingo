@@ -1428,7 +1428,19 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     const read = () => {
       const lang = (targetLang || 'es').slice(0, 2).toLowerCase();
       const source = (cueLanguageRef.current || 'en').slice(0, 2).toLowerCase();
-      const track = lang === source ? null : getTrackByLanguage(lang);
+      /**
+       * UNA sola fuente para la segunda línea.
+       *
+       * La placa la sirve `getAltCueAt` y el rail lee `nativeLines`: si el rail
+       * no ve la misma pista, cae a la traducción automática y las dos superficies
+       * enseñan textos distintos (lo que el dueño reportó en mapple). La pista
+       * puede venir del BUS (la plataforma la intercepta: Netflix, YouTube,
+       * DASH) o del PROPIO ADAPTADOR (mapple.fun: un addon libre), y este lee la
+       * primera que exista.
+       */
+      const external = lang === source ? null : adapter?.getNativeTrack?.() ?? null;
+      const track = external
+        ?? (lang === source ? null : getTrackByLanguage(lang));
       setNativeLines(
         track && track.cues.length > 0
           ? track.cues.map((cue) => ({ start: cue.start, end: cue.end, text: cue.text }))
@@ -1459,11 +1471,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       }
     };
     read();
-    return onTrack(read);
-    // The subscription re-fires read() on every track publish; the adapter
-    // and the cues it serves are deliberately read live.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [targetLang, cueLanguage]);
+    const offBus = onTrack(read);
+    // Y al ADAPTADOR: en mapple la pista nativa la descarga el service worker y
+    // llega después del montaje; sin esto el rail (y la placa) se quedarían con
+    // la traducción automática mientras la otra superficie enseña la del addon.
+    const offAdapter = adapter?.onNativeTrack?.(read);
+    return () => {
+      offBus();
+      offAdapter?.();
+    };
+    // The subscriptions re-fire read() on every publish; the adapter and the
+    // cues it serves are deliberately read live.
+  }, [targetLang, cueLanguage, adapter]);
 
   // Pause video while the user is reading a popover; resume on leave.
   //
