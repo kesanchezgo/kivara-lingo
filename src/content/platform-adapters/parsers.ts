@@ -74,6 +74,33 @@ function stripHtml(s: string): string {
     .trim();
 }
 
+/**
+ * Parse SRT text (SubRip) — no `WEBVTT` header, `,` as the decimal separator,
+ * an optional numeric counter before each timing line.
+ *
+ * Kept in this module (not in the caller) so the timestamp rules live in ONE
+ * place: `timeStringToMs` already accepts both `HH:MM:SS,mmm` and `.mmm`.
+ */
+export function parseSRT(input: string): RawCue[] {
+  if (!input) return [];
+  const body = input.replace(/^\uFEFF/, '').replace(/\r/g, '');
+  const cues: RawCue[] = [];
+  for (const block of body.split(/\n{2,}/)) {
+    const lines = block.split('\n').map((line) => line.trim()).filter((line) => line !== '');
+    if (lines.length === 0) continue;
+    const timingAt = lines.findIndex((line) => line.includes('-->'));
+    if (timingAt === -1) continue;
+    const [rawStart, rawRest] = lines[timingAt].split('-->');
+    const rawEnd = (rawRest ?? '').trim().split(/\s+/)[0];
+    const start = timeStringToMs(rawStart ?? '');
+    const end = timeStringToMs(rawEnd ?? '');
+    const text = stripHtml(lines.slice(timingAt + 1).join('\n'));
+    if (!text || !Number.isFinite(start)) continue;
+    cues.push({ start, end: Number.isFinite(end) && end > start ? end : start + 2_000, text });
+  }
+  return cues;
+}
+
 /** Parse WebVTT text (e.g. Disney+/HBO Max external subtitle file). */
 function parseWebVTT(input: string): RawCue[] {
   if (!input) return [];
@@ -187,8 +214,18 @@ function tickToMs(value: string, tickRate: number): number {
 }
 
 /** Detect kind from content + URL. */
-export function detectSubtitleKind(url: string, body: string): 'webvtt' | 'ttml' | 'dfxp' | 'json3' | null {
+export function detectSubtitleKind(url: string, body: string): 'webvtt' | 'ttml' | 'dfxp' | 'json3' | 'srt' | null {
   if (/^\s*WEBVTT/i.test(body)) return 'webvtt';
+  /**
+   * SRT: no header, `HH:MM:SS,mmm --> HH:MM:SS,mmm`. It is what the free
+   * subtitle addons (OpenSubtitles via Stremio) hand out, so a platform with
+   * no track of its own can feed the overlay from a downloaded file. The gate
+   * is strict on purpose — a comma-separated timestamp AND an arrow — so a
+   * random JSON/HTML body is never mistaken for subtitles.
+   */
+  if (/\d{1,2}:\d{2}:\d{2}[,.]\d{1,3}\s*-->/.test(body) && !/^\s*\{/.test(body)) {
+    return 'srt';
+  }
   if (/^\s*<\??xml[^>]*\?>/i.test(body) || /<tt[\s>]/i.test(body)) {
     // DFXP is functionally a TTML subset; we parse both with parseTTML.
     if (/\.dfxp(\b|\?|$)/i.test(url)) return 'dfxp';
@@ -255,6 +292,7 @@ export function parseAny(url: string, body: string): RawCue[] {
   if (kind === 'webvtt') return parseWebVTT(body);
   if (kind === 'ttml' || kind === 'dfxp') return parseTTML(body);
   if (kind === 'json3') return parseJSON3(body);
+  if (kind === 'srt') return parseSRT(body);
   return [];
 }
 

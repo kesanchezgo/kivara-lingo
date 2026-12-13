@@ -41,6 +41,8 @@ import type {
   AnkiListsReply,
   AnkiFieldsReply,
   AnkiErrorReply,
+  ExternalSubtitlesRequest,
+  ExternalSubtitlesResponse,
 } from './types';
 import type {
   DictPackImportBeginMessage,
@@ -102,6 +104,12 @@ declare module 'webext-bridge' {
       AudioClipResponse
     >;
     TRANSLATE: ProtocolWithReturn<TranslateRequest, TranslateResponse>;
+    /**
+     * Subtítulos de un addon libre para plataformas sin pista propia
+     * (mapple.fun y compañía): el título resuelve el id de IMDb y de ahí salen
+     * las dos líneas, sin clave ni cuenta.
+     */
+    EXTERNAL_SUBTITLES: ProtocolWithReturn<ExternalSubtitlesRequest, ExternalSubtitlesResponse>;
     TTS_SPEAK: ProtocolWithReturn<TtsSpeakRequest, TtsResponse>;
     AI_ENRICH: ProtocolWithReturn<AiEnrichRequest, AiEnrichResponse>;
     AI_EXPLAIN_SENTENCE: ProtocolWithReturn<AiExplainRequest, AiExplainResponse>;

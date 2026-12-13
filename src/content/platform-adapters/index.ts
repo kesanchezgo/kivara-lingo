@@ -6,6 +6,7 @@ import { createDisneyPlusAdapter } from './disney-plus';
 import { createHboMaxAdapter } from './hbo-max';
 import { createPrimeVideoAdapter } from './prime-video';
 import { isPrimeRoute } from './platform-hosts';
+import { createMappleAdapter } from './mapple';
 // Side-effect import: registers the postMessage listener that receives
 // subtitle tracks from the MAIN-world interceptor.
 import './intercepted-bus';
@@ -35,6 +36,17 @@ export async function detectPlatform(): Promise<SubtitleSource | null> {
   // this branch is unreachable off-route — the guard keeps it honest).
   if (isPrimeRoute(host, window.location.pathname)) {
     return createPrimeVideoAdapter();
+  }
+
+  /**
+   * mapple.fun (y sitios con el mismo patrón): el reproductor no trae pista de
+   * subtítulos —su menú dice «No hay subtítulos disponibles»—, así que las dos
+   * líneas se piden al addon libre. Sin esto el adaptador genérico se montaría
+   * sin ninguna pista y la app no tendría texto que enseñar.
+   */
+  if (host.endsWith('mapple.fun')) {
+    const adapter = createMappleAdapter();
+    if (adapter) return adapter;
   }
 
   // Fallback to generic HTML5 video if available

@@ -44,6 +44,8 @@ import type {
   TtsSpeakRequest,
   TtsResponse,
   DictionaryEntry,
+  ExternalSubtitlesRequest,
+  ExternalSubtitlesResponse,
 } from '../shared/types';
 import { explainSentence } from './ai-explain';
 import { ankiConnect } from './anki-connect';
@@ -67,6 +69,7 @@ import {
   getAudioCaptureStatusWithPath,
 } from './audio-capture-manager';
 import { translateText } from './translate';
+import { getExternalSubtitles } from './external-subtitles';
 import { speak } from './tts';
 import { enrichWithAi } from './ai-enrich';
 import { resolveLocalEntry, resolveWordStreaming } from './resolve-word';
@@ -968,6 +971,20 @@ onMessage('EXTRACT_CUE_CLIP', async ({ data }) => {
 onMessage('TRANSLATE', async ({ data }) => {
   const request = data as unknown as TranslateRequest;
   const response: TranslateResponse = await translateText(request);
+  return asJson(response);
+});
+
+/**
+ * Subtítulos de un addon libre para plataformas que no traen pista propia.
+ *
+ * mapple.fun (y sitios así) dicen «No hay subtítulos disponibles»: la app no
+ * tendría texto que enseñar. Estos addons públicos de Stremio sí lo tienen, sin
+ * clave ni cuenta, y devuelven las dos líneas que pide el dueño — el idioma que
+ * aprende y el nativo (español: Latino primero).
+ */
+onMessage('EXTERNAL_SUBTITLES', async ({ data }) => {
+  const request = data as unknown as ExternalSubtitlesRequest;
+  const response: ExternalSubtitlesResponse = await getExternalSubtitles(request);
   return asJson(response);
 });
 
