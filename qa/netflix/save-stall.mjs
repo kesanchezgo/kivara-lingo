@@ -39,10 +39,28 @@ await sleep(1500);
 
 const ctx = browser.contexts()[0];
 const page = ctx.pages().find((p) => !p.url().startsWith('chrome')) ?? (await ctx.newPage());
+
+/**
+ * El aviso de hogar de Netflix («Este dispositivo no forma parte del Hogar») es
+ * un MODAL VISUAL: el vídeo reproduce igual sin él (medido; es lo que dice
+ * `src/content/netflix-unlock.ts`). El producto lo oculta con un ajuste apagado
+ * por defecto; para MEDIR lo neutralizo aquí, en la sonda, sin tocar el ajuste
+ * del perfil ni el producto.
+ */
+const ocultarAvisoDeHogar = () => page.evaluate(() => {
+  if (document.getElementById('kvl-qa-hogar')) return;
+  const s = document.createElement('style');
+  s.id = 'kvl-qa-hogar';
+  s.textContent = '.nf-modal.interstitial-full-screen,[data-uia="nf-modal-background"],[data-uia$="WATCH_TEMPORARILY"]{display:none !important}';
+  document.documentElement.appendChild(s);
+}).catch(() => {});
+
 await page.goto('https://www.netflix.com/browse', { waitUntil: 'commit', timeout: 90_000 }).catch(() => {});
 await page.waitForTimeout(12_000);
+await ocultarAvisoDeHogar();
 await page.evaluate(() => document.querySelector('[data-uia^="profile-selector+tile-"]')?.click()).catch(() => {});
 await page.waitForTimeout(9_000);
+await ocultarAvisoDeHogar();
 console.log('browse:', await page.evaluate(() => ({ url: location.pathname, texto: document.body.innerText.replace(/\s+/g, ' ').slice(0, 50) })));
 
 const play = await page.evaluate(() => {
@@ -55,7 +73,14 @@ console.log('botón play:', JSON.stringify(play));
 if (play) await page.mouse.click(play.x, play.y);
 await page.waitForTimeout(12_000);
 const w = ctx.pages().find((p) => p.url().includes('/watch/')) ?? page;
-await w.waitForFunction(() => !!document.getElementById('kivara-lingo-video-host'), { timeout: 45_000 }).catch(() => {});
+await w.evaluate(() => {
+  if (document.getElementById('kvl-qa-hogar')) return;
+  const s = document.createElement('style');
+  s.id = 'kvl-qa-hogar';
+  s.textContent = '.nf-modal.interstitial-full-screen,[data-uia="nf-modal-background"],[data-uia$="WATCH_TEMPORARILY"]{display:none !important}';
+  document.documentElement.appendChild(s);
+}).catch(() => {});
+await w.waitForFunction(() => !!document.querySelector('video'), { timeout: 45_000 }).catch(() => {});
 
 const estado = () => w.evaluate(() => {
   const v = document.querySelector('video');
