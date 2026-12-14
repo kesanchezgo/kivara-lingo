@@ -334,8 +334,20 @@ export function createNetflixAdapter(): SubtitleSource {
   // adapter lives. The timer dies with the adapter (no cross-episode leaks).
   const targetPrimary = (useKivaraStore.getState().translate.targetLanguage || 'es')
     .trim().toLowerCase().split(/[-_]/)[0];
+  const sourcePrimary = () => (useKivaraStore.getState().translate.sourceLang || 'en')
+    .trim().toLowerCase().split(/[-_]/)[0];
+  /**
+   * La pista FUENTE (la que alimenta la placa y el rail) va en la MISMA llamada
+   * diferida que la nativa, no en una nueva: PR #177 prohíbe tráfico Cadmium al
+   * inicio y deja UN sondeo 1500 ms después del `loadedmetadata`. El disparo de
+   * antes sólo miraba el idioma DESTINO, así que si el bus ya lo tenía —lo
+   * hidrata para la segunda línea— no pedía nada y la fuente se quedaba sin
+   * pedir. Ahora también pregunta por la fuente, y el mundo MAIN sondea la URL
+   * firmada por su cuenta (ver `syncManifest`).
+   */
   const requestNativeTrack = () => {
-    if (getTrackByLanguage(targetPrimary)) return;
+    const source = sourcePrimary();
+    if (getTrackByLanguage(targetPrimary) && (!source || getTrackByLanguage(source))) return;
     void syncNetflixManifestThroughMainWorld().catch(() => {});
   };
   /**

@@ -23,6 +23,7 @@
 import { devLog } from '../../shared/logger';
 import {
   extractTrackUrl,
+  extractTrackUrls,
   maybeInstallNetflixManifestHook,
   NETFLIX_MANIFEST_EVENT,
   pickNetflixManifestTrack,
@@ -44,6 +45,39 @@ const MPD_EVENT = 'kivara-lingo:dash-manifest';
 declare global {
   interface Window {
     __KIVARA_MAIN_INSTALLED?: boolean;
+  }
+}
+
+/**
+ * La pista de subtítulos que la SESIÓN DE REPRODUCCIÓN está tirando.
+ *
+ * Medido en Netflix (2026-12-14): `session.getTimedTextTrack()` —y la familia
+ * `getTextTrack*`— responden el descriptor PÚBLICO del reproductor (`trackId`,
+ * `bcp47`, `displayName`, `trackType`, `rawTrackType`…, 11 claves) y NUNCA
+ * llevan la URL firmada; la URL vive en la pista del PLAYGRAPH
+ * (`…playback.tracks.timedTextTrack`), que trae `hydrated: true`,
+ * `downloadableId` y `urls` con TRES CDNs firmados. Comprobado a mano: esa
+ * `urls[0].url` responde 200 `text/xml` con 215 KB de TTML IMSC 1.1 del
+ * episodio. Leer el descriptor público es el camino muerto, y por eso este
+ * lector vive en UN solo sitio.
+ */
+function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> | null {
+  try {
+    const playback = (session as {
+      playgraphManager?: {
+        playbackStrategy?: {
+          segmentManager?: {
+            currSession?: {
+              player?: { playback?: { tracks?: { timedTextTrack?: unknown } } };
+            };
+          };
+        };
+      };
+    })?.playgraphManager?.playbackStrategy?.segmentManager?.currSession?.player?.playback;
+    const track = playback?.tracks?.timedTextTrack;
+    return track && typeof track === 'object' ? (track as Record<string, unknown>) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -842,6 +876,67 @@ declare global {
         rememberNetflixSubtitleUrls(
           (tracks as Array<{ ttDownloadUrl?: string }>).map((track) => track?.ttDownloadUrl),
         );
+        /**
+         * Y la pista que el playgraph está tirando, por si el manifiesto no
+         * llegó. Medido el 2026-12-14: el descriptor público trae las pistas sin
+         * URL (11 claves, ninguna URL) y el playgraph trae TRES firmadas; pero
+         * además, con su tapa pintando texto, la red muestra CERO peticiones a
+         * esas URLs: el reproductor no pide el TTML por la página, así que
+         * capturar su respuesta no puede funcionar. La URL sí responde (200
+         * `text/xml`, 215 KB de IMSC 1.1), así que la descargamos NOSOTROS y la
+         * publicamos como pista fuente — lo mismo que habría publicado la
+         * captura, sin depender de cómo la entregue Netflix.
+         */
+        const graphTrack = readPlaygraphTimedTextTrack(session);
+        rememberNetflixSubtitleUrls(extractTrackUrls(graphTrack));
+        if (!isNetflixNonWatchPage()) {
+          void (async () => {
+            /**
+             * La URL firmada NO está en el primer instante: el playgraph la
+             * hidrata cuando el reproductor empieza a tirar de la pista (medido:
+             * `hydrated: true` y `urls` con tres CDNs). Se sondea un rato
+             * acotado en vez de rendirse en el primer intento.
+             */
+            let graphUrl: string | null = null;
+            let graphLang: string | null = null;
+            for (let intento = 0; intento < 12 && !graphUrl; intento += 1) {
+              const pista = readPlaygraphTimedTextTrack(session);
+              const candidata = extractTrackUrl(pista);
+              if (candidata) {
+                graphUrl = candidata;
+                graphLang = typeof pista?.bcp47 === 'string' ? pista.bcp47 : null;
+                break;
+              }
+              await new Promise((resolve) => window.setTimeout(resolve, 500));
+            }
+            if (!graphUrl || !graphLang) return;
+            try {
+              // ORIG fetch, sin credenciales: el comodín CORS se rechaza con
+              // ellas y el TTML no va con galletas (misma regla que el flujo
+              // del manifiesto). `.call(window)` mantiene el receptor WebIDL.
+              const res = await origFetch.call(window, graphUrl);
+              if (!res.ok) return;
+              const body = await res.text();
+              const cues = parseAny(graphUrl, body);
+              if (!cues.length) return;
+              window.postMessage(
+                {
+                  source: EVENT,
+                  url: graphUrl,
+                  // Manda el bcp47 de la PISTA que hemos leído: la app busca su
+                  // fuente por el idioma que pidió, y el `xml:lang` del
+                  // documento es de Netflix (puede venir sin declarar).
+                  language: graphLang || detectTrackLanguage(graphUrl, body),
+                  cues,
+                  nonce: currentNonce(),
+                },
+                '*',
+              );
+            } catch {
+              /* sin fuente descargada: el bus se queda con lo que tenga */
+            }
+          })();
+        }
         const sessionTracks = (tracks as unknown as SessionTrack[])
           // The none track (bcp47 '') travels too: the real manifest flow
           // carries it, and `pickNetflixManifestTrack` skips it by name.
@@ -931,25 +1026,7 @@ declare global {
          * version of this action always came back empty-handed.
          */
         const readPlaygraphTrack = (): HydrationTrack | null => {
-          try {
-            const graph = (session as unknown as {
-              playgraphManager?: {
-                playbackStrategy?: {
-                  segmentManager?: {
-                    currSession?: {
-                      player?: {
-                        playback?: { tracks?: { timedTextTrack?: unknown } };
-                      };
-                    };
-                  };
-                };
-              };
-            }).playgraphManager?.playbackStrategy?.segmentManager?.currSession?.player?.playback;
-            const track = graph?.tracks?.timedTextTrack;
-            return track && typeof track === 'object' ? (track as HydrationTrack) : null;
-          } catch {
-            return null;
-          }
+          return readPlaygraphTimedTextTrack(session) as HydrationTrack | null;
         };
         const readSelected = (): HydrationTrack | null => {
           const graph = readPlaygraphTrack();

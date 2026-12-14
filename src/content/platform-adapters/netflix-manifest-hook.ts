@@ -115,6 +115,36 @@ export function extractTrackUrl(track: unknown): string | null {
 }
 
 /**
+ * TODAS las URLs candidatas de una pista, no sólo la preferida.
+ *
+ * Medido en Netflix el 2026-12-14: el playgraph del reproductor hidrata
+ * (`hydrated: true`) TRES CDNs firmados para la pista seleccionada
+ * (`urls: [{ cdnId, url, cdn_id }]`), mientras `session.getTimedTextTrack()`
+ * —el descriptor público, 11 claves— no lleva ninguna URL. Hacen falta todas
+ * porque la captura de respuestas del CDN sólo lee una URL que esté en su lista
+ * blanca (un `nflxvideo.net` sin extensión de subtítulo no se lee por MIME):
+ * quedarse con la primera deja fuera la que el reproductor acabe pidiendo.
+ */
+export function extractTrackUrls(track: unknown): string[] {
+  if (!track || typeof track !== 'object') return [];
+  const t = track as Record<string, unknown>;
+  const urls: string[] = [];
+  const push = (value: unknown): void => {
+    if (typeof value === 'string' && value) {
+      if (!urls.includes(value)) urls.push(value);
+      return;
+    }
+    const nested = (value as Record<string, unknown> | null)?.url;
+    if (typeof nested === 'string' && nested && !urls.includes(nested)) urls.push(nested);
+  };
+  const list = t.urls;
+  if (Array.isArray(list)) list.forEach(push);
+  const preferred = extractTrackUrl(track);
+  if (preferred && !urls.includes(preferred)) urls.push(preferred);
+  return urls;
+}
+
+/**
  * Find every `timedtexttracks` array inside manifest-shaped values. Netflix
  * ships at least two envelopes: the player-local `{ timedtexttracks }` and
  * the MSL service reply `{ result: { timedtexttracks } }` — and some paths

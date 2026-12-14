@@ -7,6 +7,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   extractManifestTracks,
+  extractTrackUrl,
+  extractTrackUrls,
   installNetflixManifestHook,
   maybeInstallNetflixManifestHook,
   pickNetflixManifestTrack,
@@ -225,5 +227,57 @@ describe('extractManifestTracks — real Cadmium shapes (round 10)', () => {
       timedtexttracks: [{ bcp47: 'pt', ttDownloadables: { 'nflx-cmisc': { isImage: true, urls: [{ url: 'https://tt/x' }] } } }],
     };
     expect(extractManifestTracks(imageOnly)?.[0]?.ttDownloadUrl).toBeUndefined();
+  });
+});
+
+/**
+ * Shape measured live on 2026-12-14. `session.getTimedTextTrack()` answers the
+ * player's PUBLIC descriptor (11 keys, none of them a URL); the URL lives in the
+ * playgraph's track, hydrated and with THREE signed CDNs:
+ *
+ *   { trackId: 'T:2:1;1;en;0;0;0;0;', bcp47: 'en', hydrated: true,
+ *     downloadableId: '1878521154',
+ *     urls: [{ cdnId: 67484, url: 'https://ipv4-c001-…nflxvideo.net/?o=1&v=296&e=…&t=…' }, …] }
+ *
+ * `urls[0].url` answered 200 `text/xml` with 215 KB of IMSC 1.1 TTML. All three
+ * matter: our CDN capture reads a `nflxvideo.net` answer with no subtitle
+ * extension ONLY when the URL is on its allowlist, and the player may pick any
+ * of them.
+ */
+describe('extractTrackUrls — la pista hidratada del playgraph', () => {
+  const PLAYGRAPH = {
+    trackId: 'T:2:1;1;en;0;0;0;0;',
+    bcp47: 'en',
+    hydrated: true,
+    downloadableId: '1878521154',
+    urls: [
+      { cdnId: 67484, url: 'https://ipv4-c001-bog001.1.oca.nflxvideo.net/?o=1&v=296&e=1&t=AAA', cdn_id: 67484 },
+      { cdnId: 76528, url: 'https://ipv4-c002-lim001.1.oca.nflxvideo.net/?o=1&v=171&e=1&t=BBB', cdn_id: 76528 },
+      { cdnId: 78672, url: 'https://ipv4-c171-mia006.1.oca.nflxvideo.net/?o=1&v=132&e=1&t=CCC', cdn_id: 78672 },
+    ],
+  };
+
+  it('devuelve las TRES URLs firmadas, no sólo la primera', () => {
+    expect(extractTrackUrls(PLAYGRAPH)).toEqual([
+      'https://ipv4-c001-bog001.1.oca.nflxvideo.net/?o=1&v=296&e=1&t=AAA',
+      'https://ipv4-c002-lim001.1.oca.nflxvideo.net/?o=1&v=171&e=1&t=BBB',
+      'https://ipv4-c171-mia006.1.oca.nflxvideo.net/?o=1&v=132&e=1&t=CCC',
+    ]);
+    // La preferida (`extractTrackUrl`) ya está en la lista: no se duplica.
+    expect(extractTrackUrl(PLAYGRAPH)).toBe('https://ipv4-c001-bog001.1.oca.nflxvideo.net/?o=1&v=296&e=1&t=AAA');
+    expect(new Set(extractTrackUrls(PLAYGRAPH)).size).toBe(3);
+  });
+
+  it('también recoge la preferida de los portadores viejos', () => {
+    expect(extractTrackUrls({ urls: [{ url: 'https://cdn/a' }], ttDownload: [{ url: 'https://cdn/b' }] }))
+      .toEqual(['https://cdn/a', 'https://cdn/b']);
+    expect(extractTrackUrls({ downloadUrl: 'https://cdn/solo' })).toEqual(['https://cdn/solo']);
+  });
+
+  it('con basura no revienta', () => {
+    expect(extractTrackUrls(null)).toEqual([]);
+    expect(extractTrackUrls('nope')).toEqual([]);
+    expect(extractTrackUrls({ urls: 'no-es-array' })).toEqual([]);
+    expect(extractTrackUrls({ urls: [{ url: '' }, { sin: 'url' }] })).toEqual([]);
   });
 });
