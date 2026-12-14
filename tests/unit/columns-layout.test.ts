@@ -225,6 +225,19 @@ describe('buildColumnsCss', () => {
     expect(css).not.toContain('#root');
   });
 
+  it('en pantalla completa reserva SÓLO estrechando, nunca moviendo el hijo', () => {
+    // Medido en mapple (2026-12-14): con la columna abierta y el reproductor en
+    // pantalla completa, `right: 420px` sobre un hijo POSICIONADO lo desplaza a
+    // la izquierda — el vídeo quedaba en x = −417, media imagen fuera de pantalla
+    // y la barra con él («se bugea al maximizar con el panel»). La reserva va
+    // con `width` y `right: auto`.
+    const css = cssFor('mapple', RAIL_ONLY, 1920);
+    const block = css.slice(css.indexOf(':fullscreen > *'));
+    expect(block).toContain(`width: calc(100% - ${computeColumnLayout(RAIL_ONLY, 1920).reserved}px) !important;`);
+    expect(block).toContain('right: auto !important;');
+    expect(block, 'nunca `right: Npx` sobre los hijos').not.toMatch(/right:\s*\d+px/);
+  });
+
   it('shrinks the Max PLAYER container, never the app root', () => {
     const css = cssFor('hbo', RAIL_ONLY);
     expect(css).toContain('[data-testid="player-container"]');
