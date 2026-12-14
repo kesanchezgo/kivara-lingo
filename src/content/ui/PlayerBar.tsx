@@ -1313,9 +1313,22 @@ export function PlayerBar({
   useEffect(() => {
     if (!video) return;
     let timer: number | null = null;
+    /**
+     * El estado de reproducción en el momento de PULSAR.
+     *
+     * Hace falta porque el reproductor del sitio también escucha el clic en SU
+     * vídeo: medido en mapple, su `pause()` llega en el mismo clic
+     * (`/_next/static/chunks/1gouhts1_17c6.js`) y nuestro volcado —que espera
+     * 220 ms para no pisar el doble clic— leía ya el estado cambiado y volvía a
+     * arrancarlo. Resultado: «pausa y reanuda al instante», lo que reportó el
+     * dueño. Si al llegar nuestro turno el estado NO es el que había al pulsar,
+     * ese clic ya lo atendió el sitio y aquí no se toca nada.
+     */
+    let pressedPaused: boolean | null = null;
     const cancel = () => {
       if (timer !== null) { window.clearTimeout(timer); timer = null; }
     };
+    const onPointerDown = () => { pressedPaused = video.paused; };
     const onClick = () => {
       // A menu, a capture or a native popup owns the frame: the stage is inert
       // (the prototype returns early for `openMenu` / `capture`).
@@ -1325,6 +1338,9 @@ export function PlayerBar({
       if (timer !== null) { cancel(); return; }
       timer = window.setTimeout(() => {
         timer = null;
+        const pressed = pressedPaused;
+        pressedPaused = null;
+        if (pressed !== null && video.paused !== pressed) return;
         // El pulso acompaña al GESTO del escenario (no a todo cambio de estado):
         // mismo `kind` derivado del estado previo que el prototipo.
         const next = !playingRef.current;
@@ -1333,10 +1349,12 @@ export function PlayerBar({
       }, DOUBLE_CLICK_GUARD_MS);
     };
     const onDblClick = () => { cancel(); toggleFullscreenRef.current(); };
+    video.addEventListener('pointerdown', onPointerDown, true);
     video.addEventListener('click', onClick);
     video.addEventListener('dblclick', onDblClick);
     return () => {
       cancel();
+      video.removeEventListener('pointerdown', onPointerDown, true);
       video.removeEventListener('click', onClick);
       video.removeEventListener('dblclick', onDblClick);
     };

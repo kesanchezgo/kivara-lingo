@@ -121,6 +121,25 @@ describe('play/pause HUD pulse rides the stage-click gesture', () => {
     expect(second, 'key={seq} re-mounts the node so the animation re-fires').not.toBe(first);
   });
 
+  it('no vuelve a alternar si el reproductor del SITIO ya lo hizo con ese clic', () => {
+    vi.useFakeTimers();
+    const video = document.createElement('video');
+    // Estaba reproduciendo cuando el usuario pulsó…
+    Object.defineProperty(video, 'paused', { value: false, configurable: true });
+    const props = barProps();
+    const { container } = render(<PlayerBar {...props} video={video} />);
+
+    act(() => { fireEvent.pointerDown(video); });
+    // …y el sitio lo pausa con ESE MISMO clic (medido en mapple: su `pause()`
+    // llega en el clic, y nuestro volcado llega 220 ms después).
+    Object.defineProperty(video, 'paused', { value: true, configurable: true });
+    act(() => { fireEvent.click(video); });
+    act(() => { vi.advanceTimersByTime(300); });
+
+    expect(props.onTogglePlay, 'el clic ya lo atendió el sitio: pausa sin reanudar').not.toHaveBeenCalled();
+    expect(hud(container), 'y sin pulso del HUD').toBeNull();
+  });
+
   it('does not appear during a clean capture', () => {
     vi.useFakeTimers();
     const video = document.createElement('video');

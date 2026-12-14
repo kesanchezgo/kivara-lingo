@@ -59,6 +59,9 @@ describe('chip de opciones de la barra superior', () => {
     const chip = screen.getByRole('button', { name: 'Opciones de visionado' });
     fireEvent.click(chip);
     await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu="actions"]')).not.toBeNull(), { timeout: 2_000 });
+    // La lista se pinta cuando su tamaño se repite entre dos lecturas (el sitio
+    // monta sus filas tarde): hasta entonces se enseña «leyendo…».
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu-row]')).not.toBeNull(), { timeout: 2_000 });
     const rows = [...document.querySelectorAll('[data-kvl-platform-menu-row]')].map((r) => r.getAttribute('data-kvl-platform-menu-row'));
     // Las siete acciones del sitio…
     expect(rows).toContain('action:volver-a-detalles');
