@@ -20,7 +20,7 @@ import {
 import { BrandGlyph } from '../../ui/BrandGlyph';
 import { t } from '../../shared/i18n';
 import { useLongPress } from '../../ui/hooks/useLongPress';
-import { fmtSpeed, PLAYBACK_SPEEDS, SLOW_REPLAY_RATE } from '../platform-adapters/playback';
+import { fmtSpeed, holdPauseAgainstSiteRestart, PLAYBACK_SPEEDS, siteRestartsOnCanPlay, SLOW_REPLAY_RATE } from '../platform-adapters/playback';
 import { cueIndexAt, mergeDialogueBands, type TimelineCue } from './timeline-model';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { nativePopupOpen } from './cleanup-css';
@@ -1340,7 +1340,14 @@ export function PlayerBar({
         timer = null;
         const pressed = pressedPaused;
         pressedPaused = null;
-        if (pressed !== null && video.paused !== pressed) return;
+        if (pressed !== null && video.paused !== pressed) {
+          // Ese clic ya lo atendió el sitio. Se decide por la INTENCIÓN: venía
+          // reproduciendo ⇒ el usuario pedía PAUSA, y en un reproductor que se
+          // arranca solo en `canplay` (mapple) esa pausa rebotaría — se
+          // reafirma. Si venía en pausa, pedía reproducir: su play se respeta.
+          if (!pressed && siteRestartsOnCanPlay(platform)) holdPauseAgainstSiteRestart(video);
+          return;
+        }
         // El pulso acompaña al GESTO del escenario (no a todo cambio de estado):
         // mismo `kind` derivado del estado previo que el prototipo.
         const next = !playingRef.current;
@@ -1358,7 +1365,7 @@ export function PlayerBar({
       video.removeEventListener('click', onClick);
       video.removeEventListener('dblclick', onDblClick);
     };
-  }, [video]);
+  }, [video, platform]);
 
   return (
     <>
