@@ -101,6 +101,16 @@ export interface ExternalSubtitleAdapterOptions {
   getMediaInfo?: () => MediaInfo | null;
   /** Reintentos de carga (por defecto 4, con espera creciente). */
   maxAttempts?: number;
+  /**
+   * Los subtítulos PROPIOS del sitio, si los tiene (mapple permite subir un
+   * archivo a mano). Sin esto, su texto se pintaría ENCIMA del nuestro.
+   */
+  nativeCaptions?: {
+    /** Apagarlos. Sólo si estaban encendidos; el llamador recuerda si fue él. */
+    hide: () => void;
+    /** Volver a encenderlos SÓLO si los apagamos nosotros. */
+    show: () => void;
+  };
 }
 
 const RETRY_DELAYS_MS = [1_000, 3_000, 8_000, 15_000];
@@ -326,10 +336,12 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
     },
     playback,
     hideNativeSubtitles() {
-      /* la plataforma no pinta subtítulos propios: no hay nada que ocultar */
+      // Si el sitio trae sus propios subtítulos (mapple: los que el usuario
+      // sube a mano), se apagan mientras los nuestros están puestos.
+      opts.nativeCaptions?.hide();
     },
     showNativeSubtitles() {
-      /* idem */
+      opts.nativeCaptions?.show();
     },
     getMediaInfo() {
       return opts.getMediaInfo?.() ?? null;
