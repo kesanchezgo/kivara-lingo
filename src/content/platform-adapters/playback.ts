@@ -58,6 +58,42 @@ const SEEK_PAUSE_HOLD_MS = 1500;
  */
 const AUTOPLAY_ON_CANPLAY: Partial<Record<PlaybackPlatform, true>> = { mapple: true };
 
+/**
+ * ¿Este sitio vuelve a arrancar el vídeo solo en `canplay`?
+ *
+ * Lo pregunta quien pausa fuera del controlador (el clic en el escenario, donde
+ * el sitio pausa primero) para poder reafirmar la pausa igual que el
+ * controlador: medido en mapple, pausar y que llegue un `canplay` lo devuelve a
+ * reproducción (`onCanPlay` de sus chunks) — «se pausa y se reanuda al
+ * instante», lo que reportó el dueño.
+ */
+export function siteRestartsOnCanPlay(platform: PlaybackPlatform | undefined): boolean {
+  return AUTOPLAY_ON_CANPLAY[platform ?? 'generic'] === true;
+}
+
+/**
+ * Reafirma «en pausa» durante un momento: cada vez que el sitio lo arranque
+ * (`canplay`, `play`), se vuelve a pausar. La ventana es corta y termina sola,
+ * así que un `play` posterior del usuario nunca se pisa.
+ */
+export function holdPauseAgainstSiteRestart(
+  video: HTMLVideoElement,
+  windowMs: number = SEEK_PAUSE_HOLD_MS,
+): void {
+  const until = Date.now() + windowMs;
+  const restore = () => {
+    if (Date.now() > until) return;
+    if (!video.paused) video.pause();
+  };
+  restore();
+  video.addEventListener('canplay', restore);
+  video.addEventListener('play', restore);
+  window.setTimeout(() => {
+    video.removeEventListener('canplay', restore);
+    video.removeEventListener('play', restore);
+  }, windowMs);
+}
+
 export const clampRate = (rate: number): number => {
   if (!Number.isFinite(rate)) return 1;
   return Math.min(MAX_RATE, Math.max(MIN_RATE, rate));
@@ -151,6 +187,9 @@ export function createMediaPlaybackController(
       } catch {
         /* a detached element throws; nothing to pause */
       }
+      // En un sitio que se arranca solo en `canplay`, la pausa se reafirma un
+      // momento: si no, el `onCanPlay` del sitio la deshace.
+      if (holdPause) holdPauseAgainstSiteRestart(video);
     },
     getRate() {
       return getVideo()?.playbackRate ?? 1;

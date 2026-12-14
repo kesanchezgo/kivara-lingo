@@ -13,6 +13,8 @@ import {
   clampRate,
   createMediaPlaybackController,
   createNetflixPlaybackController,
+  holdPauseAgainstSiteRestart,
+  siteRestartsOnCanPlay,
 } from '../../src/content/platform-adapters/playback';
 import {
   resetPlaybackBridgeForTests,
@@ -553,5 +555,52 @@ describe('a seek keeps the paused state', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/**
+ * Y la pausa, en un sitio que se arranca solo en `canplay`, se reafirma: es el
+ * rebote que el dueño describió («se pausa y se reanuda al instante»), medido en
+ * mapple como `pause()` → `canplay` → `onCanPlay` → `play()`.
+ */
+describe('la pausa aguanta en un reproductor que se arranca en `canplay`', () => {
+  it('la pausa del controlador vuelve a pausar si el sitio arranca en canplay', async () => {
+    const fake = new SiteAutoplayVideo();
+    fake.canPlayOnSeek = false;
+    const controller = createMediaPlaybackController(() => asVideo(fake), { platform: 'mapple' });
+    await controller.play();
+    controller.pause();
+    expect(fake.paused).toBe(true);
+    // El sitio manda su `canplay` e intenta arrancar: la pausa se mantiene.
+    fake.dispatchEvent(new Event('canplay'));
+    expect(fake.paused).toBe(true);
+    expect(fake.sitePlays).toBe(1);
+  });
+
+  it('el clic del escenario que el sitio atendió también se reafirma', async () => {
+    const fake = new SiteAutoplayVideo();
+    fake.canPlayOnSeek = false;
+    // El sitio pausa primero (su propio manejador del clic) y luego arranca en
+    // `canplay`; `holdPauseAgainstSiteRestart` es lo que llama la barra.
+    fake.pause();
+    holdPauseAgainstSiteRestart(asVideo(fake), 200);
+    expect(fake.paused).toBe(true);
+    fake.dispatchEvent(new Event('canplay'));
+    expect(fake.paused).toBe(true);
+  });
+
+  it('un sitio sin esa manía no se ve afectado', async () => {
+    const fake = new SiteAutoplayVideo();
+    fake.canPlayOnSeek = false;
+    const controller = createMediaPlaybackController(() => asVideo(fake), { platform: 'generic' });
+    await controller.play();
+    const pauses = fake.realPauses;
+    controller.pause();
+    expect(fake.realPauses, 'la pausa del controlador').toBe(pauses + 1);
+    // El sitio vuelve a arrancarlo y aquí NO se reafirma: sin la tabla no se
+    // arma nada, porque en sitios sin la manía eso podría pisar al usuario.
+    fake.dispatchEvent(new Event('canplay'));
+    expect(fake.realPauses).toBe(pauses + 1);
+    expect(fake.paused).toBe(false);
   });
 });
