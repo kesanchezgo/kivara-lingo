@@ -137,13 +137,33 @@ const guardar = async (etiqueta) => {
   const t0 = Date.now();
   await w.evaluate(() => { const v = document.querySelector('video'); if (v && !v.paused) v.pause(); });
   await w.waitForTimeout(1200);
-  const tokens = await w.evaluate(() => {
-    const raices = [...document.querySelectorAll('#kivara-lingo-video-host')].map((el) => el.shadowRoot).filter(Boolean);
-    return raices.flatMap((root) => [...root.querySelectorAll('[data-tok-idx]')]).map((t) => {
-      const r = t.getBoundingClientRect();
-      return { text: (t.textContent || '').trim(), x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
-    }).filter((t) => /^[A-Za-z]{5,}$/.test(t.text));
-  });
+  /**
+   * Tiene que haber LÍNEA antes de consultar: con el stream atascado el playhead
+   * queda donde caiga (a veces en un silencio, sin cue) y sin palabras no hay
+   * tarjeta que abrir. Se empuja el playhead en saltos cortos hasta que la placa
+   * pinte (máx. 6 intentos). Con los subtítulos ya en memoria, el corte de red
+   * no impide que se pinten.
+   */
+  let tokens = [];
+  for (let intento = 0; intento < 6 && tokens.length === 0; intento += 1) {
+    tokens = await w.evaluate(() => {
+      const raices = [...document.querySelectorAll('#kivara-lingo-video-host')].map((el) => el.shadowRoot).filter(Boolean);
+      return raices.flatMap((root) => [...root.querySelectorAll('[data-tok-idx]')]).map((t) => {
+        const r = t.getBoundingClientRect();
+        return { text: (t.textContent || '').trim(), x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
+      }).filter((t) => /^[A-Za-z]{5,}$/.test(t.text));
+    });
+    if (tokens.length) break;
+    await w.evaluate(() => {
+      const vp = window.netflix?.appContext?.state?.playerApp?.getAPI?.()?.videoPlayer;
+      const sid = vp?.getAllPlayerSessionIds?.()[0];
+      const s = sid ? vp.getVideoPlayerBySessionId(sid) : null;
+      const v = document.querySelector('video');
+      if (s?.seek) s.seek(Math.max(0, (s.getCurrentTime?.() ?? 0) + 5000));
+      else if (v) v.currentTime += 5;
+    });
+    await w.waitForTimeout(2500);
+  }
   console.log(`  palabras en la placa: ${tokens.length}`);
   let palabra = null;
   let boton = null;
@@ -203,6 +223,18 @@ for (let ronda = 0; ronda < 9; ronda += 1) {
   await w.waitForTimeout(4000);
 }
 
+/**
+ * Guardia de entorno: si la app NO está montada en esta página (barra sin
+ * chips), medir aquí es perder media hora. Se dice y se sale con código 2: el
+ * fallo es del entorno de QA (página en el gate de perfil, sin reproductor o
+ * extensión sin cargar), no del producto.
+ */
+const arranque = await estado();
+if (!arranque.chips.length) {
+  console.log('ENTORNO: la app no está montada en esta página (barra sin chips):', JSON.stringify({ url: arranque.url, t: arranque.t, listo: arranque.listo }));
+  console.log('No mido en este estado; vuelve a lanzar con la página en el reproductor.');
+  process.exitCode = 2;
+} else {
 console.log('--- A) GUARDADO NORMAL ---');
 const normal = await guardar('A');
 
@@ -211,12 +243,33 @@ if (normal?.creadas?.length) {
   console.log('--- B) GUARDADO CON EL STREAM ATASCADO (red offline) ---');
   const cdp = await ctx.newCDPSession(w);
   await cdp.send('Network.enable').catch(() => {});
+  /**
+   * ORDEN IMPORTANTE: primero se deja una LÍNEA en pantalla (con red, que es
+   * cuando el `seek` del reproductor puede avanzar), y SÓLO DESPUÉS se corta la
+   * red. Al revés no hay palabras que consultar: sin red su `seek` tampoco
+   * mueve el playhead y la placa no cambia de línea.
+   */
+  await w.evaluate(() => { const v = document.querySelector('video'); if (v && v.paused) v.play().catch(() => {}); });
+  for (let intento = 0; intento < 6; intento += 1) {
+    const conLinea = await estado();
+    if (conLinea.tokens > 0) break;
+    await w.evaluate(() => {
+      const vp = window.netflix?.appContext?.state?.playerApp?.getAPI?.()?.videoPlayer;
+      const sid = vp?.getAllPlayerSessionIds?.()[0];
+      const s = sid ? v.getVideoPlayerBySessionId?.(sid) ?? (vp.getVideoPlayerBySessionId(sid)) : null;
+      const v = document.querySelector('video');
+      if (s?.seek) s.seek(Math.max(0, (s.getCurrentTime?.() ?? 0) + 5000));
+      else if (v) v.currentTime += 5;
+    });
+    await w.waitForTimeout(2500);
+  }
+  console.log('línea antes de cortar la red:', JSON.stringify(await estado()));
   await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 }).catch((e) => console.log('offline no aplicado:', String(e).slice(0, 60)));
-  // Se deja el vídeo en pausa y se mueve el playhead: con la red cortada, su
-  // `play()` no puede arrancar (es el caso que colgaba el guardado).
-  await w.evaluate(() => { const v = document.querySelector('video'); if (v) { v.pause(); try { v.currentTime = v.currentTime + 30; } catch { /* da igual */ } } });
+  // Con la red cortada el vídeo se queda sin datos: su `play()` no puede
+  // arrancar. Ése es justo el caso que colgaba el guardado.
+  await w.evaluate(() => { const v = document.querySelector('video'); if (v) v.pause(); });
   await w.waitForTimeout(4000);
-  console.log('estado con la red cortada:', await estado());
+  console.log('estado con la red cortada:', JSON.stringify(await estado()));
   atascado = await guardar('B');
   await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }).catch(() => {});
   console.log('red restaurada');
@@ -267,4 +320,5 @@ if (quedan.length) {
   console.log('limpieza de mis notas:', JSON.stringify(quedan));
 }
 console.log('mazo al final:', (await idsInDeck()).length);
+}
 await browser.close().catch(() => {});
