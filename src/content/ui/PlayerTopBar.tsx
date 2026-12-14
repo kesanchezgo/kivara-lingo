@@ -16,8 +16,10 @@ import { t } from '../../shared/i18n';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { wakeNativeRow } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
-import { backRule, platformMenu } from './player-controls';
+import { backRule, bridgeSelector, platformMenu, topBarBridges } from './player-controls';
+import { nativeClick, useStickyNativeControl } from './native-controls';
 import type { MediaPlatform } from '../../shared/types';
+import type { NativeControlId } from './player-controls';
 
 export interface PlayerTopBarProps {
   /** Same flag the bottom tray reports: on screen and not capturing. */
@@ -105,6 +107,31 @@ function Chip({ label, name, title, icon, onClick, pressed, witness = false, men
   );
 }
 
+/**
+ * Un chip para un control del sitio que vive arriba. Se pinta SÓLO mientras el
+ * nodo nativo exista (presencia pegajosa, igual que los botones de la barra de
+ * abajo): en un reproductor que no lo monta, no hay botón.
+ */
+function TopBridgeChip({ platform, id, labelKey, resetKey }: {
+  platform?: MediaPlatform;
+  id: NativeControlId;
+  labelKey: string;
+  resetKey: string;
+}) {
+  const selector = bridgeSelector(platform, id);
+  const present = useStickyNativeControl(selector, resetKey);
+  if (!present) return null;
+  return (
+    <Chip
+      label={t(labelKey)}
+      name={t(labelKey)}
+      title={t(labelKey)}
+      icon={<SlidersHorizontal size={13} />}
+      onClick={() => nativeClick(selector, () => wakeNativeRow(resolvePlayerRoot(platform ?? 'generic', document.querySelector<HTMLVideoElement>('video')), null))}
+    />
+  );
+}
+
 export function PlayerTopBar({
   visible, capturing = false, popupOpen = false, title, subtitle, panelOnly = false,
   expandedMWEs = NO_MWES, onRejoinAll, platform,
@@ -131,7 +158,14 @@ export function PlayerTopBar({
   // visionado: volver a detalles, siguiente episodio, favorito, ver juntos,
   // comentario, cambiar servidor e info) dibujado con nuestras clases.
   const actionsMenu = platformMenu(platform, 'actions');
+  /**
+   * Los controles del SITIO que viven arriba (hoy: la bandera de Netflix), por
+   * tabla y sólo mientras existan en la página: si el reproductor no los monta
+   * —la vista minimizada de Netflix, medida— no se pinta un botón muerto.
+   */
+  const topBridges = topBarBridges(platform);
   const [menuOpen, setMenuOpen] = useState(false);
+  const topBridgeResetKey = `${window.location.pathname}#${(typeof document !== 'undefined' && document.querySelector('video')?.currentSrc) || ''}`;
   useEffect(() => {
     // Cualquier motivo por el que nuestra chrome se retira (captura, popup
     // nativo, chrome en reposo) cierra también este menú.
@@ -285,6 +319,16 @@ export function PlayerTopBar({
             )}
           </div>
         )}
+
+        {topBridges.map((bridge) => (
+          <TopBridgeChip
+            key={bridge.id}
+            platform={platform}
+            id={bridge.id}
+            labelKey={bridge.labelKey}
+            resetKey={topBridgeResetKey}
+          />
+        ))}
 
         {/* Las acciones del sitio, en su propio chip y a la derecha del todo:
             es donde el reproductor las tiene (su «Watch options»), y así el

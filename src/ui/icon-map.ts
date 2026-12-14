@@ -42,6 +42,7 @@ export const ICON_MAP = {
   Cpu: 'Cpu',
   Database: 'Database',
   Download: 'DownloadSimple',
+  Flag: 'Flag',
   Ear: 'Ear',
   ExternalLink: 'ArrowSquareOut',
   Eye: 'Eye',

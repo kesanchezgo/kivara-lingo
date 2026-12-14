@@ -13,7 +13,7 @@
  */
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  AlignLeft, Cast, ChevronLeft, ChevronRight, Layers, Maximize, Pause,
+  AlignLeft, Cast, ChevronLeft, ChevronRight, Flag, Layers, Maximize, Pause,
   PictureInPicture, Play, RefreshCw, Repeat, RotateCcw, Settings, SkipForward,
   Subtitles, Volume1, Volume2, VolumeX,
 } from '../../ui/icons';
@@ -31,6 +31,7 @@ import type { NativeMenuKind } from '../platform-adapters/native-menus';
 import { comboOf, withCombo } from './combo-hints';
 import { readPlaybackTimeMs, usePlaybackTimeMs } from './useStudyPlayback';
 import { onDomChanged } from './dom-observer';
+import { nativeClick, useStickyNativeControl, nativeControlResetKey } from './native-controls';
 /** Both menus only render after their trigger is pressed, so they arrive as
  *  their own chunks (§8): the bar carries neither until then. */
 const PlayerTrackPopover = lazy(() => import('./PlayerTrackPopover').then((m) => ({ default: m.PlayerTrackPopover })));
@@ -163,6 +164,7 @@ const BRIDGE_ICONS: Record<NativeControlId, typeof Layers> = {
   sources: RefreshCw,
   cast: Cast,
   fullscreen: Maximize,
+  report: Flag,
 };
 
 /** Los que NO se pintan a mano: los que la tabla añade a la barra. */
@@ -171,7 +173,7 @@ const BRIDGE_ICONS: Record<NativeControlId, typeof Layers> = {
  * sitio): el bucle de `extraBridges` no los repite. `fullscreen` es nuestro
  * botón de pantalla completa, cuyo RESPALDO es el control del sitio.
  */
-const HAND_WIRED_BRIDGES = new Set<NativeControlId>(['episodes', 'tracks', 'nextEpisode', 'fullscreen']);
+const HAND_WIRED_BRIDGES = new Set<NativeControlId>(['episodes', 'tracks', 'nextEpisode', 'fullscreen', 'report']);
 
 /**
  * Imagen en imagen: la pide el navegador, no el sitio, así que la barra puede
@@ -856,44 +858,6 @@ function popupOpenNow(platform?: MediaPlatform): boolean {
   return nativePopupOpen(root ?? document.body);
 }
 
-/**
- * PR #176: whether the host currently exposes a native control — STICKY for
- * the current episode. Netflix MOUNTS its buttons on activity and removes
- * them after a few idle seconds; a plain presence probe would hide
- * `Siguiente episodio` and `Episodios` while the user watches a series. Once
- * the node has been SEEN for the current episode (resetKey), the answer
- * stays true until the episode changes. The observer keeps the answer live
- * through the shared, coalesced sweep.
- */
-function useStickyNativeControl(selector: string | null, resetKey: string): boolean {
-  const [present, setPresent] = useState(() => typeof document !== 'undefined' && !!selector && !!document.querySelector(selector));
-  const seen = useRef(false);
-  useEffect(() => {
-    seen.current = false;
-    if (!selector) {
-      setPresent(false);
-      return;
-    }
-    setPresent(!!document.querySelector(selector));
-    const check = () => {
-      const found = !!document.querySelector(selector);
-      if (found) seen.current = true;
-      setPresent(found || seen.current);
-    };
-    check();
-    return onDomChanged(check);
-  }, [selector, resetKey]);
-  return present;
-}
-
-/** Wake the site's detached native row, then click the real control. */
-function nativeClick(selector: string | null, wake: () => void): void {
-  if (!selector) return;
-  wake();
-  window.setTimeout(() => {
-    document.querySelector<HTMLElement>(selector)?.click();
-  }, 80);
-}
 
 export function PlayerBar({
   playing, duration: durationProp, video, autoPauseCue, loopCue, speed, railOpen, panelOpen,
@@ -1098,7 +1062,7 @@ export function PlayerBar({
   // El nombre del control por plataforma vive en la TABLA (`player-controls`):
   // mapple llama «Episodios» a su botón y Netflix `control-episodes-selector`.
   const EPISODES_SELECTOR = bridgeSelector(platform, 'episodes');
-  const stickyResetKey = `${window.location.pathname}#${video?.currentSrc ?? ''}`;
+  const stickyResetKey = nativeControlResetKey(video);
   const episodes = useStickyNativeControl(EPISODES_SELECTOR, stickyResetKey);
   // How much room is there REALLY above the tray? The tray's own height (~86px)
   // said nothing about the player: every menu was clamped to its 180px floor on
