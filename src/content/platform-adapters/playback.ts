@@ -79,7 +79,7 @@ export function siteRestartsOnCanPlay(platform: PlaybackPlatform | undefined): b
 export function holdPauseAgainstSiteRestart(
   video: HTMLVideoElement,
   windowMs: number = SEEK_PAUSE_HOLD_MS,
-): void {
+): () => void {
   const until = Date.now() + windowMs;
   const restore = () => {
     if (Date.now() > until) return;
@@ -88,10 +88,19 @@ export function holdPauseAgainstSiteRestart(
   restore();
   video.addEventListener('canplay', restore);
   video.addEventListener('play', restore);
-  window.setTimeout(() => {
+  /**
+   * Cancelar. Hace falta porque el gesto SIGUIENTE del usuario manda: sin esto,
+   * pausar dejaba la reafirmación armada y al volver a pulsar para reanudar,
+   * ésta lo volvía a pausar — «se despausa y se pausa rápido, tengo que volver a
+   * presionar», lo que reportó el dueño.
+   */
+  const cancel = (): void => {
     video.removeEventListener('canplay', restore);
     video.removeEventListener('play', restore);
-  }, windowMs);
+    window.clearTimeout(timer);
+  };
+  const timer = window.setTimeout(cancel, windowMs);
+  return cancel;
 }
 
 export const clampRate = (rate: number): number => {
@@ -136,6 +145,8 @@ export function createMediaPlaybackController(
 ): PlaybackController {
   const useRateBridge = opts.platform === 'youtube';
   const holdPause = AUTOPLAY_ON_CANPLAY[opts.platform ?? 'generic'] === true;
+  /** La reafirmación de pausa viva, para poder cancelarla en cuanto piden play. */
+  let cancelPauseHold: (() => void) | null = null;
   /** Sube con cada `play()` pedido A TRAVÉS de este controlador. */
   let playRequests = 0;
   /**
@@ -177,6 +188,9 @@ export function createMediaPlaybackController(
       const video = getVideo();
       if (!video) return;
       playRequests += 1;
+      // Pedir reproducir retira cualquier reafirmación de pausa en vuelo.
+      cancelPauseHold?.();
+      cancelPauseHold = null;
       await video.play();
     },
     pause() {
@@ -189,7 +203,10 @@ export function createMediaPlaybackController(
       }
       // En un sitio que se arranca solo en `canplay`, la pausa se reafirma un
       // momento: si no, el `onCanPlay` del sitio la deshace.
-      if (holdPause) holdPauseAgainstSiteRestart(video);
+      if (holdPause) {
+        cancelPauseHold?.();
+        cancelPauseHold = holdPauseAgainstSiteRestart(video);
+      }
     },
     getRate() {
       return getVideo()?.playbackRate ?? 1;

@@ -84,6 +84,32 @@ describe('chip de opciones de la barra superior', () => {
     await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu="actions"]')).toBeNull());
   });
 
+  it('se cierra al pulsar fuera, y NO al pulsar dentro', async () => {
+    render(<PlayerTopBar {...barProps()} platform="mapple" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Opciones de visionado' }));
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu-row]')).not.toBeNull(), { timeout: 2_000 });
+
+    // Dentro no cierra (el popover se queda con sus clics).
+    fireEvent.pointerDown(document.querySelector('[data-kvl-platform-menu="actions"]')!);
+    expect(document.querySelector('[data-kvl-platform-menu="actions"]')).not.toBeNull();
+
+    // Fuera sí: era lo que faltaba («se abren… y luego no se cierran»).
+    fireEvent.pointerDown(document.body);
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu="actions"]')).toBeNull());
+  });
+
+  it('el propio chip tampoco lo cierra antes de alternarlo', async () => {
+    render(<PlayerTopBar {...barProps()} platform="mapple" />);
+    const chip = screen.getByRole('button', { name: 'Opciones de visionado' });
+    fireEvent.click(chip);
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu="actions"]')).not.toBeNull(), { timeout: 2_000 });
+    // El pulsado del disparador lo ignora el cierre: de eso se encarga su onClick.
+    fireEvent.pointerDown(chip);
+    expect(document.querySelector('[data-kvl-platform-menu="actions"]')).not.toBeNull();
+    fireEvent.click(chip);
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu="actions"]')).toBeNull());
+  });
+
   it('en Netflix no hay chip: el prototipo no dibuja ahí ninguna acción del sitio', () => {
     render(<PlayerTopBar {...barProps()} platform="netflix" />);
     expect(screen.queryByRole('button', { name: 'Opciones de visionado' })).toBeNull();
