@@ -180,3 +180,36 @@ tiene que tener tope. `play()` es la que no termina nunca cuando la fuente no
 responde; no la esperes a pelo en un camino que el usuario no puede cancelar.
 Los dos controladores de `playback.ts` lo llevan escrito al lado del `await`
 para que la próxima plataforma no lo repita.
+
+## 9. Netflix: la URL del TTML vive en el playgraph, y la descargamos nosotros
+
+Medido en vivo el 2026-12-14, con los subtítulos de Netflix pintándose en
+pantalla y nuestra app con **0 cues**:
+
+| dónde se miró | qué había |
+|---|---|
+| `session.getTimedTextTrack()` / `getTextTrack*` | el descriptor PÚBLICO: 11 claves (`trackId`, `bcp47`, `displayName`, `trackType`, `rawTrackType`…), **ninguna URL** |
+| `JSON.parse` del manifiesto (el seam del gancho) | 131 + 98 cargas grandes y **ni una** con `timedtexttracks`/`ttDownload*` |
+| `…currSession.player.playback.tracks.timedTextTrack` (playgraph) | `hydrated: true`, `downloadableId` y **`urls: [{ cdnId, url }]` con tres CDNs firmados** |
+| red, mientras su tapa pintaba texto | **0 peticiones** a esas URLs |
+| `video.textTracks` | 0 pistas nativas |
+
+Dos conclusiones que cuestan horas si no se miden:
+
+1. **El reproductor no pide el TTML por la página.** Capturar esa respuesta —lo
+   que hacíamos— no puede funcionar, por muy bien que esté la lista blanca. Se
+   descarga NOSOTROS con el `fetch` original, sin credenciales: esa URL responde
+   200 `text/xml` (163 678 B de TTML IMSC 1.1, 953 cues en el episodio medido).
+2. **El descriptor público es el camino muerto** (ya estaba escrito en el código
+   para la hidratación; el error fue medirlo a él). La URL está en el playgraph.
+
+El flujo (`syncManifest`, mundo MAIN) recuerda las tres URLs en la lista blanca
+y, si nadie ha entregado la fuente, sondea la pista hidratada (≤ 6 s), la
+descarga y la publica como pista fuente con el idioma de la PISTA (no el
+`xml:lang` del documento). El pedido va en la MISMA llamada diferida que ya
+existía: PR #177 prohíbe tráfico Cadmium al inicio.
+
+**Al integrar un sitio**: si el texto de los subtítulos lo pinta el reproductor
+pero no lo pide por la red, no hay nada que capturar — hay que buscar la URL
+firmada en el objeto del reproductor y descargarla. Y medir el sitio, no el
+descriptor que parece más cómodo.

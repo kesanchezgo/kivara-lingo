@@ -228,3 +228,119 @@ describe('PR #178 · the manifest allowlist is what the CDN answers', () => {
     await expect.poll(() => postsOf(SUBTITLE_EVENT).length, { timeout: 2_000 }).toBe(2);
   });
 });
+
+/**
+ * Medido en vivo (2026-12-14): en la sesión de Netflix el gancho del manifiesto
+ * no ve NADA — 131 cargas grandes de `JSON.parse` y ni una con
+ * `timedtexttracks`/`ttDownload*` — así que la lista blanca se quedaba vacía y
+ * la respuesta del CDN (215 KB de TTML, 200 `text/xml`) no se leía: la app se
+ * quedaba sin cues mientras los subtítulos de Netflix sí se pintaban.
+ *
+ * La URL firmada SÍ está: `session.getTimedTextTrack()` es el descriptor
+ * público (11 claves, ninguna URL), pero el playgraph trae `hydrated: true` con
+ * `urls: [{ cdnId, url }]` — TRES CDNs. La sincronización tiene que recordarlas.
+ */
+describe('2026-12-14 · el playgraph alimenta la lista blanca cuando el manifiesto no llega', () => {
+  const PLAYBACK_CMD = 'kivara-lingo:playback';
+  const PLAYGRAPH_CDN = 'https://ipv4-c010-bog001.1.oca.nflxvideo.net/?o=1&v=296&e=1797316496&t=FIRMADO';
+
+  /** Descriptor público sin URL + playgraph hidratado con la URL firmada. */
+  function stubNetflixSession(urls: string[]): void {
+    const descriptor = {
+      trackId: 'T:2:1;1;en;0;0;0;0;',
+      bcp47: 'en',
+      displayName: 'Inglés',
+      trackType: 'ASSISTIVE',
+      rawTrackType: 'CLOSEDCAPTIONS',
+      isNoneTrack: false,
+      isForcedNarrative: false,
+      isImageBased: false,
+    };
+    const session = {
+      // `netflixSessionPlayer()` only accepts a session with a real `seek`.
+      seek: () => undefined,
+      getCurrentTime: () => 0,
+      getTimedTextTrackList: () => [descriptor],
+      getTimedTextTrack: () => descriptor,
+      setTimedTextTrack: () => undefined,
+      playgraphManager: {
+        playbackStrategy: {
+          segmentManager: {
+            currSession: {
+              player: {
+                playback: {
+                  tracks: {
+                    timedTextTrack: {
+                      ...descriptor,
+                      hydrated: true,
+                      downloadableId: '1878521154',
+                      urls: urls.map((url, index) => ({ cdnId: 67484 + index, url })),
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    };
+    (window as unknown as { netflix: unknown }).netflix = {
+      appContext: {
+        state: {
+          playerApp: {
+            getAPI: () => ({
+              videoPlayer: {
+                getAllPlayerSessionIds: () => ['s1'],
+                getVideoPlayerBySessionId: () => session,
+              },
+            }),
+          },
+        },
+      },
+    };
+  }
+
+  /** El comando que manda el mundo aislado al pedir la sincronización. */
+  function pedirSincronizacion(tracks: unknown[]): void {
+    window.dispatchEvent(new MessageEvent('message', {
+      data: { source: PLAYBACK_CMD, cmd: 'subtitles', action: 'syncManifest', id: 'pr178-sync', tracks, nonce: NONCE },
+      source: window,
+    }));
+  }
+
+  it('una URL del playgraph hace legible la respuesta `?o=` del CDN (sin extensión de subtítulo)', async () => {
+    atNetflix('/watch/80057281');
+    stubNetflixSession([PLAYGRAPH_CDN]);
+    // El descriptor público no trae URL: es el camino muerto, como en la realidad.
+    pedirSincronizacion([{ trackId: 'T:2:1;1;en;0;0;0;0;', bcp47: 'en' }]);
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    // El CDN responde con un MIME que miente, como hace Open Connect.
+    routes.set(PLAYGRAPH_CDN, { body: TTML, contentType: 'text/plain' });
+    await window.fetch(PLAYGRAPH_CDN);
+    await expect.poll(() => postsOf(SUBTITLE_EVENT).length, { timeout: 2_000 }).toBe(1);
+    const cues = postsOf(SUBTITLE_EVENT)[0].cues as Array<{ text: string }>;
+    expect(cues[0].text).toContain('Hola PR178');
+  });
+
+  /**
+   * Y el caso que de verdad cierra el hueco: medido en vivo el 2026-12-14, con
+   * la tapa de Netflix pintando texto, la red mostraba CERO peticiones a las
+   * URLs del playgraph — el reproductor no pide el TTML desde la página, así que
+   * capturar su respuesta era imposible. La app lo descarga por su cuenta.
+   */
+  it('descarga la fuente por su cuenta cuando el reproductor no pide el TTML', async () => {
+    atNetflix('/watch/80057281');
+    networkHits.mockClear();
+    stubNetflixSession([PLAYGRAPH_CDN]);
+    routes.set(PLAYGRAPH_CDN, { body: TTML, contentType: 'text/xml' });
+    pedirSincronizacion([{ trackId: 'T:2:1;1;en;0;0;0;0;', bcp47: 'en' }]);
+    // Nadie más pide esa URL: la descarga la app y publica las cues.
+    await expect.poll(() => postsOf(SUBTITLE_EVENT).length, { timeout: 2_000 }).toBe(1);
+    expect(networkHits, 'la descarga la hizo nuestra app').toHaveBeenCalledWith(PLAYGRAPH_CDN);
+    const evento = postsOf(SUBTITLE_EVENT)[0];
+    expect((evento.cues as Array<{ text: string }>)[0].text).toContain('Hola PR178');
+    // El idioma manda la PISTA (la app busca su fuente por el idioma que pidió).
+    expect(evento.language).toBe('en');
+    expect(evento.url).toBe(PLAYGRAPH_CDN);
+  });
+});
