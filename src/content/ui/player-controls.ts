@@ -31,7 +31,7 @@
 import type { MediaPlatform } from '../../shared/types';
 
 /** Controles que la barra pinta y resuelve pulsando el control del sitio. */
-export type NativeControlId = 'episodes' | 'tracks' | 'nextEpisode' | 'settings' | 'sources' | 'cast' | 'fullscreen';
+export type NativeControlId = 'episodes' | 'tracks' | 'nextEpisode' | 'settings' | 'sources' | 'cast' | 'fullscreen' | 'report';
 
 export interface NativeControlBridge {
   id: NativeControlId;
@@ -73,6 +73,19 @@ const NETFLIX_BRIDGES: readonly NativeControlBridge[] = [
     id: 'fullscreen',
     selectors: ['[data-uia^="control-fullscreen-"]'],
     labelKey: 'player.fullscreen',
+  },
+  {
+    /**
+     * La bandera del reproductor («reportar un problema»). Nuestro chrome oculta
+     * la fila de arriba entera, así que sin esto se perdería. Se pinta en la
+     * barra de ARRIBA y sólo mientras el control exista en la página: en la
+     * vista minimizada de Netflix su chrome no se monta (medido: ningún nodo
+     * `data-uia` de arriba, ni con nuestras hojas fuera ni despertando el
+     * puntero), así que allí no hay nada que ofrecer y no se inventa.
+     */
+    id: 'report',
+    selectors: ['[data-uia="control-flag-button"]'],
+    labelKey: 'player.reportProblem',
   },
 ];
 
@@ -136,6 +149,32 @@ export const OWN_CONTROLS: Record<MediaPlatform, readonly OwnControlId[]> = {
   prime: [],
   generic: [],
 };
+
+/**
+ * Qué puentes pinta la barra de ARRIBA, por plataforma.
+ *
+ * La de abajo pinta los de su sitio (episodios, pistas, siguiente…); arriba van
+ * los que en el reproductor del sitio viven arriba: la bandera de Netflix.
+ * `Record<MediaPlatform, …>` para que TypeScript obligue a declararlo al añadir
+ * una plataforma.
+ */
+const TOP_BAR_BRIDGES: Record<MediaPlatform, readonly NativeControlId[]> = {
+  netflix: ['report'],
+  mapple: [],
+  youtube: [],
+  disney: [],
+  hbo: [],
+  prime: [],
+  generic: [],
+};
+
+/** Los controles del sitio que esta plataforma ofrece en la barra de arriba. */
+export function topBarBridges(platform: MediaPlatform | undefined): readonly NativeControlBridge[] {
+  const ids = TOP_BAR_BRIDGES[platform ?? 'generic'] ?? [];
+  return ids
+    .map((id) => nativeBridge(platform, id))
+    .filter((bridge): bridge is NativeControlBridge => bridge !== null);
+}
 
 /** El puente declarado para un control, o `null` si la plataforma no lo tiene. */
 export function nativeBridge(

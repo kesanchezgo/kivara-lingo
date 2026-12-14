@@ -50,9 +50,19 @@ la entrada genérica y el castellano sólo si no hay nada mejor.
 - **Los controles del sitio se declaran en la TABLA**, no con literales sueltos:
   `src/content/ui/player-controls.ts` → `NATIVE_BRIDGES[platform]` (botón propio
   que despierta y pulsa el control real del sitio: episodios, ajustes, fuentes,
-  enviar a dispositivo) y `OWN_CONTROLS[platform]` (los que implementamos
-  nosotros y el sitio también tiene: imagen en imagen). Al añadir un id a
-  `MediaPlatform`, TypeScript obliga a rellenar las dos tablas.
+  enviar a dispositivo, respaldo de pantalla completa, bandera de reporte) y
+  `OWN_CONTROLS[platform]` (los que implementamos nosotros y el sitio también
+  tiene: imagen en imagen). Al añadir un id a `MediaPlatform`, TypeScript obliga
+  a rellenar las dos tablas.
+  - `TOP_BAR_BRIDGES[platform]` decide **en qué barra** vive cada puente: la de
+    abajo pinta los del reproductor (episodios, pistas, siguiente…), la de
+    arriba los que en el sitio están arriba (la bandera de Netflix).
+  - Un puente **sólo se pinta mientras su control nativo exista** (presencia
+    pegajosa por episodio, `native-controls.ts`): en una vista donde el
+    reproductor no monta ese control —la vista minimizada de Netflix, medida— no
+    aparece un botón muerto, y cuando lo monta, aparece solo.
+  - `native-controls.ts` guarda lo único que las dos barras comparten: la
+    presencia y la pulsación (despertar la fila + `click` a los 80 ms).
   - Un control que la plataforma NO tiene es `null` y la barra **no pinta el
     botón** (nada de botones muertos), en vez de caer a un selector de Netflix.
   - El CSS del chrome oculto sale de la misma declaración: `OWNED_BAR_SELECTORS`

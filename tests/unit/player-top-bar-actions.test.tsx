@@ -10,7 +10,7 @@
  * se pulsa por detrás para leerlo y para ejecutar la acción elegida.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PlayerTopBar } from '../../src/content/ui/PlayerTopBar';
 
 const MAPPLE_HEADER = `
@@ -110,8 +110,31 @@ describe('chip de opciones de la barra superior', () => {
     await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu="actions"]')).toBeNull());
   });
 
-  it('en Netflix no hay chip: el prototipo no dibuja ahí ninguna acción del sitio', () => {
+  it('en Netflix no hay chip de acciones: el prototipo no dibuja ahí ninguna del sitio', () => {
     render(<PlayerTopBar {...barProps()} platform="netflix" />);
     expect(screen.queryByRole('button', { name: 'Opciones de visionado' })).toBeNull();
+  });
+
+  it('la bandera de Netflix se ofrece arriba SOLO mientras el control existe', async () => {
+    // Vista minimizada (medido): su chrome de arriba no está montado.
+    render(<PlayerTopBar {...barProps()} platform="netflix" />);
+    expect(screen.queryByRole('button', { name: 'Reportar un problema' }), 'sin nodo nativo, sin botón').toBeNull();
+    cleanup();
+
+    // Y con su bandera en la página, el chip aparece y la pulsa de verdad.
+    const flag = document.createElement('button');
+    flag.setAttribute('data-uia', 'control-flag-button');
+    const clicked = vi.fn();
+    flag.addEventListener('click', clicked);
+    document.body.appendChild(flag);
+    render(<PlayerTopBar {...barProps()} platform="netflix" />);
+    const chip = await screen.findByRole('button', { name: 'Reportar un problema' });
+    vi.useFakeTimers();
+    fireEvent.click(chip);
+    // El puente despierta la fila y pulsa a los 80 ms (su nodo puede re-montarse).
+    await act(async () => { await vi.advanceTimersByTimeAsync(120); });
+    expect(clicked).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+    flag.remove();
   });
 });
