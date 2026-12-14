@@ -332,7 +332,7 @@ export function createNetflixAdapter(): SubtitleSource {
   // empty even though the session has tracks. Ask the session for them: once
   // now, once more after the player settles, and never again while this
   // adapter lives. The timer dies with the adapter (no cross-episode leaks).
-  const targetPrimary = (useKivaraStore.getState().translate.targetLanguage || 'es')
+  const targetPrimary = () => (useKivaraStore.getState().translate.targetLanguage || 'es')
     .trim().toLowerCase().split(/[-_]/)[0];
   const sourcePrimary = () => (useKivaraStore.getState().translate.sourceLang || 'en')
     .trim().toLowerCase().split(/[-_]/)[0];
@@ -346,8 +346,9 @@ export function createNetflixAdapter(): SubtitleSource {
    * firmada por su cuenta (ver `syncManifest`).
    */
   const requestNativeTrack = () => {
+    const target = targetPrimary();
     const source = sourcePrimary();
-    if (getTrackByLanguage(targetPrimary) && (!source || getTrackByLanguage(source))) return;
+    if (getTrackByLanguage(target) && (!source || getTrackByLanguage(source))) return;
     void syncNetflixManifestThroughMainWorld().catch(() => {});
   };
   /**
