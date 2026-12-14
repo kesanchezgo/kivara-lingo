@@ -233,6 +233,25 @@ const OUR_HOST_SELECTOR = '#kivara-lingo-host, #kivara-lingo-video-host, #kivara
 const OUR_OWN_CHROME_SELECTOR = '[data-kvl-player-bar], [data-kvl-player-top], [data-kvl-track-popover], [data-kvl-episodes-popover]';
 
 /**
+ * Marca en el DOM de un menú del SITIO que lo hemos abierto NOSOTROS para
+ * leerlo y pulsarlo (el espejo `PlatformMenuPopover`). Ese menú queda invisible
+ * —su chrome está oculto— pero su `[role="dialog"]` haría que este detector
+ * creyera que hay un popup nativo y nuestra propia chrome se retiraría,
+ * cerrándose el menú que acabábamos de abrir. Medido: pasaba con los ajustes de
+ * mapple, cuyo panel es `[data-player-settings="panel"][role="dialog"]`.
+ */
+export const MIRRORED_MENU_ATTR = 'data-kvl-mirror';
+/**
+ * Y una marca GLOBAL, en `<html>`, mientras el espejo está abierto. Es la que
+ * resuelve la carrera: el panel del sitio tarda un turno en montarse, así que
+ * el detector puede verlo ANTES de que la marca llegue a su nodo y retirarnos la
+ * chrome — con ella, el menú recién abierto. Con esta marca global el detector
+ * sabe que cualquier diálogo del sitio es nuestro mientras leemos.
+ */
+export const MIRROR_OPEN_ATTR = 'data-kvl-mirror-open';
+const OUR_MIRRORED_MENU_SELECTOR = `[${MIRRORED_MENU_ATTR}]`;
+
+/**
  * A popup only counts while it OCCUPIES SPACE.
  *
  * This is the difference between "the tray yields to Netflix's drawer" and "the
@@ -248,6 +267,8 @@ function popupOccupiesSpace(el: Element): boolean {
 }
 
 export function nativePopupOpen(scope: ParentNode | null = document): boolean {
+  // Mientras el espejo lee un menú del sitio, ese menú es NUESTRO.
+  if (typeof document !== 'undefined' && document.documentElement.hasAttribute(MIRROR_OPEN_ATTR)) return false;
   const root = scope ?? document;
   return NATIVE_POPUP_SELECTORS.some((selector) => Array.from(document.querySelectorAll(selector)).some(popupOccupiesSpace))
     || SCOPED_POPUP_SELECTORS.some((selector) => Array.from(root.querySelectorAll(selector))
@@ -255,7 +276,8 @@ export function nativePopupOpen(scope: ParentNode | null = document): boolean {
       // tray yield — and the open menu close itself — the instant it opened.
       // A real popup belongs to the PAGE, never to our hosts.
       .some((el) => popupOccupiesSpace(el)
-        && !el.closest(OUR_HOST_SELECTOR) && !el.closest(OUR_OWN_CHROME_SELECTOR)));
+        && !el.closest(OUR_HOST_SELECTOR) && !el.closest(OUR_OWN_CHROME_SELECTOR)
+        && !el.closest(OUR_MIRRORED_MENU_SELECTOR)));
 }
 
 /**
@@ -426,24 +448,33 @@ export const NETFLIX_OWNED_HIDE_SELECTORS: readonly string[] = [
 const OWNED_BAR_SELECTORS: Partial<Record<Platform, string[]>> = {
   netflix: [...NETFLIX_OWNED_HIDE_SELECTORS],
   /**
-   * mapple.fun: su fila (play, ±10 s, volumen, ajustes, imagen en imagen,
-   * pantalla completa) más los dos botones del cluster de ARRIBA a la derecha
-   * (Fuentes de vídeo y Enviar a dispositivo). Todos esos controles los pinta
-   * nuestra barra —la fila entera y, del cluster, los dos botones— así que
-   * dejarlos visibles era DUPLICARLOS y, además, dejar chrome del sitio suelto
-   * sobre nuestro reproductor (lo que el dueño reportó).
+   * mapple.fun. Todo lo que la barra propia ya pinta se oculta aquí:
    *
-   * Del cluster se ocultan SÓLO los botones, nunca su contenedor: el menú
-   * «Fuentes de vídeo» se monta DENTRO de ese contenedor (`div.absolute`), y
-   * ocultarlo con `visibility: hidden` —que se hereda— dejaría el menú
-   * invisible cuando nuestra barra lo abre.
+   *  - `.mapple-controls`: su fila (play, ±10 s, volumen, ajustes, imagen en
+   *    imagen, pantalla completa).
+   *  - el cluster de ARRIBA a la derecha, ENTERO: contiene los botones de
+   *    «Fuentes de vídeo» y «Enviar a dispositivo». Antes ocultaba sólo los
+   *    botones y su pastilla de cristal quedaba VACÍA sobre el vídeo (medido:
+   *    115×58 px, fondo `rgba(16,17,21,.78)`, borde y `backdrop-filter:
+   *    blur(20px)`) — un botón fantasma. Su menú de fuentes se monta dentro, así
+   *    que se re-muestra en `OWNED_BAR_POPUP_SELECTORS`.
+   *  - `nav.watch-breadcrumb`: las migas (Home › Series › Título) que el sitio
+   *    pinta en la esquina de nuestro propio título.
+   *  - `nav.watch-options`: el botón «Watch options» y su menú de acciones
+   *    (Volver a detalles, Siguiente, Favorito, Ver juntos, Comentario, Cambiar
+   *    servidor, Info). Nuestra barra superior ofrece lo mismo en su chip de
+   *    opciones; el menú en sí se exime para poder pulsarlo.
    */
   mapple: [
     '.mapple-controls',
-    '[aria-label^="Seleccionar fuente"]',
-    '[aria-label^="Select video source"]',
-    '[aria-label="Enviar a dispositivo"]',
-    '[aria-label="Send to device"]',
+    '.mapple-netflix-player > div.absolute:has([aria-label^="Seleccionar fuente"])',
+    'nav.watch-breadcrumb',
+    'nav.watch-options',
+    // Los dos diálogos que abrimos NOSOTROS para leerlos: se ocultan porque los
+    // dibuja el espejo. Medido: sin esto se veían los DOS menús a la vez (el
+    // panel de ajustes de 428 px y la lista de episodios, ambos `visible`).
+    '[data-player-settings="panel"]',
+    '[role="dialog"][aria-label="Episodes"], [role="dialog"][aria-label="Episodios"]',
   ],
 };
 
@@ -452,9 +483,15 @@ const OWNED_BAR_SELECTORS: Partial<Record<Platform, string[]>> = {
  *
  * Regla: si ocultas un contenedor, enumera aquí los menús que viven dentro —o
  * en un portal anclado a él— porque `visibility: hidden` se hereda y el menú se
- * abriría invisible. Netflix los tiene todos dentro de la fila que ocultamos;
- * en mapple el menú de fuentes y los diálogos de episodios/ajustes se montan
- * FUERA de lo que ocultamos (medido), así que no necesita exenciones.
+ * abriría invisible. Netflix los tiene todos dentro de la fila que ocultamos y
+ * el usuario los abre con nuestros botones, así que se re-muestran.
+ *
+ * En mapple NO hay exenciones a propósito: sus menús (fuentes, ajustes,
+ * episodios, acciones) se abren por detrás para LEERLOS y los dibuja nuestro
+ * espejo (`PlatformMenuPopover`) con su buscador, sus insignias y su estado. El
+ * clic funciona igual sobre un nodo oculto, así que no hace falta enseñar el
+ * menú del sitio — y enseñarlo sería duplicarlo, justo lo que el dueño pidió
+ * evitar.
  */
 const OWNED_BAR_POPUP_SELECTORS: Partial<Record<Platform, readonly string[]>> = {
   netflix: NETFLIX_POPUP_CSS_SELECTORS,

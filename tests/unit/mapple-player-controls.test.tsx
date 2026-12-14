@@ -84,16 +84,25 @@ describe('la barra en mapple', () => {
     expect(screen.queryByRole('button', { name: 'Imagen en imagen' })).not.toBeNull();
   });
 
-  it('cada botón despierta el chrome del sitio y pulsa SU control', async () => {
+  it('un control que la plataforma ESPEJJA abre nuestro menú, no el suyo', async () => {
+    render(<PlayerBar {...barProps()} isSeries platform="mapple" />);
+    // Ajustes, fuentes y episodios se dibujan con nuestras clases (espejo): el
+    // menú del sitio se abre por detrás para leerlo, no para enseñarlo.
+    fireEvent.click(screen.getByRole('button', { name: 'Ajustes de vídeo' }));
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu="settings"]')).not.toBeNull());
+  });
+
+  it('un control SIN espejo sigue pulsando su nodo (con retardo de 80 ms)', async () => {
     vi.useFakeTimers();
-    const native = document.querySelector<HTMLElement>('[aria-label="Settings"]')!;
+    // Dos nodos con esa etiqueta: el del SITIO y el de nuestra barra.
+    const buttons = [...document.querySelectorAll<HTMLElement>('[aria-label="Enviar a dispositivo"]')];
+    const native = buttons.find((b) => !b.closest('[data-kvl-player-bar]'))!;
+    const ours = buttons.find((b) => b.closest('[data-kvl-player-bar]'))!;
     const clicked = vi.fn();
     native.addEventListener('click', clicked);
     const onWakeNative = vi.fn();
     render(<PlayerBar {...barProps()} isSeries platform="mapple" onWakeNative={onWakeNative} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Ajustes de vídeo' }));
-    // El puente despierta la fila y pulsa en el siguiente turno (80 ms), como
-    // Netflix: el nodo nativo puede estar a punto de re-montarse.
+    fireEvent.click(document.querySelector<HTMLElement>('[data-kvl-bridge="cast"]') ?? ours);
     expect(onWakeNative).toHaveBeenCalled();
     expect(clicked).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(120); });
@@ -101,13 +110,31 @@ describe('la barra en mapple', () => {
     vi.useRealTimers();
   });
 
-  it('los episodios van al menú del sitio cuando no hay catálogo propio', async () => {
-    const native = document.querySelector<HTMLElement>('[aria-label^="Episodes"]')!;
-    const clicked = vi.fn();
-    native.addEventListener('click', clicked);
+  it('los episodios se leen del sitio y se dibujan con nuestras clases', async () => {
+    // El diálogo del sitio, como lo monta mapple (recortado a lo que se lee).
+    document.body.insertAdjacentHTML('beforeend', `
+      <div role="dialog" aria-modal="true" aria-label="Episodios" class="mapple-player-glass">
+        <h2>Agatha All Along</h2>
+        <button type="button" aria-label="Close episodes"></button>
+        <button type="button" role="tab" title="9 episodios">Miniseries9</button>
+        <input type="search" aria-label="Buscar episodios..." />
+        <button type="button" class="group relative flex w-full gap-3 rounded-xl p-2 text-left">
+          <div class="relative aspect-video w-32 shrink-0"></div>
+          <div class="min-w-0 flex-1"><p class="mt-0.5">E1·42mEncontrad la Senda</p><p class="line-clamp-2">En Westview, la inspectora Agnes...</p></div>
+        </button>
+      </div>`);
+    const trigger = document.querySelector<HTMLElement>('[aria-label^="Episodes"]')!;
+    const openSpy = vi.fn();
+    trigger.addEventListener('click', openSpy);
     render(<PlayerBar {...barProps()} isSeries platform="mapple" />);
     fireEvent.click(screen.getByRole('button', { name: 'Episodios' }));
-    await waitFor(() => expect(clicked).toHaveBeenCalledTimes(1));
+    // El sitio SÍ se pulsa (para que monte su lista), pero lo que se enseña es
+    // nuestro menú con lo leído: el lector reintenta mientras el sitio monta.
+    await waitFor(() => expect(openSpy).toHaveBeenCalled(), { timeout: 2_000 });
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu="episodes"]')).not.toBeNull(), { timeout: 2_000 });
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu-row="episode:1"]')).not.toBeNull(), { timeout: 2_000 });
+    // Y el título es el del sitio («Agatha All Along»), no una cadena nuestra.
+    expect(document.querySelector('[data-kvl-platform-menu="episodes"]')?.textContent).toContain('Agatha All Along');
   });
 
   it('no se cuela nada que sólo exista en Netflix', () => {
@@ -119,13 +146,23 @@ describe('la barra en mapple', () => {
     expect(screen.getByRole('button', { name: 'Audio y subtítulos' })).toBeTruthy();
   });
 
-  it('su fila se oculta y no se toca el contenedor del menú de fuentes', () => {
+  it('oculta su fila, su cluster ENTERO y su cabecera, y exime los dos menús', () => {
     applyOwnedBarCss(true, 'mapple');
     const css = document.getElementById('kivara-owned-bar-mapple')?.textContent ?? '';
     expect(css).toContain('.mapple-controls');
-    expect(css).toContain('[aria-label="Enviar a dispositivo"]');
-    // El menú «Fuentes de vídeo» se monta DENTRO del contenedor del cluster:
-    // ocultar el contenedor lo dejaría invisible al abrirlo desde nuestra barra.
-    expect(css).not.toContain('div.absolute');
+    // El cluster entero: con los botones ocultos su pastilla de cristal quedaba
+    // VACÍA sobre el vídeo (un botón fantasma).
+    expect(css).toContain(':has([aria-label^="Seleccionar fuente"])');
+    // La cabecera del sitio (migas + Watch options): la sustituye la nuestra.
+    expect(css).toContain('nav.watch-breadcrumb');
+    expect(css).toContain('nav.watch-options');
+    // Los diálogos que el espejo dibuja por nosotros tampoco se enseñan.
+    expect(css).toContain('[data-player-settings="panel"]');
+    expect(css).toContain('[role="dialog"][aria-label="Episodes"], [role="dialog"][aria-label="Episodios"]');
+    // Y NINGÚN menú del sitio se re-muestra: se abren por detrás para leerlos y
+    // los dibuja nuestro espejo. Enseñarlos sería duplicarlos.
+    expect(css).not.toContain('mapple-player-glass');
+    expect(css).not.toContain('watch-options-menu');
+    expect(css).not.toContain('mapple-volume-popover');
   });
 });

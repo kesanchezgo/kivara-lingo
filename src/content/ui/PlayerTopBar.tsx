@@ -10,12 +10,14 @@
  * It follows the bottom tray's visibility so the pair behaves like one piece of
  * chrome: resting pointer and no focus means both fade out together.
  */
-import { useCallback, useEffect, useRef } from 'react';
-import { ChevronLeft, Ear, GraduationCap, Link2, Zap } from '../../ui/icons';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, Ear, GraduationCap, Link2, SlidersHorizontal, Zap } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { wakeNativeRow } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
+import { backRule, platformMenu } from './player-controls';
+import type { MediaPlatform } from '../../shared/types';
 
 export interface PlayerTopBarProps {
   /** Same flag the bottom tray reports: on screen and not capturing. */
@@ -40,6 +42,12 @@ export interface PlayerTopBarProps {
    * player chrome left for the listen-first witness to belong to.
    */
   panelOnly?: boolean;
+  /**
+   * La plataforma del adaptador: decide a dónde lleva «volver» y qué menú del
+   * sitio se ofrece como chip de opciones (tabla `player-controls`). Antes
+   * estaba fijo a Netflix.
+   */
+  platform?: MediaPlatform;
 }
 
 const NATIVE_BACK = '[data-uia="control-nav-back"]';
@@ -47,6 +55,14 @@ const NATIVE_BACK = '[data-uia="control-nav-back"]';
 const BACK_FALLBACK_MS = 180;
 
 const NO_MWES: ReadonlySet<string> = new Set();
+
+/**
+ * El espejo de los menús del sitio (fuentes, ajustes, acciones, episodios) sólo
+ * entra en el bundle cuando se abre, como los otros popovers del reproductor
+ * (§8: el contenido de un menú no viaja en el entry).
+ */
+const PlatformMenuPopover = lazy(() =>
+  import('./PlatformMenuPopover').then((m) => ({ default: m.PlatformMenuPopover })));
 
 const CHIP =
   'pointer-events-auto kvl-control-text kvl-cinema-pill kvl-pop-down-end kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/50 h-8 text-zinc-200 hover:text-white text-[11.5px] font-medium px-3 rounded-full flex items-center gap-1.5 shrink-0';
@@ -83,7 +99,10 @@ function Chip({ label, name, title, icon, onClick, pressed, witness = false }: {
   );
 }
 
-export function PlayerTopBar({ visible, capturing = false, popupOpen = false, title, subtitle, panelOnly = false, expandedMWEs = NO_MWES, onRejoinAll }: PlayerTopBarProps) {
+export function PlayerTopBar({
+  visible, capturing = false, popupOpen = false, title, subtitle, panelOnly = false,
+  expandedMWEs = NO_MWES, onRejoinAll, platform,
+}: PlayerTopBarProps) {
   // One flag for "the user can touch this bar". The ROOT stays
   // `pointer-events-none` on purpose: it spans the whole top band, and the
   // empty middle of that band must let clicks through to the video (the
@@ -102,26 +121,53 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
   const setMode = useKivaraStore((state) => state.setMode);
   const reading = mode === 'reading';
   const backTimer = useRef<number | null>(null);
+  // El chip de opciones: el menú del SITIO (en mapple, sus acciones de
+  // visionado: volver a detalles, siguiente episodio, favorito, ver juntos,
+  // comentario, cambiar servidor e info) dibujado con nuestras clases.
+  const actionsMenu = platformMenu(platform, 'actions');
+  const [menuOpen, setMenuOpen] = useState(false);
+  useEffect(() => {
+    // Cualquier motivo por el que nuestra chrome se retira (captura, popup
+    // nativo, chrome en reposo) cierra también este menú.
+    if (!(visible && !capturing && !popupOpen)) setMenuOpen(false);
+  }, [visible, capturing, popupOpen]);
 
   useEffect(() => () => {
     if (backTimer.current !== null) window.clearTimeout(backTimer.current);
   }, []);
 
   /**
-   * Go back the way the site would: wake its row, click its own control, and
-   * only if the URL has not moved after 180 ms take over with `history.back()`.
-   * The native node is the one that knows about Netflix's own history state.
+   * Go back the way the site would: wake its row, click its OWN control when
+   * the platform declares one (the native node is the one that knows the site's
+   * history state), and only if the URL has not moved after 180 ms take over —
+   * first with `history.back()`, and then with the platform's own destination
+   * (`BACK_RULES`, la ficha del título en mapple) cuando el historial no lleva a
+   * ninguna parte (el usuario abrió la URL del reproductor directamente).
    */
   const goBack = useCallback(() => {
     const before = window.location.href;
-    wakeNativeRow(resolvePlayerRoot('netflix', document.querySelector<HTMLVideoElement>('video')), null);
-    document.querySelector<HTMLElement>(NATIVE_BACK)?.click();
+    const rule = backRule(platform);
+    wakeNativeRow(resolvePlayerRoot(platform ?? 'generic', document.querySelector<HTMLVideoElement>('video')), null);
+    for (const selector of rule.selectors ?? [NATIVE_BACK]) {
+      const node = document.querySelector<HTMLElement>(selector);
+      if (node) {
+        node.click();
+        break;
+      }
+    }
     if (backTimer.current !== null) window.clearTimeout(backTimer.current);
     backTimer.current = window.setTimeout(() => {
       backTimer.current = null;
-      if (window.location.href === before) window.history.back();
+      if (window.location.href !== before) return;
+      const target = rule.href?.(new URL(window.location.href)) ?? null;
+      if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
+        window.history.back();
+        return;
+      }
+      if (target) window.location.assign(target);
+      else window.history.back();
     }, BACK_FALLBACK_MS);
-  }, []);
+  }, [platform]);
 
   const shown = visible && !capturing;
   /**
@@ -231,6 +277,31 @@ export function PlayerTopBar({ visible, capturing = false, popupOpen = false, ti
                 onClick={onRejoinAll}
               />
             )}
+          </div>
+        )}
+
+        {/* Las acciones del sitio, en su propio chip y a la derecha del todo:
+            es donde el reproductor las tiene (su «Watch options»), y así el
+            menú cuelga del chip sin tapar los badges de estudio. */}
+        {actionsMenu && interactive && (
+          <div className="relative pointer-events-auto">
+            <Chip
+              label={t('player.watchOptions')}
+              name={t('player.watchOptions')}
+              title={t('player.watchOptions')}
+              icon={<SlidersHorizontal size={13} />}
+              onClick={() => setMenuOpen((open) => !open)}
+              pressed={menuOpen}
+            />
+            <Suspense fallback={null}>
+              <PlatformMenuPopover
+                open={menuOpen}
+                kind="actions"
+                platform={platform}
+                onClose={() => setMenuOpen(false)}
+                placement="below"
+              />
+            </Suspense>
           </div>
         )}
       </div>

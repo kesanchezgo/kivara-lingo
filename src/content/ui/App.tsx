@@ -2960,6 +2960,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               capturing={captureView !== null}
               title={episode.media?.series || episode.media?.title || null}
               subtitle={mediaSubtitle}
+              platform={adapter?.platform}
               expandedMWEs={expandedMWEs}
               onRejoinAll={() => setExpandedMWEs(new Set())}
               popupOpen={nativePopupOpen}

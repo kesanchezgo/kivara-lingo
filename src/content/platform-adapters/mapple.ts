@@ -17,6 +17,7 @@
 import type { MediaInfo } from '../../shared/types';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { createExternalSubtitleAdapter, type ExternalSubtitlesIdentity } from './external-subs';
+import { createSiteCaptionsControl } from './site-captions';
 import type { SubtitleSource } from './types';
 
 /** `/watch/tv/138501-1-1` → serie; `/watch/movie/138501` → película. */
@@ -93,6 +94,7 @@ function mappleMediaInfo(): MediaInfo | null {
 export function createMappleAdapter(): SubtitleSource | null {
   const video = document.querySelector<HTMLVideoElement>('video');
   if (!video) return null;
+  const siteCaptions = createSiteCaptionsControl();
   return createExternalSubtitleAdapter({
     // Su propia entrada en las tablas por plataforma: barra propia, reserva de
     // columnas y ocultado de SU fila de controles.
@@ -104,6 +106,9 @@ export function createMappleAdapter(): SubtitleSource | null {
     learnLang: () => primary(useKivaraStore.getState().translate.sourceLang || 'en'),
     nativeLang: () => primary(useKivaraStore.getState().translate.targetLanguage || 'es'),
     getMediaInfo: () => mappleMediaInfo(),
+    // Los subtítulos que el usuario suba a mano en el sitio se apagan mientras
+    // los nuestros están puestos (y se devuelven si fuimos nosotros).
+    nativeCaptions: siteCaptions,
   });
 }
 

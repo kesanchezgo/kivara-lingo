@@ -25,8 +25,9 @@ import { cueIndexAt, mergeDialogueBands, type TimelineCue } from './timeline-mod
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { nativePopupOpen } from './cleanup-css';
 import { resolvePlayerRoot } from './native-bar-slot';
-import { NATIVE_BRIDGES, bridgeSelector, hasOwnControl } from './player-controls';
+import { NATIVE_BRIDGES, bridgeSelector, hasOwnControl, platformMenu } from './player-controls';
 import type { NativeControlId } from './player-controls';
+import type { NativeMenuKind } from '../platform-adapters/native-menus';
 import { comboOf, withCombo } from './combo-hints';
 import { readPlaybackTimeMs, usePlaybackTimeMs } from './useStudyPlayback';
 import { onDomChanged } from './dom-observer';
@@ -37,6 +38,9 @@ const PlayerTrackPopover = lazy(() => import('./PlayerTrackPopover').then((m) =>
  *  (§8): the bar itself never carries it. */
 const PlayerSpeedPopover = lazy(() => import('./PlayerSpeedPopover').then((m) => ({ default: m.PlayerSpeedPopover })));
 const PlayerEpisodesPopover = lazy(() => import('./PlayerEpisodesPopover').then((m) => ({ default: m.PlayerEpisodesPopover })));
+/** El espejo de los menús del sitio (fuentes, ajustes, episodios) sólo entra
+ *  cuando se abre (§8), como los demás popovers. */
+const PlatformMenuPopover = lazy(() => import('./PlatformMenuPopover').then((m) => ({ default: m.PlatformMenuPopover })));
 import { episodeWatchUrl } from '../platform-adapters/netflix-episodes';
 import { listEpisodesThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 import type { NetflixEpisodesCatalog } from '../platform-adapters/netflix-episodes';
@@ -1060,11 +1064,13 @@ export function PlayerBar({
     .join(' · ');
   // PR #172: OUR menus. One at a time, and the tray stays on screen while one
   // is open — a menu that fades out with its own sheet is unusable.
-  const [openPopover, setOpenPopover] = useState<'tracks' | 'episodes' | 'speed' | null>(null);
+  const [openPopover, setOpenPopover] = useState<'tracks' | 'episodes' | 'speed' | 'platform' | null>(null);
+  // Qué menú del SITIO está abierto en el espejo (fuentes, ajustes, episodios).
+  const [platformKind, setPlatformKind] = useState<NativeMenuKind | null>(null);
   const [catalog, setCatalog] = useState<NetflixEpisodesCatalog | null>(null);
   // The auto-hide listener lives in an effect that must not re-subscribe on
   // every menu toggle, so it reads the menu state through a ref.
-  const openPopoverRef = useRef<'tracks' | 'episodes' | 'speed' | null>(null);
+  const openPopoverRef = useRef<'tracks' | 'episodes' | 'speed' | 'platform' | null>(null);
   openPopoverRef.current = openPopover;
   // The stage listener (below) must not re-subscribe on every render —
   // `toggleFullscreen` and the props are fresh closures each time — so the
@@ -1211,6 +1217,18 @@ export function PlayerBar({
       window.removeEventListener('pointerdown', onPage, true);
     };
   }, [openPopover]);
+  /**
+   * Abre un menú del sitio EN NUESTRO DISEÑO si la plataforma lo declara
+   * (`PLATFORM_MENUS`); si no, devuelve `false` y el llamador usa el puente
+   * nativo. Un solo menú abierto a la vez, como el resto de la barra.
+   */
+  const openMirror = useCallback((kind: NativeMenuKind): boolean => {
+    if (!platformMenu(platform, kind)) return false;
+    setPlatformKind(kind);
+    setOpenPopover('platform');
+    return true;
+  }, [platform]);
+
   const NEXT_EPISODE_SELECTOR = bridgeSelector(platform, 'nextEpisode');
   const nextEpisode = useStickyNativeControl(NEXT_EPISODE_SELECTOR, stickyResetKey);
   // Los controles que la TABLA añade a la barra para esta plataforma (hoy:
@@ -1546,6 +1564,9 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                   // se pulsa su botón, que es el que tiene las viñetas, la
                   // sinopsis y el progreso de cada episodio.
                   if (!hasCatalog) {
+                    // mapple: la lista del sitio (con su buscador y su
+                    // temporada) dibujada con nuestras clases.
+                    if (openMirror('episodes')) return;
                     nativeClick(EPISODES_SELECTOR, onWakeNative);
                     return;
                   }
@@ -1574,7 +1595,10 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                   key={bridge.id}
                   type="button"
                   data-kvl-bridge={bridge.id}
-                  onClick={() => nativeClick(bridgeSelector(platform, bridge.id), onWakeNative)}
+                  onClick={() => {
+                    if (openMirror(bridge.id as NativeMenuKind)) return;
+                    nativeClick(bridgeSelector(platform, bridge.id), onWakeNative);
+                  }}
                   aria-label={t(bridge.labelKey)} title={t(bridge.labelKey)}
                   className={SMALL}
                 >
@@ -1600,6 +1624,17 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                 onFallbackNative={() => nativeClick(bridgeSelector(platform, 'tracks'), onWakeNative)}
                 availableAbovePx={availableAbovePx}
               />
+              </Suspense>
+            )}
+            {openPopover === 'platform' && platformKind && (
+              <Suspense fallback={null}>
+                <PlatformMenuPopover
+                  open
+                  kind={platformKind}
+                  platform={platform}
+                  placement="above"
+                  onClose={() => { setOpenPopover(null); setPlatformKind(null); }}
+                />
               </Suspense>
             )}
             {openPopover === 'episodes' && catalog && catalog.seasons.length > 0 && (
