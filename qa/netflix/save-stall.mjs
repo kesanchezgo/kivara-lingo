@@ -59,9 +59,11 @@ await w.waitForFunction(() => !!document.getElementById('kivara-lingo-video-host
 
 const estado = () => w.evaluate(() => {
   const v = document.querySelector('video');
-  const host = document.getElementById('kivara-lingo-video-host');
-  const plate = host?.shadowRoot?.querySelector('[data-kivara-caption-box]');
-  const barra = host?.shadowRoot?.querySelector('[data-kvl-player-bar]');
+  // TODOS los hosts con raíz abierta: el perfil puede tener otra copia nuestra
+  // (de producción, raíz cerrada) y `getElementById` devuelve la primera.
+  const raices = [...document.querySelectorAll('#kivara-lingo-video-host')].map((el) => el.shadowRoot).filter(Boolean);
+  const plate = raices.map((sr) => sr.querySelector('[data-kivara-caption-box]')).find(Boolean);
+  const barra = raices.map((sr) => sr.querySelector('[data-kvl-player-bar]')).find(Boolean);
   const chips = [...(barra?.querySelectorAll('button') ?? [])].map((b) => (b.getAttribute('aria-label') || '').trim()).filter(Boolean);
   return {
     url: location.pathname,
@@ -69,7 +71,7 @@ const estado = () => w.evaluate(() => {
     t: v ? Math.round(v.currentTime * 10) / 10 : null,
     pausado: v?.paused ?? null,
     placa: (plate?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 60),
-    tokens: host?.shadowRoot?.querySelectorAll('[data-tok-idx]').length ?? 0,
+    tokens: raices.reduce((n, sr) => n + sr.querySelectorAll('[data-tok-idx]').length, 0),
     chips,
   };
 });
@@ -97,8 +99,9 @@ if (!st.placa) {
 
 const panel = async (abrir) => {
   await w.evaluate((abrir) => {
-    const sr = document.getElementById('kivara-lingo-video-host')?.shadowRoot;
-    const b = [...(sr?.querySelectorAll('[data-kvl-player-bar] button') ?? [])].find((x) => /panel/i.test(x.getAttribute('aria-label') || ''));
+    const raices = [...document.querySelectorAll('#kivara-lingo-video-host')].map((el) => el.shadowRoot).filter(Boolean);
+    const botones = raices.flatMap((sr) => [...sr.querySelectorAll('[data-kvl-player-bar] button')]);
+    const b = botones.find((x) => /panel/i.test(x.getAttribute('aria-label') || ''));
     if (b && (b.getAttribute('aria-pressed') === 'true') !== abrir) b.click();
     return 1;
   }, abrir);
@@ -110,8 +113,8 @@ const guardar = async (etiqueta) => {
   await w.evaluate(() => { const v = document.querySelector('video'); if (v && !v.paused) v.pause(); });
   await w.waitForTimeout(1200);
   const tokens = await w.evaluate(() => {
-    const root = document.getElementById('kivara-lingo-video-host')?.shadowRoot;
-    return [...(root?.querySelectorAll('[data-tok-idx]') ?? [])].map((t) => {
+    const raices = [...document.querySelectorAll('#kivara-lingo-video-host')].map((el) => el.shadowRoot).filter(Boolean);
+    return raices.flatMap((root) => [...root.querySelectorAll('[data-tok-idx]')]).map((t) => {
       const r = t.getBoundingClientRect();
       return { text: (t.textContent || '').trim(), x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) };
     }).filter((t) => /^[A-Za-z]{5,}$/.test(t.text));
@@ -124,7 +127,10 @@ const guardar = async (etiqueta) => {
     await w.waitForTimeout(350);
     await w.mouse.move(candidato.x, candidato.y);
     await w.waitForTimeout(2200);
-    const hits = await w.evaluate(() => JSON.parse(document.getElementById('kivara-lingo-video-host')?.getAttribute('data-kivara-e2e-hits') ?? '[]'));
+    const hits = await w.evaluate(() => {
+      const conMarcas = [...document.querySelectorAll('#kivara-lingo-video-host')].map((el) => el.getAttribute('data-kivara-e2e-hits')).find(Boolean);
+      try { return JSON.parse(conMarcas ?? '[]'); } catch { return []; }
+    });
     const g = (hits ?? []).find((h) => /^Guardar$/.test(h.label));
     if (g) { palabra = candidato; boton = g; break; }
   }
@@ -146,6 +152,31 @@ const guardar = async (etiqueta) => {
   console.log(`${etiqueta}: «${palabra.text}» · notas nuevas: ${JSON.stringify(creadas)} · ${ms} ms · filas del panel: ${JSON.stringify(filas)}`);
   return { creadas, ms, palabra: palabra.text };
 };
+
+/**
+ * Antes de medir: tiene que haber LÍNEA en pantalla. Al arrancar, la película
+ * está pausada en los títulos y sin diálogo (0 palabras), así que se reproduce y
+ * se adelanta por su propia API hasta que la placa pinte palabras — es el mismo
+ * preámbulo que usa `cues-check.mjs`.
+ */
+for (let ronda = 0; ronda < 9; ronda += 1) {
+  const st = await estado();
+  console.log(`  buscando diálogo (ronda ${ronda + 1}):`, JSON.stringify({ t: st.t, tokens: st.tokens, placa: st.placa }));
+  if (st.tokens > 0) break;
+  await w.evaluate(() => { const v = document.querySelector('video'); if (v && v.paused) v.play().catch(() => {}); });
+  await w.waitForTimeout(6000);
+  const st2 = await estado();
+  if (st2.tokens > 0) { console.log('  diálogo a la vista:', JSON.stringify({ t: st2.t, tokens: st2.tokens, placa: st2.placa })); break; }
+  await w.evaluate(() => {
+    const vp = window.netflix?.appContext?.state?.playerApp?.getAPI?.()?.videoPlayer;
+    const sid = vp?.getAllPlayerSessionIds?.()[0];
+    const s = sid ? vp.getVideoPlayerBySessionId(sid) : null;
+    const v = document.querySelector('video');
+    if (s?.seek) s.seek(Math.max(0, (s.getCurrentTime?.() ?? 0) + 120_000));
+    else if (v) v.currentTime += 120;
+  });
+  await w.waitForTimeout(4000);
+}
 
 console.log('--- A) GUARDADO NORMAL ---');
 const normal = await guardar('A');
