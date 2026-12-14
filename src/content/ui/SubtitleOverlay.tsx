@@ -1477,7 +1477,18 @@ export function SubtitleOverlay({
                 if (capturing) return;
                 clearLookup();
                 setIsHovered(false);
-                void onSaveCard(undefined, targetSentence, undefined, undefined, true);
+                /**
+                 * La tarjeta de FRASE también lleva su significado: la segunda
+                 * línea que ya está en pantalla (la nativa de la plataforma, o
+                 * la traducción) es su `gloss`. Sin esto la nota se guardaba con
+                 * el campo del significado VACÍO aunque la traducción estuviera
+                 * delante — medido en vivo: `Front/Sentence` con la frase y
+                 * `Back` en blanco.
+                 */
+                const sentenceGloss = nativeLine.trim() && nativeLine.trim() !== targetSentence.trim()
+                  ? nativeLine.trim()
+                  : undefined;
+                void onSaveCard(undefined, targetSentence, undefined, sentenceGloss, true);
               }}
               className={TB50}
               title={t('player.saveLineTitle')}
