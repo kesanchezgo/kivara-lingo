@@ -589,6 +589,21 @@ describe('la pausa aguanta en un reproductor que se arranca en `canplay`', () =>
     expect(fake.paused).toBe(true);
   });
 
+  it('pedir reproducir retira la reafirmación: el gesto siguiente manda', async () => {
+    const fake = new SiteAutoplayVideo();
+    fake.canPlayOnSeek = false;
+    const controller = createMediaPlaybackController(() => asVideo(fake), { platform: 'mapple' });
+    await controller.play();
+    controller.pause();
+    const pausesAfterPause = fake.realPauses;
+    // El usuario vuelve a pulsar para reanudar…
+    await controller.play();
+    // …y llega el `canplay` del sitio: NO puede volver a pausarlo.
+    fake.dispatchEvent(new Event('canplay'));
+    expect(fake.paused, 'sigue reproduciendo').toBe(false);
+    expect(fake.realPauses).toBe(pausesAfterPause);
+  });
+
   it('un sitio sin esa manía no se ve afectado', async () => {
     const fake = new SiteAutoplayVideo();
     fake.canPlayOnSeek = false;

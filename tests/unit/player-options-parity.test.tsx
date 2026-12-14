@@ -43,6 +43,8 @@ const barProps = (overrides: Partial<Parameters<typeof PlayerBar>[0]> = {}) => (
   onTogglePanel: vi.fn(),
   onSeek: vi.fn(),
   onWakeNative: vi.fn(),
+  // La plataforma decide el contenedor (y el respaldo) de la pantalla completa.
+  platform: 'netflix' as const,
   ...overrides,
 });
 

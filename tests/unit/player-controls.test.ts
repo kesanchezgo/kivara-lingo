@@ -58,6 +58,16 @@ describe('tabla de controles por plataforma', () => {
     }
   });
 
+  it('la pantalla completa tiene respaldo por plataforma (no fijo a Netflix)', () => {
+    // Antes `toggleFullscreen` pedía el fullscreen a `resolvePlayerRoot('netflix')`
+    // y su respaldo pulsaba `[data-uia^="control-fullscreen-"]`: en mapple no
+    // hacía NADA. Ahora el respaldo sale de la tabla.
+    expect(bridgeSelector('mapple', 'fullscreen')).toContain('[aria-label="Enter fullscreen"]');
+    expect(bridgeSelector('netflix', 'fullscreen')).toContain('[data-uia^="control-fullscreen-"]');
+    // Y el elemento al que se le pide sale de la tabla del reproductor de la
+    // plataforma (`native-bar-slot.test.ts` cubre ese resolvedor).
+  });
+
   it('cada puente tiene al menos un selector y una etiqueta traducida', () => {
     for (const platform of PLATFORMS) {
       for (const bridge of NATIVE_BRIDGES[platform]) {

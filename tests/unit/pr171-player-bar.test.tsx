@@ -38,6 +38,8 @@ const barProps = () => ({
   onTogglePanel: vi.fn(),
   onSeek: vi.fn(),
   onWakeNative: vi.fn(),
+  // La plataforma decide el contenedor (y el respaldo) de la pantalla completa.
+  platform: 'netflix' as const,
 });
 
 const byLabel = (label: string) => screen.getByRole('button', { name: label });

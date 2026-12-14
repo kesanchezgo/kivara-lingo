@@ -70,7 +70,7 @@ const CHIP =
 /** One witness chip. The four modes wear the same skin: same height, same
  *  ring, same ink — so the skin is stated once and the call sites say only what
  *  differs (label, icon, what it turns off). */
-function Chip({ label, name, title, icon, onClick, pressed, witness = false }: {
+function Chip({ label, name, title, icon, onClick, pressed, witness = false, menuTrigger = false }: {
   label: string;
   /** The accessible name (it can differ from the visible label). */
   name: string;
@@ -80,6 +80,11 @@ function Chip({ label, name, title, icon, onClick, pressed, witness = false }: {
   pressed?: boolean;
   /** The listen witness keeps its own hook (the E2E map reads it). */
   witness?: boolean;
+  /**
+   * Este chip ABRE un menú espejo: se marca para que el cierre «al pulsar
+   * fuera» no lo cierre antes de que él mismo lo alterne.
+   */
+  menuTrigger?: boolean;
 }) {
   return (
     <button
@@ -89,6 +94,7 @@ function Chip({ label, name, title, icon, onClick, pressed, witness = false }: {
       aria-label={name}
       title={title}
       {...(witness ? { 'data-kvl-listen-witness': '' } : {})}
+      {...(menuTrigger ? { 'data-kvl-platform-menu-trigger': '' } : {})}
       className={CHIP}
     >
       {/* Every chip's icon wears the same indigo, so the call sites say only
@@ -292,6 +298,7 @@ export function PlayerTopBar({
               icon={<SlidersHorizontal size={13} />}
               onClick={() => setMenuOpen((open) => !open)}
               pressed={menuOpen}
+              menuTrigger
             />
             <Suspense fallback={null}>
               <PlatformMenuPopover

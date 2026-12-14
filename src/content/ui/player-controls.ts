@@ -31,7 +31,7 @@
 import type { MediaPlatform } from '../../shared/types';
 
 /** Controles que la barra pinta y resuelve pulsando el control del sitio. */
-export type NativeControlId = 'episodes' | 'tracks' | 'nextEpisode' | 'settings' | 'sources' | 'cast';
+export type NativeControlId = 'episodes' | 'tracks' | 'nextEpisode' | 'settings' | 'sources' | 'cast' | 'fullscreen';
 
 export interface NativeControlBridge {
   id: NativeControlId;
@@ -68,9 +68,24 @@ const NETFLIX_BRIDGES: readonly NativeControlBridge[] = [
     selectors: ['[data-uia="control-next"]', '[data-uia="next-episode-seamless-button"]'],
     labelKey: 'player.nextEpisode',
   },
+  {
+    // Respaldo de nuestro botón de pantalla completa en Netflix.
+    id: 'fullscreen',
+    selectors: ['[data-uia^="control-fullscreen-"]'],
+    labelKey: 'player.fullscreen',
+  },
 ];
 
 const MAPPLE_BRIDGES: readonly NativeControlBridge[] = [
+  {
+    // Respaldo de NUESTRO botón de pantalla completa: la barra le pide
+    // `requestFullscreen` al contenedor del reproductor de la plataforma y, si
+    // el navegador lo rechaza (p. ej. ventana ocluida), pulsa el control del
+    // sitio. Antes esto estaba fijo a Netflix y en mapple no hacía nada.
+    id: 'fullscreen',
+    selectors: ['[aria-label="Enter fullscreen"]', '[aria-label="Exit fullscreen"]'],
+    labelKey: 'player.fullscreen',
+  },
   {
     id: 'episodes',
     selectors: ['[aria-label^="Episodes"]', '[aria-label^="Episodios"]'],

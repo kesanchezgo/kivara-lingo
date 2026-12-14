@@ -162,10 +162,16 @@ const BRIDGE_ICONS: Record<NativeControlId, typeof Layers> = {
   settings: Settings,
   sources: RefreshCw,
   cast: Cast,
+  fullscreen: Maximize,
 };
 
 /** Los que NO se pintan a mano: los que la tabla añade a la barra. */
-const HAND_WIRED_BRIDGES = new Set<NativeControlId>(['episodes', 'tracks', 'nextEpisode']);
+/**
+ * Los puentes que la barra ya pinta a mano (su botón propio, con su icono y su
+ * sitio): el bucle de `extraBridges` no los repite. `fullscreen` es nuestro
+ * botón de pantalla completa, cuyo RESPALDO es el control del sitio.
+ */
+const HAND_WIRED_BRIDGES = new Set<NativeControlId>(['episodes', 'tracks', 'nextEpisode', 'fullscreen']);
 
 /**
  * Imagen en imagen: la pide el navegador, no el sitio, así que la barra puede
@@ -1285,14 +1291,18 @@ export function PlayerBar({
       void document.exitFullscreen?.().catch(() => {});
       return;
     }
-    const root = resolvePlayerRoot('netflix', video ?? null) as unknown as { requestFullscreen?: () => Promise<void> } | null;
+    // El elemento y el respaldo salen de la TABLA por plataforma: antes estaban
+    // fijos a Netflix (`resolvePlayerRoot('netflix', …)` y
+    // `[data-uia^="control-fullscreen-"]`), así que en mapple el botón pedía la
+    // pantalla completa al elemento equivocado y su respaldo pulsaba un nodo que
+    // allí no existe: no hacía NADA (lo que el dueño ve como «se bugea»).
+    const root = resolvePlayerRoot(platform ?? 'generic', video ?? null) as unknown as { requestFullscreen?: () => Promise<void> } | null;
+    const fallback = () => nativeClick(bridgeSelector(platform, 'fullscreen'), onWakeNative);
     if (root && typeof root.requestFullscreen === 'function') {
-      void root.requestFullscreen().catch(() => {
-        nativeClick('[data-uia^="control-fullscreen-"]', onWakeNative);
-      });
+      void root.requestFullscreen().catch(fallback);
       return;
     }
-    nativeClick('[data-uia^="control-fullscreen-"]', onWakeNative);
+    fallback();
   };
   // The stage listener closes over `toggleFullscreen` (a fresh closure each
   // render); keep the latest one in a ref so the listener is bound once.
@@ -1325,10 +1335,18 @@ export function PlayerBar({
      * ese clic ya lo atendió el sitio y aquí no se toca nada.
      */
     let pressedPaused: boolean | null = null;
+    /** La reafirmación de pausa viva de este escenario (ver `holdPause…`). */
+    let cancelPauseHold: (() => void) | null = null;
     const cancel = () => {
       if (timer !== null) { window.clearTimeout(timer); timer = null; }
     };
-    const onPointerDown = () => { pressedPaused = video.paused; };
+    const onPointerDown = () => {
+      pressedPaused = video.paused;
+      // Un gesto nuevo manda: la reafirmación de la pausa anterior se retira
+      // aquí, o al volver a pulsar para reanudar lo pausaría otra vez.
+      cancelPauseHold?.();
+      cancelPauseHold = null;
+    };
     const onClick = () => {
       // A menu, a capture or a native popup owns the frame: the stage is inert
       // (the prototype returns early for `openMenu` / `capture`).
@@ -1345,7 +1363,10 @@ export function PlayerBar({
           // reproduciendo ⇒ el usuario pedía PAUSA, y en un reproductor que se
           // arranca solo en `canplay` (mapple) esa pausa rebotaría — se
           // reafirma. Si venía en pausa, pedía reproducir: su play se respeta.
-          if (!pressed && siteRestartsOnCanPlay(platform)) holdPauseAgainstSiteRestart(video);
+          if (!pressed && siteRestartsOnCanPlay(platform)) {
+            cancelPauseHold?.();
+            cancelPauseHold = holdPauseAgainstSiteRestart(video);
+          }
           return;
         }
         // El pulso acompaña al GESTO del escenario (no a todo cambio de estado):
@@ -1361,6 +1382,7 @@ export function PlayerBar({
     video.addEventListener('dblclick', onDblClick);
     return () => {
       cancel();
+      cancelPauseHold?.();
       video.removeEventListener('pointerdown', onPointerDown, true);
       video.removeEventListener('click', onClick);
       video.removeEventListener('dblclick', onDblClick);
@@ -1620,6 +1642,10 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
                   key={bridge.id}
                   type="button"
                   data-kvl-bridge={bridge.id}
+                  // Abre un menú espejo: el cierre «al pulsar fuera» no debe
+                  // cerrarlo antes de que este botón lo alterne.
+                  data-kvl-platform-menu-trigger=""
+
                   onClick={() => {
                     if (openMirror(bridge.id as NativeMenuKind)) return;
                     nativeClick(bridgeSelector(platform, bridge.id), onWakeNative);

@@ -44,8 +44,8 @@ const ROW =
 const ICON_BTN =
   'grid size-6 shrink-0 place-items-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45';
 /** Cuántas veces se reintenta leer el menú recién abierto (se monta al pulsar). */
-const READ_ATTEMPTS = 8;
-const READ_DELAY_MS = 120;
+const READ_ATTEMPTS = 12;
+const READ_DELAY_MS = 60;
 
 export function PlatformMenuPopover({
   open, kind, platform, onClose, placement = 'above',
@@ -58,6 +58,7 @@ export function PlatformMenuPopover({
   const [query, setQuery] = useState('');
   const timers = useRef<number[]>([]);
   const mounted = useRef(true);
+  const boxRef = useRef<HTMLDivElement | null>(null);
 
   const clearTimers = useCallback(() => {
     timers.current.forEach((handle) => window.clearTimeout(handle));
@@ -183,8 +184,26 @@ export function PlatformMenuPopover({
         onClose();
       }
     };
+    /**
+     * Cerrar al pulsar FUERA. Faltaba: sólo cerraban con Escape o con su propio
+     * chip, así que para el usuario «no se cierran». La pulsación de fuera se
+     * escucha en captura y se descarta la que cae dentro del popover (que ya se
+     * queda con sus clics) — y también la que cae en el propio disparador, que
+     * ya se encarga de alternar.
+     */
+    const onOutside = (event: Event) => {
+      const target = event.target as Node | null;
+      if (!target) return;
+      if (boxRef.current?.contains(target)) return;
+      if ((target as HTMLElement).closest?.('[data-kvl-platform-menu-trigger]')) return;
+      onClose();
+    };
     window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onOutside, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onOutside, true);
+    };
   }, [open, onClose]);
 
   /** El sitio vuelve de un sub-panel con su propio botón «Volver». */
@@ -252,6 +271,7 @@ export function PlatformMenuPopover({
 
   return (
     <div
+      ref={boxRef}
       role="dialog"
       aria-label={t(menu.labelKey)}
       data-kvl-platform-menu={kind}
