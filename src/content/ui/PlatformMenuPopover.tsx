@@ -46,14 +46,14 @@ const ICON_BTN =
 /** Cuántas veces se reintenta leer el menú recién abierto (se monta al pulsar). */
 const READ_ATTEMPTS = 8;
 const READ_DELAY_MS = 120;
-/** Segunda lectura, para listas que montan sus filas tarde (episodios). */
-const LATE_READ_DELAY_MS = 700;
 
 export function PlatformMenuPopover({
   open, kind, platform, onClose, placement = 'above',
 }: PlatformMenuPopoverProps) {
   const menu = platformMenu(platform, kind);
   const [level, setLevel] = useState<NativeMenuLevel | null>(null);
+  /** Falso mientras la lista del sitio todavía no está completa. */
+  const [ready, setReady] = useState(false);
   const [drilled, setDrilled] = useState(false);
   const [query, setQuery] = useState('');
   const timers = useRef<number[]>([]);
@@ -83,33 +83,50 @@ export function PlatformMenuPopover({
    *    primera lectura devolvía sólo la pestaña de temporada), así que la
    *    segunda lectura puede traer más y sustituye a la primera.
    */
-  const sync = useCallback((attempt = 0, richer = true, phase: 0 | 1 = 0) => {
+  /**
+   * Lee la lista y la da por buena cuando NO CRECE entre dos lecturas.
+   *
+   * Medido en mapple: la lista de episodios monta sus filas después de abrirse
+   * (la primera lectura traía 1 fila, la siguiente 10). Antes se pintaba la
+   * primera y la segunda la sustituía — la lista «crecía» a la vista, que es el
+   * funcionamiento raro que reportó el dueño. Ahora se enseña un estado de
+   * carga y sólo se pinta cuando el tamaño se repite.
+   */
+  const sync = useCallback((attempt = 0, previous = -1, phase: 0 | 1 = 0) => {
     markMirror();
     const next = readNativeMenu(kind);
-    if (next && next.options.length > 0) {
-      setLevel((current) => (!current || next.options.length >= current.options.length ? next : current));
-      if (richer) {
-        timers.current.push(window.setTimeout(() => {
-          if (mounted.current) sync(attempt, false, phase);
-        }, LATE_READ_DELAY_MS));
-      }
+    const count = next?.options.length ?? 0;
+    if (next && count > 0 && count === previous) {
+      setLevel(next);
+      setReady(true);
+      return;
+    }
+    if (next && count > 0) {
+      // Crece: se guarda ya (por si el usuario pulsa enseguida) y se confirma
+      // con una lectura más.
+      setLevel(next);
+      timers.current.push(window.setTimeout(() => {
+        if (mounted.current) sync(attempt + 1, count, phase);
+      }, READ_DELAY_MS));
       return;
     }
     if (attempt < READ_ATTEMPTS) {
       timers.current.push(window.setTimeout(() => {
-        if (mounted.current) sync(attempt + 1, richer, phase);
+        if (mounted.current) sync(attempt + 1, previous, phase);
       }, READ_DELAY_MS));
       return;
     }
-    // Ni una opción tras la primera tanda: el estado del sitio puede estar al
-    // revés (su menú se cree abierto y nuestro primer clic lo CERRÓ). Se vuelve
-    // a pulsar y se reintenta una vez; medido: así se recupera.
     if (phase === 0) {
+      // Ni una opción: el estado del sitio puede estar al revés (su menú se cree
+      // abierto y nuestro primer clic lo CERRÓ). Se vuelve a pulsar y se
+      // reintenta una vez; medido: así se recupera.
       document.querySelector<HTMLElement>(platformMenuSelector(menu!))?.click();
       timers.current.push(window.setTimeout(() => {
-        if (mounted.current) sync(0, richer, 1);
+        if (mounted.current) sync(0, -1, 1);
       }, READ_DELAY_MS));
+      return;
     }
+    setReady(true);
   }, [kind, markMirror, menu]);
 
   const closeSiteMenu = useCallback(() => {
@@ -146,6 +163,7 @@ export function PlatformMenuPopover({
     // (y con ella este menú) antes de que llegara la marca de su nodo.
     document.documentElement.setAttribute(MIRROR_OPEN_ATTR, kind);
     setLevel(null);
+    setReady(false);
     setDrilled(false);
     setQuery('');
     document.querySelector<HTMLElement>(platformMenuSelector(menu))?.click();
@@ -203,7 +221,7 @@ export function PlatformMenuPopover({
       const next = readNativeMenu(kind);
       if (next && next.options.length > 0) setLevel(next);
       else onClose();
-    }, 260));
+    }, READ_DELAY_MS * 2));
   }, [kind, onClose, sync, clearTimers]);
 
   /**
@@ -278,7 +296,11 @@ export function PlatformMenuPopover({
       )}
 
       <div className="pt-1 max-h-[min(60vh,26rem)] overflow-y-auto overscroll-contain [overflow-anchor:none]">
-        {shown.length === 0 ? (
+        {!ready ? (
+          <p data-kvl-platform-menu-loading="" className="px-2.5 py-3 text-[11.5px] text-zinc-500">
+            {t('player.platformLoading')}
+          </p>
+        ) : shown.length === 0 ? (
           <p className="px-2.5 py-3 text-[11.5px] text-zinc-500">{t('player.platformEmpty')}</p>
         ) : shown.map((option) => (
           <div key={option.id} className="flex items-center gap-0.5">
