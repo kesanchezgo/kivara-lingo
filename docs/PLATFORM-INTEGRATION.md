@@ -163,9 +163,20 @@ El tope vive en `src/content/ui/media-wait.ts` (`playWithinDeadline`, con
 `waitForVideoTime` al lado) y el caso de agotarlo NO es un error nuevo: cae al
 respaldo que el guardado ya preveía — ancla en la posición original + TTS — así
 que la nota se crea igual. Fijado por `tests/unit/media-wait.test.ts` (la
-carrera, el rechazo inmediato, el rechazo tardío de la promesa abandonada y que
-el punto de uso llame a la espera acotada).
+carrera, el rechazo inmediato del propio `play()`, el rechazo tardío de la
+promesa abandonada y que el punto de uso llame a la espera acotada).
+
+Honesto sobre el estado: el **síntoma** (fila «Guardando…» sin llegar a Anki) y
+que `play()` era el único `await` sin tope están medidos/leídos en mapple, y el
+respaldo está fijado por pruebas unitarias; **la medición en vivo con una fuente
+atascada sigue pendiente** (las 11 fuentes de mapple no arrancaron en todo el
+2026-12-14 y en Netflix, ese mismo día, la app no recibía cues en esa sesión, así
+que no había palabra que consultar). El script de medición está listo en
+`qa/netflix/save-stall.mjs`: hace A) guardado normal, B) guardado con la red
+cortada, C) «Deshacer» de esa fila en el panel.
 
 **Al integrar un sitio**: cualquier operación del vídeo que el guardado ESPERE
 tiene que tener tope. `play()` es la que no termina nunca cuando la fuente no
 responde; no la esperes a pelo en un camino que el usuario no puede cancelar.
+Los dos controladores de `playback.ts` lo llevan escrito al lado del `await`
+para que la próxima plataforma no lo repita.
