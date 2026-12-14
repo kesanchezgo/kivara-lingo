@@ -1804,30 +1804,50 @@ export function alignNativeLines(
     }
     if (parts.length > 1 && parts.length < rowCount) {
       // Menos líneas que filas (la nativa agrupa varias frases en una cue, p.
-      // ej. 2 líneas para 3 filas): se reparten en bloques contiguos de filas,
-      // proporcionales al largo de cada línea (mínimo una fila por línea). En
-      // el caso medido «- del asilo…» (corta) va a la primera fila y «- Es mi
-      // primer día. ¿Me desea suerte?» (larga) a las dos siguientes.
-      const weights = parts.map((part) => part.trim().length);
-      const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
-      let rowCursor = 0;
-      parts.forEach((part, position) => {
-        const remainingLines = parts.length - position - 1;
-        const remainingRows = rowCount - rowCursor;
-        const ideal = remainingLines === 0
-          ? remainingRows
-          : Math.round((weights[position] / total) * rowCount);
-        const take = Math.max(1, Math.min(remainingRows - remainingLines, ideal));
-        for (let k = 0; k < take && rowCursor < rowCount; k += 1, rowCursor += 1) {
-          lines[covered[rowCursor].row] = part;
-        }
-      });
-      // Si por redondeo quedara alguna fila sin asignar, va a la última línea.
-      while (rowCursor < rowCount) {
-        lines[covered[rowCursor].row] = parts[parts.length - 1];
-        rowCursor += 1;
+      // ej. 2 líneas para 3 filas): primero se intenta trocear cada línea en
+      // FRASES; si el total de frases coincide con las filas, queda 1:1. En la
+      // captura medida: «- del asilo del que escapó.» es una frase (fila 1) y
+      // «- Es mi primer día. ¿Me desea suerte?» son dos (filas 2 y 3).
+      const sentenceParts = parts.flatMap(splitSentences);
+      if (sentenceParts.length === rowCount) {
+        covered.forEach(({ row }, position) => {
+          lines[row] = sentenceParts[position];
+        });
+        continue;
       }
-      continue;
+      if (sentenceParts.length > 1 && sentenceParts.length < rowCount) {
+        // Sigue habiendo menos frases que filas: bloques contiguos por largo.
+        const weights = sentenceParts.map((part) => part.trim().length);
+        const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
+        let rowCursor = 0;
+        sentenceParts.forEach((part, position) => {
+          const remainingLines = sentenceParts.length - position - 1;
+          const remainingRows = rowCount - rowCursor;
+          const ideal = remainingLines === 0
+            ? remainingRows
+            : Math.round((weights[position] / total) * rowCount);
+          const take = Math.max(1, Math.min(remainingRows - remainingLines, ideal));
+          for (let k = 0; k < take && rowCursor < rowCount; k += 1, rowCursor += 1) {
+            lines[covered[rowCursor].row] = part;
+          }
+        });
+        while (rowCursor < rowCount) {
+          lines[covered[rowCursor].row] = sentenceParts[sentenceParts.length - 1];
+          rowCursor += 1;
+        }
+        continue;
+      }
+      // Demasiadas frases: sólo la fila de mayor solapamiento, nunca repetida.
+    }
+    if (parts.length === 1) {
+      // Una sola línea para varias filas: se trocea por frases si coinciden.
+      const sentences = splitSentences(parts[0]);
+      if (sentences.length === rowCount) {
+        covered.forEach(({ row }, position) => {
+          lines[row] = sentences[position];
+        });
+        continue;
+      }
     }
     // No hay correspondencia (p. ej. más líneas que filas): sólo la fila que
     // más solapa la muestra entera, nunca repetida.
@@ -1838,6 +1858,20 @@ export function alignNativeLines(
     lines[winner.row] = text;
   }
   return lines;
+}
+
+/**
+ * Trocea una línea en frases (sin perder el separador ni el texto: se corta
+ * DESPUÉS de `.`, `!`, `?` o `…`, y se recorta). Una sola frase se devuelve
+ * tal cual.
+ */
+function splitSentences(line: string): string[] {
+  const trimmed = line.trim();
+  if (!trimmed) return [];
+  const pieces = trimmed.match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g);
+  if (!pieces) return [trimmed];
+  const out = pieces.map((piece) => piece.trim()).filter((piece) => piece.length > 0);
+  return out.length > 0 ? out : [trimmed];
 }
 
 function fmtTime(ms: number): string {

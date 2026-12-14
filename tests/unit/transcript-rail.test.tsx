@@ -314,7 +314,7 @@ describe('TranscriptRail', () => {
     ]);
   });
 
-  it('si hay menos líneas que filas, reparte en bloques contiguos (2 líneas para 3 filas)', () => {
+  it('si hay menos líneas que filas, reparte por frases (2 líneas para 3 filas)', () => {
     const threeRows: SubtitleCue[] = [
       { id: 'a', start: 0, end: 1000, text: 'you escaped from.', language: 'en' },
       { id: 'b', start: 1000, end: 2000, text: "It's my first day.", language: 'en' },
@@ -323,13 +323,13 @@ describe('TranscriptRail', () => {
     const oneNative = [
       { start: 0, end: 4000, text: '- del asilo del que escapó.\n- Es mi primer día. ¿Me desea suerte?' },
     ];
-    // La línea corta va a la primera fila; la larga, a las dos siguientes.
-    // Es lo que se ve en las capturas: antes las dos líneas salían repetidas
-    // bajo las tres filas.
+    // «- del asilo del que escapó.» es una frase (fila 1); la segunda línea
+    // trae dos frases para las filas 2 y 3. Antes las dos líneas salían
+    // repetidas bajo las tres filas.
     expect(alignNativeLines(threeRows, oneNative)).toEqual([
       '- del asilo del que escapó.',
-      '- Es mi primer día. ¿Me desea suerte?',
-      '- Es mi primer día. ¿Me desea suerte?',
+      '- Es mi primer día.',
+      '¿Me desea suerte?',
     ]);
   });
 
