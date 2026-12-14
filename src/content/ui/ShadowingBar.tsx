@@ -20,6 +20,7 @@ import { Mic, Play, RotateCcw, Volume1, X } from '../../ui/icons';
 import { speechText } from '../../shared/study/subtitleText';
 import { t } from '../../shared/i18n';
 import type { PlaybackController } from '../platform-adapters/types';
+import { withDeadline } from './media-wait';
 
 export type ShadowState = 'idle' | 'recording' | 'ready' | 'comparing-scene' | 'comparing-yours';
 
@@ -242,14 +243,32 @@ export function ShadowingBar({
     }
     const from = startMs as number;
     const to = endMs as number;
+    // El presupuesto de la escena: lo que duraría (más la cola) es lo máximo
+    // que puede tardar en arrancar sin que la práctica se quede esperando.
+    const sceneBudgetMs = Math.max(1_000, to - from) + SCENE_TAIL_MS;
     try {
       stopPlayback();
       ownsSceneRef.current = true;
       await controller.seek(from);
       if (!mountedRef.current || opSeqRef.current !== seq) return;
-      await controller.play();
+      try {
+        // El arranque va ACOTADO: `play()` no resuelve hasta que el vídeo
+        // reproduce de verdad, así que una fuente atascada lo deja pendiente
+        // para siempre y la barra se quedaba ocupada («comparando…») sin salida
+        // (mismo mecanismo que el guardado, ver media-wait.ts).
+        await withDeadline(controller.play(), sceneBudgetMs, 'la escena no arrancó');
+      } catch (err) {
+        // Un arranque tardío del sitio no debe sonar encima de la voz del
+        // respaldo; en el caso del seek rechazado no se toca la reproducción.
+        try {
+          controller.pause();
+        } catch {
+          /* nothing to pause */
+        }
+        throw err;
+      }
       if (!mountedRef.current || opSeqRef.current !== seq) return;
-      const deadline = Date.now() + Math.max(1000, to - from) + SCENE_TAIL_MS;
+      const deadline = Date.now() + sceneBudgetMs;
       for (;;) {
         if (!mountedRef.current || opSeqRef.current !== seq) return;
         if (Date.now() > deadline) break;
@@ -263,8 +282,9 @@ export function ShadowingBar({
         await sleep(SCENE_POLL_MS);
       }
     } catch {
-      // The platform refused the seek (Netflix without its player API):
-      // fall back to the voice so the practice stays usable.
+      // The platform refused the seek (Netflix without its player API), or the
+      // player never started: fall back to the voice so the practice stays
+      // usable instead of leaving the bar busy forever.
       if (!mountedRef.current || opSeqRef.current !== seq) return;
       ownsSceneRef.current = false;
       await speakLine(1, 1);

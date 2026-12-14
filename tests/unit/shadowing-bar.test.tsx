@@ -14,6 +14,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, fireEvent, act } from '@testing-library/react';
 import { ShadowingBar } from '../../src/content/ui/ShadowingBar';
 import { t } from '../../src/shared/i18n';
+import type { PlaybackController } from '../../src/content/platform-adapters/types';
 
 interface FakeTrack {
   stop: ReturnType<typeof vi.fn>;
@@ -173,6 +174,56 @@ describe('ShadowingBar recording state machine', () => {
     });
     expect(screenButton(t('shadow.compare'))).toBeTruthy();
     expect(createObjectURL).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * La fuente atascada no puede dejar la práctica sin salida.
+ *
+ * Medido en mapple.fun (2026-12-14) con el sitio fallando las fuentes:
+ * `HTMLMediaElement.play()` no resuelve hasta que el vídeo reproduce de verdad,
+ * así que `await controller.play()` dentro de `playScene` dejaba la barra en
+ * «comparando…» para siempre (los botones, `disabled={busy}`). El arranque va
+ * acotado por el presupuesto de la escena y, al agotarlo, la barra usa el mismo
+ * respaldo que un seek rechazado: la voz.
+ */
+describe('ShadowingBar — el reproductor que no arranca', () => {
+  it('deja de esperar y sigue con la voz en vez de quedarse ocupada', async () => {
+    const controller = {
+      seek: vi.fn().mockResolvedValue(undefined),
+      play: vi.fn(() => new Promise<void>(() => {})),
+      pause: vi.fn(),
+      currentTimeMs: () => 0,
+    } as unknown as PlaybackController;
+
+    render(
+      <ShadowingBar
+        sentence="Hello there, friend."
+        startMs={0}
+        endMs={2_000}
+        playback={controller}
+        onClose={vi.fn()}
+      />,
+    );
+    fireEvent.click(screenButton(t('shadow.record')));
+    await flushRecordStart();
+    fireEvent.click(screenButton(t('shadow.stop')));
+    fireEvent.click(screenButton(t('shadow.compare')));
+
+    // Ocupada, esperando al vídeo que no arranca.
+    expect(screenText(t('shadow.playingScene'))).toBeTruthy();
+
+    // Presupuesto de la escena (2 s + 1,2 s de cola) y luego la voz (1,3 s).
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000 + 1_200 + 1_300 + 200);
+    });
+
+    expect(controller.pause).toHaveBeenCalled();
+    // La fase dejó de ser «reproduciendo la escena»: `playScene` volvió en vez
+    // de quedarse esperando al `play()` que nunca resuelve.
+    const pills = Array.from(document.querySelectorAll<HTMLElement>('span'))
+      .map((node) => node.textContent);
+    expect(pills).not.toContain(t('shadow.playingScene'));
   });
 });
 
