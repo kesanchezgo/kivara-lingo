@@ -64,6 +64,17 @@ describe('sentence toolbar actions', () => {
     expect(onSaveCard).toHaveBeenCalledWith(undefined, 'the quick fox', undefined, undefined, true);
   });
 
+  it('la frase se guarda CON su significado (la segunda línea de la placa)', () => {
+    // Medido en vivo (mapple): la nota salía con `Front`/`Sentence` y el campo
+    // del significado VACÍO aunque la traducción estuviera en pantalla.
+    const { onSaveCard } = renderOverlay({
+      altCue: { id: 'alt', text: 'el zorro rápido', start: 0, end: 3000, language: 'es' },
+    });
+    openToolbar();
+    fireEvent.click(screen.getByRole('button', { name: t('player.saveLine') }));
+    expect(onSaveCard).toHaveBeenCalledWith(undefined, 'the quick fox', undefined, 'el zorro rápido', true);
+  });
+
   it('hides the save action in Reading mode (there are no cards to make)', () => {
     renderOverlay({ mode: 'reading' });
     openToolbar();
