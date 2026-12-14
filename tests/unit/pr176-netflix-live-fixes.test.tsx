@@ -453,7 +453,13 @@ describe('PR #176 · fullscreen columns reserve on the container children', () =
     expect(css).not.toContain(':fullscreen video');
     expect(css).toContain(':fullscreen > *:not(#kivara-lingo-host):not(style):not(script)');
     expect(css).toContain('width: calc(100% - 420px) !important');
-    expect(css).toContain('right: 420px !important');
+    // PR #176 («reserva en los hijos») MÁS el arreglo medido después: en pantalla
+    // completa se estrecha el hijo y NO se mueve. `right: 420px` sobre un hijo
+    // posicionado lo desplazaba a la izquierda (vídeo en x = −417 en mapple, con
+    // la barra fuera de pantalla); ahora es `right: auto`.
+    const fullscreenBlock = css.slice(css.indexOf(':fullscreen > *'));
+    expect(fullscreenBlock).toContain('right: auto !important');
+    expect(fullscreenBlock).not.toMatch(/right:\s*\d+px/);
   });
 
   it('Netflix is never nudged with a synthetic resize', () => {
