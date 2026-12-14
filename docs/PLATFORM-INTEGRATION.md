@@ -136,10 +136,36 @@ a la tabla. Ojo: el adaptador tiene que pasarle su `platform` al controlador
    especial «buscar en pausa sigue en pausa» (§6) y que «frase siguiente» /
    «repetir» sí reproducen (es su diseño).
 6. Los puentes a los controles del sitio abren SU menú real (con texto).
-7. Foto + los números medidos, en el informe.
+7. **Guardar termina**: con el vídeo sano y con la fuente atascada, la tarjeta
+   llega a Anki y el aviso de guardado se cierra (§8).
+8. Foto + los números medidos, en el informe.
 
 Dos trampas de medición, aprendidas a golpes: en una pestaña **oculta**
 Chromium congela las animaciones y los diálogos del sitio se quedan en opacidad
 0 (parecen «no abiertos»); y mover el ratón por encima de los subtítulos
 dispara «Pausar al consultar», que pausa y luego **reanuda** el vídeo — una
 sonda que pasee el ratón puede ver arrancar un vídeo que ella misma pausó.
+
+## 8. Guardar no se queda colgado: el pase de audio va con tope
+
+Medido en mapple.fun (2026-12-14): pulsar «Guardar» con el sitio fallando las
+fuentes dejaba la fila del panel en «Guardando tarjeta… Preparando captura,
+au…» y la nota **no llegaba nunca a Anki** (`added:1` vacío todavía 12 s
+después). Rastreando ese camino, todas las esperas están acotadas — muestreo de
+fotogramas (`captureBestFrame`), `waitForVideoTime`, el seek del controlador
+(`SEEK_TIMEOUT_MS` / el puente MAIN de Netflix) y los 15 s de AnkiConnect con
+`AbortController` — menos una: `await videoElement.play()`. Es la causa que
+queda en pie: `play()` resuelve cuando el vídeo reproduce DE VERDAD, así que
+sobre un stream atascado la promesa se queda pendiente para siempre (la fuente
+caída no la rechaza, no la resuelve).
+
+El tope vive en `src/content/ui/media-wait.ts` (`playWithinDeadline`, con
+`waitForVideoTime` al lado) y el caso de agotarlo NO es un error nuevo: cae al
+respaldo que el guardado ya preveía — ancla en la posición original + TTS — así
+que la nota se crea igual. Fijado por `tests/unit/media-wait.test.ts` (la
+carrera, el rechazo inmediato, el rechazo tardío de la promesa abandonada y que
+el punto de uso llame a la espera acotada).
+
+**Al integrar un sitio**: cualquier operación del vídeo que el guardado ESPERE
+tiene que tener tope. `play()` es la que no termina nunca cuando la fuente no
+responde; no la esperes a pelo en un camino que el usuario no puede cancelar.

@@ -65,6 +65,7 @@ import { useNoCueNotice } from './no-cues-notice';
 import { detectTrackLanguage, isLanguageMismatch } from './cue-language';
 import { cueIndexAt, readPlaybackTimeMs, useStudyPlayback } from './useStudyPlayback';
 import { buildCueRequestFields } from './save-request';
+import { playWithinDeadline, waitForVideoTime } from './media-wait';
 import { SLOW_REPLAY_RATE } from '../platform-adapters/playback';
 import { TranscriptRail, type NativeLineCue } from './TranscriptRail';
 import { StudyBar } from './StudyBar';
@@ -120,24 +121,6 @@ interface AppProps {
    * container.
    */
   videoPortalContainer?: HTMLElement | null;
-}
-
-async function waitForVideoTime(
-  video: HTMLVideoElement,
-  targetSeconds: number,
-  timeoutMs: number,
-): Promise<void> {
-  const start = performance.now();
-  await new Promise<void>((resolve) => {
-    const tick = () => {
-      if (video.currentTime >= targetSeconds || performance.now() - start >= timeoutMs) {
-        resolve();
-        return;
-      }
-      window.setTimeout(tick, 60);
-    };
-    tick();
-  });
 }
 
 /**
@@ -2162,7 +2145,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
 
     try {
       hoverRevRef.current += 1;
-      await videoElement.play();
+      // El arranque va ACOTADO: `play()` no resuelve hasta que el vídeo
+      // reproduce de verdad, así que sobre un stream atascado se queda
+      // pendiente para siempre. Es un tope, no un parche: si no arranca dentro
+      // del presupuesto, el `catch` de abajo usa el respaldo que el guardado ya
+      // preveía (ancla en la posición original + TTS) y la nota se crea igual.
+      await playWithinDeadline(videoElement, timeoutMs, 'la reproducción no arrancó');
       await waitForVideoTime(videoElement, targetSeconds, timeoutMs);
       const audioAnchor = videoElement.currentTime * 1000;
       const wallClockAtSave = Date.now();
