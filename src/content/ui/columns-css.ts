@@ -310,10 +310,17 @@ export function buildColumnsCss(options: ColumnsCssOptions): string {
   // the player container AND the hosts our chrome is portaled into — so the
   // video area measures exactly calc(100% - width) with zero overlap over the
   // right column, and both snap back the moment fullscreen ends.
+  // Y la reserva se hace SÓLO estrechando (`width`), NUNCA moviendo (`right`):
+  // medido en mapple, con la columna abierta y el reproductor en pantalla
+  // completa, `right: 420px` sobre un hijo POSICIONADO lo desplaza a la
+  // izquierda — el vídeo quedaba en `x = −417` y media imagen fuera de pantalla,
+  // con la barra incluida («se bugea al maximizar con el panel»). Con
+  // `right: auto` y el ancho recortado, el hijo se queda pegado a la izquierda y
+  // la franja reservada aparece a la derecha, que es donde vive la columna.
   blocks.push(`:fullscreen > *:not(#kivara-lingo-host):not(style):not(script) {
     width: calc(100% - ${width}px) !important;
     max-width: calc(100% - ${width}px) !important;
-    right: ${width}px !important;
+    right: auto !important;
   }`);
   return blocks.join('\n\n');
 }
