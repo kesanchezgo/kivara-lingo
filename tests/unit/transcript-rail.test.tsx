@@ -290,6 +290,86 @@ describe('TranscriptRail', () => {
   });
 
   /**
+   * Medido en Netflix (2026-12-14): la pista nativa (español) agrupa varias
+   * frases en UNA cue de dos líneas («- ¿Qué pasa? / - Que quiero hablar
+   * contigo.») mientras la fuente inglesa trae dos cues separados. Alinear por
+   * solapamiento máximo devolvía la MISMA nativa en las dos filas: el rail la
+   * repetía debajo de cada frase.
+   *
+   * Regla: si una nativa cubre varias filas y trae tantas líneas como filas,
+   * se reparten (una por fila); si no coinciden, se muestra SÓLO en la fila de
+   * mayor solapamiento — nunca repetida.
+   */
+  it('reparte las líneas de una nativa que cubre varias filas', () => {
+    const twoRows: SubtitleCue[] = [
+      { id: 'a', start: 0, end: 2000, text: "What's going on ?", language: 'en' },
+      { id: 'b', start: 2000, end: 4000, text: 'I just want to talk. Come here a minute.', language: 'en' },
+    ];
+    const oneNative = [
+      { start: 0, end: 4000, text: '- ¿Qué pasa?\n- Que quiero hablar contigo.' },
+    ];
+    expect(alignNativeLines(twoRows, oneNative)).toEqual([
+      '- ¿Qué pasa?',
+      '- Que quiero hablar contigo.',
+    ]);
+  });
+
+  it('si hay menos líneas que filas, reparte en bloques contiguos (2 líneas para 3 filas)', () => {
+    const threeRows: SubtitleCue[] = [
+      { id: 'a', start: 0, end: 1000, text: 'you escaped from.', language: 'en' },
+      { id: 'b', start: 1000, end: 2000, text: "It's my first day.", language: 'en' },
+      { id: 'c', start: 2000, end: 4000, text: 'You gonna wish me luck?', language: 'en' },
+    ];
+    const oneNative = [
+      { start: 0, end: 4000, text: '- del asilo del que escapó.\n- Es mi primer día. ¿Me desea suerte?' },
+    ];
+    // La línea corta va a la primera fila; la larga, a las dos siguientes.
+    // Es lo que se ve en las capturas: antes las dos líneas salían repetidas
+    // bajo las tres filas.
+    expect(alignNativeLines(threeRows, oneNative)).toEqual([
+      '- del asilo del que escapó.',
+      '- Es mi primer día. ¿Me desea suerte?',
+      '- Es mi primer día. ¿Me desea suerte?',
+    ]);
+  });
+
+  it('más líneas que filas: la nativa no se repite, se queda en la fila de mayor solapamiento', () => {
+    const oneRow: SubtitleCue[] = [
+      { id: 'a', start: 0, end: 2000, text: 'What\'s going on ?', language: 'en' },
+      { id: 'b', start: 2000, end: 6000, text: 'I just want to talk. Come here a minute.', language: 'en' },
+    ];
+    const threeLines = [
+      { start: 0, end: 6000, text: 'Uno.\nDos.\nTres.' },
+    ];
+    expect(alignNativeLines(oneRow, threeLines)).toEqual([
+      null,
+      'Uno.\nDos.\nTres.',
+    ]);
+  });
+
+  it('una nativa de una sola línea que cubre varias filas tampoco se repite', () => {
+    const twoRows: SubtitleCue[] = [
+      { id: 'a', start: 0, end: 1500, text: 'First half.', language: 'en' },
+      { id: 'b', start: 1500, end: 3000, text: 'Second half.', language: 'en' },
+    ];
+    // Empate de solapamiento (1500 ms cada una): se queda en la primera fila,
+    // que es la primera que la nativa cubre.
+    expect(alignNativeLines(twoRows, [{ start: 0, end: 3000, text: 'Mitad y mitad.' }])).toEqual([
+      'Mitad y mitad.',
+      null,
+    ]);
+  });
+
+  it('una nativa con varias líneas para una sola fila se queda entera (no se toca)', () => {
+    const oneRow: SubtitleCue[] = [
+      { id: 'a', start: 0, end: 3000, text: 'What\'s going on ? I just want to talk.', language: 'en' },
+    ];
+    expect(alignNativeLines(oneRow, [{ start: 0, end: 3000, text: '- ¿Qué pasa?\n- Que quiero hablar contigo.' }])).toEqual([
+      '- ¿Qué pasa?\n- Que quiero hablar contigo.',
+    ]);
+  });
+
+  /**
    * The owner's bug: with the translation preference on but NO platform
    * translated track, the gloss was missing — the rail only read `nativeCues`,
    * never the per-line MT cache the plate writes. These pin the fix: the rail

@@ -1757,25 +1757,87 @@ function highlight(text: string, start: number, ranges: TextRange[]) {
  * overlap. Both lists are sorted the same way, so one cursor walks the native
  * track for the whole episode instead of a scan per line. A source line with
  * no overlap gets `null`: nothing is rendered for it.
+ *
+ * Medido en Netflix (2026-12-14): la pista nativa puede agrupar varias frases
+ * en UNA cue de dos líneas mientras la fuente trae un cue por frase. Repetir
+ * esa nativa en cada fila que solapa (lo que hacía el solapamiento máximo a
+ * secas) pinta «- ¿Qué pasa? / - Que quiero hablar contigo.» debajo de las dos
+ * filas. Regla:
+ *   1. si la nativa cubre varias filas y trae TANTAS líneas como filas, se
+ *      reparten (una por fila, en orden);
+ *   2. si no coinciden, se muestra SÓLO en la fila de mayor solapamiento —
+ *      nunca repetida;
+ *   3. si una fila tiene su propia nativa 1:1, se queda entera.
  */
 export function alignNativeLines(
   cues: readonly SubtitleCue[],
   native: readonly NativeLineCue[],
 ): (string | null)[] {
   let cursor = 0;
-  return cues.map((cue) => {
+  /** Filas que quedan cubiertas por cada cue nativa, con su solapamiento. */
+  const rowsByNative = new Map<number, Array<{ row: number; overlap: number }>>();
+  cues.forEach((cue, row) => {
     while (cursor < native.length && native[cursor].end <= cue.start) cursor += 1;
-    let best: string | null = null;
-    let bestOverlap = 0;
     for (let i = cursor; i < native.length && native[i].start < cue.end; i += 1) {
       const overlap = Math.min(cue.end, native[i].end) - Math.max(cue.start, native[i].start);
-      if (overlap > bestOverlap) {
-        bestOverlap = overlap;
-        best = native[i].text;
-      }
+      if (overlap <= 0) continue;
+      const list = rowsByNative.get(i);
+      if (list) list.push({ row, overlap });
+      else rowsByNative.set(i, [{ row, overlap }]);
     }
-    return best;
   });
+  const lines: (string | null)[] = cues.map(() => null);
+  for (const [nativeIndex, covered] of rowsByNative) {
+    const text = native[nativeIndex].text;
+    const rowCount = covered.length;
+    if (rowCount === 1) {
+      lines[covered[0].row] = text;
+      continue;
+    }
+    const parts = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
+    if (parts.length === rowCount) {
+      // Una línea por fila, en el orden en que aparecen.
+      covered.forEach(({ row }, position) => {
+        lines[row] = parts[position];
+      });
+      continue;
+    }
+    if (parts.length > 1 && parts.length < rowCount) {
+      // Menos líneas que filas (la nativa agrupa varias frases en una cue, p.
+      // ej. 2 líneas para 3 filas): se reparten en bloques contiguos de filas,
+      // proporcionales al largo de cada línea (mínimo una fila por línea). En
+      // el caso medido «- del asilo…» (corta) va a la primera fila y «- Es mi
+      // primer día. ¿Me desea suerte?» (larga) a las dos siguientes.
+      const weights = parts.map((part) => part.trim().length);
+      const total = weights.reduce((sum, weight) => sum + weight, 0) || 1;
+      let rowCursor = 0;
+      parts.forEach((part, position) => {
+        const remainingLines = parts.length - position - 1;
+        const remainingRows = rowCount - rowCursor;
+        const ideal = remainingLines === 0
+          ? remainingRows
+          : Math.round((weights[position] / total) * rowCount);
+        const take = Math.max(1, Math.min(remainingRows - remainingLines, ideal));
+        for (let k = 0; k < take && rowCursor < rowCount; k += 1, rowCursor += 1) {
+          lines[covered[rowCursor].row] = part;
+        }
+      });
+      // Si por redondeo quedara alguna fila sin asignar, va a la última línea.
+      while (rowCursor < rowCount) {
+        lines[covered[rowCursor].row] = parts[parts.length - 1];
+        rowCursor += 1;
+      }
+      continue;
+    }
+    // No hay correspondencia (p. ej. más líneas que filas): sólo la fila que
+    // más solapa la muestra entera, nunca repetida.
+    let winner = covered[0];
+    for (const candidate of covered) {
+      if (candidate.overlap > winner.overlap) winner = candidate;
+    }
+    lines[winner.row] = text;
+  }
+  return lines;
 }
 
 function fmtTime(ms: number): string {
