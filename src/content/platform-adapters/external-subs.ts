@@ -18,6 +18,7 @@ import type { ExternalSubtitlesRequest, ExternalSubtitlesResponse, MediaInfo } f
 import { createMediaPlaybackController } from './playback';
 import type { CueListener, PlaybackController, SubtitleCue, SubtitleSource } from './types';
 import { cuesFromRawTrack, findActiveCues, lastStartedCue, pickBestAltCue } from './tracks';
+import { cuesFromCapturedSubtitle, onCapturedSubtitle } from './captured-subtitle';
 import type { RawCue } from './parsers';
 
 /** Lo que hace falta saber del título que se está viendo. */
@@ -110,6 +111,8 @@ export interface ExternalSubtitleAdapterOptions {
     hide: () => void;
     /** Volver a encenderlos SÓLO si los apagamos nosotros. */
     show: () => void;
+    /** Insistir en el apagado una ventana (el sitio los enciende tarde). */
+    holdOffFor?: (windowMs: number) => void;
   };
 }
 
@@ -127,6 +130,8 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
   let retryHandle: number | null = null;
   let attempts = 0;
   let loadedKey: string | null = null;
+  /** El usuario subió un subtítulo al reproductor del sitio: manda ese. */
+  let userSource = false;
   let loading = false;
   let destroyed = false;
   let lastVideo: HTMLVideoElement | null = null;
@@ -237,7 +242,7 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
         scheduleRetry();
         return;
       }
-      sourceCues = cuesFromRawTrack(parsed.source.cues as RawCue[], parsed.source.lang, 'external');
+      if (!userSource) sourceCues = cuesFromRawTrack(parsed.source.cues as RawCue[], parsed.source.lang, 'external');
       nativeCues = parsed.native
         ? cuesFromRawTrack(parsed.native.cues as RawCue[], parsed.native.lang, 'external')
         : [];
@@ -247,7 +252,7 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
        * consistente). El rail recibe la pista YA corregida por
        * `getNativeTrack`, así que las dos superficies dicen lo mismo.
        */
-      const offset = computeTrackOffsetMs(sourceCues, nativeCues);
+      const offset = userSource ? 0 : computeTrackOffsetMs(sourceCues, nativeCues);
       if (offset !== 0) {
         nativeCues = nativeCues.map((cue) => ({
           ...cue,
@@ -283,6 +288,30 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
     if (pollHandle !== null) window.clearInterval(pollHandle);
     pollHandle = null;
   };
+
+  /**
+   * El subtítulo que el usuario sube a mano (mapple: «Subir subtítulo») sustituye
+   * a lo que traiga el addon: es SU archivo, para ESTE vídeo. La segunda línea
+   * sigue siendo la nativa del addon.
+   */
+  const offCaptured = onCapturedSubtitle((subtitle) => {
+    const cues = cuesFromCapturedSubtitle(subtitle);
+    if (!cues) return;
+    sourceCues = cuesFromRawTrack(cues as RawCue[], opts.learnLang(), 'external');
+    userSource = true;
+    loadedKey = `user:${subtitle.name}`;
+    lastEmittedId = null;
+    /**
+     * Al subir un archivo, el sitio ENCIENDE sus propios subtítulos (medido en
+     * mapple: su interruptor pasa a «Hide captions»), y ese texto se pintaría
+     * encima de nuestra placa. Como los nuestros están puestos, se apagan otra
+     * vez aquí — el mismo camino que usa la app al arrancar.
+     */
+    if (opts.nativeCaptions?.holdOffFor) opts.nativeCaptions.holdOffFor(4_000);
+    else opts.nativeCaptions?.hide();
+    notifyTrack();
+    tick();
+  });
 
   void load();
   startPolling();
@@ -349,6 +378,7 @@ export function createExternalSubtitleAdapter(opts: ExternalSubtitleAdapterOptio
     _load: load,
     destroy() {
       destroyed = true;
+      offCaptured();
       stopPolling();
       if (retryHandle !== null) window.clearTimeout(retryHandle);
       retryHandle = null;
