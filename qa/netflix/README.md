@@ -50,10 +50,12 @@ Con acceso a fuentes de imágenes (para F2): añade los hosts de imágenes a
 | `qa-part2-b6.mjs` | **B6** solo (la fila del menú es «English (CC)») |
 | `qa-part2-v2.mjs` | **D4/E2/E3** con `seeked` + inicio exacto y **B3** en tiempo de vídeo |
 | `qa-rest.mjs` | el resto de filas: **B4** (dos líneas/cursivas), **B6**, **C2** (pronunciación, clic de confianza), **C7** (portapapeles), **D5** (búsqueda), **E1/E9** (Limpieza visual), **F2** con acceso de imágenes, **H1**, **I1/I2**, **J4**, **AUTO-SETTING**; siembra el mapeo de Anki de QA |
+| `save-stall.mjs` | **§7.7 / §8**: guardar termina (normal y con el stream atascado a propósito: red cortada + `play()` pendiente), «Deshacer» de esa fila en el panel y la bandera de su barra. Borra las notas que crea él |
 
 Cada script escribe en `results.json` del directorio de QA
 (`KIVARA_QA_DIR`, por defecto `%TEMP%/kivara-qa`)
-y deja consola y captura junto a él.
+y deja consola y captura junto a él. Excepción: `save-stall.mjs` imprime sus
+números por stdout (son tiempos, no filas del protocolo).
 
 ## Reglas del registro
 

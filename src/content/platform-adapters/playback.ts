@@ -191,6 +191,11 @@ export function createMediaPlaybackController(
       // Pedir reproducir retira cualquier reafirmación de pausa en vuelo.
       cancelPauseHold?.();
       cancelPauseHold = null;
+      // OJO: esto resuelve sólo cuando el vídeo ARRANCA de verdad, así que una
+      // fuente atascada lo deja pendiente para siempre. Quien lo ESPERE en un
+      // camino que el usuario no puede cancelar tiene que acotarlo
+      // (`withDeadline`, media-wait.ts; el guardado y el shadowing ya lo hacen).
+      // Los avisos y los atajos lo piden con `void … .catch()` a propósito.
       await video.play();
     },
     pause() {
@@ -370,6 +375,9 @@ export function createNetflixPlaybackController(
         return;
       }
       armRevertWatch();
+      // Mismo aviso que el controlador HTML5: resuelve al ARRANCAR, así que un
+      // stream atascado lo deja pendiente. Acótalo en quien lo espere sin
+      // salida (`withDeadline`, media-wait.ts).
       await video.play();
     },
     pause() {
