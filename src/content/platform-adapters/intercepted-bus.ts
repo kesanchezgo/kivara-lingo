@@ -22,6 +22,7 @@
  * already loaded — exactly the same UX YouTube's own "auto-translate"
  * setting offers, but driven by our extension settings.
  */
+import { publishCapturedSubtitle } from './captured-subtitle';
 import { parseAny, detectTrackLanguage, type RawCue } from './parsers';
 import {
   NETFLIX_MANIFEST_EVENT,
@@ -39,6 +40,8 @@ const TRACK_THREW = '[Kivara Lingo] track listener threw';
 
 const EVENT = 'kivara-lingo:subtitle-track';
 const MPD_EVENT = 'kivara-lingo:dash-manifest';
+/** El archivo de subtítulo que el usuario sube en el reproductor del sitio. */
+const CAPTURED_SUBTITLE_EVENT = 'kivara-lingo:captured-subtitle';
 
 export interface InterceptedTrack {
   url: string;
@@ -190,6 +193,20 @@ window.addEventListener('message', (event) => {
         return;
       }
       void handleDashManifest(m.url, m.body);
+    }
+    return;
+  }
+  // Subtitle the user UPLOADED in the site's own player (mapple's panel): the
+  // MAIN world read the file; here it goes to the adapter as our source track.
+  if (
+    data &&
+    typeof data === 'object' &&
+    (data as { source?: unknown }).source === CAPTURED_SUBTITLE_EVENT
+  ) {
+    const m = data as { name?: unknown; text?: unknown; nonce?: unknown };
+    if (m.nonce !== BUS_NONCE) return;
+    if (typeof m.name === 'string' && typeof m.text === 'string') {
+      publishCapturedSubtitle({ name: m.name, text: m.text });
     }
     return;
   }

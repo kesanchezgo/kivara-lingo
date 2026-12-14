@@ -1402,4 +1402,60 @@ declare global {
   });
   devLog(TAG, 'Netflix manifest hook guard evaluated');
   void manifestUnhook; // the interceptor lives for the page's whole life
+
+  // ── El subtítulo que SUBE el usuario ─────────────────────────────────────
+  /**
+   * Medido en mapple.fun: su «Subir subtítulo» monta un panel con un
+   * `input[type=file]` para `.srt` (máx. 1 MB). Ese archivo lo eligió el usuario
+   * para ESTE vídeo, así que es mejor fuente que cualquier addon: se lee aquí
+   * —el `input` vive en este mundo— y se manda al bus, que lo publica para que
+   * el adaptador lo use como su línea principal. Sus subtítulos propios siguen
+   * apagándose mientras los nuestros están puestos, así que no se duplica nada.
+   *
+   * Sólo se leen archivos que PARECEN subtítulos (extensión conocida o tipo
+   * `text/*`) y de tamaño razonable: ninguna otra subida de la página se toca.
+   */
+  const CAPTURED_SUBTITLE_EVENT = 'kivara-lingo:captured-subtitle';
+  const CAPTURED_MAX_BYTES = 1_500_000;
+  const SUBTITLE_FILE_RE = /\.(srt|vtt|ass|ssa|ttml|dfxp|xml|json|txt)$/i;
+  const looksLikeSubtitleFile = (file: File): boolean =>
+    SUBTITLE_FILE_RE.test(file.name) || /^text\//i.test(file.type) || file.type === '';
+  const publishCapturedSubtitle = (file: File | null | undefined): void => {
+    if (!file || !looksLikeSubtitleFile(file) || file.size > CAPTURED_MAX_BYTES) return;
+    void file
+      .text()
+      .then((text) => {
+        if (!text.trim()) return;
+        withNonce(() =>
+          window.postMessage(
+            { source: CAPTURED_SUBTITLE_EVENT, name: file.name, text, nonce: currentNonce() },
+            '*',
+          ),
+        );
+      })
+      .catch(() => {
+        /* un archivo ilegible no rompe nada */
+      });
+  };
+  document.addEventListener(
+    'change',
+    (event) => {
+      const target = event.target;
+      if (target instanceof HTMLInputElement && target.type === 'file') {
+        publishCapturedSubtitle(target.files?.[0]);
+      }
+    },
+    true,
+  );
+  // Y la vía nueva del navegador (File System Access), por si el sitio la usa.
+  type FilePicker = (options?: unknown) => Promise<Array<{ getFile: () => Promise<File> }>>;
+  const pickerHost = window as unknown as { showOpenFilePicker?: FilePicker };
+  const origShowOpenFilePicker = pickerHost.showOpenFilePicker;
+  if (typeof origShowOpenFilePicker === 'function') {
+    pickerHost.showOpenFilePicker = async (options?: unknown) => {
+      const handles = await origShowOpenFilePicker(options);
+      publishCapturedSubtitle(await handles?.[0]?.getFile());
+      return handles;
+    };
+  }
 })();
