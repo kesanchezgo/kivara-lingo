@@ -130,6 +130,8 @@ describe('rail word lookup', () => {
       1,
       undefined,
       undefined,
+      undefined,
+      'gnawed',
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
