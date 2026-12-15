@@ -271,7 +271,7 @@ describe('B13 — resolveContextGloss uses the light LOCAL message', () => {
       lookupDictionary: vi.fn(() => ({ token: 'run', type: 'word', translation: 'correr' })),
     }));
     const { resolveContextGloss } = await import('../../src/content/resolve-context-gloss');
-    await expect(resolveContextGloss('run', 'She runs.', 'en')).resolves.toEqual({ gloss: 'dirigir' });
+    await expect(resolveContextGloss('run', 'She runs.', 'en')).resolves.toEqual({ gloss: 'dirigir', pos: 'verb' });
     const called = sendMessage.mock.calls.map((c) => c[0]);
     expect(called).toContain('RESOLVE_WORD_LOCAL');
     expect(called).not.toContain('RESOLVE_WORD');
