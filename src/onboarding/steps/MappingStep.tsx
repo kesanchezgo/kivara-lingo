@@ -260,9 +260,9 @@ export function MappingStep({
         // touched reads as its auto-detected source, and a field they set to
         // «Manual» reads back as manual because the choice is STORED (it used
         // to be deleted, so the Cards tab re-detected it on the next visit).
-        const srcOf = (f: string): FieldSource => mapping.fieldSources[f] ?? detectFieldSource(f);
+        const srcOf = (f: string): FieldSource => mapping.fieldSources[f] ?? detectFieldSource(f, mapping.modelName);
         const totalMapped = fields.filter((f) => srcOf(f) !== 'manual').length;
-        const autoCount = fields.filter((f) => srcOf(f) !== 'manual' && srcOf(f) === detectFieldSource(f)).length;
+        const autoCount = fields.filter((f) => srcOf(f) !== 'manual' && srcOf(f) === detectFieldSource(f, mapping.modelName)).length;
         return (
           <>
             <div className="flex items-end justify-between gap-3 px-1 pt-4">
@@ -280,7 +280,7 @@ export function MappingStep({
               <div className="divide-y divide-black/[0.06] dark:divide-white/[0.065]">
                 {fields.map((field) => {
                   const current: FieldSource = srcOf(field);
-                  const isAuto = current !== 'manual' && current === detectFieldSource(field);
+                  const isAuto = current !== 'manual' && current === detectFieldSource(field, mapping.modelName);
                   const isManual = current === 'manual';
                   return (
                     <div key={field} className="flex items-center gap-3 px-4 h-[52px]">

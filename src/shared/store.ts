@@ -21,6 +21,7 @@ import type {
   VipSettings,
   TelemetrySettings,
 } from './types';
+import { migrateFieldSources } from './anki-field-detect';
 import { setTelemetryEnabled } from './telemetry';
 import { DEFAULT_SHORTCUT_MAP, type ShortcutMap } from './shortcuts';
 
@@ -939,7 +940,7 @@ export function migrateStoreState(
  * either the group is missing or any of its inner fields are missing. Existing
  * user choices are preserved.
  */
-function mergePersisted(persistedState: unknown, currentState: KivaraState): KivaraState {
+export function mergePersisted(persistedState: unknown, currentState: KivaraState): KivaraState {
   const persisted = (persistedState ?? {}) as Partial<KivaraState>;
   // The VIP block, defaults merged, with the ttl normalized. A value
   // persisted by an older build (or hand-edited) can be 0, -5, NaN or 9999,
@@ -958,14 +959,17 @@ function mergePersisted(persistedState: unknown, currentState: KivaraState): Kiv
     ...currentState,
     ...persisted,
     subtitleStyles: { ...DEFAULT_SUBTITLE_STYLES, ...(persisted.subtitleStyles ?? {}) },
-    ankiMapping: {
+    // One-time v2 repair inside the merge: a mapping persisted by the old
+    // detector (Back:'manual') hydrates repaired, so the panel/preview see
+    // 'bilingual' and editing another field never re-saves the broken map.
+    ankiMapping: migrateFieldSources({
       ...DEFAULT_ANKI_MAPPING,
       ...(persisted.ankiMapping ?? {}),
       fieldSources: {
         ...DEFAULT_ANKI_MAPPING.fieldSources,
         ...(persisted.ankiMapping?.fieldSources ?? {}),
       },
-    },
+    }),
     capture: { ...DEFAULT_CAPTURE, ...(persisted.capture ?? {}) },
     cleanup: { ...DEFAULT_CLEANUP, ...(persisted.cleanup ?? {}) },
     netflix: { ...DEFAULT_NETFLIX, ...(persisted.netflix ?? {}) },

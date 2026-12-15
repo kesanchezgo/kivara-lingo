@@ -179,7 +179,7 @@ export function Onboarding() {
         setAnkiMapping((prev) => ({
           ...prev,
           modelName,
-          fieldSources: autoMapFields(r.fields!, prev.fieldSources),
+          fieldSources: autoMapFields(r.fields!, prev.fieldSources, modelName),
         }));
       } else {
         setFields([]);

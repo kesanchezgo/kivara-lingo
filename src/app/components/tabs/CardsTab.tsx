@@ -56,8 +56,9 @@ const FALLBACK_FIELDS: Record<string, string[]> = {
   'Basic': ['Front', 'Back'],
 };
 
-// Use the shared detector — no duplicate regex here.
-const detectSource = detectFieldSource;
+// Use the shared detector — no duplicate regex here. The model name rides
+// along so «Text» on a Cloze model auto-maps to 'cloze' from the UI too.
+const detectSource = (field: string, modelName?: string) => detectFieldSource(field, modelName);
 
 /** Copy shown next to a ping failure. The code is the production enum and the
  * KEY is what lives here: the text resolves in render, so a locale change after
@@ -298,7 +299,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
       const next: Record<string, FieldSource> = {};
       let changed = false;
       for (const f of ankiFields) {
-        next[f] = prev.fieldSources[f] ?? detectSource(f);
+        next[f] = prev.fieldSources[f] ?? detectSource(f, prev.modelName);
         if (prev.fieldSources[f] !== next[f]) changed = true;
       }
       if (!changed && Object.keys(prev.fieldSources).length === ankiFields.length) return prev;
@@ -312,12 +313,12 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
 
   const applyAutoPreset = () => {
     const next: Record<string, FieldSource> = {};
-    ankiFields.forEach((f) => { next[f] = detectSource(f); });
+    ankiFields.forEach((f) => { next[f] = detectSource(f, mapping.modelName); });
     setMapping({ ...mapping, fieldSources: next });
   };
 
-  const allAuto = ankiFields.length > 0 && ankiFields.every((f) => mapping.fieldSources[f] === detectSource(f));
-  const mappedCount = ankiFields.filter((f) => (mapping.fieldSources[f] ?? detectSource(f)) !== 'manual').length;
+  const allAuto = ankiFields.length > 0 && ankiFields.every((f) => mapping.fieldSources[f] === detectSource(f, mapping.modelName));
+  const mappedCount = ankiFields.filter((f) => (mapping.fieldSources[f] ?? detectSource(f, mapping.modelName)) !== 'manual').length;
 
   const visibleFields = useMemo(() => {
     const q = fieldFilter.trim().toLowerCase();
@@ -327,7 +328,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
         // Same resolution as the rendered row and `mappedCount`: a field with
         // no entry reads as its detected source, so it is only "unmapped" when
         // that OR an explicit choice says `manual`.
-        const src = mapping.fieldSources[f] ?? detectSource(f);
+        const src = mapping.fieldSources[f] ?? detectSource(f, mapping.modelName);
         if (src !== 'manual') return false;
       }
       return true;
@@ -537,10 +538,10 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
           {conn === 'connected' && visibleFields.length > 0 && (
           <div className="!py-0 !pr-0 divide-y divide-zinc-900/[0.06] dark:divide-white/[0.06]">
           {visibleFields.map((field, i) => {
-            const src = mapping.fieldSources[field] ?? detectSource(field);
+            const src = mapping.fieldSources[field] ?? detectSource(field, mapping.modelName);
             const meta = SOURCE_META[src] ?? SOURCE_META['manual'];
             const isOpen = editingField === field;
-            const auto = src === detectSource(field);
+            const auto = src === detectSource(field, mapping.modelName);
             return (
               <div key={field} className="sl-animate-fade-up" style={{ animationDelay: `${i * 30}ms` }}>
                 <button
