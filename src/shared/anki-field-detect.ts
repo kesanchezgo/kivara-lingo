@@ -86,7 +86,7 @@ export function detectFieldSource(fieldName: string, modelName?: string): FieldS
 export const FIELD_RULES_VERSION = 2;
 
 /** Does this stored mapping predate the current detection rules? */
-export function fieldRulesOutdated(m: AnkiMapping): boolean {
+function fieldRulesOutdated(m: AnkiMapping): boolean {
   const v = m.fieldRulesVersion;
   return typeof v !== 'number' || v < FIELD_RULES_VERSION;
 }

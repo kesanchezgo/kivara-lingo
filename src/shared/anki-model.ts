@@ -121,7 +121,7 @@ export function buildKivaraModel(): AnkiModelDefinition {
 }
 
 /** The nested-`<img>` bug signature in an installed model's Back template. */
-export const BROKEN_PICTURE_TEMPLATE = 'src="{{picture}}"';
+const BROKEN_PICTURE_TEMPLATE = 'src="{{picture}}"';
 
 /** Does this installed Back template carry the nested-img bug? */
 export function hasBrokenPictureTemplate(backTemplate: string): boolean {
