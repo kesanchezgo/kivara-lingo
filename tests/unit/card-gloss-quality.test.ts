@@ -38,6 +38,10 @@ function setupMocks(opts: {
   ttsError?: string;
   audioActive?: boolean;
   resolveAudio?: () => Promise<unknown>;
+  /** VIP source translations the enrichment chain returns (bloque 3 §2). */
+  vipTranslations?: string[];
+  /** Local subtitle-frequency ranks for the F5 fallback (bloque 3 §3). */
+  frequencyRanks?: Record<string, number>;
 } = {}) {
   const addNote = vi.fn(async () => 123);
   const findNotes = vi.fn(async () => [] as number[]);
@@ -79,8 +83,25 @@ function setupMocks(opts: {
     enrichWithAi: async () => ({ ok: false, error: 'disabled' }),
   }));
   vi.doMock('../../src/background/enrichment/orchestrator', () => ({
-    runEnrichment: async () => ({ entry: null }),
+    runEnrichment: async () => ({
+      entry: null,
+      ...(opts.vipTranslations
+        ? { vip: { translations: opts.vipTranslations.map((text) => ({ text })) } }
+        : {}),
+    }),
   }));
+  if (opts.frequencyRanks) {
+    vi.doMock('../../src/shared/study/frequency', async (importOriginal) => {
+      const actual = (await importOriginal()) as Record<string, unknown>;
+      const ranks = opts.frequencyRanks!;
+      const fake = {
+        peek: () => ({ size: Object.keys(ranks).length, rankOf: (l: string) => ranks[l.toLowerCase()] ?? null }),
+        get: async () => ({ size: Object.keys(ranks).length, rankOf: (l: string) => ranks[l.toLowerCase()] ?? null }),
+        reset: () => undefined,
+      };
+      return { ...actual, frequency: fake, hasFrequencyList: () => true };
+    });
+  }
   vi.doMock('../../src/background/tts', () => ({
     generateTtsAudio: async () => opts.ttsOk
       ? { ok: true, dataUrl: 'data:audio/mpeg;base64,AAAA', mime: 'audio/mpeg' }
@@ -354,6 +375,82 @@ describe('Bloque 2 — fallos visibles, nunca silenciosos', () => {
     const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
     expect(note.fields.Back).toContain('correr');
     expect(res.warnings?.join(' ').toLowerCase()).not.toMatch(/meaning|significado/);
+  });
+});
+
+describe('Bloque 3 — separación saveGloss / IA / VIP', () => {
+  it('una definición contextual larga de IA NO se cuela como traducción de frase en tarjetas de palabra', async () => {
+    // contextGloss = la definición IA (6-18 palabras, con punto) que el
+    // popover viejo pasaba como gloss: debe quedar fuera de sentenceTranslation
+    // Y fuera de Back en una tarjeta de PALABRA (es ai-definition, no gloss).
+    const m = setupMocks();
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const translationMapping = {
+      ...QA_MAPPING,
+      fieldSources: { ...QA_MAPPING.fieldSources, Translation: 'translation' },
+    };
+    await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+      contextGloss: 'Dirigir una empresa u organización con éxito.',
+    }, translationMapping as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string>; tags: string[] }]>)[0][0];
+    expect(note.fields.Translation ?? '').not.toContain('Dirigir una empresa');
+    expect(note.fields.Back).not.toContain('Dirigir una empresa');
+    expect(note.tags.join(' ')).not.toMatch(/sense::dirigir-una-empresa/);
+  });
+
+  it('el gloss contextual encabeza las acepciones VIP sin bloquearlas', async () => {
+    const m = setupMocks({ vipTranslations: ['administrar', 'correr', 'funcionar'] });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+      contextGloss: 'dirigir',
+    }, QA_MAPPING as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    // El contextual manda primero; las VIP siguen detrás, sin duplicados.
+    expect(note.fields.Back.startsWith('dirigir')).toBe(true);
+    expect(note.fields.Back).toContain('administrar');
+    expect(note.fields.Back).toContain('correr');
+  });
+
+  it('sin gloss contextual, las acepciones VIP llegan enteras a Back', async () => {
+    const m = setupMocks({ vipTranslations: ['administrar', 'correr'] });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+    }, QA_MAPPING as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Back).toContain('administrar');
+  });
+
+  it('frequency vacío tras enriquecer cae a la tabla local F5', async () => {
+    const m = setupMocks({ frequencyRanks: { run: 120 } });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const freqMapping = {
+      ...QA_MAPPING,
+      fieldSources: { ...QA_MAPPING.fieldSources, Frequency: 'frequency' },
+    };
+    await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+    }, freqMapping as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Frequency.trim()).not.toBe('');
   });
 });
 

@@ -392,21 +392,26 @@ const SOURCE_LABEL: Record<string, string> = {
   wordReference: 'WordReference', spanishDict: 'SpanishDict', tatoeba: 'Tatoeba', wordfreq: 'wordfreq',
 };
 
+/** Is this candidate a short lexical gloss (≤5 words, no sentence end)? */
+function isShortGloss(v: string | undefined): boolean {
+  const s = String(v ?? '').trim();
+  return !!s && s !== '—' && !/[.?!¿¡]/.test(s) && s.split(/\s+/).length <= 5;
+}
+
 /**
  * The SAVE gloss: what the user READ travels, in the order they saw it —
- * the contextual scene sense (AI) first, then the displayed (context-ranked)
- * translation, then the local bundle entry as offline fallback. Before this,
- * the local bundle gloss always won, so a polysemous word was *tagged* with a
- * different sense than the one the card displayed on screen. Placeholders
- * never travel.
+ * the AI's SHORT contextual translation first, then the displayed
+ * (context-ranked) translation, then the local bundle entry as offline
+ * fallback. The AI's long `contextualDefinition` never travels here: it
+ * rides its own `ai-definition` lane (a definition is not a gloss, and the
+ * worker rejects non-lexical candidates anyway). Placeholders never travel.
  */
 export function saveGloss(
   localEntry: DictionaryEntry | null | undefined,
   displayed: string | undefined,
   contextual?: string | undefined,
 ): string | undefined {
-  const sense = String(contextual ?? '').trim();
-  if (sense && sense !== '—') return sense;
+  if (isShortGloss(contextual)) return String(contextual).trim();
   const shown = String(displayed ?? '').trim();
   if (shown && shown !== '—') return shown;
   const local = String(localEntry?.translation ?? '').trim();
@@ -1401,7 +1406,7 @@ export function WordPopover({
               <button
                 type="button"
                 aria-label={t('wp.save')}
-                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation, sceneSense))}
+                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation))}
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
                 <Plus size={13} className="shrink-0" /> {t('wp.save')}
