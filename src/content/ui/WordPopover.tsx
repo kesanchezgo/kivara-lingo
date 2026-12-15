@@ -81,7 +81,7 @@ export interface WordPopoverProps {
   onClose?: () => void;
   onToggleExpand: () => void;
   onRejoinParent: (parent: string) => void;
-  onSave: (e: React.MouseEvent, token: string, contextGloss?: string) => void;
+  onSave: (e: React.MouseEvent, token: string, contextGloss?: string, glossSource?: 'contextual' | 'local-default') => void;
   /** Saved token: open the Anki browser on its note (F4). */
   onSeeInAnki?: (e: React.MouseEvent) => void;
   /** Saved token: attach this scene to the existing note (F4). */
@@ -322,10 +322,14 @@ function useResolveWord(
         const localWave = resp.waves.find((w) => w.stage === 'local');
         const localEntry = localWave && localWave.stage === 'local' ? localWave.entry : null;
         const aiWave = resp.waves.find((w) => w.stage === 'ai');
+        // Richest available entry (remote/enrichment wave carries the
+        // merged entry) wins for DISPLAY; localEntry above stays the save's
+        // local fallback lane.
+        const richEntry = richestEntryFromWaves(resp.waves);
         setState((prev) => ({
           ...prev,
           localEntry: localEntry ?? prev.localEntry ?? null,
-          entry: localEntry ?? prev.entry,
+          entry: richEntry ?? localEntry ?? prev.entry,
           resolving: false,
           enriching: false,
           remoteLoading: false,
@@ -416,6 +420,49 @@ export function saveGloss(
   if (shown && shown !== '—') return shown;
   const local = String(localEntry?.translation ?? '').trim();
   return local && local !== '—' ? local : undefined;
+}
+
+/**
+ * Where the saving gloss came from: 'contextual' when it is the AI's short
+ * nuanced translation or the displayed (already context-ranked) one;
+ * 'local-default' when only the bundle's sense-default gloss is available
+ * (the worker's enrichment winner then outranks it).
+ */
+export function saveGlossSource(
+  localEntry: DictionaryEntry | null | undefined,
+  displayed: string | undefined,
+  contextual?: string | undefined,
+): 'contextual' | 'local-default' {
+  if (isShortGloss(contextual)) return 'contextual';
+  const shown = String(displayed ?? '').trim();
+  if (shown && shown !== '—') return 'contextual';
+  void localEntry;
+  return 'local-default';
+}
+
+/**
+ * The richest entry a one-shot RESOLVE_WORD response carries: the remote
+ * wave's merged entry (enrichment already folded in by the SW) first, then
+ * the local wave's entry. Pure so the fallback path is unit-testable.
+ */
+export function richestEntryFromWaves(
+  waves: ResolveWordResponse['waves'],
+): DictionaryEntry | null {
+  const localWave = waves.find((w) => w.stage === 'local');
+  const local = localWave && localWave.stage === 'local' ? localWave.entry : null;
+  const remote = waves.find((w) => w.stage === 'remote');
+  if (remote && remote.stage === 'remote') {
+    // Full merged entry when the wave carries one (streaming enrichment);
+    // otherwise fold the remote translation onto the local entry — the
+    // same adoption the streaming path performs phase by phase.
+    const full = (remote as unknown as { entry?: DictionaryEntry }).entry;
+    if (full) return full;
+    const tr = (remote.translation ?? '').trim();
+    if (tr && tr !== '—') {
+      return { ...(local ?? { token: '', type: 'word' as const, translation: tr }), translation: tr };
+    }
+  }
+  return local;
 }
 
 /** Provider attribution. No secret ever reaches this string. */
@@ -1406,7 +1453,7 @@ export function WordPopover({
               <button
                 type="button"
                 aria-label={t('wp.save')}
-                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation))}
+                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation), saveGlossSource(resolved.localEntry, meta.translation, ai?.nuancedTranslation))}
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
                 <Plus size={13} className="shrink-0" /> {t('wp.save')}

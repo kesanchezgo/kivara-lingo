@@ -1166,6 +1166,15 @@ export interface CreateCardRequest {
   /** Contextual meaning chosen by the popover's resolver for THIS cue. */
   contextGloss?: string;
   /**
+   * Where `contextGloss` came from. 'contextual' = already context-ranked
+   * (popover after enrichment, or the AI's short nuanced translation): it
+   * heads the bilingual field and the sense tag. 'local-default' (or
+   * absent with a gloss from the local resolver / EpisodeWords' static
+   * note): a context-ranked winner from the save-time enrichment chain
+   * outranks it in both the field and the tag.
+   */
+  contextGlossSource?: 'contextual' | 'local-default';
+  /**
    * Decided by the SAVE PATH (word / selection / whole line), not by text:
    * true means scene capture — no lemma/sense/pos tags, no gloss, dedup by
    * exact selection field. Absent (legacy callers) = only the >4-words rule.

@@ -796,7 +796,7 @@ export async function createCardFromRequest(
       ? [senseTag(normalizeContextGloss(request.contextGloss)!)] : []),
     ...(request.pos ? [`kivara::pos::${request.pos.trim().toLowerCase().replace(/\s+/g, '-')}`] : []),
   ];
-  const tags = extraTags.length
+  let tags = extraTags.length
     ? [...new Set([...baseTags, ...extraTags])]
     : baseTags;
   const deck = (request.deck ?? '').trim() || mapping.deckName;
@@ -1118,19 +1118,28 @@ export async function createCardFromRequest(
         ctx.translation = lexicalTranslations[0];
       }
       if (lexicalTranslations.length > 0) {
-        // The contextual gloss (when valid) HEADS the list — it is the sense
-        // of this scene — followed by the enriched meanings, deduped
-        // case-insensitively, capped at 8. Pre-filling `ctx.bilingual` with
-        // the contextual gloss alone used to make this block skip entirely
-        // (`!ctx.bilingual` false), silently discarding every VIP sense.
-        const primary = isLexicalGloss(ctx.bilingual) ? usable(ctx.bilingual) : '';
+        // Sense fidelity: with a 'local-default' gloss the enrichment
+        // chain's context-ranked winner HEADS the list and owns the sense
+        // tag; with a 'contextual' gloss the save's own gloss heads it.
+        // Absent source counts as local-default ONLY when a gloss arrived
+        // without the popover's enrichment (legacy callers): the chain
+        // winner still outranks a bare local gloss, because the chain
+        // ranked it for THIS sentence.
+        const localDefault = request.contextGlossSource !== 'contextual';
+        const ctxGloss = isLexicalGloss(ctx.bilingual) ? usable(ctx.bilingual) : '';
+        const winner = lexicalTranslations[0]!;
+        const primary = localDefault ? winner : (ctxGloss || winner);
         const merged = [
-          ...(primary ? [primary] : []),
+          primary,
           ...lexicalTranslations.filter(
             (text) => text.toLowerCase() !== primary.toLowerCase(),
           ),
+          ...(ctxGloss && ctxGloss.toLowerCase() !== primary.toLowerCase() ? [ctxGloss] : []),
         ];
         ctx.bilingual = merged.slice(0, 8).join(' · ');
+        if (!phraseSave && localDefault) {
+          tags = [...tags.filter((t) => !t.startsWith('kivara::sense::')), senseTag(primary)];
+        }
       }
       if (enriched.vip.frequencyEvidence?.length) {
         // One learner-facing band wins: spoken Longman > written Longman >
