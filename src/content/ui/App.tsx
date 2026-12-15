@@ -565,7 +565,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // forceNewSense (a user click, so the new note's Undo is legitimate).
   // A click landing while another save runs is QUEUED, never lost.
   const senseGateRef = useRef(createSaveGate());
-  const createSenseRef = useRef<((token: string, sentence: string, cueLine: number | undefined, gloss: string | undefined, pre?: { frame?: string; cueStart?: number; cueEnd?: number; sentence?: string; contextLines?: { prev?: string; next?: string }; videoTimeAtSave?: number; videoPausedAtSave?: boolean; savedAtWallClock?: number }) => Promise<CreateCardResponse>) | null>(null);
+  const createSenseRef = useRef<((token: string, sentence: string, cueLine: number | undefined, gloss: string | undefined, pre?: { frame?: string; cueStart?: number; cueEnd?: number; sentence?: string; sentenceTranslation?: string; contextLines?: { prev?: string; next?: string }; videoTimeAtSave?: number; videoPausedAtSave?: boolean; savedAtWallClock?: number }) => Promise<CreateCardResponse>) | null>(null);
   // Native-language alt cue (e.g. native Spanish track running parallel to
   // the active English captions). Preferred as the dual-caption source over
   // a remote MT translation — see SubtitleOverlay for the priority chain.
@@ -2279,6 +2279,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       sentence: string,
       cueLine?: number,
       contextGloss?: string,
+      sentenceTranslation?: string,
       forceNewSense?: boolean,
       phraseLevel?: boolean,
       /** The scene captured by the save that produced the reused notice. */
@@ -2287,6 +2288,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         cueStart?: number;
         cueEnd?: number;
         sentence?: string;
+        sentenceTranslation?: string;
         contextLines?: { prev?: string; next?: string };
         videoTimeAtSave?: number;
         videoPausedAtSave?: boolean;
@@ -2396,6 +2398,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           identityKey: phraseLevel ? undefined : identity.key,
           surface: phraseLevel ? undefined : identity.surface,
           contextGloss: normalizeContextGloss(contextGloss),
+          sentenceTranslation: (pre?.sentenceTranslation ?? sentenceTranslation)?.trim() || undefined,
           forceNewSense: forceNewSense || undefined,
           phraseLevel: phraseLevel || undefined,
           deck: activeDeck,
@@ -2426,6 +2429,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               const savedScene = {
                 noteId: response.noteId,
                 sentence: cueFields.sentence ?? sentence,
+                sentenceTranslation: request.sentenceTranslation,
                 frame: frameDataUrl ?? undefined,
                 cueStart: cueFields.cueStart,
                 cueEnd: cueFields.cueEnd,
@@ -2680,7 +2684,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   addContextRef.current = handleAddContext;
   // Re-enter the save handler with forceNewSense on an explicit user click.
   createSenseRef.current = (token, sentence, cueLine, gloss, pre) =>
-    handleSaveCard(token, sentence, cueLine, gloss, true, undefined, pre);
+    handleSaveCard(token, sentence, cueLine, gloss, pre?.sentenceTranslation, true, undefined, pre);
 
   const overlayPortal = useMemo(() => {
     if (!videoOverlayRoot || !enabled || !subtitlesVisible) return null;
@@ -3111,7 +3115,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                   : resolveContextGloss(word, sentence, cueLanguageRef.current)
                     .then(({ gloss: g }) => g);
                 void Promise.resolve(gloss).then((g) =>
-                  handleSaveCard(word, sentence, undefined, g, undefined, phrase));
+                  handleSaveCard(word, sentence, undefined, g, undefined, undefined, phrase));
               }}
               onSeeInAnki={handleSeeInAnki}
               onAddContext={handleAddContext}

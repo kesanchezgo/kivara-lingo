@@ -18,7 +18,14 @@ afterEach(() => {
   cleanup();
 });
 
-type SaveFn = (token: string | undefined, sentence: string) => Promise<CreateCardResponse>;
+type SaveFn = (
+  token: string | undefined,
+  sentence: string,
+  lineIndex?: number,
+  contextGloss?: string,
+  sentenceTranslation?: string,
+  phraseLevel?: boolean,
+) => Promise<CreateCardResponse>;
 
 const CUE = { id: 'c0', text: 'hello', start: 0, end: 3000, language: 'en' };
 

@@ -19,7 +19,7 @@ const SAVED_CLS = 'border-emerald-400/70';
 
 describe('a phrase-level save paints NOTHING as saved', () => {
   it('one-word line saved through the plate path: phrase=true, no painted lemma', async () => {
-    const onSaveCard = vi.fn(async (_t: string | undefined, _s: string, _l?: number, _g?: string, _p?: boolean) => ({ ok: true } as never));
+    const onSaveCard = vi.fn(async (_t: string | undefined, _s: string, _l?: number, _g?: string, _st?: string, _p?: boolean) => ({ ok: true } as never));
     render(
       <div data-popover-boundary>
       <SubtitleOverlay
@@ -38,7 +38,7 @@ describe('a phrase-level save paints NOTHING as saved', () => {
       </div>,
     );
     await vi.waitFor(() => expect(onSaveCard).toHaveBeenCalledTimes(1));
-    expect(onSaveCard.mock.calls[0]?.[4]).toBe(true);
+    expect(onSaveCard.mock.calls[0]?.[5]).toBe(true);
     await new Promise((r) => setTimeout(r, 50));
     const painted = Array.from(document.querySelectorAll<HTMLElement>('.kvl-tok'))
       .filter((el) => el.className.includes(SAVED_CLS));
@@ -66,7 +66,7 @@ describe('a phrase-level save paints NOTHING as saved', () => {
   });
 
   it('a WORD save still paints its lemma (control case)', async () => {
-    const onSaveCard = vi.fn(async (_t: string | undefined, _s: string, _l?: number, _g?: string, _p?: boolean) => ({ ok: true } as never));
+    const onSaveCard = vi.fn(async (_t: string | undefined, _s: string, _l?: number, _g?: string, _st?: string, _p?: boolean) => ({ ok: true } as never));
     const { rerender } = render(
       <SubtitleOverlay
         subtitleStyles={{} as never}
