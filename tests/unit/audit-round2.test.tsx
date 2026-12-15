@@ -13,7 +13,7 @@ import { render, screen, cleanup, fireEvent } from '@testing-library/react';
 import { toast } from 'sonner';
 import { sendMessage } from 'webext-bridge/content-script';
 import { SubtitleOverlay } from '../../src/content/ui/SubtitleOverlay';
-import { showCardSaved, showCardReused } from '../../src/content/ui/save-actions';
+import { resetUndoGuardForTests, showCardSaved, showCardReused } from '../../src/content/ui/save-actions';
 
 vi.mock('sonner', () => {
   const toast = vi.fn();
@@ -36,6 +36,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  // The undo double-click guard is module state keyed by noteId: a successful
+  // undo keeps its id booked for the session, so tests must reset it.
+  resetUndoGuardForTests();
 });
 
 /* ── orchestrator harness (same shape as audit-followup.test.ts) ── */
