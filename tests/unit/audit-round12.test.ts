@@ -29,6 +29,75 @@ describe('P1 — ONE KivaraLingo card template', () => {
   });
 });
 
+describe('P1b — template aligned with CardPreview (bloque 2)', () => {
+  it('Front shows word + phonetic + WORD audio (never the sentence audio)', async () => {
+    const { buildKivaraModel } = await import('../../src/shared/anki-model');
+    const front = buildKivaraModel().cardTemplates[0]?.Front ?? '';
+    expect(front).toContain('{{word}}');
+    expect(front).toContain('{{#phonetic}}');
+    expect(front).toContain('{{#word audio}}');
+    expect(front).toContain('{{word audio}}{{/word audio}}');
+    expect(front).not.toContain('sentence audio');
+  });
+
+  it('Back order: header, bilingual first, monolingual, picture, context block', async () => {
+    const { buildKivaraModel } = await import('../../src/shared/anki-model');
+    const back = buildKivaraModel().cardTemplates[0]?.Back ?? '';
+    const idx = (s: string) => back.indexOf(s);
+    expect(idx('{{word}}')).toBeGreaterThan(-1);
+    expect(idx('{{#bilingual}}')).toBeGreaterThan(idx('{{word}}'));
+    expect(idx('{{#monolingual}}')).toBeGreaterThan(idx('{{#bilingual}}'));
+    expect(idx('{{#picture}}')).toBeGreaterThan(idx('{{#monolingual}}'));
+    expect(idx('{{sentence}}')).toBeGreaterThan(idx('{{#picture}}'));
+    expect(back).toContain('{{sentence audio}}');
+    expect(back).toContain('{{translation}}');
+  });
+
+  it('picture renders the field verbatim — never a nested <img src="{{picture}}">', async () => {
+    const { buildKivaraModel } = await import('../../src/shared/anki-model');
+    const model = buildKivaraModel();
+    expect(model.cardTemplates[0]?.Back).not.toContain('src="{{picture}}"');
+    expect(model.cardTemplates[0]?.Back).toContain('{{#picture}}<br>{{picture}}{{/picture}}');
+    expect(model.css).toContain('.card img');
+  });
+});
+
+describe('ensureKivaraModel repair (bloque 2 §3)', () => {
+  beforeEach(() => vi.resetModules());
+
+  function modelMocks(existingBack: string | null) {
+    const modelNames = vi.fn(async () => (existingBack == null ? [] : ['KivaraLingo']));
+    const modelTemplates = vi.fn(async () => (existingBack == null ? [] : [{ Name: 'Card 1', Front: '{{word}}', Back: existingBack }]));
+    const updateModelTemplates = vi.fn(async () => null);
+    const updateModelStyling = vi.fn(async () => null);
+    const createModel = vi.fn(async () => null);
+    vi.doMock('../../src/background/anki-connect', () => ({
+      ankiConnect: { modelNames, modelTemplates, updateModelTemplates, updateModelStyling, createModel },
+    }));
+    return { modelNames, modelTemplates, updateModelTemplates, updateModelStyling, createModel };
+  }
+
+  it('repairs an installed model whose Back carries the nested-img bug', async () => {
+    const m = modelMocks('{{FrontSide}}<hr><img src="{{picture}}">');
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    const res = await ensureKivaraModel('http://127.0.0.1:8765');
+    expect(res).toEqual({ ok: true, created: false });
+    expect(m.updateModelTemplates).toHaveBeenCalledTimes(1);
+    expect(m.updateModelStyling).toHaveBeenCalledTimes(1);
+    const written = (m.updateModelTemplates.mock.calls[0] as unknown as [string, Array<{ Name: string; Back: string }>])[1];
+    expect(written[0]?.Back).not.toContain('src="{{picture}}"');
+  });
+
+  it('leaves a healthy installed model untouched', async () => {
+    const m = modelMocks('{{FrontSide}}<hr>{{#picture}}<br>{{picture}}{{/picture}}');
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    const res = await ensureKivaraModel('http://127.0.0.1:8765');
+    expect(res).toEqual({ ok: true, created: false });
+    expect(m.updateModelTemplates).not.toHaveBeenCalled();
+    expect(m.createModel).not.toHaveBeenCalled();
+  });
+});
+
 describe('P2 — full auto-provision of model + deck in ONE save', () => {
   class FakeAnkiError extends Error {
     constructor(message: string, public readonly code?: string) {

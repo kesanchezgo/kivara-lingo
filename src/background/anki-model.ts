@@ -5,7 +5,7 @@
  * — one definition, no diverging copies.
  */
 import { ankiConnect } from './anki-connect';
-import { buildKivaraModel, KIVARA_MODEL_NAME } from '../shared/anki-model';
+import { buildKivaraModel, hasBrokenPictureTemplate, KIVARA_MODEL_NAME } from '../shared/anki-model';
 
 export interface EnsureModelResponse {
   ok: boolean;
@@ -17,7 +17,25 @@ export interface EnsureModelResponse {
 export async function ensureKivaraModel(url?: string, apiKey?: string): Promise<EnsureModelResponse> {
   try {
     const names = await ankiConnect.modelNames(url, apiKey);
-    if (names.includes(KIVARA_MODEL_NAME)) return { ok: true, created: false };
+    if (names.includes(KIVARA_MODEL_NAME)) {
+      // Repair-in-place: a model installed by an older build may carry the
+      // nested-`<img src="{{picture}}">` bug (broken picture markup on every
+      // review). Rewrite templates + CSS from the canonical definition —
+      // notes are untouched, only the model definition changes.
+      try {
+        const templates = await ankiConnect.modelTemplates(KIVARA_MODEL_NAME, url, apiKey);
+        const broken = templates.find((tpl) => hasBrokenPictureTemplate(tpl.Back ?? ''));
+        if (broken) {
+          const canonical = buildKivaraModel();
+          await ankiConnect.updateModelTemplates(KIVARA_MODEL_NAME, canonical.cardTemplates, url, apiKey);
+          await ankiConnect.updateModelStyling(KIVARA_MODEL_NAME, canonical.css, url, apiKey);
+        }
+      } catch {
+        // The repair is best-effort: a template read failure must not turn a
+        // working save path into an error.
+      }
+      return { ok: true, created: false };
+    }
     await ankiConnect.createModel(buildKivaraModel(), url, apiKey);
     return { ok: true, created: true };
   } catch (err) {

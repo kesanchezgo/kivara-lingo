@@ -85,14 +85,25 @@ const KIVARA_MODEL_CSS = `
   font-style: italic;
   color: #4b5563;
 }
-.kivara-picture {
+.card img {
   max-width: 80%;
   border-radius: 12px;
   margin-top: 12px;
 }
 `;
 
-/** The AnkiModelDefinition AnkiConnect.createModel consumes. */
+/**
+ * The ONE template, aligned with what CardPreview draws (KivaraFront /
+ * KivaraBack) so the preview never promises a review layout Anki doesn't
+ * render:
+ *   Front — the word, its phonetic, the WORD's audio. Never the sentence
+ *           audio: hearing the full line on the front gives the answer away.
+ *   Back  — header (word + phonetic + word audio), meaning first
+ *           (bilingual), definition (monolingual), picture VERBATIM (the
+ *           field already holds `<img src="…">` markup; wrapping it in
+ *           another `<img src="{{picture}}">` produced nested broken HTML),
+ *           then the context block (sentence + sentence audio + translation).
+ */
 export function buildKivaraModel(): AnkiModelDefinition {
   return {
     modelName: KIVARA_MODEL_NAME,
@@ -100,13 +111,21 @@ export function buildKivaraModel(): AnkiModelDefinition {
     cardTemplates: [
       {
         Name: 'Card 1',
-        Front: '{{word}}{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#sentence audio}}{{sentence audio}}{{/sentence audio}}',
-        Back: '{{FrontSide}}<hr id="answer"><span class="sentence">{{sentence}}</span><br><br>{{translation}}{{#bilingual}}<br>{{bilingual}}{{/bilingual}}{{#monolingual}}<br>{{monolingual}}{{/monolingual}}{{#picture}}<br><img class="kivara-picture" src="{{picture}}">{{/picture}}{{#word audio}}{{word audio}}{{/word audio}}',
+        Front: '{{word}}{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#word audio}}<br>{{word audio}}{{/word audio}}',
+        Back: '{{FrontSide}}<hr id="answer">{{word}}{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#word audio}}<br>{{word audio}}{{/word audio}}{{#bilingual}}<br><br>{{bilingual}}{{/bilingual}}{{#monolingual}}<br><br>{{monolingual}}{{/monolingual}}{{#picture}}<br>{{picture}}{{/picture}}{{#sentence}}<br><br><span class="sentence">{{sentence}}</span>{{/sentence}}{{#sentence audio}}<br>{{sentence audio}}{{/sentence audio}}{{#translation}}<br>{{translation}}{{/translation}}',
       },
     ],
     css: KIVARA_MODEL_CSS,
     isCloze: false,
   };
+}
+
+/** The nested-`<img>` bug signature in an installed model's Back template. */
+export const BROKEN_PICTURE_TEMPLATE = 'src="{{picture}}"';
+
+/** Does this installed Back template carry the nested-img bug? */
+export function hasBrokenPictureTemplate(backTemplate: string): boolean {
+  return backTemplate.includes(BROKEN_PICTURE_TEMPLATE);
 }
 
 /**
