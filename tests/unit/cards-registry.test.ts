@@ -144,6 +144,21 @@ describe('registry state machine', () => {
     expect(hasAudio(saved)).toBe(true);
   });
 
+  // Bloque 5 (auditoría 2026-12-15): a row born without its identity slice
+  // (the registryOutcome fallback) must gain it when the save lands —
+  // otherwise the retry merge and the saved-paint event have no lemma key.
+  it('markSaved fills a missing identity slice without overwriting an existing one', () => {
+    const bare = newRecentCard(BASE);
+    const filled = markSaved(bare, 9, 2, undefined, { identityKey: 'run', surface: 'running' });
+    expect(filled.identityKey).toBe('run');
+    expect(filled.surface).toBe('running');
+
+    const known = { ...bare, identityKey: 'go', surface: 'went' };
+    const kept = markSaved(known, 9, 2, undefined, { identityKey: 'run' });
+    expect(kept.identityKey).toBe('go');
+    expect(kept.surface).toBe('went');
+  });
+
   it('media helpers never claim media for a card that is not saved yet', () => {
     const queued = markQueued(newRecentCard({ ...BASE, media: { frame: true, audio: true } }), 'NETWORK', 1);
     expect(hasFrame(queued)).toBe(false);

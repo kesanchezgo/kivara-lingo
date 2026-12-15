@@ -23,6 +23,7 @@ import {
   markQueued,
   markSaved,
   newRecentCard,
+  registryRowFromRequest,
 } from '../shared/cards';
 import { cardRegistry } from './card-registry';
 import { classifyCardError } from '../shared/card-errors';
@@ -810,11 +811,13 @@ export async function createCardFromRequest(
       await cardRegistry.patch(request.cardId, markSaved(
         (await cardRegistry.get(request.cardId)) ?? newRecentCard({
           id: request.cardId, word: request.token, sentence: request.sentence,
-          kind, deck, lang, tags, source,
+          kind, deck, lang, tags, source, ...registryRowFromRequest(request),
         }),
         response.noteId,
         Date.now(),
         stored,
+        // Even an existing row gains a missing identity slice at save time.
+        registryRowFromRequest(request),
       ));
       return;
     }
@@ -1774,6 +1777,7 @@ async function drainPendingNotes(
                 await chrome.tabs.sendMessage(tab.id, {
                   type: 'CARD_SAVED',
                   token: retryRequest.token,
+                  noteId: result.noteId,
                   // The registry row's lemma wins; the queued request's own
                   // key next; the surface lowercased last (same fallback
                   // findExistingByWord uses).

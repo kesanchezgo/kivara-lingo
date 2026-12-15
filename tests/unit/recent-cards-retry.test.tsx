@@ -84,7 +84,7 @@ describe('retry toast on a REUSED note', () => {
       });
       render(<RecentCards />);
       fireEvent.click(await screen.findByRole('button', { name: t('recent.retry') }));
-      await waitFor(() => expect(saved).toEqual([{ token: 'run', identityKey: undefined }]));
+      await waitFor(() => expect(saved).toEqual([{ token: 'run', identityKey: undefined, noteId: 900 }]));
     } finally {
       window.removeEventListener(CARD_SAVED_EVENT, listener);
     }

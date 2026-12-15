@@ -248,7 +248,7 @@ function RecentRow({
     if (res?.ok && !res.reused && !card.phraseLevel) {
       window.dispatchEvent(
         new CustomEvent(CARD_SAVED_EVENT, {
-          detail: { token: card.word, identityKey: card.identityKey },
+          detail: { token: card.word, identityKey: card.identityKey, noteId: res.noteId },
         }),
       );
     }
