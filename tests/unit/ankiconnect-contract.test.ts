@@ -47,9 +47,9 @@ const drivers: Record<string, () => Promise<unknown>> = {
     isCloze: false,
   }),
   modelTemplates: () => ankiConnect.modelTemplates('KivaraLingo'),
-  updateModelTemplates: () => ankiConnect.updateModelTemplates('KivaraLingo', [
-    { Name: 'Card 1', Front: '{{word}}', Back: '{{FrontSide}}<hr>{{bilingual}}' },
-  ]),
+  updateModelTemplates: () => ankiConnect.updateModelTemplates('KivaraLingo', {
+    'Card 1': { Front: '{{word}}', Back: '{{FrontSide}}<hr>{{bilingual}}' },
+  }),
   updateModelStyling: () => ankiConnect.updateModelStyling('KivaraLingo', '.card { text-align: center; }'),
   findNotes: () => ankiConnect.findNotes('deck:Default'),
   notesInfo: () => ankiConnect.notesInfo([1]),
@@ -71,7 +71,7 @@ const resolveMap: Record<string, unknown> = {
   storeMediaFile: 'kivara-test.mp3',
   createDeck: 1,
   createModel: null,
-  modelTemplates: [{ Name: 'Card 1', Front: '{{word}}', Back: '{{FrontSide}}' }],
+  modelTemplates: { 'Card 1': { Front: '{{word}}', Back: '{{FrontSide}}' } },
   updateModelTemplates: null,
   updateModelStyling: null,
   findNotes: [1],

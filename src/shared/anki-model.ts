@@ -112,7 +112,10 @@ export function buildKivaraModel(): AnkiModelDefinition {
       {
         Name: 'Card 1',
         Front: '{{word}}{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#word audio}}<br>{{word audio}}{{/word audio}}',
-        Back: '{{FrontSide}}<hr id="answer">{{word}}{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#word audio}}<br>{{word audio}}{{/word audio}}{{#bilingual}}<br><br>{{bilingual}}{{/bilingual}}{{#monolingual}}<br><br>{{monolingual}}{{/monolingual}}{{#picture}}<br>{{picture}}{{/picture}}{{#sentence}}<br><br><span class="sentence">{{sentence}}</span>{{/sentence}}{{#sentence audio}}<br>{{sentence audio}}{{/sentence audio}}{{#translation}}<br>{{translation}}{{/translation}}',
+        // {{FrontSide}} already renders the whole Front — repeating
+        // {{word}}/{{phonetic}}/{{word audio}} duplicated the header and
+        // played the word MP3 twice on flip. Back starts at the meaning.
+        Back: '{{FrontSide}}<hr id="answer">{{#bilingual}}{{bilingual}}{{/bilingual}}{{#monolingual}}<br><br>{{monolingual}}{{/monolingual}}{{#picture}}<br>{{picture}}{{/picture}}{{#sentence}}<br><br><span class="sentence">{{sentence}}</span>{{/sentence}}{{#sentence audio}}<br>{{sentence audio}}{{/sentence audio}}{{#translation}}<br>{{translation}}{{/translation}}',
       },
     ],
     css: KIVARA_MODEL_CSS,
@@ -123,9 +126,15 @@ export function buildKivaraModel(): AnkiModelDefinition {
 /** The nested-`<img>` bug signature in an installed model's Back template. */
 const BROKEN_PICTURE_TEMPLATE = 'src="{{picture}}"';
 
-/** Does this installed Back template carry the nested-img bug? */
-export function hasBrokenPictureTemplate(backTemplate: string): boolean {
-  return backTemplate.includes(BROKEN_PICTURE_TEMPLATE);
+/**
+ * Does this installed Back template need repair? Two known-bad shapes:
+ * the nested-`<img src="{{picture}}">` bug, and the double-header build
+ * (`{{FrontSide}}` immediately followed by a repeated `{{word}}` header).
+ * Either one means the installed model predates the canonical template.
+ */
+export function needsKivaraTemplateRepair(backTemplate: string): boolean {
+  return backTemplate.includes(BROKEN_PICTURE_TEMPLATE)
+    || backTemplate.includes('{{FrontSide}}<hr id="answer">{{word}}');
 }
 
 /**
