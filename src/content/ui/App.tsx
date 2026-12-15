@@ -557,10 +557,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // disagree with Anki until then. The overlay paints via the same event.
   useEffect(() => {
     const onCardSaved = (event: Event) => {
-      const detail = (event as CustomEvent<{ token?: string; identityKey?: string }>).detail;
+      const detail = (event as CustomEvent<{ token?: string; identityKey?: string; noteId?: number }>).detail;
       const keys = [detail?.identityKey?.toLowerCase(), detail?.token?.toLowerCase()]
         .filter((k): k is string => !!k);
       if (!keys.length) return;
+      // Alt+V after a retry: the note this retry created becomes the
+      // recapture target, exactly like a fresh save's (lastSavedNoteRef).
+      if (detail?.noteId != null) {
+        lastSavedNoteRef.current = {
+          noteId: detail.noteId,
+          fieldName: findFrameFieldName(useKivaraStore.getState().ankiMapping.fieldSources) ?? null,
+        };
+      }
       setInitialSavedWords((prev) => {
         if (keys.every((k) => prev.has(k))) return prev;
         const next = new Set(prev);
@@ -2016,10 +2024,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       if (msg?.type === 'CARD_SAVED') {
         // The worker's alarm drain created a note: re-dispatch as the same
         // in-page event the panel retry uses, so overlay + cache paint it.
-        const detail = (msg as { token?: string; identityKey?: string });
+        const detail = (msg as { token?: string; identityKey?: string; noteId?: number });
         if (detail.token || detail.identityKey) {
           window.dispatchEvent(new CustomEvent(CARD_SAVED_EVENT, {
-            detail: { token: detail.token, identityKey: detail.identityKey },
+            detail: { token: detail.token, identityKey: detail.identityKey, noteId: detail.noteId },
           }));
         }
       } else if (msg?.type === 'TOGGLE_PANEL') {

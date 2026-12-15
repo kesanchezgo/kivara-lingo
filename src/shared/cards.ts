@@ -252,6 +252,7 @@ export function markSaved(
   noteId: number,
   now = Date.now(),
   stored?: { frame: boolean; audio: boolean },
+  identity?: Pick<RecentCard, 'identityKey' | 'surface' | 'contextGloss'>,
 ): RecentCard {
   return {
     ...card,
@@ -261,6 +262,12 @@ export function markSaved(
     attempts: 0,
     nextRetryAt: undefined,
     error: undefined,
+    // A row born without its identity slice (the registryOutcome fallback)
+    // gains it now that the save landed — the retry merge and the
+    // saved-paint event key off it. Never overwrite what the row carries.
+    identityKey: card.identityKey ?? identity?.identityKey,
+    surface: card.surface ?? identity?.surface,
+    contextGloss: card.contextGloss ?? identity?.contextGloss,
     media: stored ? { ...card.media, ...stored } : card.media,
   };
 }
