@@ -19,14 +19,14 @@ describe('resolveContextGloss (shared by every save path)', () => {
       lookupDictionary: vi.fn(() => ({ token: 'run', type: 'word', translation: 'correr' })),
     }));
     const { resolveContextGloss } = await import('../../src/content/resolve-context-gloss');
-    await expect(resolveContextGloss('run', 'She runs the company.', 'en')).resolves.toEqual({ gloss: 'dirigir' });
+    await expect(resolveContextGloss('run', 'She runs the company.', 'en')).resolves.toEqual({ gloss: 'dirigir', pos: 'verb' });
     expect(sendMessage).toHaveBeenCalledWith(
       'RESOLVE_WORD_LOCAL',
       { token: 'run', sourceLang: 'en' },
       'background',
     );
     entry = { token: 'run', type: 'word', translation: '—' };
-    await expect(resolveContextGloss('run', 'She runs.', 'en')).resolves.toEqual({ gloss: 'correr' });
+    await expect(resolveContextGloss('run', 'She runs.', 'en')).resolves.toEqual({ gloss: 'correr', pos: 'verb' });
   });
 });
 

@@ -4106,5 +4106,136 @@
     "examples": [
       "She ate a ripe apple."
     ]
+  },
+  "id": {
+    "token": "id",
+    "type": "word",
+    "translation": "identificación",
+    "bilingual": "identificación, documento de identidad",
+    "monolingual": "An identification card or document; (as a verb) to identify.",
+    "level": "A2",
+    "phonetic": "/aɪˈdiː/"
+  },
+  "tv": {
+    "token": "tv",
+    "type": "word",
+    "translation": "televisión",
+    "bilingual": "televisor, televisión",
+    "monolingual": "Television.",
+    "level": "A1",
+    "phonetic": "/ˌtiːˈviː/"
+  },
+  "ok": {
+    "token": "ok",
+    "type": "word",
+    "translation": "vale, de acuerdo",
+    "bilingual": "vale, está bien, de acuerdo",
+    "monolingual": "All right; correct or satisfactory.",
+    "level": "A1",
+    "phonetic": "/ˌəʊˈkeɪ/"
+  },
+  "er": {
+    "token": "er",
+    "type": "word",
+    "translation": "urgencias",
+    "bilingual": "servicio de urgencias (hospital)",
+    "monolingual": "Emergency room in a hospital.",
+    "level": "B1"
+  },
+  "vip": {
+    "token": "vip",
+    "type": "word",
+    "translation": "persona muy importante",
+    "bilingual": "invitado/persona muy importante",
+    "monolingual": "A very important person.",
+    "level": "B1"
+  },
+  "ceo": {
+    "token": "ceo",
+    "type": "word",
+    "translation": "director ejecutivo",
+    "bilingual": "consejero delegado, director general",
+    "monolingual": "Chief executive officer of a company.",
+    "level": "B2"
+  },
+  "dna": {
+    "token": "dna",
+    "type": "word",
+    "translation": "ADN",
+    "bilingual": "ácido desoxirribonucleico",
+    "monolingual": "The molecule carrying genetic information.",
+    "level": "B2"
+  },
+  "asap": {
+    "token": "asap",
+    "type": "word",
+    "translation": "cuanto antes",
+    "bilingual": "lo antes posible",
+    "monolingual": "As soon as possible.",
+    "level": "B1"
+  },
+  "fyi": {
+    "token": "fyi",
+    "type": "word",
+    "translation": "para tu información",
+    "bilingual": "por si te interesa / como información",
+    "monolingual": "For your information (used in messages).",
+    "level": "B1"
+  },
+  "eta": {
+    "token": "eta",
+    "type": "word",
+    "translation": "hora estimada de llegada",
+    "bilingual": "hora estimada de llegada",
+    "monolingual": "Estimated time of arrival.",
+    "level": "B2"
+  },
+  "atm": {
+    "token": "atm",
+    "type": "word",
+    "translation": "cajero automático",
+    "bilingual": "cajero automático",
+    "monolingual": "Automated teller machine; cash machine.",
+    "level": "A2"
+  },
+  "pr": {
+    "token": "pr",
+    "type": "word",
+    "translation": "relaciones públicas",
+    "bilingual": "relaciones públicas",
+    "monolingual": "Public relations.",
+    "level": "B2"
+  },
+  "hr": {
+    "token": "hr",
+    "type": "word",
+    "translation": "recursos humanos",
+    "bilingual": "recursos humanos",
+    "monolingual": "Human resources department.",
+    "level": "B2"
+  },
+  "ai": {
+    "token": "ai",
+    "type": "word",
+    "translation": "inteligencia artificial",
+    "bilingual": "inteligencia artificial",
+    "monolingual": "Artificial intelligence.",
+    "level": "B1"
+  },
+  "ufo": {
+    "token": "ufo",
+    "type": "word",
+    "translation": "ovni",
+    "bilingual": "objeto volador no identificado",
+    "monolingual": "Unidentified flying object.",
+    "level": "B1"
+  },
+  "diy": {
+    "token": "diy",
+    "type": "word",
+    "translation": "hazlo tú mismo",
+    "bilingual": "hágalo usted mismo (bricolaje)",
+    "monolingual": "Do it yourself.",
+    "level": "B1"
   }
 }
