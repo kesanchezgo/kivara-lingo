@@ -213,6 +213,48 @@ describe('el gloss contextual llega a la tarjeta', () => {
     expect(note.fields.Translation).toContain('Ella dirige la empresa.');
   });
 
+  // Verificado en vivo (Netflix, 2026-12-15): «Guardar frase» con la segunda
+  // línea en pantalla creaba la nota con Back VACÍO en un modelo sin campo
+  // `translation` (QA/Basic): la frase ES quedaba solo en ctx.sentenceTranslation
+  // y ningún campo la recibía. Lo visto debe aterrizar en `bilingual` cuando
+  // el modelo no mapea traducción de frase.
+  it('un save de frase en un modelo sin campo translation deja la frase visible en Back', async () => {
+    const m = setupMocks();
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    await createCardFromRequest({
+      token: 'She runs the company.',
+      sentence: 'She runs the company.',
+      kind: 'expression',
+      lang: 'en',
+      deck: 'Kivara QA',
+      phraseLevel: true,
+      contextGloss: 'Ella dirige la empresa.',
+    }, QA_MAPPING as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Back).toContain('Ella dirige la empresa.');
+  });
+
+  it('con campo translation mapeado, la frase NO se duplica en Back (modelo por defecto intacto)', async () => {
+    const m = setupMocks();
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const translationMapping = {
+      ...QA_MAPPING,
+      fieldSources: { ...QA_MAPPING.fieldSources, Translation: 'translation' },
+    };
+    await createCardFromRequest({
+      token: 'She runs the company.',
+      sentence: 'She runs the company.',
+      kind: 'expression',
+      lang: 'en',
+      deck: 'Kivara QA',
+      phraseLevel: true,
+      contextGloss: 'Ella dirige la empresa.',
+    }, translationMapping as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Back).not.toContain('Ella dirige la empresa.');
+    expect(note.fields.Translation).toContain('Ella dirige la empresa.');
+  });
+
 });
 
 describe('Bloque 2 — fallos visibles, nunca silenciosos', () => {
