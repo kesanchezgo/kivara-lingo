@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, Info, Eye, AlertTriangle, FilmSlate } from '../../../ui/icons';
+import { Volume2, Info, Eye, AlertTriangle } from '../../../ui/icons';
 import { t } from '../../../shared/i18n';
 import { formatRankBand } from '../../../shared/frequency';
 import type { AnkiMapping, FieldSource } from '../../../shared/types';
@@ -219,16 +219,11 @@ function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
           </span>
         )}
       </div>
-      {!isEmpty(sentence) && (
-        <div className={`${tplBlock} px-3.5 py-3`}>
-          <div className={`${tplLabel} mb-1.5`}>{t('cards.tplCloze')}</div>
-          <p className="text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-300">
-            {isTargetSentence(sentence, card)
-              ? <ClozeSentence card={card} reveal={false} />
-              : <FieldNode value={sentence} card={card} side="front" />}
-          </p>
-        </div>
-      )}
+      {/* No cloze block here: KivaraLingo is NOT a cloze model — Anki would
+          render `{{c1::…}}` literally on the front. The context sentence
+          lives on the Back (with the word revealed), exactly like the real
+          card. (The cloze gap preview belongs to genuine Cloze models via
+          GenericSide.) */}
     </div>
   );
 }
@@ -237,7 +232,9 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
   const sentence = v('sentence');
   const sentenceAudio = v('sentence audio');
   const translation = v('translation');
-  const source = v('source');
+  // No `source` block: KIVARA_MODEL_FIELDS has no such field (it was a
+  // phantom that always rendered empty on this model). Models that DO map
+  // a source field draw it through their own template (GenericSide).
   return (
     <div className="kvl-ui space-y-3">
       <div className="flex items-center justify-between gap-3">
@@ -305,12 +302,6 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
         </div>
       )}
 
-      {source.kind === 'text' && (
-        <div className="flex items-start gap-1.5 text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">
-          <FilmSlate size={13} className="shrink-0 mt-px" />
-          <span className="min-w-0 break-words">{source.text}</span>
-        </div>
-      )}
     </div>
   );
 }
@@ -327,28 +318,58 @@ function templateFields(tpl: string): string[] {
     .map((f) => f.split(':').pop()!.trim());
 }
 
-function TemplateSide({
+export function TemplateSide({
   tpl, frontTpl, side, v, card,
 }: {
   tpl: string; frontTpl: string; side: 'front' | 'back'; v: FieldOf; card: CardPreviewData;
 }) {
-  return (
-    <>
-      {tpl.split(TOKEN_RE).map((piece, i) => {
-        if (!piece) return null;
-        if (piece.startsWith('<hr')) return <hr key={i} className="my-3 border-zinc-200 dark:border-white/10" />;
-        if (piece.startsWith('<br')) return <br key={i} />;
-        const m = /^\{\{(.+)\}\}$/.exec(piece);
-        if (!m) return <React.Fragment key={i}>{piece.replace(/<[^>]+>/g, '')}</React.Fragment>;
-        const tag = m[1].trim();
-        if (tag === 'FrontSide') return <TemplateSide key={i} tpl={frontTpl} frontTpl={frontTpl} side="front" v={v} card={card} />;
-        // Filters: `cloze:` shows the gap; the rest (text:, tts...) is ignored
-        // in the preview.
-        const field = tag.split(':').pop()!.trim();
-        return <FieldNode key={i} value={v(field)} card={card} side={side} />;
-      })}
-    </>
-  );
+  // Real Anki conditionals: {{#Field}}…{{/Field}} shows only when the field
+  // is non-empty; {{^Field}}…{{/Field}} only when empty. Without this the
+  // preview painted orphan separators (and literal {{…}} markers) for
+  // templates that real cards render conditionally.
+  const pieces = tpl.split(TOKEN_RE);
+  const nodes: React.ReactNode[] = [];
+  const stack: Array<{ field: string; negated: boolean; on: boolean; buf: React.ReactNode[] }> = [];
+  const emit = (node: React.ReactNode) => {
+    const top = stack[stack.length - 1];
+    if (top) top.buf.push(node);
+    else nodes.push(node);
+  };
+  pieces.forEach((piece, i) => {
+    if (!piece) return;
+    const m = /^\{\{\s*([#^\/])?\s*([^}]+?)\s*\}\}$/.exec(piece);
+    if (m && (m[1] === '#' || m[1] === '^')) {
+      const field = m[2]!.split(':').pop()!.trim();
+      const empty = isEmpty(v(field));
+      stack.push({ field, negated: m[1] === '^', on: m[1] === '^' ? empty : !empty, buf: [] });
+      return;
+    }
+    if (m && m[1] === '/') {
+      const closed = stack.pop();
+      if (closed && closed.field === m[2]!.split(':').pop()!.trim() && closed.on) {
+        for (const n of closed.buf) emit(n);
+      }
+      return;
+    }
+    if (stack.some((f) => !f.on)) return;
+    if (piece.startsWith('<hr')) { emit(<hr key={i} className="my-3 border-zinc-200 dark:border-white/10" />); return; }
+    if (piece.startsWith('<br')) { emit(<br key={i} />); return; }
+    if (!m) { emit(<React.Fragment key={i}>{piece.replace(/<[^>]+>/g, '')}</React.Fragment>); return; }
+    const tag = m[2]!.trim();
+    if (tag === 'FrontSide') {
+      emit(<TemplateSide key={i} tpl={frontTpl} frontTpl={frontTpl} side="front" v={v} card={card} />);
+      return;
+    }
+    const field = tag.split(':').pop()!.trim();
+    emit(<FieldNode key={i} value={v(field)} card={card} side={side} />);
+  });
+  // Unclosed conditionals: flush whatever was shown (Anki would error; the
+  // preview stays forgiving rather than blank).
+  while (stack.length) {
+    const open = stack.pop()!;
+    if (open.on) for (const n of open.buf) emit(n);
+  }
+  return <>{nodes}</>;
 }
 
 function GenericSide({
