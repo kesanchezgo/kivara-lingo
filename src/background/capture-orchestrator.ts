@@ -1725,10 +1725,12 @@ async function drainPendingNotes(
     // same merge `retryCard` does — sentence verbatim, personal note as the
     // contextual gloss the rebuild reads for the bilingual field.
     let retryRequest = row.request;
+    let registryKey: string | undefined;
     if (row.request?.cardId) {
       try {
         const card = await cardRegistry.get(row.request.cardId);
         if (card) {
+          registryKey = card.identityKey;
           retryRequest = {
             ...row.request,
             sentence: card.sentence || row.request.sentence,
@@ -1756,6 +1758,37 @@ async function drainPendingNotes(
         succeeded += 1;
       } catch {
         // ignore
+      }
+      // A drained retry that CREATED the note must paint the word saved on
+      // the page (bloque 4): broadcast CARD_SAVED to every tab, the same
+      // shape as DICT_PACKS_CHANGED. A reused note emits nothing (this
+      // request did not create it) and a phrase-level scene owns no lemma.
+      if (!result.reused && row.request?.cardId) {
+        try {
+          const phrase = retryRequest.phraseLevel ?? isPhraseLevelSave(retryRequest.token ?? '');
+          if (!phrase) {
+            const tabs = await chrome.tabs.query({});
+            await Promise.all(tabs.map(async (tab) => {
+              if (tab.id == null) return;
+              try {
+                await chrome.tabs.sendMessage(tab.id, {
+                  type: 'CARD_SAVED',
+                  token: retryRequest.token,
+                  // The registry row's lemma wins; the queued request's own
+                  // key next; the surface lowercased last (same fallback
+                  // findExistingByWord uses).
+                  identityKey: registryKey
+                    || (retryRequest.identityKey ?? '').trim().toLowerCase()
+                    || (retryRequest.token ?? '').trim().toLowerCase(),
+                });
+              } catch {
+                // No content script on this tab — fine.
+              }
+            }));
+          }
+        } catch {
+          // SW tearing down: painting is best-effort, the note exists.
+        }
       }
     } else {
       const nextRetries = row.retries + 1;

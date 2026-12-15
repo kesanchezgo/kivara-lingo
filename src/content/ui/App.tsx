@@ -56,7 +56,7 @@ import { lookupDictionary } from '../nlp/dictionary';
 import { resolveContextGloss } from '../resolve-context-gloss';
 import { recordCardSaved, useWordStudy, type StudyBinding } from './study';
 import {
-  addSceneToNote, CARD_UNDONE_EVENT, cardKindOf, OPEN_CARDS_EVENT, showCardSaved, showCardSaveError,
+  addSceneToNote, CARD_SAVED_EVENT, CARD_UNDONE_EVENT, cardKindOf, OPEN_CARDS_EVENT, showCardSaved, showCardSaveError,
   showCardReused, withAudioHint, type SceneMedia,
 } from './save-actions';
 import { OPEN_CARD_EDITOR_EVENT } from './card-editor-event';
@@ -550,6 +550,33 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     };
     window.addEventListener(CARD_UNDONE_EVENT, onCardUndone);
     return () => window.removeEventListener(CARD_UNDONE_EVENT, onCardUndone);
+  }, []);
+  // Mirror image for retries: a retry that created the note announces it
+  // (CARD_SAVED_EVENT), so the live set and the per-deck cache gain the word
+  // at once — otherwise the next mount re-fetches and the rail/overlay
+  // disagree with Anki until then. The overlay paints via the same event.
+  useEffect(() => {
+    const onCardSaved = (event: Event) => {
+      const detail = (event as CustomEvent<{ token?: string; identityKey?: string }>).detail;
+      const keys = [detail?.identityKey?.toLowerCase(), detail?.token?.toLowerCase()]
+        .filter((k): k is string => !!k);
+      if (!keys.length) return;
+      setInitialSavedWords((prev) => {
+        if (keys.every((k) => prev.has(k))) return prev;
+        const next = new Set(prev);
+        for (const k of keys) next.add(k);
+        return next;
+      });
+      const deck = (useKivaraStore.getState().ankiMapping.decks?.[
+        useKivaraStore.getState().translate.sourceLang
+      ] ?? useKivaraStore.getState().ankiMapping.deckName) || '';
+      const cached = savedWordsCacheRef.current.get(deck);
+      if (cached) {
+        for (const k of keys) cached.add(k);
+      }
+    };
+    window.addEventListener(CARD_SAVED_EVENT, onCardSaved);
+    return () => window.removeEventListener(CARD_SAVED_EVENT, onCardSaved);
   }, []);
   // Tier 1.2: tracks the most recently saved Anki note so the
   // `recapture_frame` hotkey can patch its frame field in-place.
@@ -1986,7 +2013,16 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       if (msg?.type === 'RUN_COMMAND' && RUN_COMMAND_GATE.has(msg.command ?? '')) {
         if (!useKivaraStore.getState().enabled) return;
       }
-      if (msg?.type === 'TOGGLE_PANEL') {
+      if (msg?.type === 'CARD_SAVED') {
+        // The worker's alarm drain created a note: re-dispatch as the same
+        // in-page event the panel retry uses, so overlay + cache paint it.
+        const detail = (msg as { token?: string; identityKey?: string });
+        if (detail.token || detail.identityKey) {
+          window.dispatchEvent(new CustomEvent(CARD_SAVED_EVENT, {
+            detail: { token: detail.token, identityKey: detail.identityKey },
+          }));
+        }
+      } else if (msg?.type === 'TOGGLE_PANEL') {
         setPanelOpen(!useKivaraStore.getState().panelOpen);
       } else if (msg?.type === 'OPEN_PANEL') {
         // The popup's gear names the tab it wants (the mock's gear opens the

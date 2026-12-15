@@ -55,7 +55,7 @@ import { eventPathIsEditable } from '../utils/keyboard';
 import { useKivaraStore } from '../../shared/use-kivara-store';
 import { aiConfigured } from '../../shared/ai-configured';
 import { WordPopover } from './WordPopover';
-import { CARD_UNDONE_EVENT, cardKindOf } from './save-actions';
+import { CARD_SAVED_EVENT, CARD_UNDONE_EVENT, cardKindOf } from './save-actions';
 import { cueLineSpans, cueLineSpansExact, lineIndexOfOffset } from './save-request';
 import { cueTranslationText, normalizeCaptionText } from './caption-text';
 import { markOf, markAttrs, markContainerAttrs } from './wordMarks';
@@ -653,6 +653,26 @@ export function SubtitleOverlay({
     };
     window.addEventListener(CARD_UNDONE_EVENT, onCardUndone);
     return () => window.removeEventListener(CARD_UNDONE_EVENT, onCardUndone);
+  }, []);
+
+  // Mirror image: a retry that CREATED the note (panel Retry / alarm drain)
+  // announces itself — this page never saw the save result, so without the
+  // event the word stays unpainted on the subtitle it was saved from.
+  useEffect(() => {
+    const onCardSaved = (event: Event) => {
+      const detail = (event as CustomEvent<{ token?: string; identityKey?: string }>).detail;
+      const keys = [detail?.identityKey?.toLowerCase(), detail?.token?.toLowerCase()]
+        .filter((k): k is string => !!k);
+      if (!keys.length) return;
+      setSavedTokens((prev) => {
+        if (keys.every((k) => prev.has(k))) return prev;
+        const next = new Set(prev);
+        for (const k of keys) next.add(k);
+        return next;
+      });
+    };
+    window.addEventListener(CARD_SAVED_EVENT, onCardSaved);
+    return () => window.removeEventListener(CARD_SAVED_EVENT, onCardSaved);
   }, []);
 
   const effectiveExpanded = useMemo(() => {
