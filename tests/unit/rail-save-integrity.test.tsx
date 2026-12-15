@@ -98,6 +98,20 @@ function token(container: HTMLElement, text: string): HTMLElement {
 
 afterEach(() => cleanup());
 
+describe('audio anchor decision (bug 3)', () => {
+  it('captureLive line without saved scene DOES run ensureSubtitleAudioReady', async () => {
+    const { shouldEnsureLiveAudioAnchor } = await import('../../src/content/ui/save-scene');
+    expect(shouldEnsureLiveAudioAnchor({ hasSavedScene: false, captureLive: true })).toBe(true);
+  });
+
+  it('saved scene or out-of-window line keeps the static anchor', async () => {
+    const { shouldEnsureLiveAudioAnchor } = await import('../../src/content/ui/save-scene');
+    expect(shouldEnsureLiveAudioAnchor({ hasSavedScene: true, captureLive: true })).toBe(false);
+    expect(shouldEnsureLiveAudioAnchor({ hasSavedScene: false, captureLive: false })).toBe(false);
+    expect(shouldEnsureLiveAudioAnchor({ hasSavedScene: false, captureLive: null })).toBe(true);
+  });
+});
+
 describe('rail saves carry cueIndex + gloss + visible native line', () => {
   it('word card save: (word, sentence, cueIndex, shown gloss, native line)', async () => {
     const onSaveWord = vi.fn();
