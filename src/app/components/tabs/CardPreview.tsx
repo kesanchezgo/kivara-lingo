@@ -399,7 +399,7 @@ export function CardFace({
   wordAudio?: boolean;
 }) {
   const v: FieldOf = (field) => (fields.includes(field)
-    ? fieldValue(mapping.fieldSources[field] ?? detectFieldSource(field), card, aiOn, wordAudio)
+    ? fieldValue(mapping.fieldSources[field] ?? detectFieldSource(field, mapping.modelName), card, aiOn, wordAudio)
     : EMPTY);
   if (mapping.modelName === 'KivaraLingo') {
     return side === 'front' ? <KivaraFront v={v} card={card} /> : <KivaraBack v={v} card={card} />;
