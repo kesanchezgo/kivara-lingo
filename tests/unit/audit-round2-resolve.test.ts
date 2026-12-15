@@ -19,7 +19,7 @@ describe('resolveContextGloss timeout', () => {
     }));
     const { resolveContextGloss } = await import('../../src/content/resolve-context-gloss');
     const t0 = Date.now();
-    await expect(resolveContextGloss('run', 'She runs.', 'en')).resolves.toEqual({ gloss: 'correr' });
+    await expect(resolveContextGloss('run', 'She runs.', 'en')).resolves.toEqual({ gloss: 'correr', pos: 'verb' });
     expect(Date.now() - t0).toBeLessThan(600);
   }, 2000);
 });

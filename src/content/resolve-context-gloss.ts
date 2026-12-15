@@ -9,6 +9,7 @@
  */
 import { sendMessage } from 'webext-bridge/content-script';
 import type { ResolveWordLocalResponse } from '../shared/types';
+import { sentencePosHint } from '../shared/pos-hint';
 import { lookupDictionary } from './nlp/dictionary';
 
 /** Max wait for the resolver before falling back to the dictionary. */
@@ -17,7 +18,7 @@ const RESOLVE_TIMEOUT_MS = 500;
 export interface ResolvedContextGloss {
   /** A real gloss for this token in this sentence, or undefined. */
   gloss?: string;
-  /** Part of speech when a resolver supplies one (none do today). */
+  /** Part of speech from sentence shape, when unambiguous. */
   pos?: string;
 }
 
@@ -29,12 +30,9 @@ function real(value: string | undefined | null): string | undefined {
 /** Resolve the meaning of `token` in `sentence` for the save request. */
 export async function resolveContextGloss(
   token: string,
-  // Kept in the signature for API stability; the LOCAL message needs only
-  // the token — the sentence never crosses the bridge for a gloss tag.
   sentence: string,
   lang: string,
 ): Promise<ResolvedContextGloss> {
-  void sentence;
   let fromResolver: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
@@ -55,5 +53,8 @@ export async function resolveContextGloss(
     if (timer) clearTimeout(timer);
   }
   const gloss = fromResolver ?? real(lookupDictionary(token, lang)?.translation);
-  return gloss ? { gloss } : {};
+  // POS from sentence shape — synchronous, no network: when unambiguous it
+  // stamps `kivara::pos::*` on the note (previously dead code).
+  const pos = sentencePosHint(token, sentence);
+  return { ...(gloss ? { gloss } : {}), ...(pos ? { pos } : {}) };
 }

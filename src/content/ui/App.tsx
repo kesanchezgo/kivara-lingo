@@ -54,6 +54,7 @@ import { lemmaCandidates } from '../nlp/lemma';
 import { mweLemmaCandidates } from '../nlp/mwe-lemma';
 import { lookupDictionary } from '../nlp/dictionary';
 import { resolveContextGloss } from '../resolve-context-gloss';
+import { sentencePosHint } from '../../shared/pos-hint';
 import { recordCardSaved, useWordStudy, type StudyBinding } from './study';
 import {
   addSceneToNote, CARD_SAVED_EVENT, CARD_UNDONE_EVENT, cardKindOf, OPEN_CARDS_EVENT, showCardSaved, showCardSaveError,
@@ -575,8 +576,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         for (const k of keys) next.add(k);
         return next;
       });
+      // F5 sync: a retry-created note flips the study state to learning /
+      // in-Anki right now (VocabTab, EpisodeWords, status marks) — keyed by
+      // the CUE language, the language the card was saved for.
+      recordCardSaved(cueLanguageRef.current, detail.identityKey ?? detail.token ?? '');
       const deck = (useKivaraStore.getState().ankiMapping.decks?.[
-        useKivaraStore.getState().translate.sourceLang
+        cueLanguageRef.current
       ] ?? useKivaraStore.getState().ankiMapping.deckName) || '';
       const cached = savedWordsCacheRef.current.get(deck);
       if (cached) {
@@ -2345,6 +2350,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
          * live capture only happens while the playhead is inside it.
          */
         episodeIndex?: number,
+        /** Part of speech from sentence shape (kivara::pos::*), when known. */
+        pos?: string,
       ): Promise<CreateCardResponse> => {
       if (!enabled) return { ok: false, error: 'disabled' };
       const tokenValue = token?.trim() || sentence.trim();
@@ -2468,6 +2475,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           identityKey: phraseLevel ? undefined : identity.key,
           surface: phraseLevel ? undefined : identity.surface,
           contextGloss: normalizeContextGloss(contextGloss),
+          pos: phraseLevel ? undefined : pos,
           sentenceTranslation: (pre?.sentenceTranslation ?? sentenceTranslation)?.trim() || undefined,
           forceNewSense: forceNewSense || undefined,
           phraseLevel: phraseLevel || undefined,
@@ -2781,7 +2789,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             mode={mode}
             peek={peekActive}
             saveRequestKey={saveTick}
-            onSaveCard={handleSaveCard}
+            onSaveCard={(token, sentence, lineIndex, gloss, native, phrase, pos) =>
+              handleSaveCard(token, sentence, lineIndex, gloss, native, undefined, phrase, undefined, undefined, pos)}
             onReplaySlow={studyPlayback.replaySlow}
             onSeeInAnki={handleSeeInAnki}
             hideCornerBadges={ownedBar}
@@ -3188,7 +3197,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                     ?? resolveContextGloss(word, sentence, cueLanguageRef.current)
                       .then(({ gloss: g }) => g);
                 void Promise.resolve(gloss).then((g) =>
-                  handleSaveCard(word, sentence, undefined, g, nativeLine, undefined, phrase, undefined, cueIndex));
+                  handleSaveCard(word, sentence, undefined, g, nativeLine, undefined, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence)));
               }}
               onSeeInAnki={handleSeeInAnki}
               onAddContext={handleAddContext}

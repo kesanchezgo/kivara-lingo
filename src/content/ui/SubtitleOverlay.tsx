@@ -139,6 +139,7 @@ export interface SubtitleOverlayProps {
     contextGloss?: string,
     sentenceTranslation?: string,
     phraseLevel?: boolean,
+    pos?: string,
   ) => Promise<CreateCardResponse>;
   /** Replay the current cue at the slow rate (App owns the controller). */
   onReplaySlow?: () => void;
@@ -1116,12 +1117,15 @@ export function SubtitleOverlay({
     // a word path only above four words ("Running" on its own line is
     // vocabulary).
     const phrase = isPhraseLevelSave(token, targetSentence, savePath);
-    const gloss = contextGloss
-      ?? (phrase ? undefined : (await resolveContextGloss(token, targetSentence, cueLanguage)).gloss);
+    const resolved = contextGloss || phrase
+      ? null
+      : await resolveContextGloss(token, targetSentence, cueLanguage);
+    const gloss = contextGloss ?? resolved?.gloss;
+    const pos = phrase ? undefined : resolved?.pos;
     const visibleSentenceTranslation = nativeLine.trim() && nativeLine.trim() !== targetSentence.trim()
       ? nativeLine.trim()
       : undefined;
-    void onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase).then((result) => {
+    void onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase, pos).then((result) => {
       // A phrase-level save is a SCENE: it owns no vocabulary, so no token
       // gets the green saved mark from it.
       if (result?.ok && !phrase) {
