@@ -1034,6 +1034,9 @@ export async function createCardFromRequest(
   if (!ctx.sentenceTranslation && !isLexicalGloss(request.contextGloss)) {
     ctx.sentenceTranslation = usable(request.contextGloss);
   }
+  // (The visible-sentence fallback into `bilingual` for phrase saves in
+  // models without a translation field runs AFTER the enrichment chain
+  // below — see there.)
 
   // Multi-source enrichment chain — same one the popover uses on hover.
   // Save-time we always run it (regardless of `enrichOnSave`) because
@@ -1133,6 +1136,19 @@ export async function createCardFromRequest(
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'enrichment';
     warnings.push(t('capture.enrichmentPartial', { reason }));
+  }
+  // Verificado en vivo (Netflix, 2026-12-15): en un modelo sin campo
+  // `translation`/`translate` (Basic/QA), la traducción de la frase que el
+  // usuario vio en pantalla no tenía destino y una tarjeta de frase nacía
+  // con el campo de significado vacío (o con el gloss genérico de la primera
+  // palabra). Para un save de FRASE el significado de la tarjeta ES esa frase
+  // visible: gana `bilingual` por delante del gloss de palabra. Solo cuando
+  // el modelo no mapea traducción de frase — con el modelo por defecto
+  // (que sí la mapea) esto nunca se activa y nada se duplica.
+  if (phraseSave && ctx.sentenceTranslation) {
+    const hasSentenceTranslationField = Object.values(mapping.fieldSources ?? {})
+      .some((s) => s === 'translation' || s === 'translate');
+    if (!hasSentenceTranslationField) ctx.bilingual = ctx.sentenceTranslation;
   }
 
   // AI mnemonic / etymology overlay. The AI provider returns higher-
