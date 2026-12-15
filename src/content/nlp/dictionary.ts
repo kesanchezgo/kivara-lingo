@@ -318,7 +318,8 @@ const DICTIONARIES: Record<string, Record<string, DictionaryEntry>> = {
 export function lookupDictionary(token: string, lang = 'en'): DictionaryEntry | undefined {
   const dict = DICTIONARIES[lang];
   if (!dict) return undefined;
-  const key = token.trim().toLowerCase();
+  // Dotted acronyms normalize ("I.D." → "id", "U.S.A." → "usa").
+  const key = token.trim().toLowerCase().replace(/\./g, '');
   const direct = dict[key];
   if (direct) return direct;
 

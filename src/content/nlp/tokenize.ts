@@ -81,6 +81,14 @@ export interface Token {
  */
 const MAX_MWE_LEN = 5;
 
+/**
+ * Lowercase surfaces that must NOT consult their ALL-CAPS acronym entry:
+ * "er" is a hesitation interjection in subtitles, not the emergency room.
+ * ALL-CAPS surfaces still resolve ("ER", "ID"). "id"/"atm"/"ok" stay
+ * consultable in lowercase — they are words in their own right in speech.
+ */
+const AMBIGUOUS_LOWERCASE_ACRONYMS = new Set(['er']);
+
 export function tokenizeSentence(
   sentence: string,
   expanded: Set<string> = new Set(),
@@ -108,7 +116,10 @@ export function tokenizeSentence(
   // where vowels are combining marks — instead of splitting at the accent.
   // Pure punctuation runs and whitespace runs are emitted as their own tokens.
   const WORD = "[\\p{L}\\p{N}\\p{M}'\u2019]+(?:-[\\p{L}\\p{N}\\p{M}'\u2019]+)*";
-  const raw = sentence.match(new RegExp(`${WORD}|[^\\p{L}\\p{N}\\p{M}\\s-]+|-+|\\s+`, 'gu')) ?? [];
+  // Dotted acronyms (U.S., I.D., F.B.I., a.m., p.m.) are ONE token; the
+  // lookup key normalizes by dropping the dots ("I.D." → "id").
+  const DOTTED = "(?:\\p{L}\\.){2,}";
+  const raw = sentence.match(new RegExp(`${DOTTED}|${WORD}|[^\\p{L}\\p{N}\\p{M}\\s-]+|-+|\\s+`, 'gu')) ?? [];
 
   // Notes (descriptions, speaker tags, music) are marked over the CUE's own
   // offsets, so a raw piece belongs to one when it sits entirely inside a
@@ -188,7 +199,8 @@ export function tokenizeSentence(
     //    packs (so words outside the bundled `en.json` but covered by an
     //    EN→ES / EN→EN pack still classify as `known`).
     const w = words[i];
-    const literal = w.text.toLowerCase();
+    // Dotted acronyms look up by their undotted key ("I.D." → "id").
+    const literal = w.text.toLowerCase().replace(/\./g, '');
     let resolvedKey = literal;
     let resolvedLemma: string | undefined;
     let isKnown = !!dict[literal];
@@ -228,7 +240,19 @@ export function tokenizeSentence(
 
     // 3. Decide final kind.
     let kind: TokenKind;
-    if (ignored.has(resolvedKey) || ignored.has(literal)) {
+    // Pure numbers are never learnable vocabulary ("2024", "100", "5").
+    const isPureNumber = /^[\p{N}]+(?:[.,][\p{N}]+)?$/u.test(w.text.trim());
+    // Short acronyms that collide with interjections/common words ("er" the
+    // hesitation vs ER the emergency room): only an ALL-CAPS surface
+    // consults the acronym entry — sentence-initial "Er" is the interjection.
+    const isLowercaseAmbiguousAcronym =
+      !(w.text.length >= 2 && w.text === w.text.toUpperCase())
+      && AMBIGUOUS_LOWERCASE_ACRONYMS.has(literal);
+    if (isPureNumber || isLowercaseAmbiguousAcronym) {
+      // 'ignored' renders as plain text: no popover, no lookup, no save —
+      // the acronym entry is never consulted for this surface.
+      kind = 'ignored';
+    } else if (ignored.has(resolvedKey) || ignored.has(literal)) {
       kind = 'ignored';
     } else if (mastered.has(resolvedKey) || mastered.has(literal)) {
       kind = 'mastered';
