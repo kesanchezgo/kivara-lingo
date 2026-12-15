@@ -379,6 +379,43 @@ export const ankiConnect = {
     return invoke<string | null>('createModel', { ...model, isCloze: model.isCloze ?? false }, { url, apiKey, allowFallbackRetry: false });
   },
 
+  /** Read a model's card templates (repair check in ensureKivaraModel). */
+  async modelTemplates(
+    modelName: string,
+    url?: string,
+    apiKey?: string,
+  ): Promise<Array<{ Name: string; Front: string; Back: string }>> {
+    return invoke<Array<{ Name: string; Front: string; Back: string }>>(
+      'modelTemplates', { modelName }, { url, apiKey, allowFallbackRetry: false },
+    );
+  },
+
+  /** Replace a model's card templates (the nested-`<img>` repair). */
+  async updateModelTemplates(
+    modelName: string,
+    templates: Array<{ Name: string; Front: string; Back: string }>,
+    url?: string,
+    apiKey?: string,
+  ): Promise<null> {
+    return invoke<null>(
+      'updateModelTemplates', { model: { name: modelName, cardTemplates: templates } },
+      { url, apiKey, allowFallbackRetry: false },
+    );
+  },
+
+  /** Replace a model's CSS (rides along with the template repair). */
+  async updateModelStyling(
+    modelName: string,
+    css: string,
+    url?: string,
+    apiKey?: string,
+  ): Promise<null> {
+    return invoke<null>(
+      'updateModelStyling', { model: { name: modelName, css } },
+      { url, apiKey, allowFallbackRetry: false },
+    );
+  },
+
   /**
    * Find note IDs matching a query. Used to check which words the user
    * already has in their deck so the overlay can mark them as "saved" from
