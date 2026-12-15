@@ -1720,13 +1720,32 @@ async function drainPendingNotes(
       continue;
     }
     retried += 1;
+    // Apply the panel's quick-edit: the registry row was patched while this
+    // row waited, but the Dexie request still holds the pre-edit text. The
+    // same merge `retryCard` does — sentence verbatim, personal note as the
+    // contextual gloss the rebuild reads for the bilingual field.
+    let retryRequest = row.request;
+    if (row.request?.cardId) {
+      try {
+        const card = await cardRegistry.get(row.request.cardId);
+        if (card) {
+          retryRequest = {
+            ...row.request,
+            sentence: card.sentence || row.request.sentence,
+            ...(card.note !== undefined ? { contextGloss: card.note } : {}),
+          };
+        }
+      } catch {
+        // No readable registry: replay the queued request verbatim.
+      }
+    }
     // Skip the live-audio re-extraction on retry: resolveAudio slices the
     // CURRENT ring-buffer window, but the cue's audio played minutes ago —
     // re-slicing now captures whatever is playing instead of the phrase.
     // The pending row carries the first attempt's resolved clip forward
     // (resolvedAudio); without it we fall back to deterministic TTS with
     // a visible warning (see the fromRetry branch in the audio section).
-    const result = await createCardFromRequest(row.request, mapping, capture, {
+    const result = await createCardFromRequest(retryRequest, mapping, capture, {
       fromRetry: true,
       retryRowId: row.id,
       carriedAudio: row.resolvedAudio ?? null,

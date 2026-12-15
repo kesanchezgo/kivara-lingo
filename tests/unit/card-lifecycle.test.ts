@@ -229,6 +229,56 @@ describe('retryCard', () => {
     expect(res.warnings).toEqual(['Reintento sin audio original: se usará TTS de la frase.']);
   });
 
+  // Bloque 3 (auditoría 2026-12-15): the panel quick-edit patches the
+  // REGISTRY ROW (note/sentence) while the card is queued. The retry must
+  // carry THAT edit into the rebuilt request — today it replays
+  // row.request verbatim, so the note Anki receives is the pre-edit text.
+  it('applies the registry quick-edit (note + sentence) to the rebuilt retry request', async () => {
+    const f = setup({
+      cards: [card({ note: 'edited sense', sentence: 'Edited line.' })],
+      rows: [{
+        id: 10,
+        request: {
+          cardId: 'card-1', token: 'sane', deck: 'English vocabulary', lang: 'en',
+          sentence: 'Original line.', contextGloss: 'original gloss',
+        } as never,
+        retries: 1,
+      }],
+    });
+    const { retryCard } = await import('../../src/background/card-lifecycle');
+    await retryCard('card-1', MAPPING as never, {} as never);
+
+    const [request] = f.createCardFromRequest.mock.calls[0] as unknown as [{
+      sentence?: string; contextGloss?: string;
+    }];
+    expect(request.sentence).toBe('Edited line.');
+    expect(request.contextGloss).toBe('edited sense');
+  });
+
+  it('without a registry edit, the queued row replays verbatim', async () => {
+    // `sentence` is a required registry field, so an unedited row carries the
+    // original line; with no `note` the gloss must stay the queued one.
+    const f = setup({
+      cards: [card({ sentence: 'Original line.' })],
+      rows: [{
+        id: 10,
+        request: {
+          cardId: 'card-1', token: 'sane', deck: 'English vocabulary', lang: 'en',
+          sentence: 'Original line.', contextGloss: 'original gloss',
+        } as never,
+        retries: 1,
+      }],
+    });
+    const { retryCard } = await import('../../src/background/card-lifecycle');
+    await retryCard('card-1', MAPPING as never, {} as never);
+
+    const [request] = f.createCardFromRequest.mock.calls[0] as unknown as [{
+      sentence?: string; contextGloss?: string;
+    }];
+    expect(request.sentence).toBe('Original line.');
+    expect(request.contextGloss).toBe('original gloss');
+  });
+
   it('leaves a queued row that still has its pending payload untouched', async () => {
     const frame = 'data:image/jpeg;base64,FRAME';
     const audio = 'data:audio/webm;base64,AUDIO';

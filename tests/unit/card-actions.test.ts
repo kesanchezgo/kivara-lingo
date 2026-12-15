@@ -412,3 +412,47 @@ describe('wordIntervals', () => {
     if (!res.ok) expect(res.error).toBe(t('anki.badRecordCount', { action: 'notesInfo' }));
   });
 });
+
+// Bloque 3 (auditoría 2026-12-15): the panel editor must open on what the note
+// HOLDS in Anki, not on the registry snapshot — otherwise a note edited by
+// hand in Anki is silently overwritten by the old snapshot on the next edit.
+describe('cardNoteFields (CARD_NOTE_FIELDS)', () => {
+  const EDIT_MAPPING = {
+    ...MAPPING,
+    fieldSources: { word: 'selection', Back: 'bilingual', Sentence: 'cue', Picture: 'frame' },
+  } as const;
+
+  it('reads the mapped bilingual/cue fields as plain text from the live note', async () => {
+    const spies = setup({
+      notesInfo: vi.fn(async () => [
+        {
+          noteId: 77,
+          fields: {
+            word: { value: 'sane' },
+            Back: { value: 'of <b>sound</b> mind' },
+            Sentence: { value: 'Nobody is sane here.' },
+          },
+          cards: [55],
+        },
+      ]),
+    });
+    const { cardNoteFields } = await import('../../src/background/card-actions');
+    const res = await cardNoteFields(77, EDIT_MAPPING as never);
+    expect(res).toEqual({ ok: true, noteId: 77, note: 'of sound mind', sentence: 'Nobody is sane here.' });
+    expect(spies.notesInfo).toHaveBeenCalledWith([77], MAPPING.ankiUrl, undefined);
+  });
+
+  it('reports the truth when the note is gone', async () => {
+    setup({ notesInfo: vi.fn(async () => []) });
+    const { cardNoteFields } = await import('../../src/background/card-actions');
+    const gone = await cardNoteFields(77, EDIT_MAPPING as never);
+    expect(gone).toMatchObject({ ok: false, noteId: 77 });
+  });
+
+  it('reports the reason when Anki is unreachable', async () => {
+    setup({ notesInfo: vi.fn(async () => { throw new Error('ECONNREFUSED'); }) });
+    const { cardNoteFields } = await import('../../src/background/card-actions');
+    const down = await cardNoteFields(77, EDIT_MAPPING as never);
+    expect(down).toMatchObject({ ok: false, error: 'ECONNREFUSED' });
+  });
+});
