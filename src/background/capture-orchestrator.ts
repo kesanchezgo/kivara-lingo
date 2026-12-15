@@ -965,7 +965,14 @@ export async function createCardFromRequest(
     // falls back to `translation`, so pre-filling this with the short
     // translation would block richer Reverso / WordReference / SpanishDict
     // data from replacing it below.
-    bilingual: usable(dictionaryHit?.bilingual),
+    // Auditada 2026-12-15: el gloss CONTEXTUAL que el popover resolvió y
+    // mostró (o la segunda línea del botón de frase) viaja en `contextGloss`;
+    // antes solo alimentaba tags/dedupe y la tarjeta podía etiquetar un
+    // sentido y escribir otro en `Back`. Si es léxico, gana `bilingual`; si es
+    // una frase entera, se reserva como traducción de respaldo (abajo).
+    bilingual: isLexicalGloss(request.contextGloss)
+      ? usable(request.contextGloss)
+      : usable(dictionaryHit?.bilingual),
     monolingual: usable(dictionaryHit?.monolingual),
     phonetic: usable(dictionaryHit?.phonetic),
     examples: dictionaryHit?.examples ?? [],
@@ -1009,6 +1016,12 @@ export async function createCardFromRequest(
     }
   }
   if (!ctx.sentenceTranslation) ctx.sentenceTranslation = usable(request.sentenceTranslation);
+  // La segunda línea que el usuario ya vio en pantalla llega como
+  // `contextGloss` cuando no es un gloss léxico (una frase entera de Netflix).
+  // Es mejor traducción de la frase que dejar el campo vacío o inventar.
+  if (!ctx.sentenceTranslation && !isLexicalGloss(request.contextGloss)) {
+    ctx.sentenceTranslation = usable(request.contextGloss);
+  }
 
   // Multi-source enrichment chain — same one the popover uses on hover.
   // Save-time we always run it (regardless of `enrichOnSave`) because

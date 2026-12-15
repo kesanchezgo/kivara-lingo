@@ -393,18 +393,24 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 /**
- * The SAVE gloss: the LOCAL entry's translation (packs + bundled dictionary —
- * the same source resolveContextGloss tags with), falling back to what the
- * popover displays. Placeholders never travel.
+ * The SAVE gloss: what the user READ travels, in the order they saw it —
+ * the contextual scene sense (AI) first, then the displayed (context-ranked)
+ * translation, then the local bundle entry as offline fallback. Before this,
+ * the local bundle gloss always won, so a polysemous word was *tagged* with a
+ * different sense than the one the card displayed on screen. Placeholders
+ * never travel.
  */
 export function saveGloss(
   localEntry: DictionaryEntry | null | undefined,
   displayed: string | undefined,
+  contextual?: string | undefined,
 ): string | undefined {
-  const local = String(localEntry?.translation ?? '').trim();
-  if (local && local !== '—') return local;
+  const sense = String(contextual ?? '').trim();
+  if (sense && sense !== '—') return sense;
   const shown = String(displayed ?? '').trim();
-  return shown && shown !== '—' ? shown : undefined;
+  if (shown && shown !== '—') return shown;
+  const local = String(localEntry?.translation ?? '').trim();
+  return local && local !== '—' ? local : undefined;
 }
 
 /** Provider attribution. No secret ever reaches this string. */
@@ -1395,7 +1401,7 @@ export function WordPopover({
               <button
                 type="button"
                 aria-label={t('wp.save')}
-                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation))}
+                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation, sceneSense))}
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
                 <Plus size={13} className="shrink-0" /> {t('wp.save')}

@@ -132,7 +132,14 @@ export interface SubtitleOverlayProps {
    * `lineIndex` names the member line of a combined (overlapping) cue that
    * holds the token; omitted means "save the whole set" — a selection or the
    * full plate. */
-  onSaveCard: (token: string | undefined, sentence: string, lineIndex?: number, contextGloss?: string, phraseLevel?: boolean) => Promise<CreateCardResponse>;
+  onSaveCard: (
+    token: string | undefined,
+    sentence: string,
+    lineIndex?: number,
+    contextGloss?: string,
+    sentenceTranslation?: string,
+    phraseLevel?: boolean,
+  ) => Promise<CreateCardResponse>;
   /** Replay the current cue at the slow rate (App owns the controller). */
   onReplaySlow?: () => void;
   /** "See in Anki" for a saved token (F4). */
@@ -1091,7 +1098,10 @@ export function SubtitleOverlay({
     const phrase = isPhraseLevelSave(token, targetSentence, savePath);
     const gloss = contextGloss
       ?? (phrase ? undefined : (await resolveContextGloss(token, targetSentence, cueLanguage)).gloss);
-    void onSaveCard(token, targetSentence, lineIndex, gloss, phrase).then((result) => {
+    const visibleSentenceTranslation = nativeLine.trim() && nativeLine.trim() !== targetSentence.trim()
+      ? nativeLine.trim()
+      : undefined;
+    void onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase).then((result) => {
       // A phrase-level save is a SCENE: it owns no vocabulary, so no token
       // gets the green saved mark from it.
       if (result?.ok && !phrase) {
@@ -1488,7 +1498,7 @@ export function SubtitleOverlay({
                 const sentenceGloss = nativeLine.trim() && nativeLine.trim() !== targetSentence.trim()
                   ? nativeLine.trim()
                   : undefined;
-                void onSaveCard(undefined, targetSentence, undefined, sentenceGloss, true);
+                void onSaveCard(undefined, targetSentence, undefined, sentenceGloss, sentenceGloss, true);
               }}
               className={TB50}
               title={t('player.saveLineTitle')}

@@ -186,7 +186,7 @@ describe('orchestrator: word saves on line-equal text keep their identity', () =
 describe('UI seam: the whole-line shortcut save travels as phraseLevel', () => {
   it('whole-plate save of a short line sends phraseLevel:true and no gloss', async () => {
     const onSaveCard = vi.fn(
-      async (_token: string | undefined, _sentence: string, _line?: number, _gloss?: string, _phrase?: boolean) =>
+      async (_token: string | undefined, _sentence: string, _line?: number, _gloss?: string, _sentenceTranslation?: string, _phrase?: boolean) =>
         ({ ok: true }),
     );
     render(
@@ -203,7 +203,7 @@ describe('UI seam: the whole-line shortcut save travels as phraseLevel', () => {
     );
     await vi.waitFor(() => expect(onSaveCard).toHaveBeenCalled());
     expect(onSaveCard.mock.calls[0][3]).toBeUndefined();
-    expect(onSaveCard.mock.calls[0][4]).toBe(true);
+    expect(onSaveCard.mock.calls[0][5]).toBe(true);
     const resolveCalls = vi.mocked(sendMessage).mock.calls.filter((c) => c[0] === 'RESOLVE_WORD');
     expect(resolveCalls).toEqual([]);
   });

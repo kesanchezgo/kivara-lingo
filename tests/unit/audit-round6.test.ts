@@ -271,10 +271,10 @@ describe('P10 — a retried card that only REUSED reports it', () => {
   });
 });
 
-describe('P6 — the popover save gloss comes from the LOCAL source', () => {
-  it('saveGloss prefers the local entry; placeholders never travel', async () => {
+describe('P6 — the popover save gloss is the one the user read', () => {
+  it('saveGloss prefers contextual, then displayed, then local; placeholders never travel', async () => {
     const { saveGloss } = await import('../../src/content/ui/WordPopover');
-    expect(saveGloss({ translation: 'correr' } as never, 'to run')).toBe('correr');
+    expect(saveGloss({ translation: 'correr' } as never, 'to run')).toBe('to run');
     expect(saveGloss({ translation: '—' } as never, 'to run')).toBe('to run');
     expect(saveGloss({ translation: '—' } as never, '—')).toBeUndefined();
     expect(saveGloss(null, '')).toBeUndefined();

@@ -61,7 +61,7 @@ describe('sentence toolbar actions', () => {
     const { onSaveCard } = renderOverlay();
     openToolbar();
     fireEvent.click(screen.getByRole('button', { name: t('player.saveLine') }));
-    expect(onSaveCard).toHaveBeenCalledWith(undefined, 'the quick fox', undefined, undefined, true);
+    expect(onSaveCard).toHaveBeenCalledWith(undefined, 'the quick fox', undefined, undefined, undefined, true);
   });
 
   it('la frase se guarda CON su significado (la segunda línea de la placa)', () => {
@@ -72,7 +72,7 @@ describe('sentence toolbar actions', () => {
     });
     openToolbar();
     fireEvent.click(screen.getByRole('button', { name: t('player.saveLine') }));
-    expect(onSaveCard).toHaveBeenCalledWith(undefined, 'the quick fox', undefined, 'el zorro rápido', true);
+    expect(onSaveCard).toHaveBeenCalledWith(undefined, 'the quick fox', undefined, 'el zorro rápido', 'el zorro rápido', true);
   });
 
   it('hides the save action in Reading mode (there are no cards to make)', () => {
