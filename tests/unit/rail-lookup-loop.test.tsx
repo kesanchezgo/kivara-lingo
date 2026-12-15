@@ -121,12 +121,15 @@ describe('rail word lookup', () => {
     expect(dialog.textContent).not.toContain('The rat ships frames.');
 
     // The save path carries the same sentence, so the card's context is the
-    // sentence the user is looking at.
+    // sentence the user is looking at — plus its episode index (bloque 4).
     fireEvent.click(within(dialog).getByRole('button', { name: /guardar|save/i }));
     expect(onSaveWord).toHaveBeenCalledTimes(1);
     expect(onSaveWord).toHaveBeenCalledWith(
       expect.stringMatching(/gnaw/i),
       'Every crumb gets gnawed.',
+      1,
+      undefined,
+      undefined,
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });
