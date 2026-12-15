@@ -24,6 +24,7 @@ const SW_KEYS = [
   'capture.audioStoreFailed',
   'capture.carriedAudioStoreFailed',
   'capture.ttsNoResponse',
+'capture.meaningMissing',
   'capture.vipImageFailed',
   'capture.inactiveTab',
   'capture.offscreenNoResponse',

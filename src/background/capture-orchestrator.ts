@@ -960,7 +960,9 @@ export async function createCardFromRequest(
   const ctx: ResolveContext = {
     request,
     mapping,
-    translation: usable(dictionaryHit?.translation),
+    translation: isLexicalGloss(dictionaryHit?.translation)
+      ? usable(dictionaryHit?.translation)
+      : '',
     // Keep bilingual as its own bucket. `resolveField('bilingual')` already
     // falls back to `translation`, so pre-filling this with the short
     // translation would block richer Reverso / WordReference / SpanishDict
@@ -972,7 +974,7 @@ export async function createCardFromRequest(
     // una frase entera, se reserva como traducción de respaldo (abajo).
     bilingual: isLexicalGloss(request.contextGloss)
       ? usable(request.contextGloss)
-      : usable(dictionaryHit?.bilingual),
+      : (isLexicalGloss(dictionaryHit?.bilingual) ? usable(dictionaryHit?.bilingual) : ''),
     monolingual: usable(dictionaryHit?.monolingual),
     phonetic: usable(dictionaryHit?.phonetic),
     examples: dictionaryHit?.examples ?? [],
@@ -1009,6 +1011,13 @@ export async function createCardFromRequest(
       });
       if (translatedSentence.ok && translatedSentence.translatedText) {
         ctx.sentenceTranslation = usable(translatedSentence.translatedText);
+      } else if (!translatedSentence.ok) {
+        // A normal provider failure is returned, not thrown. It stays visible
+        // even when an explicit visible translation later fills the field:
+        // the user must know why the sentence translation was substituted.
+        warnings.push(t('capture.sentenceTranslationUnavailable', {
+          reason: translatedSentence.error ?? 'sentence-translation',
+        }));
       }
     } catch (err) {
       const reason = err instanceof Error ? err.message : 'sentence-translation';
@@ -1042,10 +1051,10 @@ export async function createCardFromRequest(
       // Patch ctx fields with the richer Standard/VIP chain. The bundled
       // dictionary paints fast but can be lexically weak, so enrichment / MT
       // candidates are allowed to replace the bundled bilingual gloss.
-      if (!ctx.translation && usable(e.translation)) {
+      if (!ctx.translation && isLexicalGloss(e.translation)) {
         ctx.translation = usable(e.translation);
       }
-      if (!ctx.bilingual && usable(e.bilingual)) ctx.bilingual = usable(e.bilingual);
+      if (!ctx.bilingual && isLexicalGloss(e.bilingual)) ctx.bilingual = usable(e.bilingual);
       if (!ctx.monolingual && usable(e.monolingual)) ctx.monolingual = usable(e.monolingual);
       if (!ctx.phonetic && usable(e.phonetic)) ctx.phonetic = usable(e.phonetic);
       // Examples: keep local curated examples, but append enriched examples
@@ -1335,9 +1344,12 @@ export async function createCardFromRequest(
           await ankiConnect.storeMediaFile(filename, data, mapping.ankiUrl, mapping.apiKey);
           fields[sentenceAudioField] = withSound(fields[sentenceAudioField], filename);
           sentenceAudioAttached = true;
+        } else {
+          warnings.push(t('capture.ttsNoResponse', { reason: tts.error }));
         }
-      } catch {
-        /* swallow — TTS is best-effort */
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : 'tts';
+        warnings.push(t('capture.ttsNoResponse', { reason }));
       }
     }
   } else if (sentenceAudioField && options.fromRetry) {
@@ -1381,9 +1393,12 @@ export async function createCardFromRequest(
           await ankiConnect.storeMediaFile(filename, data, mapping.ankiUrl, mapping.apiKey);
           fields[sentenceAudioField] = withSound(fields[sentenceAudioField], filename);
           sentenceAudioAttached = true;
+        } else {
+          warnings.push(t('capture.ttsNoResponse', { reason: tts.error }));
         }
-      } catch {
-        /* swallow — TTS is best-effort */
+      } catch (err) {
+        const reason = err instanceof Error ? err.message : 'tts';
+        warnings.push(t('capture.ttsNoResponse', { reason }));
       }
     }
   }
@@ -1431,6 +1446,8 @@ export async function createCardFromRequest(
           await ankiConnect.storeMediaFile(filename, data, mapping.ankiUrl, mapping.apiKey);
           fields[wordAudioField] = withSound(fields[wordAudioField], filename);
           storedMedia.audio = true;
+        } else {
+          warnings.push(t('app.noWordAudio'));
         }
       } catch (err) {
         // No source and no synthesis: nothing to play. The user-facing line
@@ -1457,12 +1474,33 @@ export async function createCardFromRequest(
           await ankiConnect.storeMediaFile(filename, data, mapping.ankiUrl, mapping.apiKey);
           fields[legacyTtsField] = withSound(fields[legacyTtsField], filename);
           storedMedia.audio = true;
+        } else {
+          warnings.push(t('capture.ttsNoResponse', { reason: tts.error }));
         }
       } catch (err) {
         const reason = err instanceof Error ? err.message : 'tts';
         warnings.push(t('capture.ttsNoResponse', { reason }));
       }
     }
+  }
+
+  // A mapped meaning field that resolves empty is visible, never silent.
+  // Only word-gloss sources count (a `manual` field is empty by design),
+  // and the check mirrors resolveField: `bilingual` falls back to
+  // `translation`, while a legacy `dictionary` field named for the
+  // sentence translation carries the SENTENCE, not the word gloss — so
+  // it does not count as this card's meaning. The warning fires only
+  // when NO mapped gloss field received the word's meaning.
+  const meaningFields = fieldMapping
+    .filter(([field, source]) =>
+      source === 'bilingual'
+      || (source === 'dictionary'
+        && /biling/.test(field.toLowerCase())
+        && !/translation|traducci/i.test(field.toLowerCase())))
+    .map(([field]) => field);
+  if (meaningFields.length > 0
+    && meaningFields.every((field) => !String(fields[field] ?? '').trim())) {
+    warnings.push(t('capture.meaningMissing'));
   }
 
   const retryRequest: CreateCardRequest = { ...request, lang, language: lang, kind, deck };

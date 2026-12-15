@@ -30,7 +30,15 @@ class FakeAnkiError extends Error {
   }
 }
 
-function setupMocks() {
+function setupMocks(opts: {
+  sentenceOk?: boolean;
+  sentenceError?: string;
+  tokenTranslation?: string;
+  ttsOk?: boolean;
+  ttsError?: string;
+  audioActive?: boolean;
+  resolveAudio?: () => Promise<unknown>;
+} = {}) {
   const addNote = vi.fn(async () => 123);
   const findNotes = vi.fn(async () => [] as number[]);
   const notesInfo = vi.fn(async () => [] as Array<{ noteId: number; fields: Record<string, { value: string }> }>);
@@ -60,8 +68,10 @@ function setupMocks() {
   // Gloss GENÉRICO del diccionario («correr»): es el que NO debe ganar cuando
   // hay un gloss contextual léxico («dirigir»).
   vi.doMock('../../src/background/translate', () => ({
-    translateToken: async () => ({ type: 'word', translation: 'correr' }),
-    translateText: async () => ({ ok: true, translatedText: 'Ella dirige la empresa.' }),
+    translateToken: async () => ({ type: 'word', translation: opts.tokenTranslation ?? 'correr' }),
+    translateText: async () => opts.sentenceOk === false
+      ? { ok: false, error: opts.sentenceError ?? 'offline' }
+      : { ok: true, translatedText: 'Ella dirige la empresa.' },
   }));
   vi.doMock('../../src/background/ai-enrich', () => ({
     getAiSettings: async () => ({ provider: 'disabled', enrichOnSave: false }),
@@ -72,11 +82,13 @@ function setupMocks() {
     runEnrichment: async () => ({ entry: null }),
   }));
   vi.doMock('../../src/background/tts', () => ({
-    generateTtsAudio: async () => ({ ok: false, error: 'disabled' }),
+    generateTtsAudio: async () => opts.ttsOk
+      ? { ok: true, dataUrl: 'data:audio/mpeg;base64,AAAA', mime: 'audio/mpeg' }
+      : { ok: false, error: opts.ttsError ?? 'disabled' },
   }));
   vi.doMock('../../src/background/audio-capture-manager', () => ({
-    getAudioCaptureStatus: async () => ({ active: false }),
-    extractAudioClip: async () => ({ ok: false }),
+    getAudioCaptureStatus: async () => ({ active: opts.audioActive ?? false }),
+    extractAudioClip: opts.resolveAudio ?? (async () => ({ ok: false })),
   }));
   vi.doMock('../../src/background/vip-settings', () => ({
     getVipSettings: async () => ({ enabled: false }),
@@ -168,8 +180,6 @@ describe('el gloss contextual llega a la tarjeta', () => {
   it('la traducción de la frase que ve el usuario (`sentenceTranslation`) se honra', async () => {
     const m = setupMocks();
     const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
-    const { createCardFromRequest: create } = await import('../../src/background/capture-orchestrator');
-    void create;
     await createCardFromRequest({
       token: 'company',
       sentence: 'She runs the company.',
@@ -183,6 +193,125 @@ describe('el gloss contextual llega a la tarjeta', () => {
     // Lo que se fija aquí: el request no revienta y usa la traducción dada.
     expect(note.fields.Sentence).toContain('She runs the company');
     expect(note.fields.Front).toContain('company');
+  });
+  it('la traducción visible de la frase gana el campo translation mapeado', async () => {
+    const m = setupMocks();
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const translationMapping = {
+      ...QA_MAPPING,
+      fieldSources: { ...QA_MAPPING.fieldSources, Translation: 'translation' },
+    };
+    await createCardFromRequest({
+      token: 'company',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+      sentenceTranslation: 'Ella dirige la empresa.',
+    }, translationMapping as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Translation).toContain('Ella dirige la empresa.');
+  });
+
+});
+
+describe('Bloque 2 — fallos visibles, nunca silenciosos', () => {
+  it('la traducción de frase que responde ok:false avisa con su razón', async () => {
+    const m = setupMocks({ sentenceOk: false, sentenceError: 'provider down' });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const res = await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+    }, QA_MAPPING as never, undefined as never);
+    expect(res.ok).toBe(true);
+    expect(res.warnings?.join(' ')).toContain('provider down');
+  });
+
+  it('el TTS de frase que responde ok:false avisa en vez de dejar Audio vacío en silencio', async () => {
+    const m = setupMocks({ ttsOk: false, ttsError: 'TTS keys are missing', audioActive: true });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const res = await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+    }, QA_MAPPING as never, undefined as never);
+    expect(res.ok).toBe(true);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Audio).toBe('');
+    expect(res.warnings?.join(' ')).toContain('TTS keys are missing');
+  });
+
+  it('con captura activa y sin clip ni TTS, el aviso no se disfraza de captura apagada', async () => {
+    const m = setupMocks({ ttsError: 'TTS keys are missing', audioActive: true });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const res = await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+    }, QA_MAPPING as never, undefined as never);
+    expect(res.warnings?.join(' ')).toContain('TTS no respondió: TTS keys are missing');
+    expect(res.warnings?.join(' ')).not.toContain('captura de audio no está activa');
+  });
+
+  it('un gloss de ejemplo largo no contamina Back: se filtra a gloss léxico', async () => {
+    const m = setupMocks({ tokenTranslation: 'Ejemplo: Ella corre cada mañana antes del trabajo y nunca llega tarde a la oficina' });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const res = await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs every morning.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+    }, QA_MAPPING as never, undefined as never);
+    expect(res.ok).toBe(true);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Back).not.toContain('Ejemplo:');
+    expect(note.fields.Back).not.toContain('cada mañana');
+  });
+
+  it('una tarjeta sin significado en Back avisa en vez de guardarse en silencio', async () => {
+    const m = setupMocks({ tokenTranslation: '' });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const res = await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+    }, QA_MAPPING as never, undefined as never);
+    expect(res.ok).toBe(true);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Back.trim()).toBe('');
+    expect(res.warnings?.join(' ').toLowerCase()).toMatch(/meaning|significado/);
+  });
+
+  it('un `Translation` heredado (frase) vacío NO se disfraza de «sin significado»', async () => {
+    // Legacy `dictionary` fields named for translation carry the SENTENCE
+    // translation in resolveField. If that is empty but `Back` got the word
+    // gloss, the card HAS a meaning — a «sin significado» warning would lie.
+    const m = setupMocks({ sentenceOk: false, sentenceError: 'provider down' });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const legacyMapping = {
+      ...QA_MAPPING,
+      fieldSources: { ...QA_MAPPING.fieldSources, Translation: 'dictionary' },
+    };
+    const res = await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+    }, legacyMapping as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
+    expect(note.fields.Back).toContain('correr');
+    expect(res.warnings?.join(' ').toLowerCase()).not.toMatch(/meaning|significado/);
   });
 });
 
