@@ -428,7 +428,7 @@ export function saveGloss(
  * 'local-default' when only the bundle's sense-default gloss is available
  * (the worker's enrichment winner then outranks it).
  */
-export function saveGlossSource(
+function saveGlossSource(
   localEntry: DictionaryEntry | null | undefined,
   displayed: string | undefined,
   contextual?: string | undefined,
