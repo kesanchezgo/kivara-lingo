@@ -90,6 +90,14 @@ const KIVARA_MODEL_CSS = `
   border-radius: 12px;
   margin-top: 12px;
 }
+/* Aligned 1:1 with CardPreview (KivaraFront/KivaraBack hierarchy). */
+.kvl-card { text-align: left; }
+.kvl-word { font-size: 28px; font-weight: 700; line-height: 1.15; }
+.kvl-meaning { font-size: 17px; font-weight: 600; line-height: 1.45; margin-top: 10px; }
+.kvl-mono { font-size: 14px; line-height: 1.5; opacity: 0.85; margin-top: 10px; }
+.kvl-context { margin-top: 16px; padding: 10px 12px; border-radius: 10px; background: rgba(127,127,127,0.12); font-style: italic; }
+.kvl-translation { font-size: 13px; font-style: normal; margin-top: 8px; opacity: 0.9; }
+.night_mode .kvl-context { background: rgba(255,255,255,0.08); }
 `;
 
 /**
@@ -111,11 +119,11 @@ export function buildKivaraModel(): AnkiModelDefinition {
     cardTemplates: [
       {
         Name: 'Card 1',
-        Front: '{{word}}{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#word audio}}<br>{{word audio}}{{/word audio}}',
+        Front: '<div class="kvl-card">{{word}}{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#word audio}}<br>{{word audio}}{{/word audio}}</div>',
         // {{FrontSide}} already renders the whole Front — repeating
         // {{word}}/{{phonetic}}/{{word audio}} duplicated the header and
         // played the word MP3 twice on flip. Back starts at the meaning.
-        Back: '{{FrontSide}}<hr id="answer">{{#bilingual}}{{bilingual}}{{/bilingual}}{{#monolingual}}<br><br>{{monolingual}}{{/monolingual}}{{#picture}}<br>{{picture}}{{/picture}}{{#sentence}}<br><br><span class="sentence">{{sentence}}</span>{{/sentence}}{{#sentence audio}}<br>{{sentence audio}}{{/sentence audio}}{{#translation}}<br>{{translation}}{{/translation}}',
+        Back: '{{FrontSide}}<hr id="answer">{{#bilingual}}<div class="kvl-meaning">{{bilingual}}</div>{{/bilingual}}{{#monolingual}}<div class="kvl-mono">{{monolingual}}</div>{{/monolingual}}{{#picture}}<br>{{picture}}{{/picture}}{{#sentence}}<div class="kvl-context"><span class="sentence">{{sentence}}</span>{{#sentence audio}}<br>{{sentence audio}}{{/sentence audio}}{{#translation}}<div class="kvl-translation">{{translation}}</div>{{/translation}}</div>{{/sentence}}',
       },
     ],
     css: KIVARA_MODEL_CSS,
@@ -134,7 +142,10 @@ const BROKEN_PICTURE_TEMPLATE = 'src="{{picture}}"';
  */
 export function needsKivaraTemplateRepair(backTemplate: string): boolean {
   return backTemplate.includes(BROKEN_PICTURE_TEMPLATE)
-    || backTemplate.includes('{{FrontSide}}<hr id="answer">{{word}}');
+    || backTemplate.includes('{{FrontSide}}<hr id="answer">{{word}}')
+    // Pre-alignment builds (no .kvl-* classes): upgrade in place so the
+    // installed model matches what CardPreview now draws.
+    || (backTemplate.includes('{{bilingual}}') && !backTemplate.includes('kvl-meaning'));
 }
 
 /**
