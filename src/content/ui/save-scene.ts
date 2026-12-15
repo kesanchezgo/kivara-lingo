@@ -70,6 +70,37 @@ export function sceneSurface(
   return pre ? pre.surface : identity.surface;
 }
 
+export interface EpisodeCueLike {
+  text: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * The saved scene for an EXPLICIT episode line (rail save on a line that is
+ * not the active cue). Sentence, window and neighbours come from THAT cue.
+ * Live capture (frame/audio) only makes sense while the playhead is inside
+ * the line's window — outside it, the ring buffer no longer holds the scene
+ * (or holds a different one), so `captureLive` is false and the worker
+ * falls back cleanly (TTS / web image) instead of slicing another scene.
+ */
+export function episodeLineScene(
+  cues: readonly EpisodeCueLike[],
+  index: number,
+  playheadMs: number | null,
+): (SavedSceneFields & { contextLines?: { prev?: string; next?: string }; captureLive: boolean }) | undefined {
+  const cue = cues[index];
+  if (!cue) return undefined;
+  const inWindow = playheadMs != null && playheadMs >= cue.start && playheadMs <= cue.end;
+  return {
+    sentence: cue.text,
+    cueStart: cue.start,
+    cueEnd: cue.end,
+    contextLines: { prev: cues[index - 1]?.text, next: cues[index + 1]?.text },
+    captureLive: inWindow,
+  };
+}
+
 /** One anchor instant: video time, paused state and wall clock taken together. */
 export interface SubtitleAudioAnchor {
   videoTimeAtSave?: number;

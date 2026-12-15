@@ -40,7 +40,7 @@ import { buildCardTags, cardSourceFromMedia, newCardId } from '../../shared/card
 import { buildIdentityNoteQuery } from '../../shared/anki-search';
 import { wordIdentity, isPhraseLevelSave, normalizeContextGloss } from '../../shared/word-identity';
 import { createSaveGate } from './save-gate';
-import { applySavedScene, captureAnchor, sceneIdentity, sceneSurface, type SubtitleAudioAnchor } from './save-scene';
+import { applySavedScene, captureAnchor, episodeLineScene, sceneIdentity, sceneSurface, type SubtitleAudioAnchor } from './save-scene';
 import { normalizeAnkiMapping } from '../../shared/anki-model';
 import { resolvePlayerRoot, shouldRenderFloatingStudyBar, shouldUseOwnedPlayerBar, useNativeBarSlot } from './native-bar-slot';
 import { bridgeSelector } from './player-controls';
@@ -2326,19 +2326,26 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       sentenceTranslation?: string,
       forceNewSense?: boolean,
       phraseLevel?: boolean,
-      /** The scene captured by the save that produced the reused notice. */
-      pre?: {
-        frame?: string;
-        cueStart?: number;
-        cueEnd?: number;
-        sentence?: string;
-        sentenceTranslation?: string;
-        contextLines?: { prev?: string; next?: string };
-        videoTimeAtSave?: number;
-        videoPausedAtSave?: boolean;
-        savedAtWallClock?: number;
-      },
-    ): Promise<CreateCardResponse> => {
+        /** The scene captured by the save that produced the reused notice. */
+        pre?: {
+          frame?: string;
+          cueStart?: number;
+          cueEnd?: number;
+          sentence?: string;
+          sentenceTranslation?: string;
+          contextLines?: { prev?: string; next?: string };
+          videoTimeAtSave?: number;
+          videoPausedAtSave?: boolean;
+          savedAtWallClock?: number;
+        },
+        /**
+         * Explicit EPISODE index from the transcript rail: the word lives in
+         * `episode.cues[episodeIndex]`, which may not be the active cue.
+         * The scene (sentence/window/context) comes from THAT line, and
+         * live capture only happens while the playhead is inside it.
+         */
+        episodeIndex?: number,
+      ): Promise<CreateCardResponse> => {
       if (!enabled) return { ok: false, error: 'disabled' };
       const tokenValue = token?.trim() || sentence.trim();
       if (!tokenValue) return { ok: false, error: 'no token' };
@@ -2360,16 +2367,35 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       });
 
       try {
+        // Rail save on an explicit episode line: THAT line's scene wins over
+        // the live cue (sentence/window/context), and live capture only runs
+        // while the playhead is inside it — capturing another scene's frame
+        // or audio for this card would be a silent lie.
+        const playheadMs = videoElement ? videoElement.currentTime * 1000 : null;
+        const lineScene = episodeIndex != null
+          ? episodeLineScene(episode.cues, episodeIndex, playheadMs)
+          : undefined;
+        const effectivePre = pre ?? (lineScene
+          ? {
+              sentence: lineScene.sentence,
+              cueStart: lineScene.cueStart,
+              cueEnd: lineScene.cueEnd,
+              contextLines: lineScene.contextLines,
+              // No saved frame: capture stays governed by `captureLive` below.
+              videoTimeAtSave: playheadMs ?? undefined,
+              videoPausedAtSave: videoElement?.paused ?? true,
+            }
+          : undefined);
         // P2/P6: ONE decision for the saved scene — its frame wins (no
         // shutter at all), its sentence and cue window win over the live cue.
         const liveCueFields = buildCueRequestFields(activeCue, episode.cues, { lineIndex: cueLine });
-        const scene = applySavedScene(pre, {
+        const scene = applySavedScene(effectivePre, {
           sentence: liveCueFields.sentence ?? sentence,
           cueStart: liveCueFields.cueStart,
           cueEnd: liveCueFields.cueEnd,
         });
         let frameDataUrl: string | null = scene.frame ?? null;
-        if (scene.captureFrame && videoElement) {
+        if (scene.captureFrame && videoElement && (!lineScene || lineScene.captureLive)) {
           // Best-frame capture: samples the cue window on a paused video to
           // dodge fades / transitions / spinners. Null when every candidate
           // is a dud, letting the orchestrator fall back to a web image.
@@ -2403,7 +2429,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         // background slices the ring buffer at the saved anchor.
         // A saved scene owns its audio window — never offer a replay of
         // whatever happens to play at click time.
-        const audio: CaptureAudio = pre
+        const audio: CaptureAudio = pre || (lineScene && !lineScene.captureLive)
           ? 'off'
           : !videoElement
             ? 'off'
@@ -2412,8 +2438,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               : 'live';
         setCaptureView((v) => (v ? { ...v, audio } : v));
 
-        const audioAnchor = pre
-          ? { videoTimeAtSave: pre.videoTimeAtSave ?? 0, videoPausedAtSave: pre.videoPausedAtSave ?? true }
+        const audioAnchor = effectivePre
+          ? { videoTimeAtSave: effectivePre.videoTimeAtSave ?? 0, videoPausedAtSave: effectivePre.videoPausedAtSave ?? true }
           : await ensureSubtitleAudioReady();
 
         const lang = cueLanguageRef.current;
@@ -2447,7 +2473,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           phraseLevel: phraseLevel || undefined,
           deck: activeDeck,
           media,
-          contextLines: pre?.contextLines ?? cueFields.contextLines,
+          contextLines: effectivePre?.contextLines ?? cueFields.contextLines,
           frame: frameDataUrl ?? undefined,
           // The SAVED scene's cue window rides the explicit create.
           cueStart: scene.cueStart,
@@ -3150,16 +3176,19 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onTranslationChange={(next) => setStudy((prev) => ({ ...prev, translation: next }))}
               listenFirst={study.listenFirst}
               peekActive={peekActive}
-              onSaveWord={(word, sentence) => {
+              onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine) => {
                 // Word path: phrase-level only above four words. Phrase-level
-                // saves carry no gloss — no sense identity.
+                // saves carry no gloss — no sense identity. The rail passes
+                // the gloss its card showed, the episode index of the word's
+                // line, and the visible native line — all travel.
                 const phrase = isPhraseLevelSave(word, sentence, 'word');
                 const gloss = phrase
                   ? undefined
-                  : resolveContextGloss(word, sentence, cueLanguageRef.current)
-                    .then(({ gloss: g }) => g);
+                  : shownGloss
+                    ?? resolveContextGloss(word, sentence, cueLanguageRef.current)
+                      .then(({ gloss: g }) => g);
                 void Promise.resolve(gloss).then((g) =>
-                  handleSaveCard(word, sentence, undefined, g, undefined, undefined, phrase));
+                  handleSaveCard(word, sentence, undefined, g, nativeLine, undefined, phrase, undefined, cueIndex));
               }}
               onSeeInAnki={handleSeeInAnki}
               onAddContext={handleAddContext}

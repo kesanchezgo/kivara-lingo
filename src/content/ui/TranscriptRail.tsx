@@ -102,6 +102,7 @@ interface RailWordLookup {
   key: string;
   text: string;
   kind: Token['kind'];
+  mweKind?: Token['mweKind'];
   lemma?: string;
   /** Character offset of the token inside its line: picks the right sentence. */
   offset: number;
@@ -174,8 +175,10 @@ export interface TranscriptRailProps {
   /** Hold-to-peek: the active line's translation shows while the key is held,
    *  even when the shared preference is «hidden» (the mock's `peekActive`). */
   peekActive?: boolean;
-  /** Save the single new word of a line through the overlay's capture flow. */
-  onSaveWord?(word: string, sentence: string): void;
+  /** Save a word through the overlay's capture flow, WITH its episode cue
+   * index, the gloss shown, and the visible native line — every surface
+   * in the rail has these; dropping them saved cards from the wrong line. */
+  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string): void;
   /** Panel is docked: move focus to its first control instead of closing it. */
   media: MediaInfo | null;
   view: RailView;
@@ -777,6 +780,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
             key: token.key,
             text: token.text,
             kind: token.kind,
+            mweKind: token.mweKind,
             lemma: token.lemma,
             offset,
           },
@@ -809,11 +813,11 @@ export function TranscriptRail(props: TranscriptRailProps) {
    * card). Absent handler, the explanation stays read-only.
    */
   const saveExpression = useCallback(
-    (index: number, text: string) => {
+    (index: number, text: string, gloss?: string) => {
       const cue = cues[index];
-      if (cue) onSaveWord?.(text, cue.text);
+      if (cue) onSaveWord?.(text, cue.text, index, gloss, glossLines[index] ?? undefined);
     },
-    [cues, onSaveWord],
+    [cues, onSaveWord, glossLines],
   );
   /** Same truth the rows' saved mark uses: the deck set or the F5 cache. */
   /**
@@ -906,8 +910,8 @@ export function TranscriptRail(props: TranscriptRailProps) {
     const sentence = contextSentence(contextCues, cueIndex, word.offset, lang).text
       || cues[cueIndex]?.text
       || '';
-    onSaveWord(word.text, sentence);
-  }, [onSaveWord, contextCues, lang, cues]);
+    onSaveWord(word.text, sentence, cueIndex, word.note, glossLines[cueIndex] ?? undefined);
+  }, [onSaveWord, contextCues, lang, cues, glossLines]);
 
   return (
     <aside
@@ -935,6 +939,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
           languageMismatch={languageMismatch ?? undefined}
           includeAi={ai !== null}
           kind={openWord.kind}
+          mweKind={openWord.mweKind}
           lemma={openWord.lemma}
           isExpanded={false}
           isSaved={isWordSaved(openWord.lemma ?? openWord.key)}
@@ -963,11 +968,11 @@ export function TranscriptRail(props: TranscriptRailProps) {
           parentMWE={null}
           onToggleExpand={() => {}}
           onRejoinParent={() => {}}
-          onSave={(event, value) => {
+          onSave={(event, value, gloss) => {
             event.stopPropagation();
             const req = openWord;
             setOpenWord(null);
-            onSaveWord?.(value, sentenceFor(req));
+            onSaveWord?.(value, sentenceFor(req), req.line, gloss, glossLines[req.line] ?? undefined);
           }}
           status={study.statusOf(openWord.lemma ?? openWord.key)}
           statusDetail={study.detailOf(openWord.lemma ?? openWord.key)}
@@ -1446,9 +1451,9 @@ interface CueRowProps {
   peekActive: boolean;
   /** The only new word of this line, when there is exactly one. */
   saveWord: string | undefined;
-  onSaveWord?(word: string, sentence: string): void;
+  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string): void;
   /** Save one expression the explanation detected, through the rail's save path. */
-  onSaveExpr?(index: number, text: string): void;
+  onSaveExpr?(index: number, text: string, gloss?: string): void;
   /** Whether an expression already has a card (deck set + F5 cache). */
   isExprSaved?(exprText: string): boolean;
   /** Listen-first: this line's source text is hidden while the video plays. */
@@ -1509,7 +1514,7 @@ const CueRow = memo(function CueRow({
   }, [onResumeExplainPause, onReplaySlowLine, onReplaySlow, index]);
   // Stable per row: the explanation's save button must not defeat `memo`.
   const saveExpression = useCallback(
-    (text: string) => onSaveExpr?.(index, text),
+    (text: string, gloss: string) => onSaveExpr?.(index, text, gloss),
     [onSaveExpr, index],
   );
   return (
@@ -1688,7 +1693,7 @@ const CueRow = memo(function CueRow({
               disabled={capturing}
               onClick={(event) => {
                 event.stopPropagation();
-                onSaveWord(saveWord, cue.text);
+                onSaveWord(saveWord, cue.text, index, undefined, nativeText ?? undefined);
               }}
               className={`${markedAtRest ? saveHiddenAtRest : 'inline-flex'} disabled:opacity-50 disabled:pointer-events-none kvl-press h-6 pl-1.5 pr-2.5 rounded-full items-center gap-1 text-[11px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-950/[0.06] dark:hover:bg-white/10`}
             >

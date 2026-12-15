@@ -248,10 +248,14 @@ describe('TranscriptRail', () => {
 
   it('saves the only new word through the overlay capture callback', () => {
     const onSaveWord = vi.fn();
-    render(<TranscriptRail {...props({ study: oneNewStudy, onSaveWord })} />);
+    render(<TranscriptRail {...props({ study: oneNewStudy, onSaveWord, nativeCues })} />);
     const save = screen.getByTitle(/Guardar «rat» en Anki/);
     fireEvent.click(save);
-    expect(onSaveWord).toHaveBeenCalledWith('rat', 'The rat ships frames.');
+    // Bloque 4: the «+» button also carries the episode index and the
+    // visible native line of that cue (index 1 in this fixture).
+    expect(onSaveWord).toHaveBeenCalledWith(
+      'rat', 'The rat ships frames.', 1, undefined, 'La rata envía fotogramas.',
+    );
   });
 
   it('carries the shortcut combos in the tooltips', () => {
