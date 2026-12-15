@@ -46,6 +46,10 @@ const MAX_BILINGUAL_GLOSSES = 8;
 
 const TRANSLATION_SOURCE_PRIORITY = [
   'bundled',
+  // The user's own installed pack: high trust, but the contextual score
+  // still outranks source priority in the sort — a pack gloss that does
+  // not fit this sentence loses to one that does.
+  'yomitanPacks',
   'cambridge',
   'spanishDict',
   'wordReference',

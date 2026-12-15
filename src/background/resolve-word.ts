@@ -42,6 +42,25 @@ import {
   recordMiss,
 } from '../shared/telemetry';
 
+/**
+ * Pack-aware gloss precedence (bloque 3): the enrichment chain's
+ * context-ranked gloss wins whenever it produced a real lexical gloss —
+ * the chain's pool already includes the Yomitan pack's translations
+ * (`yomitanPacksSource`), scored against THIS sentence, so a pack gloss
+ * that fits the context still surfaces. The pack's own translation is the
+ * immediate fallback when the chain stayed silent. Without a pack this is
+ * exactly the historical chain-first contract.
+ */
+export function pickPackAwareGloss(args: {
+  localTranslation: string;
+  isYomitanPack: boolean;
+  chainTranslation: string;
+}): string {
+  const chain = args.chainTranslation.trim();
+  if (chain && chain !== '—') return args.chainTranslation;
+  return args.localTranslation;
+}
+
 export interface ResolveWordParams {
   token: string;
   sentence: string;
@@ -241,10 +260,6 @@ export async function resolveWordStreaming(
       });
       if (result.needsAccess?.length) needsAccess = result.needsAccess;
       if (result.entry) {
-        const localTr = (local?.translation ?? '').trim();
-        const localTrReal = localTr !== '' && localTr !== '—';
-        const chainTr = (result.entry.translation ?? '').trim();
-        const chainTrReal = chainTr !== '' && chainTr !== '—';
         // Translation precedence, contextual first:
         //   1. a Yomitan pack the user installed (their chosen authority);
         //   2. the enrichment chain's context-ranked gloss — the chain's pool
@@ -258,27 +273,23 @@ export async function resolveWordStreaming(
         // This never downgrades a translation the (possibly concurrent)
         // translation phase already set — the chain only wins when it
         // produced a ranked gloss at all.
-        const chainRanked = chainTrReal;
-        const bestTranslation =
-          localTrReal && resolvedPackId && resolvedPackId !== BUNDLE_PACK_ID
-            ? local!.translation
-            : chainRanked
-              ? result.entry.translation
-              : localTrReal
-                ? local!.translation
-                : result.entry.translation;
+        const isYomitanPack = !!(resolvedPackId && resolvedPackId !== BUNDLE_PACK_ID);
+        const bestTranslation = pickPackAwareGloss({
+          localTranslation: local!.translation,
+          isYomitanPack,
+          chainTranslation: result.entry.translation,
+        });
         const chainBilingual = (result.entry.bilingual ?? '').trim();
         const chainBilingualReal = chainBilingual !== '' && chainBilingual !== '—';
         // Same contextual contract as translation: the chain's bilingual list
         // is context-ranked (its pool includes the bundled gloss), so it wins
         // over the bundle's sense-default list unless a Yomitan pack authored
         // the local one.
-        const bestBilingual =
-          localTrReal && resolvedPackId && resolvedPackId !== BUNDLE_PACK_ID
-            ? (local!.bilingual ?? result.entry.bilingual)
-            : chainBilingualReal
-              ? result.entry.bilingual
-              : (local?.bilingual ?? result.entry.bilingual);
+        const bestBilingual = pickPackAwareGloss({
+          localTranslation: local!.bilingual ?? local!.translation,
+          isYomitanPack,
+          chainTranslation: chainBilingualReal ? result.entry.bilingual ?? '' : '',
+        });
         const merged: DictionaryEntry = {
           ...(local ?? result.entry),
           translation: bestTranslation,
