@@ -370,6 +370,29 @@ describe('TranscriptRail', () => {
   });
 
   /**
+   * El caso inverso (la fuente agrupa dos frases en una fila y la nativa trae
+   * dos cues separados): dos nativas cubren la MISMA fila. Antes ganaba la de
+   * mayor solapamiento; al reescribir el reparto, la última del recorrido
+   * pisaba a la primera. Debe ganar la que más solapa, como antes.
+   */
+  it('si dos nativas cubren la misma fila, gana la de mayor solapamiento', () => {
+    const oneRow: SubtitleCue[] = [
+      { id: 'a', start: 0, end: 4000, text: 'What\'s going on ? I just want to talk.', language: 'en' },
+    ];
+    const twoNatives = [
+      { start: 0, end: 1000, text: 'Primera (corta).' },
+      { start: 1000, end: 4000, text: 'Segunda (larga).' },
+    ];
+    expect(alignNativeLines(oneRow, twoNatives)).toEqual(['Segunda (larga).']);
+    // Y con la de mayor solapamiento PRIMERO: la corta no debe pisarla.
+    const invertidas = [
+      { start: 1000, end: 4000, text: 'Segunda (larga).' },
+      { start: 0, end: 1000, text: 'Primera (corta).' },
+    ];
+    expect(alignNativeLines(oneRow, invertidas)).toEqual(['Segunda (larga).']);
+  });
+
+  /**
    * The owner's bug: with the translation preference on but NO platform
    * translated track, the gloss was missing — the rail only read `nativeCues`,
    * never the per-line MT cache the plate writes. These pin the fix: the rail
