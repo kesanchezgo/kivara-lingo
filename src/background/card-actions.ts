@@ -14,6 +14,7 @@ import type {
   AnkiDeleteNoteResponse,
   AnkiWordIntervalsResponse,
   AnkiMapping,
+  CardNoteFieldsResponse,
   CardUpdateDetailsRequest,
   CardUpdateDetailsResponse,
 } from '../shared/types';
@@ -243,6 +244,36 @@ export async function updateCardDetails(
       error: err instanceof Error ? err.message : 'updateNoteFields failed',
     };
   }
+}
+
+/**
+ * The live mapped fields of an existing note, as plain text — the read side
+ * of {@link updateCardDetails}. The editor must open on what Anki holds:
+ * the registry row is only a snapshot, and a note edited by hand in Anki
+ * would otherwise be overwritten by that snapshot on the next save. A gone
+ * note or an unreachable Anki answers `{ ok: false }` and the caller keeps
+ * its snapshot baseline.
+ */
+export async function cardNoteFields(
+  noteId: number,
+  mapping: AnkiMapping,
+): Promise<CardNoteFieldsResponse> {
+  let infos: AnkiNoteInfo[];
+  try {
+    infos = await ankiConnect.notesInfo([noteId], mapping.ankiUrl, mapping.apiKey);
+  } catch (err) {
+    return { ok: false, noteId, error: err instanceof Error ? err.message : 'notesInfo failed' };
+  }
+  const fields = infos[0]?.fields;
+  if (!fields) return { ok: false, noteId, error: 'note not found' };
+  const noteField = mappedField(mapping, 'bilingual');
+  const sentenceField = mappedField(mapping, 'cue');
+  return {
+    ok: true,
+    noteId,
+    note: noteField ? htmlToPlain(fields[noteField]?.value ?? '') : undefined,
+    sentence: sentenceField ? htmlToPlain(fields[sentenceField]?.value ?? '') : undefined,
+  };
 }
 
 /** See in Anki: open the browser on `nid:<id>` or on the caller's query. */

@@ -38,6 +38,8 @@ import type {
   CardDismissResponse,
   CardUpdateDetailsRequest,
   CardUpdateDetailsResponse,
+  CardNoteFieldsRequest,
+  CardNoteFieldsResponse,
   AnkiListsReply,
   AnkiFieldsReply,
   AnkiErrorReply,
@@ -95,6 +97,7 @@ declare module 'webext-bridge' {
     CARD_RETRY_ALL: ProtocolWithReturn<Record<string, never>, CardRetryAllResponse>;
     CARD_DISMISS: ProtocolWithReturn<CardDismissRequest, CardDismissResponse>;
     CARD_UPDATE_DETAILS: ProtocolWithReturn<CardUpdateDetailsRequest, CardUpdateDetailsResponse>;
+    CARD_NOTE_FIELDS: ProtocolWithReturn<CardNoteFieldsRequest, CardNoteFieldsResponse>;
     START_AUDIO_CAPTURE: ProtocolWithReturn<{ tabId?: number }, { ok: boolean; error?: string }>;
     STOP_AUDIO_CAPTURE: ProtocolWithReturn<Record<string, never>, { ok: boolean }>;
     AUDIO_CAPTURE_STATUS: ProtocolWithReturn<Record<string, never>, AudioCaptureStatus>;

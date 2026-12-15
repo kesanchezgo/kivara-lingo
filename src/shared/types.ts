@@ -1370,6 +1370,25 @@ export interface CardUpdateDetailsResponse {
 }
 
 /**
+ * Read the LIVE note fields for the panel's quick editor. The registry row
+ * is a snapshot: a note edited by hand in Anki must open with what Anki
+ * holds, or the next save would overwrite the hand edit with the stale
+ * snapshot. The SW resolves the row's own noteId (never the caller's) and
+ * returns the mapped `bilingual`/`cue` fields as plain text; `{ ok: false }`
+ * (pending row, gone note, unreachable Anki) → the panel keeps its snapshot.
+ */
+export interface CardNoteFieldsRequest { cardId: string; }
+export interface CardNoteFieldsResponse {
+  ok: boolean;
+  noteId?: number;
+  /** Plain text of the field mapped to `bilingual` (the personal note/sense). */
+  note?: string;
+  /** Plain text of the field mapped to `cue` (the context sentence). */
+  sentence?: string;
+  error?: string;
+}
+
+/**
  * Re-capture / update the frame of an existing Anki note.
  * Used by the `recapture_frame` hotkey (Alt+V).
  */

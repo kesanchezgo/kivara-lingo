@@ -25,6 +25,8 @@ import type {
   CardRetryResponse,
   CardUpdateDetailsRequest,
   CardUpdateDetailsResponse,
+  CardNoteFieldsRequest,
+  CardNoteFieldsResponse,
   CardRecaptureFrameRequest,
   CardRecaptureFrameResponse,
   CreateCardRequest,
@@ -53,7 +55,7 @@ import { ensureKivaraModel } from './anki-model';
 import { KIVARA_MODEL_FIELDS, normalizeAnkiMapping } from '../shared/anki-model';
 import { createCardFromRequest, retryPendingNotes } from './capture-orchestrator';
 import { handleCreateCard } from './create-card-handler';
-import { addContextToNote, browseNote, updateCardDetails, wordIntervals } from './card-actions';
+import { addContextToNote, browseNote, cardNoteFields, updateCardDetails, wordIntervals } from './card-actions';
 import { dismissCard, retryAllCards, retryCard, undoDeleteNote } from './card-lifecycle';
 import { cardRegistry } from './card-registry';
 import { getDB } from '../shared/db';
@@ -519,6 +521,29 @@ onMessage('CARD_UPDATE_DETAILS', async ({ data }) => {
     await cardRegistry.patch(card.id, { note: note || undefined, sentence });
   }
   return asJson(result);
+});
+
+/**
+ * CARD_NOTE_FIELDS: the LIVE mapped fields of a saved card's note, for the
+ * panel editor. The registry row is a snapshot — a note edited by hand in
+ * Anki must open with what Anki holds, or the next save overwrites the hand
+ * edit with the stale snapshot. Only a SAVED row answers (its own noteId,
+ * never the caller's); anything else is `{ ok: false }` and the panel keeps
+ * its snapshot baseline.
+ */
+onMessage('CARD_NOTE_FIELDS', async ({ data }) => {
+  const request = data as unknown as CardNoteFieldsRequest;
+  if (!request?.cardId) {
+    return asJson({ ok: false, error: 'cardId missing' } satisfies CardNoteFieldsResponse);
+  }
+  const card = await cardRegistry.get(request.cardId);
+  if (!card || card.status !== 'saved' || card.noteId == null) {
+    return asJson({ ok: false, error: 'card not saved' } satisfies CardNoteFieldsResponse);
+  }
+  const mapping = await loadMapping();
+  await refreshAnkiOriginRules(mapping.ankiUrl);
+  const result = await cardNoteFields(card.noteId, mapping);
+  return asJson(result satisfies CardNoteFieldsResponse);
 });
 
 /**

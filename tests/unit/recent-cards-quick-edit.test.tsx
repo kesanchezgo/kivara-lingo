@@ -97,8 +97,13 @@ describe('RecentCards · inline quick edit', () => {
     fireEvent.change(sentence, { target: { value: 'Nobody is sane here.' } });
     fireEvent.click(screen.getByRole('button', { name: t('recent.saveChanges') }));
 
-    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(1));
-    const [channel, payload, endpoint] = vi.mocked(sendMessage).mock.calls[0] as unknown as UpdateCall;
+    // Opening a SAVED row first reads the live note (CARD_NOTE_FIELDS,
+    // bloque 3); the save itself stays ONE write message.
+    await waitFor(() => expect(sendMessage).toHaveBeenCalledTimes(2));
+    const writes = (vi.mocked(sendMessage).mock.calls as unknown as UpdateCall[])
+      .filter(([channel]) => channel === 'CARD_UPDATE_DETAILS');
+    expect(writes).toHaveLength(1);
+    const [channel, payload, endpoint] = writes[0];
     expect(channel).toBe('CARD_UPDATE_DETAILS');
     expect(endpoint).toBe('background');
     expect(payload).toEqual({
@@ -143,6 +148,45 @@ describe('RecentCards · inline quick edit', () => {
       sentence: 'That is sane.',
     });
     await waitFor(() => expect(screen.getByText('queued sense')).toBeTruthy());
+  });
+
+  // Bloque 3 (auditoría 2026-12-15): the editor opens on what the note
+  // HOLDS in Anki. The registry snapshot is only the fallback when Anki
+  // cannot be read — otherwise a hand edit in Anki is overwritten by the
+  // stale snapshot on the next save.
+  it('opens on the live Anki fields when the note read succeeds', async () => {
+    installRegistry([card()]);
+    vi.mocked(sendMessage).mockImplementation(async (channel: string) => {
+      if (channel === 'CARD_NOTE_FIELDS') {
+        return { ok: true, noteId: 4242, note: 'edited in Anki', sentence: 'Live line.' };
+      }
+      return { ok: true };
+    });
+    render(<RecentCards />);
+
+    fireEvent.click(screen.getByRole('button', { name: t('recent.edit') }));
+
+    const note = await screen.findByLabelText(t('recent.noteLabel')) as HTMLInputElement;
+    expect(vi.mocked(sendMessage)).toHaveBeenCalledWith(
+      'CARD_NOTE_FIELDS', { cardId: 'card-1' }, 'background',
+    );
+    await waitFor(() => expect(note.value).toBe('edited in Anki'));
+    expect((screen.getByLabelText(t('recent.sentenceLabel')) as HTMLInputElement).value)
+      .toBe('Live line.');
+  });
+
+  it('falls back to the registry snapshot when the note read fails', async () => {
+    installRegistry([card()]);
+    vi.mocked(sendMessage).mockResolvedValue({ ok: false, error: 'Anki is closed' } as never);
+    render(<RecentCards />);
+
+    fireEvent.click(screen.getByRole('button', { name: t('recent.edit') }));
+
+    // The snapshot still opens the editor — a closed Anki never blocks editing.
+    expect((screen.getByLabelText(t('recent.noteLabel')) as HTMLInputElement).value)
+      .toBe('reasonable');
+    expect((screen.getByLabelText(t('recent.sentenceLabel')) as HTMLInputElement).value)
+      .toBe('That is sane.');
   });
 
   it('dispatches a per-card recapture when a video host is mounted', () => {

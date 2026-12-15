@@ -64,9 +64,15 @@ export async function retryCard(
   const row = await findPendingRow(id);
 
   if (row?.id != null) {
+    // The registry row carries the panel's quick-edit (note/sentence patched
+    // while queued); the Dexie row still holds the pre-edit request. Apply
+    // the edit here — the note/sense field reads `contextGloss` on rebuild,
+    // the same field `updateCardDetails` writes for a saved row.
     const request: CreateCardRequest = {
       ...row.request,
       cardId: id,
+      sentence: card.sentence || row.request.sentence,
+      ...(card.note !== undefined ? { contextGloss: card.note } : {}),
       deck: row.request.deck || card.deck,
       lang: row.request.lang ?? card.lang,
       language: row.request.lang ?? card.lang,

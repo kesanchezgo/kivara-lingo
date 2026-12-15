@@ -9,6 +9,7 @@ import type {
   AnkiBrowseResponse,
   AnkiDeleteNoteResponse,
   CardDismissResponse,
+  CardNoteFieldsResponse,
   CardRetryAllResponse,
   CardRetryResponse,
   CardUpdateDetailsResponse,
@@ -155,14 +156,37 @@ function RecentRow({
     && !!document.getElementById('kivara-lingo-video-host');
 
   // A fresh draft every time the editor opens: the note starts from the
-  // personal note, or from the sense the card was saved with.
+  // personal note, or from the sense the card was saved with. For a SAVED
+  // row the draft then upgrades to what the note actually holds in Anki
+  // (CARD_NOTE_FIELDS) — the registry row is a snapshot, and opening on it
+  // would overwrite a hand edit in Anki with the stale value on save. A
+  // failed read (Anki closed, note gone) keeps the snapshot: editing never
+  // blocks on the network.
   useEffect(() => {
     if (!editing) return;
     setDraftNote(card.note ?? card.contextGloss ?? '');
     setDraftSentence(card.sentence);
     const id = window.setTimeout(() => noteInputRef.current?.focus(), 40);
+    if (card.status === 'saved' && card.noteId != null) {
+      let alive = true;
+      void (async () => {
+        try {
+          const res = (await sendMessage(
+            'CARD_NOTE_FIELDS', { cardId: card.id }, 'background',
+          )) as CardNoteFieldsResponse;
+          // The editor may have closed (or switched rows) while Anki
+          // answered: only a still-open editor for THIS card takes the read.
+          if (!alive || !res?.ok) return;
+          if (res.note !== undefined) setDraftNote(res.note);
+          if (res.sentence) setDraftSentence(res.sentence);
+        } catch {
+          // Snapshot baseline already set above.
+        }
+      })();
+      return () => { alive = false; window.clearTimeout(id); };
+    }
     return () => window.clearTimeout(id);
-  }, [editing, card.id, card.note, card.sentence, card.contextGloss]);
+  }, [editing, card.id, card.note, card.sentence, card.contextGloss, card.status, card.noteId]);
   const run = useCallback(async (
     action: () => Promise<boolean>,
     success: string | (() => string),
