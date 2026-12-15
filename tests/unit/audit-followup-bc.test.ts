@@ -72,7 +72,12 @@ describe('FALLO B — sense from tags, never the first field', () => {
       tags: ['kivara-lingo', 'kivara::lemma::run'],
     }]);
     const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
-    const mapping = { deckName: 'English vocab', modelName: 'Basic', fieldSources: { Word: 'selection', Back: 'manual', Sentence: 'cue' } };
+    // `Notes` has no v2 migration rule, so it stays 'manual' — the genuinely
+    // unmapped-gloss case this test guards (never fall back to field #1).
+    // (Back:'manual' now migrates to bilingual via normalizeAnkiMapping —
+    // bloque 1's repair — so a mapped Back saying «correr» correctly reads
+    // same-sense; the migrated path is covered by the bloque-1 tests.)
+    const mapping = { deckName: 'English vocab', modelName: 'Basic', fieldSources: { Word: 'selection', Notes: 'manual', Sentence: 'cue' } };
     const res = await createCardFromRequest({
       token: 'run', sentence: 'Another phrase.', language: 'en', deck: 'English vocab',
       contextGloss: 'correr',
