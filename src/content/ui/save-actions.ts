@@ -31,6 +31,17 @@ import { savedToastId, showNoticeToast, showSavedToast } from './CardToasts';
 export const CARD_UNDONE_EVENT = 'kivara-card-undone';
 
 /**
+ * Fired when a RETRY creates the note (panel "Retry now", "Retry all", or the
+ * alarm drain) — the mirror of UNDONE. A fresh save already paints through
+ * its own result; a retry runs in another context (the Cards tab, or the
+ * worker), so without this the word stays unpainted on the very subtitle it
+ * was saved from. Carries { token, identityKey } like UNDONE; phrase-level
+ * saves never emit (a scene owns no vocabulary). `reused` results never emit
+ * either: this request did not create the note.
+ */
+export const CARD_SAVED_EVENT = 'kivara-card-saved';
+
+/**
  * Fired when a notice offers "View queue". App opens the panel and the panel
  * listens for this to land on the Cards tab, the one that owns the retry
  * queue — the tab is local state there, so the event is the seam.
@@ -137,12 +148,26 @@ function sceneMediaNotes(media: SceneMedia): string[] {
  * removes the registry row and the interval-cache entry. A failed delete is
  * surfaced with its reason; a successful one drops the overlay's saved mark.
  */
+/** Notes with an undo delete already in flight (double-click guard). */
+const undoInFlight = new Set<number>();
+
+/** Test seam: forget every in-flight undo (module state outlives a test file). */
+export function resetUndoGuardForTests(): void {
+  undoInFlight.clear();
+}
+
 export async function undoSavedNote(
   noteId: number,
   text: string,
   cardId?: string,
   identityKey?: string,
 ): Promise<boolean> {
+  // The toast only closes on success, so its Undo stays live while the delete
+  // runs: a second click must not fire a second delete. The guard releases on
+  // failure (the user retries from the same toast) and on success the note is
+  // gone, so nothing can re-enter.
+  if (undoInFlight.has(noteId)) return false;
+  undoInFlight.add(noteId);
   let res: AnkiDeleteNoteResponse | undefined;
   try {
     res = (await sendMessage(
@@ -154,6 +179,7 @@ export async function undoSavedNote(
     res = { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
   if (res?.ok) {
+    // Success: the note is gone — the guard never needs to release for this id.
     toast(t('queue.undone'), { description: text, duration: 2400 });
     // A lemma can own several notes: when ANOTHER one survives, the word is
     // still saved — the overlay must KEEP its mark, so no event is sent.
@@ -164,6 +190,8 @@ export async function undoSavedNote(
     }
     return true;
   }
+  // Failure: release the guard so the still-open toast can retry the undo.
+  undoInFlight.delete(noteId);
   toast.error(t('queue.undoFailed'), {
     description: res?.error ?? t('popup.anki.down'),
   });

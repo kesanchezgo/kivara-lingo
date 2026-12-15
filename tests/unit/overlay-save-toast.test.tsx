@@ -23,6 +23,7 @@ import {
 } from '../../src/content/ui/card-editor-event';
 import {
   addSceneToNote,
+  resetUndoGuardForTests,
   showCardSaved,
   showCardSaveError,
   undoSavedNote,
@@ -48,6 +49,7 @@ vi.mock('sonner', () => {
 afterEach(() => {
   cleanup();
   vi.mocked(sendMessage).mockReset();
+  resetUndoGuardForTests();
 });
 
 beforeEach(() => {
@@ -119,6 +121,23 @@ describe('saved toast undo', () => {
         'background',
       );
     });
+  });
+
+  // Bloque 4 (auditoría 2026-12-15): a double-click on the toast's Undo fired
+  // two deletes (the notice only closes on success, so the button stays live).
+  it('a double-click on Undo sends ONE delete', async () => {
+    let release: (v: { ok: boolean }) => void = () => {};
+    vi.mocked(sendMessage).mockImplementation(
+      () => new Promise<{ ok: boolean }>((resolve) => { release = resolve; }),
+    );
+    renderSavedToast(42);
+    const btn = undoButton()!;
+    fireEvent.click(btn);
+    fireEvent.click(btn);
+    const deletes = () => vi.mocked(sendMessage).mock.calls
+      .filter(([channel]) => channel === 'ANKI_DELETE_NOTE');
+    await vi.waitFor(() => expect(deletes()).toHaveLength(1));
+    release({ ok: true });
   });
 
   it('surfaces the reason when Undo fails', async () => {

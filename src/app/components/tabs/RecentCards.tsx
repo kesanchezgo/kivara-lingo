@@ -17,7 +17,7 @@ import type {
 import { MAX_CARD_RETRIES, hasAudio, hasFrame, isPending, type CardStatus, type RecentCard } from '../../../shared/cards';
 import { useRecentCards } from './recent-cards-store';
 import { CARD_ERROR_LABEL_KEYS, classifyCardError } from '../../../shared/card-errors';
-import { CARD_UNDONE_EVENT } from '../../../content/ui/save-actions';
+import { CARD_SAVED_EVENT, CARD_UNDONE_EVENT } from '../../../content/ui/save-actions';
 import {
   OPEN_CARD_EDITOR_EVENT,
   clearCardEditorRequest,
@@ -241,6 +241,17 @@ function RecentRow({
     // The retry REUSED an existing note: nothing was sent — say "already".
     // A reused note was NEVER sent: the success line resolves to "already".
     reusedToast.current = !!res?.ok && !!res.reused;
+    // A retry that CREATED the note paints the word saved on the page (the
+    // overlay listens for CARD_SAVED_EVENT, mirror of the undo seam below).
+    // A reused note emits nothing — this request did not create it — and a
+    // phrase-level scene owns no vocabulary to paint.
+    if (res?.ok && !res.reused && !card.phraseLevel) {
+      window.dispatchEvent(
+        new CustomEvent(CARD_SAVED_EVENT, {
+          detail: { token: card.word, identityKey: card.identityKey },
+        }),
+      );
+    }
     if (!res?.ok) toast.error(t('queue.willRetry'), { description: res?.error });
     return !!res?.ok;
   }, () => (reusedToast.current ? t('queue.alreadyInDeck') : t('queue.autoSentOne')), t('recent.failed'));
