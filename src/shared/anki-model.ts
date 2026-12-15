@@ -9,7 +9,7 @@
  */
 
 import type { AnkiMapping } from './types';
-import { autoMapFields } from './anki-field-detect';
+import { autoMapFields, migrateFieldSources } from './anki-field-detect';
 
 export const KIVARA_MODEL_NAME = 'KivaraLingo';
 
@@ -117,11 +117,15 @@ export function buildKivaraModel(): AnkiModelDefinition {
  * 9-field map instead of falling back to { Front, Back }.
  */
 export function normalizeAnkiMapping(mapping: AnkiMapping): AnkiMapping {
+  // One-time repair of mappings saved under older detection rules (a Basic
+  // whose Back stayed 'manual' — the empty-Back bug). Idempotent via
+  // `fieldRulesVersion`; runs on every load/save path through here.
+  const migrated = migrateFieldSources(mapping);
   if (
-    mapping.modelName === KIVARA_MODEL_NAME
-    && Object.keys(mapping.fieldSources ?? {}).length === 0
+    migrated.modelName === KIVARA_MODEL_NAME
+    && Object.keys(migrated.fieldSources ?? {}).length === 0
   ) {
-    return { ...mapping, fieldSources: autoMapFields([...KIVARA_MODEL_FIELDS]) };
+    return { ...migrated, fieldSources: autoMapFields([...KIVARA_MODEL_FIELDS], {}, migrated.modelName) };
   }
-  return mapping;
+  return migrated;
 }

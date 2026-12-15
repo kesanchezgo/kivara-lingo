@@ -6,10 +6,29 @@ describe('detectFieldSource', () => {
     expect(detectFieldSource('Front')).toBe('selection');
   });
 
-  it('maps "Back" to translation', () => {
-    // "Back" doesn't match — it should be 'manual' unless it matches translation
-    // Actually let's check — Back doesn't match any pattern
-    expect(detectFieldSource('Back')).toBe('manual');
+  it('maps "Back"/"Reverso" to bilingual (meaning), never manual/cue', () => {
+    // The 14-empty-Back bug: Basic's Back held the word's meaning, but the
+    // detector left it 'manual' so no gloss ever landed there.
+    expect(detectFieldSource('Back')).toBe('bilingual');
+    expect(detectFieldSource('Reverso')).toBe('bilingual');
+  });
+
+  it('"Extra" maps to bilingual (Cloze meaning field), never cue', () => {
+    expect(detectFieldSource('Extra')).toBe('bilingual');
+  });
+
+  it('"Text"/"Texto" is cloze only on Cloze models', () => {
+    expect(detectFieldSource('Text', 'Cloze')).toBe('cloze');
+    expect(detectFieldSource('Texto', 'Cloze')).toBe('cloze');
+    expect(detectFieldSource('Text', 'Basic')).toBe('manual');
+    expect(detectFieldSource('Text')).toBe('manual');
+  });
+
+  it('"Source"/"Origen" map to source without breaking etymology', () => {
+    expect(detectFieldSource('Source')).toBe('source');
+    expect(detectFieldSource('Origen')).toBe('source');
+    expect(detectFieldSource('Origin')).toBe('source');
+    expect(detectFieldSource('Etymology')).toBe('etymology');
   });
 
   it('maps "word" fields to selection', () => {
@@ -73,7 +92,7 @@ describe('detectFieldSource', () => {
   it('returns "manual" for unknown fields', () => {
     expect(detectFieldSource('Notes')).toBe('manual');
     expect(detectFieldSource('Tags')).toBe('manual');
-    expect(detectFieldSource('Extra info')).toBe('cue'); // 'extra' matches cue pattern
+    expect(detectFieldSource('Extra info')).toBe('bilingual'); // 'extra' = meaning field (v2)
   });
 });
 
@@ -99,7 +118,7 @@ describe('autoMapFields', () => {
     const result = autoMapFields(fields);
     expect(result).toEqual({
       Front: 'selection',
-      Back: 'manual',
+      Back: 'bilingual',
     });
   });
 
@@ -108,6 +127,42 @@ describe('autoMapFields', () => {
     const existing = { Front: 'cue' as const };
     const result = autoMapFields(fields, existing);
     expect(result.Front).toBe('cue'); // user override preserved
-    expect(result.Back).toBe('manual');
+    expect(result.Back).toBe('bilingual');
+  });
+
+  it('autoMapFields threads modelName into cloze detection', () => {
+    const result = autoMapFields(['Text', 'Extra'], {}, 'Cloze');
+    expect(result).toEqual({ Text: 'cloze', Extra: 'bilingual' });
+  });
+});
+
+describe('migrateFieldSources (rules v2)', () => {
+  it('repairs manual Back/Text on an outdated mapping exactly once', async () => {
+    const { migrateFieldSources, FIELD_RULES_VERSION } = await import('../../src/shared/anki-field-detect');
+    const broken = {
+      deckName: 'D', modelName: 'Basic',
+      fieldSources: { Front: 'selection', Back: 'manual', Notes: 'manual' },
+    } as never;
+    const migrated = migrateFieldSources(broken);
+    expect(migrated.fieldSources).toEqual({ Front: 'selection', Back: 'bilingual', Notes: 'manual' });
+    expect(migrated.fieldRulesVersion).toBe(FIELD_RULES_VERSION);
+    // Second pass: same object back, no re-touch (a later manual choice stands).
+    const again = migrateFieldSources({ ...migrated, fieldSources: { ...migrated.fieldSources, Back: 'manual' } });
+    expect(again).toBe(again);
+    expect(again.fieldSources.Back).toBe('manual');
+  });
+
+  it('repairs Text→cloze only on Cloze models', async () => {
+    const { migrateFieldSources } = await import('../../src/shared/anki-field-detect');
+    const cloze = migrateFieldSources({
+      deckName: 'D', modelName: 'Cloze', fieldSources: { Text: 'manual', Extra: 'manual' },
+    } as never);
+    // NEW_IN_V2 (prototype contract) repairs Text→cloze here; Extra is not
+    // in the v2 repair list, so a manual Extra stands until re-detection.
+    expect(cloze.fieldSources).toEqual({ Text: 'cloze', Extra: 'manual' });
+    const basic = migrateFieldSources({
+      deckName: 'D', modelName: 'Basic', fieldSources: { Text: 'manual' },
+    } as never);
+    expect(basic.fieldSources.Text).toBe('manual');
   });
 });

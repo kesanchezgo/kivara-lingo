@@ -14,6 +14,7 @@ import { ankiConnect, dataUrlToBase64, AnkiConnectError, type AnkiNoteInfo } fro
 import { ensureKivaraModel } from './anki-model';
 import { KIVARA_MODEL_NAME, normalizeAnkiMapping } from '../shared/anki-model';
 import { buildExactNoteQuery, buildIdentityNoteQuery } from '../shared/anki-search';
+import { isClozeModelName } from '../shared/anki-field-detect';
 import { lemmaTag, senseTag, classifySense, isPhraseLevelSave, normalizeContextGloss } from '../shared/word-identity';
 import { htmlToPlain } from '../shared/anki-text';
 import {
@@ -193,20 +194,24 @@ function requestKind(request: CreateCardRequest): CreateCardKind {
 /**
  * Cloze field. Uses the caller's text when present, otherwise wraps the first
  * occurrence of the token inside the escaped sentence — markup is ours, all
- * text is escaped first.
+ * text is escaped first. On a real Cloze model the wrap is Anki deletion
+ * syntax `{{c1::…}}` (a `<b>` creates no gap and Anki rejects the note);
+ * anywhere else `cloze` is just highlighting, so `<b>` stays.
  */
-function clozeHtml(request: CreateCardRequest): string {
+function clozeHtml(request: CreateCardRequest, modelName?: string): string {
   if (request.cloze?.trim()) return escapeHtml(request.cloze);
   const sentence = request.sentence ?? '';
   const token = request.token ?? '';
   if (!token) return escapeHtml(sentence);
   const idx = sentence.toLowerCase().indexOf(token.toLowerCase());
   if (idx < 0) return escapeHtml(sentence);
+  const open = isClozeModelName(modelName) ? '{{c1::' : '<b>';
+  const close = isClozeModelName(modelName) ? '}}' : '</b>';
   return [
     escapeHtml(sentence.slice(0, idx)),
-    '<b>',
+    open,
     escapeHtml(sentence.slice(idx, idx + token.length)),
-    '</b>',
+    close,
     escapeHtml(sentence.slice(idx + token.length)),
   ].join('');
 }
@@ -274,7 +279,7 @@ function resolveField(field: string, source: FieldSource, ctx: ResolveContext): 
         .join('<br>');
     }
     case 'cloze':
-      return clozeHtml(ctx.request);
+      return clozeHtml(ctx.request, ctx.mapping?.modelName);
     case 'source': {
       const origin = originLabel(cardSourceFromMedia(ctx.request.media));
       return escField(origin);

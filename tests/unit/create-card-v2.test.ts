@@ -184,6 +184,33 @@ describe('CREATE_CARD v2 payload', () => {
     expect(note.fields.Origin).toBe('Game of Thrones · S1 E2 · HBO Max');
   });
 
+  // Bloque 1 §3: on a real Cloze model the gap must be Anki syntax
+  // `{{c1::word}}` — `<b>word</b>` creates NO deletion and Anki rejects
+  // cloze notes without a gap. Non-Cloze models keep `<b>` highlighting.
+  it('on a Cloze model, the cloze field carries {{c1::…}} syntax', async () => {
+    const m = setupMocks();
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const clozeMapping = {
+      ankiUrl: 'http://127.0.0.1:8765',
+      deckName: 'English vocabulary',
+      modelName: 'Cloze',
+      fieldSources: { Text: 'cloze', Extra: 'bilingual' },
+    };
+    await createCardFromRequest({
+      token: 'sane',
+      sentence: 'It keeps her sane.',
+      kind: 'cloze',
+      lang: 'en',
+      deck: 'English vocabulary',
+    }, clozeMapping as never, undefined as never);
+
+    const note = (m.addNote.mock.calls as unknown as Array<[{
+      fields: Record<string, string>;
+    }]>)[0][0];
+    expect(note.fields.Text).toContain('{{c1::sane}}');
+    expect(note.fields.Text).not.toContain('<b>sane</b>');
+  });
+
   it('infers expression for a multi-word token and honours an explicit cloze', async () => {
     const m = setupMocks();
     const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
