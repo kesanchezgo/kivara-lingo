@@ -4237,5 +4237,37 @@
     "bilingual": "hágalo usted mismo (bricolaje)",
     "monolingual": "Do it yourself.",
     "level": "B1"
+  },
+  "am": {
+    "token": "am",
+    "type": "word",
+    "translation": "de la mañana",
+    "bilingual": "de la mañana (a.m.)",
+    "monolingual": "Before noon (ante meridiem).",
+    "level": "A1"
+  },
+  "pm": {
+    "token": "pm",
+    "type": "word",
+    "translation": "de la tarde/noche",
+    "bilingual": "de la tarde o la noche (p.m.)",
+    "monolingual": "After noon (post meridiem).",
+    "level": "A1"
+  },
+  "usa": {
+    "token": "usa",
+    "type": "word",
+    "translation": "Estados Unidos",
+    "bilingual": "Estados Unidos de América",
+    "monolingual": "The United States of America.",
+    "level": "A2"
+  },
+  "us": {
+    "token": "us",
+    "type": "word",
+    "translation": "Estados Unidos / nosotros",
+    "bilingual": "Estados Unidos; nosotros (pronombre)",
+    "monolingual": "The United States; or the objective form of we.",
+    "level": "A1"
   }
 }
