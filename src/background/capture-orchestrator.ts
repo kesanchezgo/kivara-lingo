@@ -36,7 +36,8 @@ import { enrichWithAi, getAiSettings, getResolvedNativeLang } from './ai-enrich'
 import { generateTtsAudio } from './tts';
 import { getMissingPhonetic } from './phonetic-augment';
 import { runEnrichment } from './enrichment/orchestrator';
-import { formatFrequencyBand, pickFrequencyWinner } from '../shared/frequency';
+import { formatFrequencyBand, formatRankBand, pickFrequencyWinner } from '../shared/frequency';
+import { frequency, hasFrequencyList } from '../shared/study/frequency';
 import { getVipSettings, loadTranslateTargetLang } from './vip-settings';
 import { computeCueWindow, shouldFallbackToTts, waitForCueTailMs } from './cue-window';
 import { fetchMediaWithLimits, mediaExtFor } from '../shared/net-guard';
@@ -547,7 +548,7 @@ async function findExistingByWord(
     // MULTIPLE MATCHES: prefer the note whose own sense tag equals the
     // contextual gloss, then the one carrying this exact sentence, and only
     // then Anki's own ordering (found[0]).
-    const wantedSense = request.contextGloss
+    const wantedSense = request.contextGloss && isLexicalGloss(request.contextGloss)
       ? senseTag(request.contextGloss) : null;
     if (wantedSense) {
       const senseHit = infos.find((n) => n.noteId != null
@@ -791,7 +792,8 @@ export async function createCardFromRequest(
   const phraseSave = request.phraseLevel ?? isPhraseLevelSave(request.token);
   const extraTags = phraseSave ? [] : [
     ...(identityKeyValue ? [lemmaTag(identityKeyValue)] : []),
-    ...(normalizeContextGloss(request.contextGloss) ? [senseTag(normalizeContextGloss(request.contextGloss)!)] : []),
+    ...(normalizeContextGloss(request.contextGloss) && isLexicalGloss(request.contextGloss)
+      ? [senseTag(normalizeContextGloss(request.contextGloss)!)] : []),
     ...(request.pos ? [`kivara::pos::${request.pos.trim().toLowerCase().replace(/\s+/g, '-')}`] : []),
   ];
   const tags = extraTags.length
@@ -1036,7 +1038,10 @@ export async function createCardFromRequest(
   // La segunda línea que el usuario ya vio en pantalla llega como
   // `contextGloss` cuando no es un gloss léxico (una frase entera de Netflix).
   // Es mejor traducción de la frase que dejar el campo vacío o inventar.
-  if (!ctx.sentenceTranslation && !isLexicalGloss(request.contextGloss)) {
+  // Phrase saves only: on a WORD card a non-lexical contextGloss is the AI's
+  // long contextual definition (its own `ai-definition` lane) — letting it
+  //Posit as the sentence translation polluted the translation field.
+  if (phraseSave && !ctx.sentenceTranslation && !isLexicalGloss(request.contextGloss)) {
     ctx.sentenceTranslation = usable(request.contextGloss);
   }
   // (The visible-sentence fallback into `bilingual` for phrase saves in
@@ -1112,12 +1117,20 @@ export async function createCardFromRequest(
       if (!ctx.translation && lexicalTranslations.length > 0) {
         ctx.translation = lexicalTranslations[0];
       }
-      if (!ctx.bilingual && lexicalTranslations.length > 0) {
-        // Keep multiple clean meanings in the Anki `bilingual` field. The
-        // first item is ranked for the subtitle context, but alternate
-        // meanings are valuable for learners and prevent overfitting the card
-        // to one sentence.
-        ctx.bilingual = lexicalTranslations.slice(0, 8).join(' · ');
+      if (lexicalTranslations.length > 0) {
+        // The contextual gloss (when valid) HEADS the list — it is the sense
+        // of this scene — followed by the enriched meanings, deduped
+        // case-insensitively, capped at 8. Pre-filling `ctx.bilingual` with
+        // the contextual gloss alone used to make this block skip entirely
+        // (`!ctx.bilingual` false), silently discarding every VIP sense.
+        const primary = isLexicalGloss(ctx.bilingual) ? usable(ctx.bilingual) : '';
+        const merged = [
+          ...(primary ? [primary] : []),
+          ...lexicalTranslations.filter(
+            (text) => text.toLowerCase() !== primary.toLowerCase(),
+          ),
+        ];
+        ctx.bilingual = merged.slice(0, 8).join(' · ');
       }
       if (enriched.vip.frequencyEvidence?.length) {
         // One learner-facing band wins: spoken Longman > written Longman >
@@ -1141,6 +1154,23 @@ export async function createCardFromRequest(
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'enrichment';
     warnings.push(t('capture.enrichmentPartial', { reason }));
+  }
+  // Frequency fallback: when the enrichment chain produced no band, the
+  // local subtitle-frequency table (F5) still knows this lemma — the same
+  // ranks the popover's FrequencyBadge shows. `peek` first (already loaded:
+  // zero cost); otherwise load once here — the save is already paying for
+  // the enrichment round-trips, and the list is then cached for the session.
+  if (!ctx.frequency && !phraseSave) {
+    try {
+      const lemma = identityKeyValue || usable(request.token).toLowerCase();
+      if (lemma && hasFrequencyList(lang)) {
+        const ranks = frequency.peek(lang) ?? (await frequency.get(lang));
+        const rank = ranks?.rankOf(lemma) ?? null;
+        if (rank != null) ctx.frequency = formatRankBand(rank);
+      }
+    } catch {
+      // Best-effort band: an empty frequency field beats a failed save.
+    }
   }
   // Verificado en vivo (Netflix, 2026-12-15): en un modelo sin campo
   // `translation`/`translate` (Basic/QA), la traducción de la frase que el
