@@ -1787,18 +1787,27 @@ export function alignNativeLines(
     }
   });
   const lines: (string | null)[] = cues.map(() => null);
+  /** Solapamiento con el que se escribió cada fila: una nativa no pisa a otra
+   *  de mayor solapamiento (dos nativas pueden cubrir la misma fila cuando la
+   *  fuente agrupa dos frases en una). */
+  const assigned = cues.map(() => 0);
+  const assign = (row: number, text: string, overlap: number): void => {
+    if (overlap < assigned[row]) return;
+    assigned[row] = overlap;
+    lines[row] = text;
+  };
   for (const [nativeIndex, covered] of rowsByNative) {
     const text = native[nativeIndex].text;
     const rowCount = covered.length;
     if (rowCount === 1) {
-      lines[covered[0].row] = text;
+      assign(covered[0].row, text, covered[0].overlap);
       continue;
     }
     const parts = text.split(/\r?\n/).filter((line) => line.trim().length > 0);
     if (parts.length === rowCount) {
       // Una línea por fila, en el orden en que aparecen.
-      covered.forEach(({ row }, position) => {
-        lines[row] = parts[position];
+      covered.forEach(({ row, overlap }, position) => {
+        assign(row, parts[position], overlap);
       });
       continue;
     }
@@ -1810,8 +1819,8 @@ export function alignNativeLines(
       // «- Es mi primer día. ¿Me desea suerte?» son dos (filas 2 y 3).
       const sentenceParts = parts.flatMap(splitSentences);
       if (sentenceParts.length === rowCount) {
-        covered.forEach(({ row }, position) => {
-          lines[row] = sentenceParts[position];
+        covered.forEach(({ row, overlap }, position) => {
+          assign(row, sentenceParts[position], overlap);
         });
         continue;
       }
@@ -1828,11 +1837,11 @@ export function alignNativeLines(
             : Math.round((weights[position] / total) * rowCount);
           const take = Math.max(1, Math.min(remainingRows - remainingLines, ideal));
           for (let k = 0; k < take && rowCursor < rowCount; k += 1, rowCursor += 1) {
-            lines[covered[rowCursor].row] = part;
+            assign(covered[rowCursor].row, part, covered[rowCursor].overlap);
           }
         });
         while (rowCursor < rowCount) {
-          lines[covered[rowCursor].row] = sentenceParts[sentenceParts.length - 1];
+          assign(covered[rowCursor].row, sentenceParts[sentenceParts.length - 1], covered[rowCursor].overlap);
           rowCursor += 1;
         }
         continue;
@@ -1843,8 +1852,8 @@ export function alignNativeLines(
       // Una sola línea para varias filas: se trocea por frases si coinciden.
       const sentences = splitSentences(parts[0]);
       if (sentences.length === rowCount) {
-        covered.forEach(({ row }, position) => {
-          lines[row] = sentences[position];
+        covered.forEach(({ row, overlap }, position) => {
+          assign(row, sentences[position], overlap);
         });
         continue;
       }
@@ -1855,7 +1864,7 @@ export function alignNativeLines(
     for (const candidate of covered) {
       if (candidate.overlap > winner.overlap) winner = candidate;
     }
-    lines[winner.row] = text;
+    assign(winner.row, text, winner.overlap);
   }
   return lines;
 }
