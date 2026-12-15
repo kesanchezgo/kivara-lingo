@@ -2352,6 +2352,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         episodeIndex?: number,
         /** Part of speech from sentence shape (kivara::pos::*), when known. */
         pos?: string,
+        /** Provenance of contextGloss (see CreateCardRequest). */
+        contextGlossSource?: 'contextual' | 'local-default',
+        /** Canonical lemma key from the rail surfaces (EpisodeWords/popover). */
+        explicitIdentityKey?: string,
       ): Promise<CreateCardResponse> => {
       if (!enabled) return { ok: false, error: 'disabled' };
       const tokenValue = token?.trim() || sentence.trim();
@@ -2478,9 +2482,13 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           kind,
           lang,
           // PHRASE-LEVEL saves own their note: no word identity travels.
-          identityKey: phraseLevel ? undefined : identity.key,
+          // An explicit rail identity (canonical lemma from EpisodeWords /
+          // the popover token) wins over the locally derived one — same
+          // lemma, same dedupe; the surface travels for the OR query.
+          identityKey: phraseLevel ? undefined : (explicitIdentityKey ?? identity.key),
           surface: phraseLevel ? undefined : identity.surface,
           contextGloss: normalizeContextGloss(contextGloss),
+          contextGlossSource,
           pos: phraseLevel ? undefined : pos,
           sentenceTranslation: (pre?.sentenceTranslation ?? sentenceTranslation)?.trim() || undefined,
           forceNewSense: forceNewSense || undefined,
@@ -2795,8 +2803,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             mode={mode}
             peek={peekActive}
             saveRequestKey={saveTick}
-            onSaveCard={(token, sentence, lineIndex, gloss, native, phrase, pos) =>
-              handleSaveCard(token, sentence, lineIndex, gloss, native, undefined, phrase, undefined, undefined, pos)}
+            onSaveCard={(token, sentence, lineIndex, gloss, native, phrase, pos, glossSource) =>
+              handleSaveCard(token, sentence, lineIndex, gloss, native, undefined, phrase, undefined, undefined, pos, glossSource)}
             onReplaySlow={studyPlayback.replaySlow}
             onSeeInAnki={handleSeeInAnki}
             hideCornerBadges={ownedBar}
@@ -3191,7 +3199,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onTranslationChange={(next) => setStudy((prev) => ({ ...prev, translation: next }))}
               listenFirst={study.listenFirst}
               peekActive={peekActive}
-              onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine) => {
+              onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine, glossSource, railIdentityKey) => {
                 // Word path: phrase-level only above four words. Phrase-level
                 // saves carry no gloss — no sense identity. The rail passes
                 // the gloss its card showed, the episode index of the word's
@@ -3203,7 +3211,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                     ?? resolveContextGloss(word, sentence, cueLanguageRef.current)
                       .then(({ gloss: g }) => g);
                 void Promise.resolve(gloss).then((g) =>
-                  handleSaveCard(word, sentence, undefined, g, nativeLine, undefined, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence)));
+                  handleSaveCard(word, sentence, undefined, g, nativeLine, undefined, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence), glossSource ?? (shownGloss ? 'contextual' : 'local-default'), railIdentityKey));
               }}
               onSeeInAnki={handleSeeInAnki}
               onAddContext={handleAddContext}

@@ -140,6 +140,7 @@ export interface SubtitleOverlayProps {
     sentenceTranslation?: string,
     phraseLevel?: boolean,
     pos?: string,
+    contextGlossSource?: 'contextual' | 'local-default',
   ) => Promise<CreateCardResponse>;
   /** Replay the current cue at the slow rate (App owns the controller). */
   onReplaySlow?: () => void;
@@ -1103,6 +1104,7 @@ export function SubtitleOverlay({
     lineIndex?: number,
     contextGloss?: string,
     savePath: PhraseSavePath = 'word',
+    glossSource?: 'contextual' | 'local-default',
   ) => {
     if (capturing) return; // one card at a time
     // The frame must contain the video + its subtitle only: close the card
@@ -1122,10 +1124,13 @@ export function SubtitleOverlay({
       : await resolveContextGloss(token, targetSentence, cueLanguage);
     const gloss = contextGloss ?? resolved?.gloss;
     const pos = phrase ? undefined : resolved?.pos;
+    // A gloss resolved HERE (shortcut/selection) is local-default; only the
+    // popover's own save (glossSource passed in) can claim 'contextual'.
+    const contextGlossSource = glossSource ?? (resolved ? 'local-default' : undefined);
     const visibleSentenceTranslation = nativeLine.trim() && nativeLine.trim() !== targetSentence.trim()
       ? nativeLine.trim()
       : undefined;
-    void onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase, pos).then((result) => {
+    void onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase, pos, contextGlossSource).then((result) => {
       // A phrase-level save is a SCENE: it owns no vocabulary, so no token
       // gets the green saved mark from it.
       if (result?.ok && !phrase) {
@@ -1796,9 +1801,9 @@ export function SubtitleOverlay({
                           });
                           setHoveredKey(null);
                         }}
-                        onSave={(e, value, gloss) => {
+                        onSave={(e, value, gloss, glossSource) => {
                           e.stopPropagation();
-                          void handleSaveToken(value, lineForToken(i), gloss, 'word');
+                          void handleSaveToken(value, lineForToken(i), gloss, 'word', glossSource);
                         }}
                         onSeeInAnki={onSeeInAnki
                           ? (e) => { e.stopPropagation(); onSeeInAnki(tok.key); }

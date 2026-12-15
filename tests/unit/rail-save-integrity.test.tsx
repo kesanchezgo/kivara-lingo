@@ -98,6 +98,29 @@ function token(container: HTMLElement, text: string): HTMLElement {
 
 afterEach(() => cleanup());
 
+describe('fallbackResolve richest wave (bloque 2 §3)', () => {
+  it('remote translation folds onto the local entry; localEntry lane preserved by caller', async () => {
+    const { richestEntryFromWaves } = await import('../../src/content/ui/WordPopover');
+    const local = { token: 'run', type: 'word', translation: 'correr', phonetic: '/rʌn/' } as never;
+    const rich = richestEntryFromWaves([
+      { stage: 'local', entry: local },
+      { stage: 'remote', translation: 'dirigir', provider: 'x', cached: true },
+    ] as never);
+    expect(rich?.translation).toBe('dirigir');
+    expect(rich?.phonetic).toBe('/rʌn/');
+  });
+
+  it('a full remote entry wins over the local one', async () => {
+    const { richestEntryFromWaves } = await import('../../src/content/ui/WordPopover');
+    const remoteEntry = { token: 'run', type: 'word', translation: 'dirigir', bilingual: 'dirigir · gestionar' } as never;
+    const rich = richestEntryFromWaves([
+      { stage: 'local', entry: { token: 'run', type: 'word', translation: 'correr' } as never },
+      { stage: 'remote', translation: 'dirigir', provider: 'x', cached: false, entry: remoteEntry },
+    ] as never);
+    expect(rich).toBe(remoteEntry);
+  });
+});
+
 describe('audio anchor decision (bug 3)', () => {
   it('captureLive line without saved scene DOES run ensureSubtitleAudioReady', async () => {
     const { shouldEnsureLiveAudioAnchor } = await import('../../src/content/ui/save-scene');

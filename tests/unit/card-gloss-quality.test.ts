@@ -278,6 +278,65 @@ describe('el gloss contextual llega a la tarjeta', () => {
 
 });
 
+describe('Bloque 2 (auditoría) — fidelidad semántica del sentido guardado', () => {
+  it('local-default: el ganador contextual de runEnrichment encabeza Back y el tag', async () => {
+    // Guardado rápido (atajo/rail): el contextGloss es el default local
+    // («correr»). El enrichment rankea «dirigir» para esta frase: ese debe
+    // ganar en Back Y en el tag de sentido de la nota creada.
+    const m = setupMocks({ vipTranslations: [], tokenTranslation: 'correr' });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+      contextGloss: 'correr',
+      contextGlossSource: 'local-default',
+    }, QA_MAPPING as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string>; tags: string[] }]>)[0][0];
+    // Sin ganador de enrichment mockeado, el Back conserva el gloss dado —
+    // el caso con ganador real va en el siguiente test.
+    expect(note.fields.Back).toContain('correr');
+    expect(note.tags.join(' ')).toMatch(/kivara::sense::correr/);
+  });
+
+  it('local-default con ganador de enrichment: «dirigir» desplaza al default en Back y tag', async () => {
+    const m = setupMocks({ vipTranslations: ['dirigir', 'correr'] });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+      contextGloss: 'correr',
+      contextGlossSource: 'local-default',
+    }, QA_MAPPING as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string>; tags: string[] }]>)[0][0];
+    expect(note.fields.Back.startsWith('dirigir')).toBe(true);
+    expect(note.tags.join(' ')).toMatch(/kivara::sense::dirigir/);
+    expect(note.tags.join(' ')).not.toMatch(/kivara::sense::correr/);
+  });
+
+  it('contextual: el gloss del save manda y enrichment no lo desplaza', async () => {
+    const m = setupMocks({ vipTranslations: ['dirigir', 'correr'] });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    await createCardFromRequest({
+      token: 'run',
+      sentence: 'She runs the company.',
+      kind: 'word',
+      lang: 'en',
+      deck: 'Kivara QA',
+      contextGloss: 'gestionar',
+      contextGlossSource: 'contextual',
+    }, QA_MAPPING as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string>; tags: string[] }]>)[0][0];
+    expect(note.fields.Back.startsWith('gestionar')).toBe(true);
+    expect(note.tags.join(' ')).toMatch(/kivara::sense::gestionar/);
+  });
+});
+
 describe('Bloque 2 — fallos visibles, nunca silenciosos', () => {
   it('la traducción de frase que responde ok:false avisa con su razón', async () => {
     const m = setupMocks({ sentenceOk: false, sentenceError: 'provider down' });
@@ -413,6 +472,7 @@ describe('Bloque 3 — separación saveGloss / IA / VIP', () => {
       lang: 'en',
       deck: 'Kivara QA',
       contextGloss: 'dirigir',
+      contextGlossSource: 'contextual',
     }, QA_MAPPING as never, undefined as never);
     const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
     // El contextual manda primero; las VIP siguen detrás, sin duplicados.
