@@ -379,26 +379,36 @@ export const ankiConnect = {
     return invoke<string | null>('createModel', { ...model, isCloze: model.isCloze ?? false }, { url, apiKey, allowFallbackRetry: false });
   },
 
-  /** Read a model's card templates (repair check in ensureKivaraModel). */
+  /**
+   * Read a model's card templates (repair check in ensureKivaraModel).
+   * REAL AnkiConnect v6 shape: an OBJECT keyed by template name —
+   * `{ "Card 1": { Front, Back } }` — NOT an array. (Verified against the
+   * live add-on; an array-typed client here throws on `.find`.)
+   */
   async modelTemplates(
     modelName: string,
     url?: string,
     apiKey?: string,
-  ): Promise<Array<{ Name: string; Front: string; Back: string }>> {
-    return invoke<Array<{ Name: string; Front: string; Back: string }>>(
+  ): Promise<Record<string, { Front: string; Back: string }>> {
+    return invoke<Record<string, { Front: string; Back: string }>>(
       'modelTemplates', { modelName }, { url, apiKey, allowFallbackRetry: false },
     );
   },
 
-  /** Replace a model's card templates (the nested-`<img>` repair). */
+  /**
+   * Replace a model's card templates (the nested-`<img>` repair).
+   * REAL v6 param shape: `{ model: { name, templates: Record<name, tpl> } }`
+   * — the key is `templates` and the value an OBJECT keyed by template
+   * name, NOT a `cardTemplates` array (that is `createModel`'s shape).
+   */
   async updateModelTemplates(
     modelName: string,
-    templates: Array<{ Name: string; Front: string; Back: string }>,
+    templates: Record<string, { Front: string; Back: string }>,
     url?: string,
     apiKey?: string,
   ): Promise<null> {
     return invoke<null>(
-      'updateModelTemplates', { model: { name: modelName, cardTemplates: templates } },
+      'updateModelTemplates', { model: { name: modelName, templates } },
       { url, apiKey, allowFallbackRetry: false },
     );
   },

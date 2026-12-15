@@ -40,12 +40,16 @@ describe('P1b — template aligned with CardPreview (bloque 2)', () => {
     expect(front).not.toContain('sentence audio');
   });
 
-  it('Back order: header, bilingual first, monolingual, picture, context block', async () => {
+  it('Back order: FrontSide first (no repeated header), bilingual, monolingual, picture, context', async () => {
     const { buildKivaraModel } = await import('../../src/shared/anki-model');
     const back = buildKivaraModel().cardTemplates[0]?.Back ?? '';
     const idx = (s: string) => back.indexOf(s);
-    expect(idx('{{word}}')).toBeGreaterThan(-1);
-    expect(idx('{{#bilingual}}')).toBeGreaterThan(idx('{{word}}'));
+    // {{FrontSide}} already renders the whole Front (word+phonetic+word
+    // audio): repeating the header would duplicate word/IPA and play the
+    // word MP3 twice on flip.
+    expect(back.startsWith('{{FrontSide}}<hr id="answer">')).toBe(true);
+    expect(back).not.toContain('{{FrontSide}}<hr id="answer">{{word}}');
+    expect(idx('{{#bilingual}}')).toBeGreaterThan(-1);
     expect(idx('{{#monolingual}}')).toBeGreaterThan(idx('{{#bilingual}}'));
     expect(idx('{{#picture}}')).toBeGreaterThan(idx('{{#monolingual}}'));
     expect(idx('{{sentence}}')).toBeGreaterThan(idx('{{#picture}}'));
@@ -67,7 +71,8 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
 
   function modelMocks(existingBack: string | null) {
     const modelNames = vi.fn(async () => (existingBack == null ? [] : ['KivaraLingo']));
-    const modelTemplates = vi.fn(async () => (existingBack == null ? [] : [{ Name: 'Card 1', Front: '{{word}}', Back: existingBack }]));
+    // Real AnkiConnect v6 shape: an OBJECT keyed by template name.
+    const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: '{{word}}', Back: existingBack } }));
     const updateModelTemplates = vi.fn(async () => null);
     const updateModelStyling = vi.fn(async () => null);
     const createModel = vi.fn(async () => null);
@@ -84,12 +89,27 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
     expect(res).toEqual({ ok: true, created: false });
     expect(m.updateModelTemplates).toHaveBeenCalledTimes(1);
     expect(m.updateModelStyling).toHaveBeenCalledTimes(1);
-    const written = (m.updateModelTemplates.mock.calls[0] as unknown as [string, Array<{ Name: string; Back: string }>])[1];
-    expect(written[0]?.Back).not.toContain('src="{{picture}}"');
+    // v6 write shape: templates as an OBJECT keyed by template name.
+    const written = (m.updateModelTemplates.mock.calls[0] as unknown as [
+      string, Record<string, { Front: string; Back: string }>,
+    ])[1];
+    expect(written['Card 1']?.Back).not.toContain('src="{{picture}}"');
+  });
+
+  it('repairs a model installed by the double-header build (a8b24eb)', async () => {
+    const m = modelMocks('{{FrontSide}}<hr id="answer">{{word}}{{#phonetic}}x{{/phonetic}}');
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    const res = await ensureKivaraModel('http://127.0.0.1:8765');
+    expect(res).toEqual({ ok: true, created: false });
+    expect(m.updateModelTemplates).toHaveBeenCalledTimes(1);
+    const written = (m.updateModelTemplates.mock.calls[0] as unknown as [
+      string, Record<string, { Front: string; Back: string }>,
+    ])[1];
+    expect(written['Card 1']?.Back).not.toContain('{{FrontSide}}<hr id="answer">{{word}}');
   });
 
   it('leaves a healthy installed model untouched', async () => {
-    const m = modelMocks('{{FrontSide}}<hr>{{#picture}}<br>{{picture}}{{/picture}}');
+    const m = modelMocks('{{FrontSide}}<hr id="answer">{{#picture}}<br>{{picture}}{{/picture}}');
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });

@@ -5,7 +5,7 @@
  * — one definition, no diverging copies.
  */
 import { ankiConnect } from './anki-connect';
-import { buildKivaraModel, hasBrokenPictureTemplate, KIVARA_MODEL_NAME } from '../shared/anki-model';
+import { buildKivaraModel, needsKivaraTemplateRepair, KIVARA_MODEL_NAME } from '../shared/anki-model';
 
 export interface EnsureModelResponse {
   ok: boolean;
@@ -19,15 +19,20 @@ export async function ensureKivaraModel(url?: string, apiKey?: string): Promise<
     const names = await ankiConnect.modelNames(url, apiKey);
     if (names.includes(KIVARA_MODEL_NAME)) {
       // Repair-in-place: a model installed by an older build may carry the
-      // nested-`<img src="{{picture}}">` bug (broken picture markup on every
-      // review). Rewrite templates + CSS from the canonical definition —
-      // notes are untouched, only the model definition changes.
+      // nested-`<img src="{{picture}}">` bug, or the double-header variant.
+      // Rewrite templates + CSS from the canonical definition — notes are
+      // untouched, only the model definition changes. `modelTemplates`
+      // returns an OBJECT keyed by template name (real v6 shape).
       try {
         const templates = await ankiConnect.modelTemplates(KIVARA_MODEL_NAME, url, apiKey);
-        const broken = templates.find((tpl) => hasBrokenPictureTemplate(tpl.Back ?? ''));
+        const broken = Object.values(templates ?? {}).some(
+          (tpl) => needsKivaraTemplateRepair(tpl?.Back ?? ''),
+        );
         if (broken) {
           const canonical = buildKivaraModel();
-          await ankiConnect.updateModelTemplates(KIVARA_MODEL_NAME, canonical.cardTemplates, url, apiKey);
+          const byName: Record<string, { Front: string; Back: string }> = {};
+          for (const tpl of canonical.cardTemplates) byName[tpl.Name] = { Front: tpl.Front, Back: tpl.Back };
+          await ankiConnect.updateModelTemplates(KIVARA_MODEL_NAME, byName, url, apiKey);
           await ankiConnect.updateModelStyling(KIVARA_MODEL_NAME, canonical.css, url, apiKey);
         }
       } catch {
