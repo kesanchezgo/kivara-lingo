@@ -333,7 +333,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
       }
       return true;
     });
-  }, [ankiFields, fieldFilter, onlyUnmapped, mapping.fieldSources]);
+  }, [ankiFields, fieldFilter, onlyUnmapped, mapping.fieldSources, mapping.modelName]);
 
   const connError = conn === 'error'
     ? (pingCode ? t(PING_ERROR_LABEL_KEY[pingCode]) : pingError ?? t('cards.ankiUnknown'))
