@@ -40,7 +40,7 @@ import { buildCardTags, cardSourceFromMedia, newCardId } from '../../shared/card
 import { buildIdentityNoteQuery } from '../../shared/anki-search';
 import { wordIdentity, isPhraseLevelSave, normalizeContextGloss } from '../../shared/word-identity';
 import { createSaveGate } from './save-gate';
-import { applySavedScene, captureAnchor, episodeLineScene, sceneIdentity, sceneSurface, type SubtitleAudioAnchor } from './save-scene';
+import { applySavedScene, captureAnchor, episodeLineScene, sceneIdentity, sceneSurface, shouldEnsureLiveAudioAnchor, type SubtitleAudioAnchor } from './save-scene';
 import { normalizeAnkiMapping } from '../../shared/anki-model';
 import { resolvePlayerRoot, shouldRenderFloatingStudyBar, shouldUseOwnedPlayerBar, useNativeBarSlot } from './native-bar-slot';
 import { bridgeSelector } from './player-controls';
@@ -2445,9 +2445,15 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               : 'live';
         setCaptureView((v) => (v ? { ...v, audio } : v));
 
-        const audioAnchor = effectivePre
-          ? { videoTimeAtSave: effectivePre.videoTimeAtSave ?? 0, videoPausedAtSave: effectivePre.videoPausedAtSave ?? true }
-          : await ensureSubtitleAudioReady();
+        // A rail line INSIDE its window (captureLive, no saved scene) takes
+        // the live path exactly like an overlay save; only a saved scene or
+        // an out-of-window line keeps the static anchor.
+        const audioAnchor = shouldEnsureLiveAudioAnchor({
+          hasSavedScene: pre != null,
+          captureLive: lineScene ? lineScene.captureLive : null,
+        })
+          ? await ensureSubtitleAudioReady()
+          : { videoTimeAtSave: effectivePre?.videoTimeAtSave ?? 0, videoPausedAtSave: effectivePre?.videoPausedAtSave ?? true };
 
         const lang = cueLanguageRef.current;
         const activeDeck = ankiMapping.decks?.[lang] ?? ankiMapping.deckName;

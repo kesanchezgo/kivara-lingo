@@ -101,6 +101,26 @@ export function episodeLineScene(
   };
 }
 
+/**
+ * Should the save run `ensureSubtitleAudioReady()` (advance/replay the live
+ * line so its audio completes) instead of taking a static anchor?
+ *   - A SAVED scene (`pre`) already owns its window: never.
+ *   - An explicit rail line OUTSIDE the playhead window: never — replaying
+ *     would advance the video away from another scene.
+ *   - An explicit rail line INSIDE its window (`captureLive`) with no
+ *     saved scene: YES, exactly like an overlay save — the line is playing
+ *     now, so completing its audio is correct.
+ *   - No explicit scene at all (overlay path): yes.
+ */
+export function shouldEnsureLiveAudioAnchor(opts: {
+  hasSavedScene: boolean;
+  captureLive: boolean | null;
+}): boolean {
+  if (opts.hasSavedScene) return false;
+  if (opts.captureLive === false) return false;
+  return true;
+}
+
 /** One anchor instant: video time, paused state and wall clock taken together. */
 export interface SubtitleAudioAnchor {
   videoTimeAtSave?: number;
