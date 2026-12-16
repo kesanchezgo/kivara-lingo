@@ -28,12 +28,31 @@ describe('"am" es el verbo be, no la hora', () => {
     expect(t!.lemma ?? t!.key).toBe('be');
   });
 
-  it('"Wake up at 7 a.m." → hora de la mañana, un token', () => {
+  it('"Wake up at 7 a.m." → hora de la mañana, un token con clave punteada', () => {
     const t = tok('Wake up at 7 a.m.', 'a.m.');
     expect(t).toBeTruthy();
-    expect(t!.key).toBe('am');
+    expect(t!.key).toBe('a.m.');
     const lk = lookupDictionary('a.m.', 'en');
     expect(lk?.translation ?? '').toMatch(/mañana/i);
+  });
+
+  // Cadena completa tokenize → tok.key → lookupDictionary(tok.key), la misma
+  // que recorren SubtitleOverlay/TranscriptRail al pasar lookupToken={tok.key}.
+  it('"It was 8 a.m. yesterday." → known y lookup por clave da la hora', () => {
+    const t = tok('It was 8 a.m. yesterday.', 'a.m.');
+    expect(t).toBeTruthy();
+    expect(t!.kind).toBe('known');
+    const lk = lookupDictionary(t!.key, 'en');
+    expect(lk?.translation ?? '').toMatch(/mañana/i);
+    expect(lk?.translation ?? '').not.toMatch(/ser, estar/i);
+  });
+
+  it('"Meet me at 6 p.m. tonight." → known y lookup por clave da la tarde', () => {
+    const t = tok('Meet me at 6 p.m. tonight.', 'p.m.');
+    expect(t).toBeTruthy();
+    expect(t!.kind).toBe('known');
+    const lk = lookupDictionary(t!.key, 'en');
+    expect(lk?.translation ?? '').toMatch(/tarde/i);
   });
 });
 

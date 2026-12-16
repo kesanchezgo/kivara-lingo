@@ -202,10 +202,13 @@ export function tokenizeSentence(
     const w = words[i];
     const surface = w.text;
     const hasDots = surface.includes('.');
-    // Dotted acronyms look up by their undotted key ("I.D." → "id",
-    // "a.m." → horario). Undotted "am" is the VERB be (never the clock):
-    // the bundle's attometre entry must not win that lookup.
-    const literal = surface.toLowerCase().replace(/\./g, '');
+    // Dotted surfaces with their OWN entry ("a.m.", "p.m.") keep the dotted
+    // key — `lookupDictionary(tok.key)` must reach the clock sense, not the
+    // verb "am". Others without a dotted entry ("I.D.", "U.S.") fall to the
+    // undotted key ("id", "us"→country below).
+    const dottedKey = hasDots ? surface.toLowerCase() : null;
+    const hasDottedEntry = dottedKey != null && !!dict[dottedKey];
+    const literal = hasDottedEntry ? dottedKey! : surface.toLowerCase().replace(/\./g, '');
     let resolvedKey = literal;
     let resolvedLemma: string | undefined;
     let isKnown = !!dict[literal];
