@@ -60,6 +60,17 @@ import { cueLineSpans, cueLineSpansExact, lineIndexOfOffset } from './save-reque
 import { cueTranslationText, normalizeCaptionText } from './caption-text';
 import { markOf, markAttrs, markContainerAttrs } from './wordMarks';
 import type { StudyBinding } from './study';
+import type { TokenKind } from '../nlp/tokenize';
+
+/**
+ * Kinds that never carry vocabulary interaction: punctuation, ignored
+ * proper nouns/hesitations, and pure numbers. They still RENDER as text
+ * (numbers keep `data-tok-idx` for selection/box-map) but never enter
+ * `newKeys` (know-the-rest / line shortcut) nor keyboard stops.
+ */
+export function isNonInteractiveKind(kind: TokenKind): boolean {
+  return kind === 'punct' || kind === 'ignored' || kind === 'number';
+}
 import {
   barRect,
   CAPTION_BOX_ATTR,
@@ -738,7 +749,7 @@ export function SubtitleOverlay({
     if (!study) return [] as string[];
     const seen = new Set<string>();
     for (const tok of tokens) {
-      if (tok.kind === 'punct' || tok.kind === 'ignored') continue;
+      if (isNonInteractiveKind(tok.kind)) continue;
       const key = tok.lemma ?? tok.key;
       if (study.detailOf(key).status !== 'new') continue;
       // Already saved or already waiting in the queue: "know the rest" and the
@@ -778,7 +789,7 @@ export function SubtitleOverlay({
   // card, Tab enters it, Escape returns, Shift+←/→ extends the selection.
   // Proper nouns (`ignored`) are text, never stops.
   const wordIdxs = useMemo(
-    () => tokens.flatMap((tk, i) => (tk.kind === 'punct' || tk.kind === 'ignored' ? [] : [i])),
+    () => tokens.flatMap((tk, i) => (isNonInteractiveKind(tk.kind) ? [] : [i])),
     [tokens],
   );
   const tabStop = wordIdxs.includes(rovingIdx) ? rovingIdx : (wordIdxs[0] ?? -1);
