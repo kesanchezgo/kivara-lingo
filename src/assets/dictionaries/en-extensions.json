@@ -4238,22 +4238,6 @@
     "monolingual": "Do it yourself.",
     "level": "B1"
   },
-  "am": {
-    "token": "am",
-    "type": "word",
-    "translation": "de la mañana",
-    "bilingual": "de la mañana (a.m.)",
-    "monolingual": "Before noon (ante meridiem).",
-    "level": "A1"
-  },
-  "pm": {
-    "token": "pm",
-    "type": "word",
-    "translation": "de la tarde/noche",
-    "bilingual": "de la tarde o la noche (p.m.)",
-    "monolingual": "After noon (post meridiem).",
-    "level": "A1"
-  },
   "usa": {
     "token": "usa",
     "type": "word",
@@ -4262,12 +4246,42 @@
     "monolingual": "The United States of America.",
     "level": "A2"
   },
+  "be": {
+    "token": "be",
+    "type": "word",
+    "translation": "ser, estar",
+    "bilingual": "ser, estar",
+    "monolingual": "To exist or live; to be located or in a state.",
+    "level": "A1",
+    "phonetic": "/biː/",
+    "examples": [
+      "I am your father.",
+      "She is happy."
+    ]
+  },
+  "a.m.": {
+    "token": "a.m.",
+    "type": "word",
+    "translation": "de la mañana",
+    "bilingual": "de la mañana (a.m.)",
+    "monolingual": "Before noon (ante meridiem).",
+    "level": "A1"
+  },
+  "p.m.": {
+    "token": "p.m.",
+    "type": "word",
+    "translation": "de la tarde/noche",
+    "bilingual": "de la tarde o la noche (p.m.)",
+    "monolingual": "After noon (post meridiem).",
+    "level": "A1"
+  },
   "us": {
     "token": "us",
     "type": "word",
-    "translation": "Estados Unidos / nosotros",
-    "bilingual": "Estados Unidos; nosotros (pronombre)",
-    "monolingual": "The United States; or the objective form of we.",
-    "level": "A1"
+    "translation": "nosotros, nos",
+    "bilingual": "nosotros, nos (pronombre)",
+    "monolingual": "The objective form of we.",
+    "level": "A1",
+    "phonetic": "/əs/"
   }
 }

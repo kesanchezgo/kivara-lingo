@@ -44,12 +44,12 @@ describe('ambiguous lowercase acronyms', () => {
 });
 
 describe('dotted acronyms', () => {
-  it('"U.S." is one token keyed "us"', () => {
+  it('"U.S." is one token keyed to the country entry ("usa")', () => {
     const toks = tokenizeSentence('The U.S. government said so.', new Set(), 'en');
     const us = toks.find((t) => t.text.includes('U'));
     expect(us).toBeTruthy();
     expect(us!.text).toBe('U.S.');
-    expect(us!.key).toBe('us');
+    expect(us!.key).toBe('usa');
   });
 
   it('"I.D." normalizes to key "id" and resolves', () => {
