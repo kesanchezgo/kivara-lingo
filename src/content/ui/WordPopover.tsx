@@ -268,12 +268,14 @@ function useResolveWord(
               });
               break;
             case 'translation':
+              // NOT contextual: this phase fires at t≈1ms with the pack's
+              // static hit (or a sentence-less translate) — no ranking yet.
+              // hasContextualEntry stays false until 'enrichment' lands.
               adoptEntry(msg.entry, {
                 resolving: false,
                 remoteLoading: false,
                 remoteError: null,
                 source: msg.cached ? 'cache' : msg.provider,
-                hasContextualEntry: !!msg.entry,
               });
               break;
             case 'enrichment':
