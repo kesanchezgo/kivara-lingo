@@ -30,7 +30,7 @@ const baseProps = {
   sentence: 'She runs the company.',
   sourceLang: 'en',
   includeAi: false,
-  kind: 'word' as const,
+  kind: 'known' as const,
   isExpanded: false,
   isSaved: false,
   parentMWE: null,
