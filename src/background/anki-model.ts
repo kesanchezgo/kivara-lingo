@@ -26,7 +26,7 @@ export async function ensureKivaraModel(url?: string, apiKey?: string): Promise<
       try {
         const templates = await ankiConnect.modelTemplates(KIVARA_MODEL_NAME, url, apiKey);
         const broken = Object.values(templates ?? {}).some(
-          (tpl) => needsKivaraTemplateRepair(tpl?.Back ?? ''),
+          (tpl) => needsKivaraTemplateRepair(tpl?.Back ?? '', tpl?.Front),
         );
         if (broken) {
           const canonical = buildKivaraModel();
