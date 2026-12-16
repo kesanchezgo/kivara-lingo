@@ -46,6 +46,13 @@ describe('buildKivaraModel — clases .kvl-* alineadas', () => {
     const current = buildKivaraModel().cardTemplates[0]?.Back ?? '';
     expect(needsKivaraTemplateRepair(current)).toBe(false);
   });
+
+  it('el repair detecta un Front sin .kvl-word aunque el Back esté al día', () => {
+    const currentBack = buildKivaraModel().cardTemplates[0]?.Back ?? '';
+    const legacyFront = '{{word}}{{#phonetic}}x{{/phonetic}}';
+    expect(needsKivaraTemplateRepair(currentBack, legacyFront)).toBe(true);
+    expect(needsKivaraTemplateRepair(currentBack, buildKivaraModel().cardTemplates[0]?.Front)).toBe(false);
+  });
 });
 
 describe('TemplateSide — condicionales reales', () => {

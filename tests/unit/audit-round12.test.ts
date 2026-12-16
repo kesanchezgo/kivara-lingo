@@ -40,6 +40,12 @@ describe('P1b — template aligned with CardPreview (bloque 2)', () => {
     expect(front).not.toContain('sentence audio');
   });
 
+  it('Front wraps the word in .kvl-word so the CSS rule applies', async () => {
+    const { buildKivaraModel } = await import('../../src/shared/anki-model');
+    const front = buildKivaraModel().cardTemplates[0]?.Front ?? '';
+    expect(front).toContain('<div class="kvl-word">{{word}}</div>');
+  });
+
   it('Back order: FrontSide first (no repeated header), bilingual, monolingual, picture, context', async () => {
     const { buildKivaraModel } = await import('../../src/shared/anki-model');
     const back = buildKivaraModel().cardTemplates[0]?.Back ?? '';
@@ -72,7 +78,7 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
   function modelMocks(existingBack: string | null) {
     const modelNames = vi.fn(async () => (existingBack == null ? [] : ['KivaraLingo']));
     // Real AnkiConnect v6 shape: an OBJECT keyed by template name.
-    const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: '{{word}}', Back: existingBack } }));
+    const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: '<div class="kvl-card"><div class="kvl-word">{{word}}</div></div>', Back: existingBack } }));
     const updateModelTemplates = vi.fn(async () => null);
     const updateModelStyling = vi.fn(async () => null);
     const createModel = vi.fn(async () => null);
@@ -109,7 +115,7 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
   });
 
   it('leaves a healthy installed model untouched', async () => {
-    const m = modelMocks('{{FrontSide}}<hr id="answer">{{#picture}}<br>{{picture}}{{/picture}}');
+    const m = modelMocks('{{FrontSide}}<hr id="answer">{{#bilingual}}<div class="kvl-meaning">{{bilingual}}</div>{{/bilingual}}{{#picture}}<br>{{picture}}{{/picture}}');
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });

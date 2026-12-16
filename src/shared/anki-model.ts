@@ -119,7 +119,7 @@ export function buildKivaraModel(): AnkiModelDefinition {
     cardTemplates: [
       {
         Name: 'Card 1',
-        Front: '<div class="kvl-card">{{word}}{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#word audio}}<br>{{word audio}}{{/word audio}}</div>',
+        Front: '<div class="kvl-card"><div class="kvl-word">{{word}}</div>{{#phonetic}}<br><span class="phonetic">{{phonetic}}</span>{{/phonetic}}{{#word audio}}<br>{{word audio}}{{/word audio}}</div>',
         // {{FrontSide}} already renders the whole Front — repeating
         // {{word}}/{{phonetic}}/{{word audio}} duplicated the header and
         // played the word MP3 twice on flip. Back starts at the meaning.
@@ -140,12 +140,17 @@ const BROKEN_PICTURE_TEMPLATE = 'src="{{picture}}"';
  * (`{{FrontSide}}` immediately followed by a repeated `{{word}}` header).
  * Either one means the installed model predates the canonical template.
  */
-export function needsKivaraTemplateRepair(backTemplate: string): boolean {
-  return backTemplate.includes(BROKEN_PICTURE_TEMPLATE)
+export function needsKivaraTemplateRepair(backTemplate: string, frontTemplate?: string): boolean {
+  if (backTemplate.includes(BROKEN_PICTURE_TEMPLATE)
     || backTemplate.includes('{{FrontSide}}<hr id="answer">{{word}}')
     // Pre-alignment builds (no .kvl-* classes): upgrade in place so the
     // installed model matches what CardPreview now draws.
-    || (backTemplate.includes('{{bilingual}}') && !backTemplate.includes('kvl-meaning'));
+    || (backTemplate.includes('{{bilingual}}') && !backTemplate.includes('kvl-meaning'))) {
+    return true;
+  }
+  // Front without the .kvl-word wrapper: the CSS rule never applies.
+  if (frontTemplate !== undefined && !frontTemplate.includes('kvl-word')) return true;
+  return false;
 }
 
 /**
