@@ -67,6 +67,28 @@ describe('categorías -ly separadas (regresión 37b19f4)', () => {
   });
 });
 
+describe('verbos -ly tras sujeto plural / to+verbo (sin [^.]*?)', () => {
+  it('"The birds fly south" / fly → verb (nunca noun por distancia)', () => {
+    expect(sentencePosHint('fly', 'The birds fly south.')).toBe('verb');
+  });
+  it('"My planes fly high" / fly → verb', () => {
+    expect(sentencePosHint('fly', 'My planes fly high.')).toBe('verb');
+  });
+  it('"My friends rely on me" / rely → verb (verbo puro)', () => {
+    expect(sentencePosHint('rely', 'My friends rely on me.')).toBe('verb');
+  });
+  it('"The students apply online" / apply → verb (verbo puro)', () => {
+    expect(sentencePosHint('apply', 'The students apply online.')).toBe('verb');
+  });
+  it('"A user asked me to reply" / reply → verb (to + verbo primero)', () => {
+    expect(sentencePosHint('reply', 'A user asked me to reply.')).toBe('verb');
+  });
+  it('pero con determinante siguen siendo noun', () => {
+    expect(sentencePosHint('reply', 'He sent a quick reply.')).toBe('noun');
+    expect(sentencePosHint('supply', 'Check the water supply.')).toBe('noun');
+  });
+});
+
 describe('COPULA sin comparativos y sin falsos adjetivos', () => {
   it('"more time" / time → noun (no adjective por more)', () => {
     expect(sentencePosHint('time', 'I need more time.')).toBe('noun');
