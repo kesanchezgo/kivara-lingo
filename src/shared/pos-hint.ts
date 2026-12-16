@@ -43,7 +43,12 @@ const COMMON_NOUN_AFTER_COPULA = new Set([
  *  - early/only: handled specially (early = adj attributive / adv post-verbal;
  *    only = never a verb).
  */
-const LY_VERBS = new Set(['fly', 'reply', 'supply', 'apply', 'multiply', 'rely', 'comply', 'imply']);
+// Pure verbs in -ly: never nouns ("students apply", "friends rely").
+// Ambivalent verb/noun pairs (fly, reply, supply) sit in BOTH sets below
+// via LY_AMBIVALENT — resolved by determiner adjacency, not by list alone.
+const LY_PURE_VERBS = new Set(['apply', 'multiply', 'rely', 'comply', 'imply']);
+const LY_AMBIVALENT = new Set(['fly', 'reply', 'supply', 'ally', 'bully', 'rally']);
+const LY_VERBS = new Set([...LY_PURE_VERBS, ...LY_AMBIVALENT]);
 const LY_NOUNS = new Set([
   'family', 'ally', 'bully', 'belly', 'jelly', 'rally', 'assembly',
   'italy', 'july', 'valley', 'trolley', 'lily',
@@ -104,28 +109,42 @@ export function sentencePosHint(token: string, sentence?: string): 'verb' | 'nou
     // with a following verb ("only wanted"); otherwise undefined.
     if (new RegExp(`\\b${t}\\s+\\w+(?:ed|ing|s)\\b`).test(s)) return 'adverb';
   }
+  // Infinitive/auxiliary + verb FIRST ("asked me to reply", "please reply",
+  // "will apply"): only verbal categories reach here, and pure verbs are
+  // never nouns — this check precedes every nominal rule below.
   if (LY_VERBS.has(bare)) {
-    // Verbal rescues — but NEVER right after a determiner/adjective
-    // ("a quick reply", "the water supply" are nouns).
-    const afterDeterminer = new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|quick|water|big|small|full)\\s+(?:\\w+\\s+)?${t}\\b`).test(s);
-    if (!afterDeterminer) {
-      if (new RegExp(`\\bplease\\s+${t}\\b`).test(s)) return 'verb';
-      if (new RegExp(`\\b([a-z]+)\\s+${t}\\b`).test(s)) {
-        const before = new RegExp(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
-        const FUNC = new Set(['a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'their', 'our', 'its', 'is', 'are', 'was', 'were', 'be', 'felt', 'feels', 'seems', 'looks', 'becomes', 'stays', 'remains', 'so', 'very', 'quite', 'to', 'of', 'for', 'in', 'on', 'at', 'with']);
-        if (!FUNC.has(before)) return 'verb';
-      }
+    if (new RegExp(`\\bto\\s+${t}\\b`).test(s)) return 'verb';
+    if (new RegExp(`\\b(?:will|would|can|could|shall|should|must|may|might|please)\\s+(?:\\w+\\s+)?${t}\\b`).test(s)) return 'verb';
+    if (LY_PURE_VERBS.has(bare)) {
+      // Pure verbs: a content-word subject right before ("friends rely",
+      // "students apply") is a verb — never the nominal rules below.
+      const before = new RegExp(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
+      const FUNC = new Set(['a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'their', 'our', 'its', 'is', 'are', 'was', 'were', 'be', 'to', 'of', 'for', 'in', 'on', 'at', 'with']);
+      if (before && !FUNC.has(before)) return 'verb';
     }
   }
-  if (LY_NOUNS.has(bare) || LY_VERBS.has(bare)) {
-    // Dual-use -ly words (reply/supply/fly) are nouns after a determiner
-    // or a premodifier adjective ("a quick reply", "the water supply",
-    // "happy family dinner" — head of a noun compound).
-    if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\b[^.]*?\\b${t}\\b`).test(s)) return 'noun';
+  if (LY_NOUNS.has(bare) || LY_AMBIVALENT.has(bare)) {
+    // Nominal adjacency ONLY: determiner/possessive + optional singular
+    // modifier + token ("a quick reply", "the water supply"). A plural
+    // subject noun in between ("the birds fly", "my planes fly") breaks
+    // adjacency by construction — no cross-word skipping.
+    const DET = '(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)';
+    // Adjacent determiner (+ optional SINGULAR modifier) + token → noun.
+    // A plural noun in between is the SUBJECT, not a modifier ("the birds
+    // fly", "my planes fly"): the token after it is its verb, handled by
+    // the ambivalent rescue below — never a noun by distance.
+    const nominalMatch = new RegExp(`\\b${DET}\\s+(?:([a-z]+)\\s+)?${t}\\b`).exec(s);
+    if (nominalMatch && !(nominalMatch[1] && /s$/.test(nominalMatch[1]))) return 'noun';
     if (new RegExp(`\\b[a-z]+\\s+${t}\\s+\\w+`).test(s) && LY_NOUNS.has(bare)) return 'noun';
-    // Proper-noun members after a transitive verb ("visited Italy",
-    // "next July" handled by determiner rules below).
     if (new RegExp(`\\b(?:visited|visit|in|to|next|from)\\s+${t}\\b`).test(s)) return 'noun';
+  }
+  if (LY_AMBIVALENT.has(bare)) {
+    // Ambivalent verb reading without an infinitive marker: content-word
+    // subject immediately before ("birds fly south") — never after a
+    // determiner (handled as noun above).
+    const before = new RegExp(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
+    const FUNC = new Set(['a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'their', 'our', 'its', 'is', 'are', 'was', 'were', 'be', 'to', 'of', 'for', 'in', 'on', 'at', 'with']);
+    if (before && !FUNC.has(before)) return 'verb';
   }
   if (LY_ADJECTIVES.has(bare) || bare === 'early') {
     // Attributive adjective ("a friendly dog", "such friendly people"):
