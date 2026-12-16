@@ -33,6 +33,7 @@ import { WordStatusSelector } from './WordStatusSelector';
 import { pickFrequencyWinner } from '../../shared/frequency';
 import { computePopoverPlacement } from './popover-geometry';
 import { lookupDictionary } from '../nlp/dictionary';
+import type { TokenKind } from '../nlp/tokenize';
 import { openResolveWordStream } from '../resolve-word-stream';
 import { FrequencyBadge, useWordRank } from './FrequencyBadge';
 import { LanguageMismatchNotice } from './language-mismatch';
@@ -69,7 +70,7 @@ export interface WordPopoverProps {
    */
   languageMismatch?: { track: string; learning: string; platform?: string };
   includeAi?: boolean;
-  kind: 'mwe' | 'known' | 'proper-noun-known' | 'unknown' | 'mastered' | 'ignored' | 'punct';
+  kind: TokenKind;
   mweKind?: 'idiom' | 'phrasal';
   lemma?: string;
   isExpanded: boolean;
