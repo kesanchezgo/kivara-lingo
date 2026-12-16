@@ -33,6 +33,7 @@ export type TokenKind =
   | 'unknown'
   | 'ignored'
   | 'mastered'
+  | 'number'
   | 'punct';
 
 /**
@@ -248,7 +249,11 @@ export function tokenizeSentence(
     const isLowercaseAmbiguousAcronym =
       !(w.text.length >= 2 && w.text === w.text.toUpperCase())
       && AMBIGUOUS_LOWERCASE_ACRONYMS.has(literal);
-    if (isPureNumber || isLowercaseAmbiguousAcronym) {
+    if (isPureNumber) {
+      // A number is part of the line's text (selection, box map, phrase
+      // saves) but never vocabulary: its own kind, no status, no card.
+      kind = 'number';
+    } else if (isLowercaseAmbiguousAcronym) {
       // 'ignored' renders as plain text: no popover, no lookup, no save —
       // the acronym entry is never consulted for this surface.
       kind = 'ignored';

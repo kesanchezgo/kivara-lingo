@@ -1642,6 +1642,20 @@ export function SubtitleOverlay({
                 const inSelection = !!selection
                   && i >= Math.min(selection.a, selection.b)
                   && i <= Math.max(selection.a, selection.b);
+                // Pure numbers stay part of the line's text (selection, box
+                // map, phrase saves) with their token index, but they are
+                // never vocabulary: no card, no mark, no keyboard stop.
+                if (tok.kind === 'number') {
+                  return (
+                    <span
+                      key={`${tok.key}${i}`}
+                      data-tok-idx={i}
+                      className={`rounded px-0.5 ${inSelection ? 'bg-indigo-500/35' : ''}`}
+                    >
+                      {tok.text}
+                    </span>
+                  );
+                }
                 // Proper nouns the dictionary does not know are text, not
                 // vocabulary: no card, no keyboard stop, never saved as a word.
                 if (tok.kind === 'ignored') {

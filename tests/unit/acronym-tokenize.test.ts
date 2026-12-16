@@ -69,12 +69,12 @@ describe('dotted acronyms', () => {
 });
 
 describe('pure numbers are not vocabulary', () => {
-  it('2024 / 100 / 5 never classify as unknown', () => {
+  it('2024 / 100 / 5 are kind number (text token, never unknown/learnable)', () => {
     const toks = tokenizeSentence('In 2024, it cost 100 dollars, only 5 left.', new Set(), 'en');
     for (const n of ['2024', '100', '5']) {
       const t = toks.find((x) => x.text === n);
       expect(t, n).toBeTruthy();
-      expect(t!.kind, n).not.toBe('unknown');
+      expect(t!.kind, n).toBe('number');
     }
   });
 });
