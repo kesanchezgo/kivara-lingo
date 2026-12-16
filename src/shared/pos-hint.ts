@@ -33,17 +33,27 @@ const COMMON_NOUN_AFTER_COPULA = new Set([
   'truth', 'fact', 'news', 'help', 'trouble', 'fun', 'art', 'nature',
 ]);
 
-/** The -ly false friends that are NOUNS (never attributive adjectives). */
+/**
+ * -ly words split by REAL category (the previous single list let the
+ * verb rescue fire for nouns/adjectives: "a big family" → verb).
+ *  - LY_VERBS: only these may ever classify as 'verb' from the rescues
+ *    below — and never right after a determiner ("a quick reply" is a noun).
+ *  - LY_NOUNS: always nouns in those positions; never verbs/adjectives.
+ *  - LY_ADJECTIVES: only 'adjective' (predicative/attributive) or undefined.
+ *  - early/only: handled specially (early = adj attributive / adv post-verbal;
+ *    only = never a verb).
+ */
+const LY_VERBS = new Set(['fly', 'reply', 'supply', 'apply', 'multiply', 'rely', 'comply', 'imply']);
 const LY_NOUNS = new Set([
   'family', 'ally', 'bully', 'belly', 'jelly', 'rally', 'assembly',
-  'italy', 'july',
+  'italy', 'july', 'valley', 'trolley', 'lily',
 ]);
-
-const LY_FALSE_FRIENDS = new Set([
-  'family', 'fly', 'reply', 'supply', 'apply', 'ally', 'bully', 'belly',
-  'jelly', 'rally', 'italy', 'july', 'holy', 'ugly', 'lonely', 'friendly',
-  'lovely', 'silly', 'likely', 'deadly', 'early', 'only', 'lively',
-  'costly', 'bodily', 'elderly', 'assembly', 'valley', 'trolley',
+const LY_ADJECTIVES = new Set([
+  'holy', 'ugly', 'lonely', 'friendly', 'lovely', 'silly', 'likely',
+  'unlikely', 'deadly', 'lively', 'costly', 'bodily', 'elderly',
+]);
+const LY_FALSE_FRIENDS = new Set<string>([
+  ...LY_VERBS, ...LY_NOUNS, ...LY_ADJECTIVES, 'early', 'only',
 ]);
 
 /**
@@ -80,26 +90,49 @@ export function sentencePosHint(token: string, sentence?: string): 'verb' | 'nou
     // No adverbial position: leave it to the general rules (undefined when
     // they stay silent) instead of guessing by suffix.
   }
-  if (LY_FALSE_FRIENDS.has(bare)) {
-    // Closed-list rescues by position (the general rules below stay primary
-    // for everything else):
-    //  · imperative "please reply soon" → verb
-    //  · common-noun subject immediately before ("birds fly south") → verb
-    //  · determiner + token + following word ("a friendly dog") → adjective
-    if (new RegExp(`\\bplease\\s+${t}\\b`).test(s)) return 'verb';
-    // Common-noun subject right before the token ("birds fly south") — but
-    // NOT after a determiner/possessive/copula (those are noun/adjective
-    // positions handled below): the preceding word must be a bare content
-    // word that is not itself a function word.
-    if (new RegExp(`\\b([a-z]+)\\s+${t}\\b`).test(s)) {
-      const before = new RegExp(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
-      const FUNC = new Set(['a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'their', 'our', 'its', 'is', 'are', 'was', 'were', 'be', 'felt', 'feels', 'seems', 'looks', 'becomes', 'stays', 'remains', 'so', 'very', 'quite', 'to', 'of', 'for', 'in', 'on', 'at', 'with']);
-      if (!FUNC.has(before)) return 'verb';
+  if (bare === 'early') {
+    // Attributive ("an early train") → adjective; post-verbal ("wake up
+    // early") → adverb; predicative after a copula that clarifies ("felt
+    // early" is odd English — keep adjective only for clear copula+adj
+    // frames like "was early"). Never verb.
+    if (new RegExp(`\\b(?:is|are|was|were|be|been|being|am)\\s+${t}\\b`).test(s)) return 'adjective';
+    if (new RegExp(`\\b(?:a|an|the|this|that)\\s+${t}\\s+\\w+`).test(s)) return 'adjective';
+    if (new RegExp(`\\b\\w+(?:s|ed|ing)?\\s+${t}\\b`).test(s)) return 'adverb';
+  }
+  if (bare === 'only') {
+    // Focus particle: never a verb. Post-verbal focus reads adverbial only
+    // with a following verb ("only wanted"); otherwise undefined.
+    if (new RegExp(`\\b${t}\\s+\\w+(?:ed|ing|s)\\b`).test(s)) return 'adverb';
+  }
+  if (LY_VERBS.has(bare)) {
+    // Verbal rescues — but NEVER right after a determiner/adjective
+    // ("a quick reply", "the water supply" are nouns).
+    const afterDeterminer = new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|quick|water|big|small|full)\\s+(?:\\w+\\s+)?${t}\\b`).test(s);
+    if (!afterDeterminer) {
+      if (new RegExp(`\\bplease\\s+${t}\\b`).test(s)) return 'verb';
+      if (new RegExp(`\\b([a-z]+)\\s+${t}\\b`).test(s)) {
+        const before = new RegExp(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
+        const FUNC = new Set(['a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'their', 'our', 'its', 'is', 'are', 'was', 'were', 'be', 'felt', 'feels', 'seems', 'looks', 'becomes', 'stays', 'remains', 'so', 'very', 'quite', 'to', 'of', 'for', 'in', 'on', 'at', 'with']);
+        if (!FUNC.has(before)) return 'verb';
+      }
     }
-    // Attributive adjective, but never for the closed-list nouns
-    // ("my family lives" — family is the noun, lives is its verb).
+  }
+  if (LY_NOUNS.has(bare) || LY_VERBS.has(bare)) {
+    // Dual-use -ly words (reply/supply/fly) are nouns after a determiner
+    // or a premodifier adjective ("a quick reply", "the water supply",
+    // "happy family dinner" — head of a noun compound).
+    if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\b[^.]*?\\b${t}\\b`).test(s)) return 'noun';
+    if (new RegExp(`\\b[a-z]+\\s+${t}\\s+\\w+`).test(s) && LY_NOUNS.has(bare)) return 'noun';
+    // Proper-noun members after a transitive verb ("visited Italy",
+    // "next July" handled by determiner rules below).
+    if (new RegExp(`\\b(?:visited|visit|in|to|next|from)\\s+${t}\\b`).test(s)) return 'noun';
+  }
+  if (LY_ADJECTIVES.has(bare) || bare === 'early') {
+    // Attributive adjective ("a friendly dog", "such friendly people"):
+    // determiner/intensifier + token + following content word. Nouns of
+    // LY_NOUNS never reach here.
     if (!LY_NOUNS.has(bare)
-      && new RegExp(`\\b(?:a|an|the|this|that|my|your|his|her|their|our)\\s+${t}\\s+\\w+`).test(s)) return 'adjective';
+      && new RegExp(`\\b(?:a|an|the|this|that|my|your|his|her|their|our|such|really|very|so)\\s+(?:\\w+\\s+)?${t}\\s+\\w+`).test(s)) return 'adjective';
   }
   // Inflectional stem set: citation form AND its common inflections, so
   // "she runs" matches the verb pattern of "run" (the hover token is the
