@@ -318,8 +318,24 @@ const DICTIONARIES: Record<string, Record<string, DictionaryEntry>> = {
 export function lookupDictionary(token: string, lang = 'en'): DictionaryEntry | undefined {
   const dict = DICTIONARIES[lang];
   if (!dict) return undefined;
-  // Dotted acronyms normalize ("I.D." → "id", "U.S.A." → "usa").
-  const key = token.trim().toLowerCase().replace(/\./g, '');
+  const raw = token.trim().toLowerCase();
+  // Dotted surfaces keep their dotted entry first ("a.m." → horario);
+  // undotted "am" is the verb be, never the clock.
+  if (raw.includes('.')) {
+    const dotted = dict[raw];
+    if (dotted) return dotted;
+  }
+  if (raw === 'am' && dict.be) {
+    return { ...dict.be, token, lemmaOf: 'be' };
+  }
+  // "us" the pronoun (bundle) vs the country: dotted or ALL-CAPS surfaces
+  // are the country ("U.S.", "US"); anything else is the pronoun.
+  if (raw.replace(/\./g, '') === 'us') {
+    const surface = token.trim();
+    const isCountry = surface.includes('.') || (surface.length >= 2 && surface === surface.toUpperCase());
+    if (isCountry && dict.usa) return dict.usa;
+  }
+  const key = raw.replace(/\./g, '');
   const direct = dict[key];
   if (direct) return direct;
 

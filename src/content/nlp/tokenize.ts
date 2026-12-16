@@ -200,11 +200,30 @@ export function tokenizeSentence(
     //    packs (so words outside the bundled `en.json` but covered by an
     //    EN→ES / EN→EN pack still classify as `known`).
     const w = words[i];
-    // Dotted acronyms look up by their undotted key ("I.D." → "id").
-    const literal = w.text.toLowerCase().replace(/\./g, '');
+    const surface = w.text;
+    const hasDots = surface.includes('.');
+    // Dotted acronyms look up by their undotted key ("I.D." → "id",
+    // "a.m." → horario). Undotted "am" is the VERB be (never the clock):
+    // the bundle's attometre entry must not win that lookup.
+    const literal = surface.toLowerCase().replace(/\./g, '');
     let resolvedKey = literal;
     let resolvedLemma: string | undefined;
     let isKnown = !!dict[literal];
+    if (!hasDots && (literal === 'am' || literal === 'pm')) {
+      // "am" → be (verb); bare "pm" has no verbal reading — leave unknown
+      // only if no entry; the clock sense requires the dotted surface.
+      if (literal === 'am' && dict.be) {
+        isKnown = true;
+        resolvedKey = 'be';
+        resolvedLemma = 'be';
+      }
+    }
+    // "us" pronoun vs country: only dotted/ALL-CAPS surfaces are the country.
+    const isUsCountry = hasDots || (surface.length >= 2 && surface === surface.toUpperCase());
+    if (literal === 'us' && isUsCountry && dict.usa) {
+      isKnown = true;
+      resolvedKey = 'usa';
+    }
 
     if (!isKnown) {
       // Try lemma candidates against the bundled dict. lemmaCandidates()
