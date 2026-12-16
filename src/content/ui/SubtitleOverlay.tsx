@@ -68,7 +68,7 @@ import type { TokenKind } from '../nlp/tokenize';
  * (numbers keep `data-tok-idx` for selection/box-map) but never enter
  * `newKeys` (know-the-rest / line shortcut) nor keyboard stops.
  */
-export function isNonInteractiveKind(kind: TokenKind): boolean {
+function isNonInteractiveKind(kind: TokenKind): boolean {
   return kind === 'punct' || kind === 'ignored' || kind === 'number';
 }
 import {
