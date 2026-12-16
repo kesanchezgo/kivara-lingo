@@ -122,6 +122,13 @@ interface ResolveState {
   aiLoading: boolean;
   aiError: string | null;
   needsAccess: Array<{ source: string; group: string }>;
+  /**
+   * True once a CONTEXT-RANKED entry arrived (enrichment phase, or a
+   * remote wave with entry in fallback). Until then only the local
+   * sense-default gloss is loaded — saves in that window are
+   * 'local-default' so the worker's enrichment winner can outrank them.
+   */
+  hasContextualEntry: boolean;
 }
 
 const INITIAL_STATE: ResolveState = {
@@ -136,6 +143,7 @@ const INITIAL_STATE: ResolveState = {
   aiLoading: false,
   aiError: null,
   needsAccess: [],
+  hasContextualEntry: false,
 };
 
 /**
@@ -265,10 +273,15 @@ function useResolveWord(
                 remoteLoading: false,
                 remoteError: null,
                 source: msg.cached ? 'cache' : msg.provider,
+                hasContextualEntry: !!msg.entry,
               });
               break;
             case 'enrichment':
-              adoptEntry(msg.entry, { resolving: false, remoteLoading: false });
+              adoptEntry(msg.entry, {
+                resolving: false,
+                remoteLoading: false,
+                hasContextualEntry: !!msg.entry,
+              });
               break;
             case 'ai':
               setState((prev) => ({ ...prev, ai: msg.data, aiLoading: false, aiError: null }));
@@ -331,6 +344,7 @@ function useResolveWord(
           ...prev,
           localEntry: localEntry ?? prev.localEntry ?? null,
           entry: richEntry ?? localEntry ?? prev.entry,
+          hasContextualEntry: richEntry != null && richEntry !== localEntry,
           resolving: false,
           enriching: false,
           remoteLoading: false,
@@ -429,15 +443,19 @@ export function saveGloss(
  * 'local-default' when only the bundle's sense-default gloss is available
  * (the worker's enrichment winner then outranks it).
  */
-function saveGlossSource(
+export function saveGlossSource(
   localEntry: DictionaryEntry | null | undefined,
   displayed: string | undefined,
   contextual?: string | undefined,
+  hasContextualEntry?: boolean,
 ): 'contextual' | 'local-default' {
+  void localEntry;
   if (isShortGloss(contextual)) return 'contextual';
   const shown = String(displayed ?? '').trim();
-  if (shown && shown !== '—') return 'contextual';
-  void localEntry;
+  // The displayed gloss only counts as contextual once a context-ranked
+  // entry actually arrived; before that it is the bundle's sense-default
+  // painted instantly, and the worker's enrichment winner must outrank it.
+  if (hasContextualEntry && shown && shown !== '—') return 'contextual';
   return 'local-default';
 }
 
@@ -1454,7 +1472,7 @@ export function WordPopover({
               <button
                 type="button"
                 aria-label={t('wp.save')}
-                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation), saveGlossSource(resolved.localEntry, meta.translation, ai?.nuancedTranslation))}
+                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation), saveGlossSource(resolved.localEntry, meta.translation, ai?.nuancedTranslation, resolved.hasContextualEntry))}
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
                 <Plus size={13} className="shrink-0" /> {t('wp.save')}
