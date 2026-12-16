@@ -32,9 +32,38 @@ describe('falsos adverbios -ly', () => {
     }
   });
   it('adjetivos -ly predicativos/atributivos no son adverb', () => {
-    for (const w of ['lonely', 'friendly', 'lovely', 'ugly', 'silly', 'likely', 'holy', 'deadly', 'early', 'only']) {
+    // `early`/`only` are the brief's special cases (post-verbal adverb /
+    // never-verb), covered in their own test below — not predicative -ly here.
+    for (const w of ['lonely', 'friendly', 'lovely', 'ugly', 'silly', 'likely', 'holy', 'deadly']) {
       expect(sentencePosHint(w, `She felt ${w}.`), w).not.toBe('adverb');
     }
+  });
+});
+
+describe('categorías -ly separadas (regresión 37b19f4)', () => {
+  it('sustantivos -ly tras determinante nunca son verb', () => {
+    expect(sentencePosHint('family', 'We have a big family.')).toBe('noun');
+    expect(sentencePosHint('family', 'Happy family dinner.')).toBe('noun');
+    expect(sentencePosHint('reply', 'a quick reply')).toBe('noun');
+    expect(sentencePosHint('supply', 'the water supply')).toBe('noun');
+    expect(sentencePosHint('Italy', 'We visited Italy')).toBe('noun');
+    expect(sentencePosHint('July', 'See you next July')).toBe('noun');
+  });
+
+  it('adjetivos -ly predicativos nunca son verb', () => {
+    expect(sentencePosHint('lonely', 'She was really lonely.')).toBe('adjective');
+    expect(sentencePosHint('friendly', 'Such friendly people.')).toBe('adjective');
+  });
+
+  it('only jamás es verb; early es adverb tras verbo y adjective atributivo', () => {
+    expect(sentencePosHint('only', 'I only wanted to help.')).not.toBe('verb');
+    expect(sentencePosHint('early', 'Wake up early tomorrow.')).toBe('adverb');
+    expect(sentencePosHint('early', 'an early train')).toBe('adjective');
+  });
+
+  it('los verbos -ly reales conservan su rescate (fly/reply)', () => {
+    expect(sentencePosHint('fly', 'Birds fly south')).toBe('verb');
+    expect(sentencePosHint('reply', 'Please reply soon')).toBe('verb');
   });
 });
 
