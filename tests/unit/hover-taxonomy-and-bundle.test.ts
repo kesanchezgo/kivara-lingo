@@ -44,7 +44,10 @@ describe('offline bundle and first-hover taxonomy', () => {
   });
 
   it('uses curated local senses for audited polysemous and technical terms', () => {
-    expect(lookupDictionary('run')).toMatchObject({ translation: 'correr' });
+    // `run` es polisémica: la entrada curada enumera sus cuatro acepciones
+    // (correr · dirigir, gestionar · funcionar · quedarse sin); la primera es
+    // todavía la glosa por defecto sin contexto.
+    expect(lookupDictionary('run')?.translation).toMatch(/^correr\b/);
     expect(lookupDictionary('forget')).toMatchObject({ translation: 'olvidar' });
     expect(lookupDictionary('each')).toMatchObject({ translation: 'cada' });
     expect(lookupDictionary('tensor')).toMatchObject({ translation: 'tensor' });

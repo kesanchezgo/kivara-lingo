@@ -140,7 +140,7 @@ const KIVARA_MODEL_CSS = `
   transition: filter 0.18s ease, opacity 0.18s ease;
   cursor: help;
 }
-.kvl-peek:hover, .kvl-peek:active { filter: none; opacity: 1; }
+.kvl-peek:hover, .kvl-peek:active, .kvl-peek:focus, .kvl-peek:focus-visible { filter: none; opacity: 1; }
 .kvl-box {
   margin-top: 16px;
   padding: 12px 14px;
@@ -257,7 +257,7 @@ const KVL_FRONT = [
   '</div>',
   '<div class="kvl-center">',
   '<div class="kvl-word">{{word}}</div>',
-  '{{#phonetic}}<div class="kvl-ipa kvl-peek">{{phonetic}}</div>{{/phonetic}}',
+  '{{#phonetic}}<div class="kvl-ipa kvl-peek" tabindex="0">{{phonetic}}</div>{{/phonetic}}',
   '</div>',
   '{{#cloze}}<div class="kvl-box"><div class="kvl-label">CONTEXT</div><div class="kvl-cloze-front">{{cloze}}</div></div>{{/cloze}}',
   '</div>',
@@ -281,12 +281,12 @@ const KVL_BACK = [
   '</div>',
   '<div class="kvl-sep"></div>',
   '{{#bilingual}}<div class="kvl-section"><div class="kvl-label">MEANING</div><div class="kvl-meaning">{{bilingual}}</div></div>{{/bilingual}}',
-  '{{#monolingual}}<div class="kvl-dashed"><div class="kvl-label">DEFINITION</div><div class="kvl-mono kvl-peek">{{monolingual}}</div></div>{{/monolingual}}',
+  '{{#monolingual}}<div class="kvl-dashed"><div class="kvl-label">DEFINITION</div><div class="kvl-mono kvl-peek" tabindex="0">{{monolingual}}</div></div>{{/monolingual}}',
   '{{#picture}}<div class="kvl-pic">{{picture}}</div>{{/picture}}',
   '<div class="kvl-box">',
   '<div class="kvl-box-head"><span class="kvl-label">IN CONTEXT</span>{{#sentence audio}}<span class="kvl-audio">{{sentence audio}}</span>{{/sentence audio}}</div>',
   '{{#cloze}}<div class="kvl-sentence">&ldquo;<span class="kvl-cloze-back">{{cloze}}</span>&rdquo;</div>{{/cloze}}{{^cloze}}{{#sentence}}<div class="kvl-sentence">&ldquo;{{sentence}}&rdquo;</div>{{/sentence}}{{/cloze}}',
-  '{{#translation}}<div class="kvl-dashed kvl-translation"><div class="kvl-label">TRANSLATION</div><div class="kvl-translation-body kvl-peek">{{translation}}</div></div>{{/translation}}',
+  '{{#translation}}<div class="kvl-dashed kvl-translation"><div class="kvl-label">TRANSLATION</div><div class="kvl-translation-body kvl-peek" tabindex="0">{{translation}}</div></div>{{/translation}}',
   '</div>',
   '<div class="kvl-extras">',
   '{{#synonyms}}<div class="kvl-row"><span class="kvl-row-label">SYNONYMS</span><span class="kvl-row-val">{{synonyms}}</span></div>{{/synonyms}}',

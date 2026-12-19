@@ -1,0 +1,6864 @@
+{
+  "_meta": {
+    "generatedBy": "scripts/build-golden-corpus.ts",
+    "description": "Synthetic English audiovisual/screen-dialogue curriculum corpus (dev/eval split).",
+    "provenance": "synthetic-constructed",
+    "license": "CC0-1.0",
+    "total": 200,
+    "dev": 160,
+    "eval": 40,
+    "byType": {
+      "polysemy": {
+        "total": 35,
+        "dev": 29,
+        "eval": 6
+      },
+      "phrasal": {
+        "total": 25,
+        "dev": 24,
+        "eval": 1
+      },
+      "separable-phrasal": {
+        "total": 20,
+        "dev": 17,
+        "eval": 3
+      },
+      "idiom": {
+        "total": 20,
+        "dev": 14,
+        "eval": 6
+      },
+      "contractions-and-elisions": {
+        "total": 20,
+        "dev": 15,
+        "eval": 5
+      },
+      "irregular-forms": {
+        "total": 15,
+        "dev": 12,
+        "eval": 3
+      },
+      "function-words": {
+        "total": 15,
+        "dev": 11,
+        "eval": 4
+      },
+      "abbreviations": {
+        "total": 10,
+        "dev": 8,
+        "eval": 2
+      },
+      "proper-nouns": {
+        "total": 10,
+        "dev": 7,
+        "eval": 3
+      },
+      "negation-ambiguity": {
+        "total": 10,
+        "dev": 8,
+        "eval": 2
+      },
+      "split-cues": {
+        "total": 10,
+        "dev": 9,
+        "eval": 1
+      },
+      "sdh-music-speaker": {
+        "total": 10,
+        "dev": 6,
+        "eval": 4
+      }
+    },
+    "humanReview": "Sense labels authored and reviewed once by the corpus author; independent human linguistic review pending.",
+    "splitRule": "deterministic hash(id) % 5 === 0 → eval"
+  },
+  "cases": [
+    {
+      "id": "polysemy-01-ring",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Give me a ring tonight.",
+      "nextCue": "",
+      "token": "ring",
+      "surface": "ring",
+      "offsets": {
+        "start": 10,
+        "end": 14
+      },
+      "expectedLemma": "ring",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "telephone-call",
+      "acceptableTranslations": [
+        "llamada",
+        "llamar"
+      ],
+      "incompatibleTranslations": [
+        "anillo"
+      ],
+      "expectedDefinitionConcepts": [
+        "phone",
+        "call"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "finger",
+        "jewelry"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A phone call.",
+        "incompatible": "A circular band worn on a finger."
+      },
+      "nativeHint": "Llámame esta noche.",
+      "expectedCloze": "Give me a <b>ring</b> tonight.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-02-ring",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "She wore a gold ring.",
+      "nextCue": "",
+      "token": "ring",
+      "surface": "ring",
+      "offsets": {
+        "start": 16,
+        "end": 20
+      },
+      "expectedLemma": "ring",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "jewelry",
+      "acceptableTranslations": [
+        "anillo",
+        "sortija"
+      ],
+      "incompatibleTranslations": [
+        "llamada"
+      ],
+      "expectedDefinitionConcepts": [
+        "circular",
+        "band",
+        "finger"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "phone call"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A circular band worn on a finger.",
+        "incompatible": "To make a phone call."
+      },
+      "nativeHint": "Ella llevaba un anillo de oro.",
+      "expectedCloze": "She wore a gold <b>ring</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-03-ring",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "The phone started to ring.",
+      "nextCue": "",
+      "token": "ring",
+      "surface": "ring",
+      "offsets": {
+        "start": 21,
+        "end": 25
+      },
+      "expectedLemma": "ring",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "sound",
+      "acceptableTranslations": [
+        "sonar"
+      ],
+      "incompatibleTranslations": [
+        "anillo"
+      ],
+      "expectedDefinitionConcepts": [
+        "sound",
+        "ringing"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "finger",
+        "jewelry"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To produce a ringing sound.",
+        "incompatible": "A circular band worn on a finger."
+      },
+      "nativeHint": "El teléfono empezó a sonar.",
+      "expectedCloze": "The phone started to <b>ring</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-04-bank",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Meet me by the river bank.",
+      "nextCue": "",
+      "token": "bank",
+      "surface": "bank",
+      "offsets": {
+        "start": 21,
+        "end": 25
+      },
+      "expectedLemma": "bank",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "riverside",
+      "acceptableTranslations": [
+        "orilla",
+        "ribera"
+      ],
+      "incompatibleTranslations": [
+        "banco"
+      ],
+      "expectedDefinitionConcepts": [
+        "river",
+        "land"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "financial institution",
+        "money"
+      ],
+      "definitionExpectation": {
+        "acceptable": "The land alongside a river or lake.",
+        "incompatible": "A financial institution."
+      },
+      "nativeHint": "Nos vemos en la orilla del río.",
+      "expectedCloze": "Meet me by the river <b>bank</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-05-bank",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "She works at a bank.",
+      "nextCue": "",
+      "token": "bank",
+      "surface": "bank",
+      "offsets": {
+        "start": 15,
+        "end": 19
+      },
+      "expectedLemma": "bank",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "finance",
+      "acceptableTranslations": [
+        "banco"
+      ],
+      "incompatibleTranslations": [
+        "orilla"
+      ],
+      "expectedDefinitionConcepts": [
+        "financial",
+        "money",
+        "institution"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "river",
+        "shore"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A financial institution.",
+        "incompatible": "The land alongside a river or lake."
+      },
+      "nativeHint": "Ella trabaja en un banco.",
+      "expectedCloze": "She works at a <b>bank</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-06-bank",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "You can bank on me.",
+      "nextCue": "",
+      "token": "bank",
+      "surface": "bank",
+      "offsets": {
+        "start": 8,
+        "end": 12
+      },
+      "expectedLemma": "bank",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "rely",
+      "acceptableTranslations": [
+        "contar con",
+        "confiar"
+      ],
+      "incompatibleTranslations": [
+        "banco"
+      ],
+      "expectedDefinitionConcepts": [
+        "rely",
+        "depend",
+        "trust"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "river",
+        "money"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To rely on or depend on.",
+        "incompatible": "The land alongside a river or lake."
+      },
+      "nativeHint": "Puedes contar conmigo.",
+      "expectedCloze": "You can <b>bank</b> on me.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-07-run",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "She runs the company.",
+      "nextCue": "",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "manage",
+      "acceptableTranslations": [
+        "dirigir",
+        "gestionar",
+        "administrar"
+      ],
+      "incompatibleTranslations": [
+        "correr"
+      ],
+      "expectedDefinitionConcepts": [
+        "manage",
+        "control",
+        "charge"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "move quickly",
+        "feet"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To manage or control.",
+        "incompatible": "To move quickly on foot."
+      },
+      "nativeHint": "Ella dirige la empresa.",
+      "expectedCloze": "She <b>runs</b> the company.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-08-run",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "He runs every morning.",
+      "nextCue": "",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 3,
+        "end": 7
+      },
+      "expectedLemma": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "motion",
+      "acceptableTranslations": [
+        "correr"
+      ],
+      "incompatibleTranslations": [
+        "dirigir"
+      ],
+      "expectedDefinitionConcepts": [
+        "move quickly",
+        "foot",
+        "run"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "manage",
+        "control"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To move quickly on foot.",
+        "incompatible": "To manage or control."
+      },
+      "nativeHint": "Él corre todas las mañanas.",
+      "expectedCloze": "He <b>runs</b> every morning.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-09-run",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "The engine is running.",
+      "nextCue": "",
+      "token": "run",
+      "surface": "running",
+      "offsets": {
+        "start": 14,
+        "end": 21
+      },
+      "expectedLemma": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "operate",
+      "acceptableTranslations": [
+        "funcionar",
+        "andar"
+      ],
+      "incompatibleTranslations": [
+        "correr"
+      ],
+      "expectedDefinitionConcepts": [
+        "function",
+        "operate"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "move quickly",
+        "feet"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To function or operate.",
+        "incompatible": "To move quickly on foot."
+      },
+      "nativeHint": "El motor está en marcha.",
+      "expectedCloze": "The engine is <b>running</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-10-run-out",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "We ran out of time.",
+      "nextCue": "",
+      "token": "run out",
+      "surface": "ran out",
+      "offsets": {
+        "start": 3,
+        "end": 10
+      },
+      "expectedLemma": "run out",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "run-out",
+      "acceptableTranslations": [
+        "quedarse sin",
+        "agotar",
+        "acabarse"
+      ],
+      "incompatibleTranslations": [
+        "correr"
+      ],
+      "expectedDefinitionConcepts": [
+        "use up",
+        "exhaust"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "move quickly",
+        "feet"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To use up or exhaust.",
+        "incompatible": "To move quickly on foot."
+      },
+      "nativeHint": "Nos quedamos sin tiempo.",
+      "expectedCloze": "We <b>ran out</b> of time.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-11-right",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "That ain't right.",
+      "nextCue": "",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 11,
+        "end": 16
+      },
+      "expectedLemma": "right",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "sense": "correct",
+      "acceptableTranslations": [
+        "correcto",
+        "bien"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "correct",
+        "true"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "east",
+        "side of the body"
+      ],
+      "definitionExpectation": {
+        "acceptable": "Correct or true.",
+        "incompatible": "The right-hand side."
+      },
+      "nativeHint": "Eso no está bien.",
+      "expectedCloze": "That ain&#39;t <b>right</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-12-right",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Turn right at the corner.",
+      "nextCue": "",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 5,
+        "end": 10
+      },
+      "expectedLemma": "right",
+      "expectedPos": "adverb",
+      "expressionType": "word",
+      "sense": "direction",
+      "acceptableTranslations": [
+        "derecha"
+      ],
+      "incompatibleTranslations": [
+        "correcto"
+      ],
+      "expectedDefinitionConcepts": [
+        "direction",
+        "side",
+        "clockwise"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "correct",
+        "true"
+      ],
+      "definitionExpectation": {
+        "acceptable": "The right-hand side.",
+        "incompatible": "Correct or true."
+      },
+      "nativeHint": "Gira a la derecha en la esquina.",
+      "expectedCloze": "Turn <b>right</b> at the corner.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-13-right",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "I'll be right back.",
+      "nextCue": "",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 8,
+        "end": 13
+      },
+      "expectedLemma": "right",
+      "expectedPos": "adverb",
+      "expressionType": "word",
+      "sense": "immediacy",
+      "acceptableTranslations": [
+        "enseguida",
+        "ahora mismo"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "immediately",
+        "exactly"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "correct",
+        "true"
+      ],
+      "definitionExpectation": {
+        "acceptable": "Immediately or exactly.",
+        "incompatible": "Correct or true."
+      },
+      "nativeHint": "Vuelvo enseguida.",
+      "expectedCloze": "I&#39;ll be <b>right</b> back.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-14-right",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "You have the right to remain silent.",
+      "nextCue": "",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 13,
+        "end": 18
+      },
+      "expectedLemma": "right",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "entitlement",
+      "acceptableTranslations": [
+        "derecho"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "legal",
+        "entitlement"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "correct",
+        "true"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A legal or moral entitlement.",
+        "incompatible": "The right-hand side."
+      },
+      "nativeHint": "Tienes derecho a guardar silencio.",
+      "expectedCloze": "You have the <b>right</b> to remain silent.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-15-turn-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Can you turn it off?",
+      "nextCue": "",
+      "token": "turn off",
+      "surface": "turn it off",
+      "offsets": {
+        "start": 8,
+        "end": 19
+      },
+      "expectedLemma": "turn off",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "device-switch",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [
+        "desagradar"
+      ],
+      "expectedDefinitionConcepts": [
+        "switch",
+        "device",
+        "power"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "disgust",
+        "repulse"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To switch off a device.",
+        "incompatible": "To repel or disgust."
+      },
+      "nativeHint": "¿Puedes apagarlo?",
+      "expectedCloze": "Can you <b>turn it off</b>?",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-16-turn-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "His attitude really turns me off.",
+      "nextCue": "",
+      "token": "turn off",
+      "surface": "turns me off",
+      "offsets": {
+        "start": 20,
+        "end": 32
+      },
+      "expectedLemma": "turn off",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "disgust",
+      "acceptableTranslations": [
+        "desagradar"
+      ],
+      "incompatibleTranslations": [
+        "apagar"
+      ],
+      "expectedDefinitionConcepts": [
+        "repel",
+        "disgust"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "device",
+        "switch"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To repel or disgust.",
+        "incompatible": "To switch off a device."
+      },
+      "nativeHint": "Su actitud realmente me desagrada.",
+      "expectedCloze": "His attitude really <b>turns me off</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-17-turn-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Turn off the main road.",
+      "nextCue": "",
+      "token": "turn off",
+      "surface": "Turn off",
+      "offsets": {
+        "start": 0,
+        "end": 8
+      },
+      "expectedLemma": "turn off",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "road-exit",
+      "acceptableTranslations": [
+        "salir de"
+      ],
+      "incompatibleTranslations": [
+        "apagar"
+      ],
+      "expectedDefinitionConcepts": [
+        "road",
+        "leave"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "device",
+        "switch"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To leave a road.",
+        "incompatible": "To switch off a device."
+      },
+      "nativeHint": "Sal de la carretera principal.",
+      "expectedCloze": "<b>Turn off</b> the main road.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-18-light",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Turn on the light.",
+      "nextCue": "",
+      "token": "light",
+      "surface": "light",
+      "offsets": {
+        "start": 12,
+        "end": 17
+      },
+      "expectedLemma": "light",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "illumination",
+      "acceptableTranslations": [
+        "luz"
+      ],
+      "incompatibleTranslations": [
+        "ligero"
+      ],
+      "expectedDefinitionConcepts": [
+        "illumination",
+        "lightbulb",
+        "light"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "heavy",
+        "weight"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A source of illumination.",
+        "incompatible": "Not heavy."
+      },
+      "nativeHint": "Enciende la luz.",
+      "expectedCloze": "Turn on the <b>light</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-19-light",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "This bag is light.",
+      "nextCue": "",
+      "token": "light",
+      "surface": "light",
+      "offsets": {
+        "start": 12,
+        "end": 17
+      },
+      "expectedLemma": "light",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "sense": "weight",
+      "acceptableTranslations": [
+        "ligero"
+      ],
+      "incompatibleTranslations": [
+        "luz"
+      ],
+      "expectedDefinitionConcepts": [
+        "heavy",
+        "weight"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "illumination",
+        "lamp"
+      ],
+      "definitionExpectation": {
+        "acceptable": "Not heavy.",
+        "incompatible": "A source of illumination."
+      },
+      "nativeHint": "Esta bolsa es ligera.",
+      "expectedCloze": "This bag is <b>light</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-20-date",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "What is the date today?",
+      "nextCue": "",
+      "token": "date",
+      "surface": "date",
+      "offsets": {
+        "start": 12,
+        "end": 16
+      },
+      "expectedLemma": "date",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "calendar",
+      "acceptableTranslations": [
+        "fecha"
+      ],
+      "incompatibleTranslations": [
+        "cita",
+        "dátil"
+      ],
+      "expectedDefinitionConcepts": [
+        "point in time",
+        "time"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "fruit",
+        "palm"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A point in time.",
+        "incompatible": "The fruit of the date palm."
+      },
+      "nativeHint": "¿Qué fecha es hoy?",
+      "expectedCloze": "What is the <b>date</b> today?",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-21-date",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "They went on a date.",
+      "nextCue": "",
+      "token": "date",
+      "surface": "date",
+      "offsets": {
+        "start": 15,
+        "end": 19
+      },
+      "expectedLemma": "date",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "romance",
+      "acceptableTranslations": [
+        "cita"
+      ],
+      "incompatibleTranslations": [
+        "fecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "romantic",
+        "outing"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "fruit",
+        "palm"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A romantic outing.",
+        "incompatible": "The fruit of the date palm."
+      },
+      "nativeHint": "Fueron a una cita.",
+      "expectedCloze": "They went on a <b>date</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-22-match",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "My local team are playing a match.",
+      "nextCue": "",
+      "token": "match",
+      "surface": "match",
+      "offsets": {
+        "start": 28,
+        "end": 33
+      },
+      "expectedLemma": "match",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "sports",
+      "acceptableTranslations": [
+        "partido"
+      ],
+      "incompatibleTranslations": [
+        "cerilla"
+      ],
+      "expectedDefinitionConcepts": [
+        "sporting",
+        "game",
+        "team"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "fire",
+        "stick"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A competitive sporting event.",
+        "incompatible": "A small stick used to make fire."
+      },
+      "nativeHint": "Mi equipo local juega un partido.",
+      "expectedCloze": "My local team are playing a <b>match</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-23-match",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "These shoes match your dress.",
+      "nextCue": "",
+      "token": "match",
+      "surface": "match",
+      "offsets": {
+        "start": 12,
+        "end": 17
+      },
+      "expectedLemma": "match",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "correspond",
+      "acceptableTranslations": [
+        "coincidir"
+      ],
+      "incompatibleTranslations": [
+        "partido"
+      ],
+      "expectedDefinitionConcepts": [
+        "similar",
+        "suitable",
+        "pair"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "sporting",
+        "game"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To be similar or suitable.",
+        "incompatible": "A competitive sporting event."
+      },
+      "nativeHint": "Estos zapatos coinciden con tu vestido.",
+      "expectedCloze": "These shoes <b>match</b> your dress.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-24-close",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Close the door.",
+      "nextCue": "",
+      "token": "close",
+      "surface": "Close",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "close",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "shut",
+      "acceptableTranslations": [
+        "cerrar"
+      ],
+      "incompatibleTranslations": [
+        "cerca"
+      ],
+      "expectedDefinitionConcepts": [
+        "opening",
+        "shut",
+        "block"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "distance",
+        "near"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To block an opening.",
+        "incompatible": "At little distance; near in space."
+      },
+      "nativeHint": "Cierra la puerta.",
+      "expectedCloze": "<b>Close</b> the door.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-25-close",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "The store is close to my house.",
+      "nextCue": "",
+      "token": "close",
+      "surface": "close",
+      "offsets": {
+        "start": 13,
+        "end": 18
+      },
+      "expectedLemma": "close",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "sense": "near",
+      "acceptableTranslations": [
+        "cerca"
+      ],
+      "incompatibleTranslations": [
+        "cerrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "near",
+        "distance"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "opening",
+        "block"
+      ],
+      "definitionExpectation": {
+        "acceptable": "Near in space or distance.",
+        "incompatible": "To block an opening."
+      },
+      "nativeHint": "La tienda está cerca de mi casa.",
+      "expectedCloze": "The store is <b>close</b> to my house.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-26-look",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "She looked closely at the letter.",
+      "nextCue": "",
+      "token": "look",
+      "surface": "looked",
+      "offsets": {
+        "start": 4,
+        "end": 10
+      },
+      "expectedLemma": "look",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "sight",
+      "acceptableTranslations": [
+        "mirar"
+      ],
+      "incompatibleTranslations": [
+        "parecer"
+      ],
+      "expectedDefinitionConcepts": [
+        "see",
+        "eyes",
+        "direct"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "appear",
+        "seem"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To direct the eyes toward something.",
+        "incompatible": "To seem or appear."
+      },
+      "nativeHint": "Ella miró atentamente la carta.",
+      "expectedCloze": "She <b>looked</b> closely at the letter.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-27-look",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "She looks tired today.",
+      "nextCue": "",
+      "token": "look",
+      "surface": "looks",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "look",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "seem",
+      "acceptableTranslations": [
+        "parecer"
+      ],
+      "incompatibleTranslations": [
+        "mirar"
+      ],
+      "expectedDefinitionConcepts": [
+        "appear",
+        "seem"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "see",
+        "eyes"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To seem or appear.",
+        "incompatible": "To direct the eyes toward something."
+      },
+      "nativeHint": "Ella parece cansada hoy.",
+      "expectedCloze": "She <b>looks</b> tired today.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-28-wait",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Wait 'til tomorrow.",
+      "nextCue": "",
+      "token": "wait",
+      "surface": "Wait",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "wait",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "delay",
+      "acceptableTranslations": [
+        "esperar"
+      ],
+      "incompatibleTranslations": [
+        "camarero"
+      ],
+      "expectedDefinitionConcepts": [
+        "delay",
+        "until"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "serve",
+        "table"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To delay action until some time.",
+        "incompatible": "A waiter in a restaurant."
+      },
+      "nativeHint": "Espera hasta mañana.",
+      "expectedCloze": "<b>Wait</b> &#39;til tomorrow.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-29-watch",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "I watch the news every evening.",
+      "nextCue": "",
+      "token": "watch",
+      "surface": "watch",
+      "offsets": {
+        "start": 2,
+        "end": 7
+      },
+      "expectedLemma": "watch",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "observe",
+      "acceptableTranslations": [
+        "ver",
+        "mirar"
+      ],
+      "incompatibleTranslations": [
+        "reloj"
+      ],
+      "expectedDefinitionConcepts": [
+        "see",
+        "look at",
+        "observe"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "timepiece",
+        "wrist"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To look at attentively.",
+        "incompatible": "A portable timepiece worn on the wrist."
+      },
+      "nativeHint": "Veo las noticias todas las noches.",
+      "expectedCloze": "I <b>watch</b> the news every evening.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-30-watch",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "He looked at his watch.",
+      "nextCue": "",
+      "token": "watch",
+      "surface": "watch",
+      "offsets": {
+        "start": 17,
+        "end": 22
+      },
+      "expectedLemma": "watch",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "sense": "timepiece",
+      "acceptableTranslations": [
+        "reloj"
+      ],
+      "incompatibleTranslations": [
+        "ver"
+      ],
+      "expectedDefinitionConcepts": [
+        "timepiece",
+        "wrist"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "observe",
+        "look at"
+      ],
+      "definitionExpectation": {
+        "acceptable": "A portable timepiece.",
+        "incompatible": "To look at attentively."
+      },
+      "nativeHint": "Miró su reloj.",
+      "expectedCloze": "He looked at his <b>watch</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-31-call",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "I will call you tonight.",
+      "nextCue": "",
+      "token": "call",
+      "surface": "call",
+      "offsets": {
+        "start": 7,
+        "end": 11
+      },
+      "expectedLemma": "call",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "phone",
+      "acceptableTranslations": [
+        "llamar"
+      ],
+      "incompatibleTranslations": [
+        "llamada"
+      ],
+      "expectedDefinitionConcepts": [
+        "telephone",
+        "phone",
+        "call"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "shout",
+        "name"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To make a telephone call.",
+        "incompatible": "To shout or say loudly."
+      },
+      "nativeHint": "Te llamaré esta noche.",
+      "expectedCloze": "I will <b>call</b> you tonight.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-32-call",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "They call him Lucky.",
+      "nextCue": "",
+      "token": "call",
+      "surface": "call",
+      "offsets": {
+        "start": 5,
+        "end": 9
+      },
+      "expectedLemma": "call",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "name",
+      "acceptableTranslations": [
+        "llamar",
+        "llamar a"
+      ],
+      "incompatibleTranslations": [
+        "telefonear"
+      ],
+      "expectedDefinitionConcepts": [
+        "name",
+        "say",
+        "address"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "telephone",
+        "phone"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To give a name to.",
+        "incompatible": "To make a telephone call."
+      },
+      "nativeHint": "Lo llaman Lucky.",
+      "expectedCloze": "They <b>call</b> him Lucky.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-33-hold",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Please hold the door.",
+      "nextCue": "",
+      "token": "hold",
+      "surface": "hold",
+      "offsets": {
+        "start": 7,
+        "end": 11
+      },
+      "expectedLemma": "hold",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "grip",
+      "acceptableTranslations": [
+        "sostener",
+        "agarrar"
+      ],
+      "incompatibleTranslations": [
+        "celebrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "grasp",
+        "grip",
+        "hands"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "event",
+        "meeting"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To grasp or grip.",
+        "incompatible": "To organize an event."
+      },
+      "nativeHint": "Por favor, sujeta la puerta.",
+      "expectedCloze": "Please <b>hold</b> the door.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-34-hold",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "They will hold a meeting tomorrow.",
+      "nextCue": "",
+      "token": "hold",
+      "surface": "hold",
+      "offsets": {
+        "start": 10,
+        "end": 14
+      },
+      "expectedLemma": "hold",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "organize",
+      "acceptableTranslations": [
+        "celebrar",
+        "organizar"
+      ],
+      "incompatibleTranslations": [
+        "agarrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "organize",
+        "event",
+        "meeting"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "grasp",
+        "grip"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To organize and carry out an event.",
+        "incompatible": "To grasp or grip."
+      },
+      "nativeHint": "Celebrarán una reunión mañana.",
+      "expectedCloze": "They will <b>hold</b> a meeting tomorrow.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-35-catch",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "polysemy",
+      "prevCue": "",
+      "currentCue": "Catch the ball!",
+      "nextCue": "",
+      "token": "catch",
+      "surface": "Catch",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "catch",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "capture",
+      "acceptableTranslations": [
+        "atrapar",
+        "coger"
+      ],
+      "incompatibleTranslations": [
+        "resfriado"
+      ],
+      "expectedDefinitionConcepts": [
+        "intercept",
+        "hold",
+        "capture"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "illness",
+        "virus"
+      ],
+      "definitionExpectation": {
+        "acceptable": "To intercept and hold something moving.",
+        "incompatible": "An illness caused by a virus."
+      },
+      "nativeHint": "¡Atrapa la pelota!",
+      "expectedCloze": "<b>Catch</b> the ball!",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-01-look-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Look up the word in a dictionary.",
+      "nextCue": "",
+      "token": "look up",
+      "surface": "Look up",
+      "offsets": {
+        "start": 0,
+        "end": 7
+      },
+      "expectedLemma": "look up",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "look up",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "buscar",
+        "consultar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "search",
+        "information",
+        "reference"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Look up</b> the word in a dictionary.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-02-give-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Never give up on your dreams.",
+      "nextCue": "",
+      "token": "give up",
+      "surface": "give up",
+      "offsets": {
+        "start": 6,
+        "end": 13
+      },
+      "expectedLemma": "give up",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "give up",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "rendirse",
+        "abandonar",
+        "dejar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "surrender",
+        "stop trying"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Never <b>give up</b> on your dreams.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-03-take-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "The plane will take off soon.",
+      "nextCue": "",
+      "token": "take off",
+      "surface": "take off",
+      "offsets": {
+        "start": 15,
+        "end": 23
+      },
+      "expectedLemma": "take off",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "take off",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "despegar",
+        "quitar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "leave the ground",
+        "aircraft",
+        "remove"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The plane will <b>take off</b> soon.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-04-get-over",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "She needs time to get over the flu.",
+      "nextCue": "",
+      "token": "get over",
+      "surface": "get over",
+      "offsets": {
+        "start": 18,
+        "end": 26
+      },
+      "expectedLemma": "get over",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "get over",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "recuperarse",
+        "superar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "recover"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She needs time to <b>get over</b> the flu.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-05-put-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "They put off the meeting until Friday.",
+      "nextCue": "",
+      "token": "put off",
+      "surface": "put off",
+      "offsets": {
+        "start": 5,
+        "end": 12
+      },
+      "expectedLemma": "put off",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "put off",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "aplazar",
+        "posponer",
+        "retrasar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "delay",
+        "postpone"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "They <b>put off</b> the meeting until Friday.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-06-carry-on",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Please carry on with your story.",
+      "nextCue": "",
+      "token": "carry on",
+      "surface": "carry on",
+      "offsets": {
+        "start": 7,
+        "end": 15
+      },
+      "expectedLemma": "carry on",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "carry on",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "continuar",
+        "seguir"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "continue"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Please <b>carry on</b> with your story.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-07-find-out",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "I want to find out the truth.",
+      "nextCue": "",
+      "token": "find out",
+      "surface": "find out",
+      "offsets": {
+        "start": 10,
+        "end": 18
+      },
+      "expectedLemma": "find out",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "find out",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "averiguar",
+        "descubrir",
+        "enterarse"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "discover",
+        "information"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I want to <b>find out</b> the truth.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-08-come-back",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Come back before midnight.",
+      "nextCue": "",
+      "token": "come back",
+      "surface": "Come back",
+      "offsets": {
+        "start": 0,
+        "end": 9
+      },
+      "expectedLemma": "come back",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "come back",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "volver",
+        "regresar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "return"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Come back</b> before midnight.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-09-go-on",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Go on, tell me what happened.",
+      "nextCue": "",
+      "token": "go on",
+      "surface": "Go on",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "go on",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "go on",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "seguir",
+        "continuar",
+        "pasar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "continue"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Go on</b>, tell me what happened.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-10-pick-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "I will pick up the package later.",
+      "nextCue": "",
+      "token": "pick up",
+      "surface": "pick up",
+      "offsets": {
+        "start": 7,
+        "end": 14
+      },
+      "expectedLemma": "pick up",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "pick up",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "recoger",
+        "elegir"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "collect",
+        "lift"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I will <b>pick up</b> the package later.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-11-turn-on",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Turn on the radio.",
+      "nextCue": "",
+      "token": "turn on",
+      "surface": "Turn on",
+      "offsets": {
+        "start": 0,
+        "end": 7
+      },
+      "expectedLemma": "turn on",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "turn on",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "encender"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "switch on",
+        "device"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Turn on</b> the radio.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-12-break-down",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "My car broke down on the highway.",
+      "nextCue": "",
+      "token": "break down",
+      "surface": "broke down",
+      "offsets": {
+        "start": 7,
+        "end": 17
+      },
+      "expectedLemma": "break down",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "break down",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "averiarse",
+        "romperse",
+        "descomponerse"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "demolish",
+        "stop working",
+        "fail"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "My car <b>broke down</b> on the highway.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-13-bring-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "She brought up an interesting point.",
+      "nextCue": "",
+      "token": "bring up",
+      "surface": "brought up",
+      "offsets": {
+        "start": 4,
+        "end": 14
+      },
+      "expectedLemma": "bring up",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "bring up",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "plantear",
+        "mencionar",
+        "criar",
+        "educar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "raise",
+        "rear",
+        "mention"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>brought up</b> an interesting point.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-14-call-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "They had to call off the game.",
+      "nextCue": "",
+      "token": "call off",
+      "surface": "call off",
+      "offsets": {
+        "start": 12,
+        "end": 20
+      },
+      "expectedLemma": "call off",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "call off",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "cancelar",
+        "suspender"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "cancel",
+        "recall"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "They had to <b>call off</b> the game.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-15-check-out",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Check out this new restaurant.",
+      "nextCue": "",
+      "token": "check out",
+      "surface": "Check out",
+      "offsets": {
+        "start": 0,
+        "end": 9
+      },
+      "expectedLemma": "check out",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "check out",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "probar",
+        "mirar",
+        "salir",
+        "echar un vistazo"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "leave",
+        "examine",
+        "hotel"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Check out</b> this new restaurant.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-16-come-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Something came up at work.",
+      "nextCue": "",
+      "token": "come up",
+      "surface": "came up",
+      "offsets": {
+        "start": 10,
+        "end": 17
+      },
+      "expectedLemma": "come up",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "come up",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "surgir",
+        "aparecer"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "arise",
+        "happen"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Something <b>came up</b> at work.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-17-drop-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Can you drop off the kids at school?",
+      "nextCue": "",
+      "token": "drop off",
+      "surface": "drop off",
+      "offsets": {
+        "start": 8,
+        "end": 16
+      },
+      "expectedLemma": "drop off",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "drop off",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "dejar",
+        "llevar",
+        "entregar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "deliver",
+        "leave"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Can you <b>drop off</b> the kids at school?",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-18-figure-out",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "We need to figure out a solution.",
+      "nextCue": "",
+      "token": "figure out",
+      "surface": "figure out",
+      "offsets": {
+        "start": 11,
+        "end": 21
+      },
+      "expectedLemma": "figure out",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "figure out",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "resolver",
+        "entender",
+        "deducir",
+        "averiguar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "understand",
+        "solve",
+        "reasoning"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "We need to <b>figure out</b> a solution.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-19-get-along",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "They get along very well.",
+      "nextCue": "",
+      "token": "get along",
+      "surface": "get along",
+      "offsets": {
+        "start": 5,
+        "end": 14
+      },
+      "expectedLemma": "get along",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "get along",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "llevarse bien",
+        "llevarse"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "friendly",
+        "relationship"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "They <b>get along</b> very well.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-20-give-in",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "He finally gave in to the pressure.",
+      "nextCue": "",
+      "token": "give in",
+      "surface": "gave in",
+      "offsets": {
+        "start": 11,
+        "end": 18
+      },
+      "expectedLemma": "give in",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "give in",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "ceder",
+        "rendirse"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "yield",
+        "pressure"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He finally <b>gave in</b> to the pressure.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-21-hang-out",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "We hang out every weekend.",
+      "nextCue": "",
+      "token": "hang out",
+      "surface": "hang out",
+      "offsets": {
+        "start": 3,
+        "end": 11
+      },
+      "expectedLemma": "hang out",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "hang out",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "pasar el rato",
+        "salir"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "spend time",
+        "relax"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "We <b>hang out</b> every weekend.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-22-keep-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "Keep up the good work.",
+      "nextCue": "",
+      "token": "keep up",
+      "surface": "Keep up",
+      "offsets": {
+        "start": 0,
+        "end": 7
+      },
+      "expectedLemma": "keep up",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "keep up",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "mantener",
+        "seguir el ritmo",
+        "seguir"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "maintain",
+        "pace",
+        "level"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Keep up</b> the good work.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-23-make-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "She made up an excuse.",
+      "nextCue": "",
+      "token": "make up",
+      "surface": "made up",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "make up",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "make up",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "inventar",
+        "inventarse",
+        "componer"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "invent",
+        "compose"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>made up</b> an excuse.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-24-pass-out",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "He passed out from the heat.",
+      "nextCue": "",
+      "token": "pass out",
+      "surface": "passed out",
+      "offsets": {
+        "start": 3,
+        "end": 13
+      },
+      "expectedLemma": "pass out",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "pass out",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "desmayarse",
+        "desmayar"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "faint",
+        "unconscious"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He <b>passed out</b> from the heat.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "phrasal-25-show-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "phrasal",
+      "prevCue": "",
+      "currentCue": "He did not show up for dinner.",
+      "nextCue": "",
+      "token": "show up",
+      "surface": "show up",
+      "offsets": {
+        "start": 11,
+        "end": 18
+      },
+      "expectedLemma": "show up",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "resolvedPhrase": "show up",
+      "sense": "phrasal",
+      "acceptableTranslations": [
+        "aparecer",
+        "llegar",
+        "presentarse"
+      ],
+      "incompatibleTranslations": [
+        "literal"
+      ],
+      "expectedDefinitionConcepts": [
+        "appear",
+        "arrive"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He did not <b>show up</b> for dinner.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-01-turn-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Can you turn it off?",
+      "nextCue": "",
+      "token": "turn",
+      "surface": "turn",
+      "offsets": {
+        "start": 8,
+        "end": 12
+      },
+      "expectedLemma": "turn off",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "turn off",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "apagar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Can you <b>turn</b> it off?",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-02-pick-up",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Pick him up at eight.",
+      "nextCue": "",
+      "token": "pick",
+      "surface": "Pick",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "pick up",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "pick up",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "recoger",
+        "elegir"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "collect",
+        "lift"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Pick</b> him up at eight.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-03-let-down",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Don't let me down.",
+      "nextCue": "",
+      "token": "let",
+      "surface": "let",
+      "offsets": {
+        "start": 6,
+        "end": 9
+      },
+      "expectedLemma": "let down",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "let down",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "decepcionar",
+        "defraudar",
+        "dejar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "decepcionar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Don&#39;t <b>let</b> me down.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-04-figure-out",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Figure this out before noon.",
+      "nextCue": "",
+      "token": "figure",
+      "surface": "Figure",
+      "offsets": {
+        "start": 0,
+        "end": 6
+      },
+      "expectedLemma": "figure out",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "figure out",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "resolver",
+        "deducir",
+        "entender",
+        "figura"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "understand",
+        "solve",
+        "reasoning"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Figure</b> this out before noon.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-05-turn-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "She turned it off quickly.",
+      "nextCue": "",
+      "token": "turn",
+      "surface": "turned",
+      "offsets": {
+        "start": 4,
+        "end": 10
+      },
+      "expectedLemma": "turn off",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "turn off",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "apagar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>turned</b> it off quickly.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-06-put-on",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Put it on the table.",
+      "nextCue": "",
+      "token": "put",
+      "surface": "Put",
+      "offsets": {
+        "start": 0,
+        "end": 3
+      },
+      "expectedLemma": "put on",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "put on",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "poner",
+        "ponerse"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "poner"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Put</b> it on the table.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-07-take-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Take it off the shelf.",
+      "nextCue": "",
+      "token": "take",
+      "surface": "Take",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "take off",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "take off",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "quitar",
+        "quitarse",
+        "llevar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "leave the ground",
+        "aircraft",
+        "remove"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Take</b> it off the shelf.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-08-give-back",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Give it back to me.",
+      "nextCue": "",
+      "token": "give",
+      "surface": "Give",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "give back",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "give back",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "devolver",
+        "entregar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "devolver"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Give</b> it back to me.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-09-wake-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Wake me up at seven.",
+      "nextCue": "",
+      "token": "wake",
+      "surface": "Wake",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "wake up",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "wake up",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "despertar",
+        "recordar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "despertar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Wake</b> me up at seven.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-10-calm-down",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Calm her down right now.",
+      "nextCue": "",
+      "token": "calm",
+      "surface": "Calm",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "calm down",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "calm down",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "calmar",
+        "calmado"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "calmar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Calm</b> her down right now.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-11-write-down",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Write it down before you forget.",
+      "nextCue": "",
+      "token": "write",
+      "surface": "Write",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "write down",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "write down",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "anotar",
+        "apuntar",
+        "escribir"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "anotar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Write</b> it down before you forget.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-12-look-up",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Look it up in the book.",
+      "nextCue": "",
+      "token": "look",
+      "surface": "Look",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "look up",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "look up",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "buscar",
+        "mirar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "search",
+        "information",
+        "reference"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Look</b> it up in the book.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-13-clean-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Clean it up before dinner.",
+      "nextCue": "",
+      "token": "clean",
+      "surface": "Clean",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "clean up",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "clean up",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "limpiar",
+        "limpio"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "limpiar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Clean</b> it up before dinner.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-14-hand-in",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Hand it in to the teacher.",
+      "nextCue": "",
+      "token": "hand",
+      "surface": "Hand",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "hand in",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "hand in",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "entregar",
+        "izquierda"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "entregar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Hand</b> it in to the teacher.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-15-throw-away",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Throw it away, it is broken.",
+      "nextCue": "",
+      "token": "throw",
+      "surface": "Throw",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "throw away",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "throw away",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "tirar",
+        "lanzar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "tirar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Throw</b> it away, it is broken.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-16-fill-out",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Fill it out and sign here.",
+      "nextCue": "",
+      "token": "fill",
+      "surface": "Fill",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "fill out",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "fill out",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "rellenar",
+        "llenar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "rellenar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Fill</b> it out and sign here.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-17-shut-down",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Shut it down for the night.",
+      "nextCue": "",
+      "token": "shut",
+      "surface": "Shut",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "shut down",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "shut down",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "apagar",
+        "cerrar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "apagar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Shut</b> it down for the night.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-18-call-back",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Call them back tomorrow.",
+      "nextCue": "",
+      "token": "call",
+      "surface": "Call",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "call back",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "call back",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "devolver",
+        "llamar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "devolver"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Call</b> them back tomorrow.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-19-bring-up",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Bring it up at the meeting.",
+      "nextCue": "",
+      "token": "bring",
+      "surface": "Bring",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "bring up",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "bring up",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "plantear",
+        "mencionar",
+        "poner"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "raise",
+        "rear",
+        "mention"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Bring</b> it up at the meeting.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "separable-20-switch-off",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "separable-phrasal",
+      "prevCue": "",
+      "currentCue": "Switch the light off, please.",
+      "nextCue": "",
+      "token": "switch",
+      "surface": "Switch",
+      "offsets": {
+        "start": 0,
+        "end": 6
+      },
+      "expectedLemma": "switch off",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "switch off",
+      "sense": "separable",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "apagar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Switch</b> the light off, please.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-01-piece-of-cake",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "The exam was a piece of cake.",
+      "nextCue": "",
+      "token": "piece of cake",
+      "surface": "piece of cake",
+      "offsets": {
+        "start": 15,
+        "end": 28
+      },
+      "expectedLemma": "piece of cake",
+      "expressionType": "idiom",
+      "resolvedPhrase": "piece of cake",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "pan comido"
+      ],
+      "incompatibleTranslations": [
+        "pastel"
+      ],
+      "expectedDefinitionConcepts": [
+        "pan comido"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The exam was a <b>piece of cake</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-02-kick-the-bucket",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "Old Tom finally kicked the bucket.",
+      "nextCue": "",
+      "token": "kick the bucket",
+      "surface": "kicked the bucket",
+      "offsets": {
+        "start": 16,
+        "end": 33
+      },
+      "expectedLemma": "kick the bucket",
+      "expressionType": "idiom",
+      "resolvedPhrase": "kick the bucket",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "estirar la pata"
+      ],
+      "incompatibleTranslations": [
+        "cubo"
+      ],
+      "expectedDefinitionConcepts": [
+        "estirar la pata"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Old Tom finally <b>kicked the bucket</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-03-break-a-leg",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "Break a leg at the audition!",
+      "nextCue": "",
+      "token": "break a leg",
+      "surface": "Break a leg",
+      "offsets": {
+        "start": 0,
+        "end": 11
+      },
+      "expectedLemma": "break a leg",
+      "expressionType": "idiom",
+      "resolvedPhrase": "break a leg",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "mucha suerte"
+      ],
+      "incompatibleTranslations": [
+        "pierna"
+      ],
+      "expectedDefinitionConcepts": [
+        "mucha suerte"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Break a leg</b> at the audition!",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-04-hit-the-sack",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "I am exhausted, time to hit the sack.",
+      "nextCue": "",
+      "token": "hit the sack",
+      "surface": "hit the sack",
+      "offsets": {
+        "start": 24,
+        "end": 36
+      },
+      "expectedLemma": "hit the sack",
+      "expressionType": "idiom",
+      "resolvedPhrase": "hit the sack",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "irse a dormir"
+      ],
+      "incompatibleTranslations": [
+        "saco"
+      ],
+      "expectedDefinitionConcepts": [
+        "irse a dormir"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I am exhausted, time to <b>hit the sack</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-05-under-the-weather",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "I feel a bit under the weather.",
+      "nextCue": "",
+      "token": "under the weather",
+      "surface": "under the weather",
+      "offsets": {
+        "start": 13,
+        "end": 30
+      },
+      "expectedLemma": "under the weather",
+      "expressionType": "idiom",
+      "resolvedPhrase": "under the weather",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "pachucho"
+      ],
+      "incompatibleTranslations": [
+        "clima"
+      ],
+      "expectedDefinitionConcepts": [
+        "pachucho"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I feel a bit <b>under the weather</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-06-once-in-a-blue-moon",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "He visits once in a blue moon.",
+      "nextCue": "",
+      "token": "once in a blue moon",
+      "surface": "once in a blue moon",
+      "offsets": {
+        "start": 10,
+        "end": 29
+      },
+      "expectedLemma": "once in a blue moon",
+      "expressionType": "idiom",
+      "resolvedPhrase": "once in a blue moon",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "muy rara vez"
+      ],
+      "incompatibleTranslations": [
+        "luna"
+      ],
+      "expectedDefinitionConcepts": [
+        "muy rara vez"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He visits <b>once in a blue moon</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-07-spill-the-beans",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "Do not spill the beans about the party.",
+      "nextCue": "",
+      "token": "spill the beans",
+      "surface": "spill the beans",
+      "offsets": {
+        "start": 7,
+        "end": 22
+      },
+      "expectedLemma": "spill the beans",
+      "expressionType": "idiom",
+      "resolvedPhrase": "spill the beans",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "revelar el secreto"
+      ],
+      "incompatibleTranslations": [
+        "habas"
+      ],
+      "expectedDefinitionConcepts": [
+        "revelar el secreto"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Do not <b>spill the beans</b> about the party.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-08-bite-the-bullet",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "She had to bite the bullet and pay.",
+      "nextCue": "",
+      "token": "bite the bullet",
+      "surface": "bite the bullet",
+      "offsets": {
+        "start": 11,
+        "end": 26
+      },
+      "expectedLemma": "bite the bullet",
+      "expressionType": "idiom",
+      "resolvedPhrase": "bite the bullet",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "hacer de tripas corazón"
+      ],
+      "incompatibleTranslations": [
+        "bala"
+      ],
+      "expectedDefinitionConcepts": [
+        "hacer de tripas corazón"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She had to <b>bite the bullet</b> and pay.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-09-let-the-cat-out-of-the-bag",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "He let the cat out of the bag by mistake.",
+      "nextCue": "",
+      "token": "let the cat out of the bag",
+      "surface": "let the cat out of the bag",
+      "offsets": {
+        "start": 3,
+        "end": 29
+      },
+      "expectedLemma": "let the cat out of the bag",
+      "expressionType": "idiom",
+      "resolvedPhrase": "let the cat out of the bag",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "revelar el secreto"
+      ],
+      "incompatibleTranslations": [
+        "gato"
+      ],
+      "expectedDefinitionConcepts": [
+        "revelar el secreto"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He <b>let the cat out of the bag</b> by mistake.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-10-cost-an-arm-and-a-leg",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "That car cost an arm and a leg.",
+      "nextCue": "",
+      "token": "cost an arm and a leg",
+      "surface": "cost an arm and a leg",
+      "offsets": {
+        "start": 9,
+        "end": 30
+      },
+      "expectedLemma": "cost an arm and a leg",
+      "expressionType": "idiom",
+      "resolvedPhrase": "cost an arm and a leg",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "costar un ojo de la cara"
+      ],
+      "incompatibleTranslations": [
+        "brazo"
+      ],
+      "expectedDefinitionConcepts": [
+        "costar un ojo de la cara"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "That car <b>cost an arm and a leg</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-11-hit-the-nail-on-the-head",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "You hit the nail on the head.",
+      "nextCue": "",
+      "token": "hit the nail on the head",
+      "surface": "hit the nail on the head",
+      "offsets": {
+        "start": 4,
+        "end": 28
+      },
+      "expectedLemma": "hit the nail on the head",
+      "expressionType": "idiom",
+      "resolvedPhrase": "hit the nail on the head",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "dar en el clavo"
+      ],
+      "incompatibleTranslations": [
+        "clavo"
+      ],
+      "expectedDefinitionConcepts": [
+        "dar en el clavo"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "You <b>hit the nail on the head</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-12-on-the-same-page",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "We are finally on the same page.",
+      "nextCue": "",
+      "token": "on the same page",
+      "surface": "on the same page",
+      "offsets": {
+        "start": 15,
+        "end": 31
+      },
+      "expectedLemma": "on the same page",
+      "expressionType": "idiom",
+      "resolvedPhrase": "on the same page",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "en la misma onda"
+      ],
+      "incompatibleTranslations": [
+        "página"
+      ],
+      "expectedDefinitionConcepts": [
+        "en la misma onda"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "We are finally <b>on the same page</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-13-hot-water",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "He is in hot water with his boss.",
+      "nextCue": "",
+      "token": "hot water",
+      "surface": "hot water",
+      "offsets": {
+        "start": 9,
+        "end": 18
+      },
+      "expectedLemma": "hot water",
+      "expressionType": "idiom",
+      "resolvedPhrase": "hot water",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "en problemas"
+      ],
+      "incompatibleTranslations": [
+        "agua"
+      ],
+      "expectedDefinitionConcepts": [
+        "en problemas"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He is in <b>hot water</b> with his boss.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-14-call-it-a-day",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "Let's call it a day and go home.",
+      "nextCue": "",
+      "token": "call it a day",
+      "surface": "call it a day",
+      "offsets": {
+        "start": 6,
+        "end": 19
+      },
+      "expectedLemma": "call it a day",
+      "expressionType": "idiom",
+      "resolvedPhrase": "call it a day",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "dar por terminado"
+      ],
+      "incompatibleTranslations": [
+        "calendario"
+      ],
+      "expectedDefinitionConcepts": [
+        "dar por terminado"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Let&#39;s <b>call it a day</b> and go home.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-15-cut-corners",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "Do not cut corners on safety.",
+      "nextCue": "",
+      "token": "cut corners",
+      "surface": "cut corners",
+      "offsets": {
+        "start": 7,
+        "end": 18
+      },
+      "expectedLemma": "cut corners",
+      "expressionType": "idiom",
+      "resolvedPhrase": "cut corners",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "escabullir esfuerzos"
+      ],
+      "incompatibleTranslations": [
+        "esquinas"
+      ],
+      "expectedDefinitionConcepts": [
+        "escabullir esfuerzos"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Do not <b>cut corners</b> on safety.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-16-break-the-ice",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "He told a joke to break the ice.",
+      "nextCue": "",
+      "token": "break the ice",
+      "surface": "break the ice",
+      "offsets": {
+        "start": 18,
+        "end": 31
+      },
+      "expectedLemma": "break the ice",
+      "expressionType": "idiom",
+      "resolvedPhrase": "break the ice",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "romper el hielo"
+      ],
+      "incompatibleTranslations": [
+        "hielo"
+      ],
+      "expectedDefinitionConcepts": [
+        "romper el hielo"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He told a joke to <b>break the ice</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-17-pull-someone-s-leg",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "I'm just pulling someone's leg!",
+      "nextCue": "",
+      "token": "pull someone's leg",
+      "surface": "pulling someone's leg",
+      "offsets": {
+        "start": 9,
+        "end": 30
+      },
+      "expectedLemma": "pull someone's leg",
+      "expressionType": "idiom",
+      "resolvedPhrase": "pull someone's leg",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "tomar el pelo"
+      ],
+      "incompatibleTranslations": [
+        "pierna"
+      ],
+      "expectedDefinitionConcepts": [
+        "tomar el pelo"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I&#39;m just <b>pulling someone&#39;s leg</b>!",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-18-piece-of-the-pie",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "Everyone wants a piece of the pie.",
+      "nextCue": "",
+      "token": "piece of the pie",
+      "surface": "piece of the pie",
+      "offsets": {
+        "start": 17,
+        "end": 33
+      },
+      "expectedLemma": "piece of the pie",
+      "expressionType": "idiom",
+      "resolvedPhrase": "piece of the pie",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "una parte del pastel"
+      ],
+      "incompatibleTranslations": [
+        "tarta"
+      ],
+      "expectedDefinitionConcepts": [
+        "una parte del pastel"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Everyone wants a <b>piece of the pie</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-19-make-ends-meet",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "They barely make ends meet.",
+      "nextCue": "",
+      "token": "make ends meet",
+      "surface": "make ends meet",
+      "offsets": {
+        "start": 12,
+        "end": 26
+      },
+      "expectedLemma": "make ends meet",
+      "expressionType": "idiom",
+      "resolvedPhrase": "make ends meet",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "llegar a fin de mes"
+      ],
+      "incompatibleTranslations": [
+        "extremos"
+      ],
+      "expectedDefinitionConcepts": [
+        "llegar a fin de mes"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "They barely <b>make ends meet</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idiom-20-take-it-easy",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "idiom",
+      "prevCue": "",
+      "currentCue": "Take it easy this weekend.",
+      "nextCue": "",
+      "token": "take it easy",
+      "surface": "Take it easy",
+      "offsets": {
+        "start": 0,
+        "end": 12
+      },
+      "expectedLemma": "take it easy",
+      "expressionType": "idiom",
+      "resolvedPhrase": "take it easy",
+      "sense": "idiom",
+      "acceptableTranslations": [
+        "tomárselo con calma"
+      ],
+      "incompatibleTranslations": [
+        "fácil"
+      ],
+      "expectedDefinitionConcepts": [
+        "tomárselo con calma"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Take it easy</b> this weekend.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-01-til",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Wait 'til tomorrow.",
+      "nextCue": "",
+      "token": "'til",
+      "surface": "'til",
+      "offsets": {
+        "start": 5,
+        "end": 9
+      },
+      "expectedLemma": "until",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "hasta"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "hasta"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Wait <b>&#39;til</b> tomorrow.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-02-cause",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "'Cause I said so.",
+      "nextCue": "",
+      "token": "'cause",
+      "surface": "'Cause",
+      "offsets": {
+        "start": 0,
+        "end": 6
+      },
+      "expectedLemma": "because",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "porque"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "porque"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>&#39;Cause</b> I said so.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-03-em",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Give ’em a break.",
+      "nextCue": "",
+      "token": "’em",
+      "surface": "’em",
+      "offsets": {
+        "start": 5,
+        "end": 8
+      },
+      "expectedLemma": "them",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "ellos"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "ellos"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Give <b>’em</b> a break.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-04-bout",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "I'm 'bout ready to leave.",
+      "nextCue": "",
+      "token": "'bout",
+      "surface": "'bout",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "about",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "sobre"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "sobre"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I&#39;m <b>&#39;bout</b> ready to leave.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-05-round",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Let's go 'round the back.",
+      "nextCue": "",
+      "token": "'round",
+      "surface": "'round",
+      "offsets": {
+        "start": 9,
+        "end": 15
+      },
+      "expectedLemma": "around",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "alrededor"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "alrededor"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Let&#39;s go <b>&#39;round</b> the back.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-06-cmon",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "C'mon, we're late.",
+      "nextCue": "",
+      "token": "c'mon",
+      "surface": "C'mon",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "come on",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "vamos"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "vamos"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>C&#39;mon</b>, we&#39;re late.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-07-dunno",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "I dunno what happened.",
+      "nextCue": "",
+      "token": "dunno",
+      "surface": "dunno",
+      "offsets": {
+        "start": 2,
+        "end": 7
+      },
+      "expectedLemma": "do not know",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "no sé"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "no sé"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I <b>dunno</b> what happened.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-08-lemme",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Lemme see that.",
+      "nextCue": "",
+      "token": "lemme",
+      "surface": "Lemme",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "let me",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "déjame"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "déjame"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Lemme</b> see that.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-09-gimme",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Gimme a minute.",
+      "nextCue": "",
+      "token": "gimme",
+      "surface": "Gimme",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "give me",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "dame"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "dame"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Gimme</b> a minute.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-10-kinda",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "It was kinda funny.",
+      "nextCue": "",
+      "token": "kinda",
+      "surface": "kinda",
+      "offsets": {
+        "start": 7,
+        "end": 12
+      },
+      "expectedLemma": "kind of",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "algo"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "algo"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "It was <b>kinda</b> funny.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-11-sorta",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "She sorta likes him.",
+      "nextCue": "",
+      "token": "sorta",
+      "surface": "sorta",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "sort of",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "algo"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "algo"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>sorta</b> likes him.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-12-outta",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "We're outta time.",
+      "nextCue": "",
+      "token": "outta",
+      "surface": "outta",
+      "offsets": {
+        "start": 6,
+        "end": 11
+      },
+      "expectedLemma": "out of",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "sin"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "sin"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "We&#39;re <b>outta</b> time.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-13-gonna",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "I'm gonna call you.",
+      "nextCue": "",
+      "token": "gonna",
+      "surface": "gonna",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "going to",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "voy a"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "voy a"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I&#39;m <b>gonna</b> call you.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-14-wanna",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Do you wanna come?",
+      "nextCue": "",
+      "token": "wanna",
+      "surface": "wanna",
+      "offsets": {
+        "start": 7,
+        "end": 12
+      },
+      "expectedLemma": "want to",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "quieres"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "quieres"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Do you <b>wanna</b> come?",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-15-gotta",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "I gotta go.",
+      "nextCue": "",
+      "token": "gotta",
+      "surface": "gotta",
+      "offsets": {
+        "start": 2,
+        "end": 7
+      },
+      "expectedLemma": "have got to",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "tengo que"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "tengo que"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I <b>gotta</b> go.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-16-aint",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "That ain't right.",
+      "nextCue": "",
+      "token": "ain't",
+      "surface": "ain't",
+      "offsets": {
+        "start": 5,
+        "end": 10
+      },
+      "expectedLemma": "is not",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "no es"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "no es"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "That <b>ain&#39;t</b> right.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-17-yall",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Y'all ready?",
+      "nextCue": "",
+      "token": "y'all",
+      "surface": "Y'all",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "you all",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "vosotros"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "vosotros"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Y&#39;all</b> ready?",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-18-dont",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Don't touch that.",
+      "nextCue": "",
+      "token": "don't",
+      "surface": "Don't",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "do not",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "no"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "no"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Don&#39;t</b> touch that.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-19-nothin",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "Nothin' happened.",
+      "nextCue": "",
+      "token": "nothin'",
+      "surface": "Nothin'",
+      "offsets": {
+        "start": 0,
+        "end": 7
+      },
+      "expectedLemma": "nothing",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "nada"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "nada"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Nothin&#39;</b> happened.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "elision-20-talkin",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "contractions-and-elisions",
+      "prevCue": "",
+      "currentCue": "What are you talkin' about?",
+      "nextCue": "",
+      "token": "talk",
+      "surface": "talkin'",
+      "offsets": {
+        "start": 13,
+        "end": 20
+      },
+      "expectedLemma": "talk",
+      "expressionType": "elision",
+      "sense": "elision",
+      "acceptableTranslations": [
+        "hablando"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "hablando"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "What are you <b>talkin&#39;</b> about?",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-01-ran",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "She ran home.",
+      "nextCue": "",
+      "token": "ran",
+      "surface": "ran",
+      "offsets": {
+        "start": 4,
+        "end": 7
+      },
+      "expectedLemma": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "corrió"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "corrió"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>ran</b> home.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-02-went",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "He went home early.",
+      "nextCue": "",
+      "token": "went",
+      "surface": "went",
+      "offsets": {
+        "start": 3,
+        "end": 7
+      },
+      "expectedLemma": "go",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "fue"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "fue"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He <b>went</b> home early.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-03-saw",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "I saw her yesterday.",
+      "nextCue": "",
+      "token": "saw",
+      "surface": "saw",
+      "offsets": {
+        "start": 2,
+        "end": 5
+      },
+      "expectedLemma": "see",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "vi"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "vi"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I <b>saw</b> her yesterday.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-04-took",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "They took the bus.",
+      "nextCue": "",
+      "token": "took",
+      "surface": "took",
+      "offsets": {
+        "start": 5,
+        "end": 9
+      },
+      "expectedLemma": "take",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "tomaron"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "tomaron"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "They <b>took</b> the bus.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-05-made",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "She made a cake.",
+      "nextCue": "",
+      "token": "made",
+      "surface": "made",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "make",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "hizo"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "hizo"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>made</b> a cake.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-06-thought",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "She thought for a moment.",
+      "nextCue": "",
+      "token": "thought",
+      "surface": "thought",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "think",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "pensó"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "pensó"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>thought</b> for a moment.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-07-bought",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "He bought a car.",
+      "nextCue": "",
+      "token": "bought",
+      "surface": "bought",
+      "offsets": {
+        "start": 3,
+        "end": 9
+      },
+      "expectedLemma": "buy",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "compró"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "compró"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He <b>bought</b> a car.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-08-brought",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "She brought a gift.",
+      "nextCue": "",
+      "token": "brought",
+      "surface": "brought",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "bring",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "trajo"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "trajo"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>brought</b> a gift.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-09-caught",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "They caught the thief.",
+      "nextCue": "",
+      "token": "caught",
+      "surface": "caught",
+      "offsets": {
+        "start": 5,
+        "end": 11
+      },
+      "expectedLemma": "catch",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "atraparon"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "atraparon"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "They <b>caught</b> the thief.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-10-taught",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "He taught math.",
+      "nextCue": "",
+      "token": "taught",
+      "surface": "taught",
+      "offsets": {
+        "start": 3,
+        "end": 9
+      },
+      "expectedLemma": "teach",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "enseñaba"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "enseñaba"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He <b>taught</b> math.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-11-found",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "We found the key.",
+      "nextCue": "",
+      "token": "found",
+      "surface": "found",
+      "offsets": {
+        "start": 3,
+        "end": 8
+      },
+      "expectedLemma": "find",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "encontramos"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "encontramos"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "We <b>found</b> the key.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-12-left",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "She left early.",
+      "nextCue": "",
+      "token": "left",
+      "surface": "left",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "leave",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "se fue"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "se fue"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>left</b> early.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-13-felt",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "I felt tired.",
+      "nextCue": "",
+      "token": "felt",
+      "surface": "felt",
+      "offsets": {
+        "start": 2,
+        "end": 6
+      },
+      "expectedLemma": "feel",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "me sentí"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "me sentí"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I <b>felt</b> tired.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-14-kept",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "He kept the letter.",
+      "nextCue": "",
+      "token": "kept",
+      "surface": "kept",
+      "offsets": {
+        "start": 3,
+        "end": 7
+      },
+      "expectedLemma": "keep",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "guardó"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "guardó"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He <b>kept</b> the letter.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "irregular-15-told",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "irregular-forms",
+      "prevCue": "",
+      "currentCue": "She told me a secret.",
+      "nextCue": "",
+      "token": "told",
+      "surface": "told",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "tell",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "sense": "inflection",
+      "acceptableTranslations": [
+        "contó"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "contó"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She <b>told</b> me a secret.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-01-the",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "The book is on the table.",
+      "nextCue": "",
+      "token": "the",
+      "surface": "The",
+      "offsets": {
+        "start": 0,
+        "end": 3
+      },
+      "expectedLemma": "the",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "el"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "el"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>The</b> book is on the table.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-02-a",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "She has a cat.",
+      "nextCue": "",
+      "token": "a",
+      "surface": "a",
+      "offsets": {
+        "start": 8,
+        "end": 9
+      },
+      "expectedLemma": "a",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "un"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "un"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She has <b>a</b> cat.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-03-of",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "The color of the sky is blue.",
+      "nextCue": "",
+      "token": "of",
+      "surface": "of",
+      "offsets": {
+        "start": 10,
+        "end": 12
+      },
+      "expectedLemma": "of",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "de"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "de"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The color <b>of</b> the sky is blue.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-04-to",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "It is time to eat.",
+      "nextCue": "",
+      "token": "to",
+      "surface": "to",
+      "offsets": {
+        "start": 11,
+        "end": 13
+      },
+      "expectedLemma": "to",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "a"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "a"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "It is time <b>to</b> eat.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-05-in",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "The keys are in the bag.",
+      "nextCue": "",
+      "token": "in",
+      "surface": "in",
+      "offsets": {
+        "start": 13,
+        "end": 15
+      },
+      "expectedLemma": "in",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "en"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "en"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The keys are <b>in</b> the bag.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-06-for",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "This gift is for you.",
+      "nextCue": "",
+      "token": "for",
+      "surface": "for",
+      "offsets": {
+        "start": 13,
+        "end": 16
+      },
+      "expectedLemma": "for",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "para"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "para"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "This gift is <b>for</b> you.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-07-on",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "The picture on the wall is old.",
+      "nextCue": "",
+      "token": "on",
+      "surface": "on",
+      "offsets": {
+        "start": 12,
+        "end": 14
+      },
+      "expectedLemma": "on",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "en"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "en"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The picture <b>on</b> the wall is old.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-08-with",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "He argued with his boss.",
+      "nextCue": "",
+      "token": "with",
+      "surface": "with",
+      "offsets": {
+        "start": 10,
+        "end": 14
+      },
+      "expectedLemma": "with",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "con"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "con"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He argued <b>with</b> his boss.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-09-at",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "Meet me at the station.",
+      "nextCue": "",
+      "token": "at",
+      "surface": "at",
+      "offsets": {
+        "start": 8,
+        "end": 10
+      },
+      "expectedLemma": "at",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "en"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "en"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Meet me <b>at</b> the station.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-10-by",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "The house by the lake.",
+      "nextCue": "",
+      "token": "by",
+      "surface": "by",
+      "offsets": {
+        "start": 10,
+        "end": 12
+      },
+      "expectedLemma": "by",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "junto a"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "junto a"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The house <b>by</b> the lake.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-11-from",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "She is from Spain.",
+      "nextCue": "",
+      "token": "from",
+      "surface": "from",
+      "offsets": {
+        "start": 7,
+        "end": 11
+      },
+      "expectedLemma": "from",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "de"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "de"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She is <b>from</b> Spain.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-12-about",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "He wrote about the war.",
+      "nextCue": "",
+      "token": "about",
+      "surface": "about",
+      "offsets": {
+        "start": 9,
+        "end": 14
+      },
+      "expectedLemma": "about",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "sobre"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "sobre"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He wrote <b>about</b> the war.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-13-as",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "She works as a teacher.",
+      "nextCue": "",
+      "token": "as",
+      "surface": "as",
+      "offsets": {
+        "start": 10,
+        "end": 12
+      },
+      "expectedLemma": "as",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "como"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "como"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She works <b>as</b> a teacher.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-14-that",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "I know that man.",
+      "nextCue": "",
+      "token": "that",
+      "surface": "that",
+      "offsets": {
+        "start": 7,
+        "end": 11
+      },
+      "expectedLemma": "that",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "ese"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "ese"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I know <b>that</b> man.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "function-15-it",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "function-words",
+      "prevCue": "",
+      "currentCue": "It is raining.",
+      "nextCue": "",
+      "token": "it",
+      "surface": "It",
+      "offsets": {
+        "start": 0,
+        "end": 2
+      },
+      "expectedLemma": "it",
+      "expressionType": "function-word",
+      "sense": "function",
+      "acceptableTranslations": [
+        "ello"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "ello"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>It</b> is raining.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-01-id",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "Show your I.D. please.",
+      "nextCue": "",
+      "token": "id",
+      "surface": "I.D.",
+      "offsets": {
+        "start": 10,
+        "end": 14
+      },
+      "expectedLemma": "id",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "identificación"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "identificación"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Show your <b>I.D.</b> please.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-02-am",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "The train leaves at 7 a.m.",
+      "nextCue": "",
+      "token": "a.m.",
+      "surface": "a.m.",
+      "offsets": {
+        "start": 22,
+        "end": 26
+      },
+      "expectedLemma": "a.m.",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "de la mañana"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "de la mañana"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The train leaves at 7 <b>a.m.</b>",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-03-pm",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "The store closes at 9 p.m.",
+      "nextCue": "",
+      "token": "p.m.",
+      "surface": "p.m.",
+      "offsets": {
+        "start": 22,
+        "end": 26
+      },
+      "expectedLemma": "p.m.",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "de la tarde"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "de la tarde"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The store closes at 9 <b>p.m.</b>",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-04-tv",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "Turn off the TV.",
+      "nextCue": "",
+      "token": "tv",
+      "surface": "TV",
+      "offsets": {
+        "start": 13,
+        "end": 15
+      },
+      "expectedLemma": "tv",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "televisión"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "televisión"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Turn off the <b>TV</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-05-fbi",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "The FBI is investigating.",
+      "nextCue": "",
+      "token": "fbi",
+      "surface": "FBI",
+      "offsets": {
+        "start": 4,
+        "end": 7
+      },
+      "expectedLemma": "fbi",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "FBI"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "FBI"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The <b>FBI</b> is investigating.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-06-asap",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "Send it ASAP, please.",
+      "nextCue": "",
+      "token": "asap",
+      "surface": "ASAP",
+      "offsets": {
+        "start": 8,
+        "end": 12
+      },
+      "expectedLemma": "asap",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "cuanto antes"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "cuanto antes"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Send it <b>ASAP</b>, please.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-07-vip",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "She is a VIP guest.",
+      "nextCue": "",
+      "token": "vip",
+      "surface": "VIP",
+      "offsets": {
+        "start": 9,
+        "end": 12
+      },
+      "expectedLemma": "vip",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "VIP"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "VIP"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She is a <b>VIP</b> guest.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-08-ok",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "Everything is OK now.",
+      "nextCue": "",
+      "token": "ok",
+      "surface": "OK",
+      "offsets": {
+        "start": 14,
+        "end": 16
+      },
+      "expectedLemma": "ok",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "vale"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "vale"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Everything is <b>OK</b> now.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-09-usa",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "He lives in the USA.",
+      "nextCue": "",
+      "token": "usa",
+      "surface": "USA",
+      "offsets": {
+        "start": 16,
+        "end": 19
+      },
+      "expectedLemma": "usa",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "EE. UU."
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "EE. UU."
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He lives in the <b>USA</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "abbrev-10-dr",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "abbreviations",
+      "prevCue": "",
+      "currentCue": "Dr Smith is here.",
+      "nextCue": "",
+      "token": "dr",
+      "surface": "Dr",
+      "offsets": {
+        "start": 0,
+        "end": 2
+      },
+      "expectedLemma": "dr",
+      "expressionType": "abbreviation",
+      "sense": "abbreviation",
+      "acceptableTranslations": [
+        "doctor"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "doctor"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Dr</b> Smith is here.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-01-sherlock",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "Sherlock is on tonight.",
+      "nextCue": "",
+      "token": "Sherlock",
+      "surface": "Sherlock",
+      "offsets": {
+        "start": 0,
+        "end": 8
+      },
+      "expectedLemma": "Sherlock",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "Sherlock"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "Sherlock"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Sherlock</b> is on tonight.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-02-netflix",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "Netflix released a new series.",
+      "nextCue": "",
+      "token": "Netflix",
+      "surface": "Netflix",
+      "offsets": {
+        "start": 0,
+        "end": 7
+      },
+      "expectedLemma": "Netflix",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "Netflix"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "Netflix"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Netflix</b> released a new series.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-03-london",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "The train goes to London.",
+      "nextCue": "",
+      "token": "London",
+      "surface": "London",
+      "offsets": {
+        "start": 18,
+        "end": 24
+      },
+      "expectedLemma": "london",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "Londres"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "Londres"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The train goes to <b>London</b>.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-04-christmas",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "We visit grandma at Christmas.",
+      "nextCue": "",
+      "token": "Christmas",
+      "surface": "Christmas",
+      "offsets": {
+        "start": 20,
+        "end": 29
+      },
+      "expectedLemma": "christmas",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "Navidad"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "Navidad"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "We visit grandma at <b>Christmas</b>.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-05-monday",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "The meeting is on Monday.",
+      "nextCue": "",
+      "token": "Monday",
+      "surface": "Monday",
+      "offsets": {
+        "start": 18,
+        "end": 24
+      },
+      "expectedLemma": "monday",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "lunes"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "lunes"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "The meeting is on <b>Monday</b>.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-06-google",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "She works at Google.",
+      "nextCue": "",
+      "token": "Google",
+      "surface": "Google",
+      "offsets": {
+        "start": 13,
+        "end": 19
+      },
+      "expectedLemma": "Google",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "Google"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "Google"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She works at <b>Google</b>.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-07-spain",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "They moved to Spain.",
+      "nextCue": "",
+      "token": "Spain",
+      "surface": "Spain",
+      "offsets": {
+        "start": 14,
+        "end": 19
+      },
+      "expectedLemma": "spain",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "España"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "España"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "They moved to <b>Spain</b>.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-08-mary",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "Mary called this morning.",
+      "nextCue": "",
+      "token": "Mary",
+      "surface": "Mary",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "Mary",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "Mary"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "Mary"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>Mary</b> called this morning.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-09-john",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "John is my brother.",
+      "nextCue": "",
+      "token": "John",
+      "surface": "John",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "John",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "John"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "John"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>John</b> is my brother.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "proper-10-california",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "proper-nouns",
+      "prevCue": "",
+      "currentCue": "They live in California.",
+      "nextCue": "",
+      "token": "California",
+      "surface": "California",
+      "offsets": {
+        "start": 13,
+        "end": 23
+      },
+      "expectedLemma": "california",
+      "expressionType": "proper-noun",
+      "sense": "proper-noun",
+      "acceptableTranslations": [
+        "California"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "California"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "They live in <b>California</b>.",
+      "ambiguity": "none",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-01",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "I don't think that's right.",
+      "nextCue": "",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 21,
+        "end": 26
+      },
+      "expectedLemma": "right",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "correcto",
+        "bien"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "correcto",
+        "bien"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I don&#39;t think that&#39;s <b>right</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-02",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "He never said he'd come.",
+      "nextCue": "",
+      "token": "come",
+      "surface": "come",
+      "offsets": {
+        "start": 19,
+        "end": 23
+      },
+      "expectedLemma": "come",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "venir"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "venir"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "He never said he&#39;d <b>come</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-03",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "That ain't right.",
+      "nextCue": "",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 11,
+        "end": 16
+      },
+      "expectedLemma": "right",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "correcto",
+        "bien"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "correcto",
+        "bien"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "That ain&#39;t <b>right</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-04",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "I cannot wait any longer.",
+      "nextCue": "",
+      "token": "wait",
+      "surface": "wait",
+      "offsets": {
+        "start": 9,
+        "end": 13
+      },
+      "expectedLemma": "wait",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "esperar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "esperar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I cannot <b>wait</b> any longer.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-05",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "That movie was bad.",
+      "nextCue": "",
+      "token": "bad",
+      "surface": "bad",
+      "offsets": {
+        "start": 15,
+        "end": 18
+      },
+      "expectedLemma": "bad",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "malo",
+        "mal"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "malo",
+        "mal"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "That movie was <b>bad</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-06",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "Nothing matters anymore.",
+      "nextCue": "",
+      "token": "matter",
+      "surface": "matters",
+      "offsets": {
+        "start": 8,
+        "end": 15
+      },
+      "expectedLemma": "matter",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "importar"
+      ],
+      "incompatibleTranslations": [
+        "materia"
+      ],
+      "expectedDefinitionConcepts": [
+        "importar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "Nothing <b>matters</b> anymore.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-07",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "No one called last night.",
+      "nextCue": "",
+      "token": "call",
+      "surface": "called",
+      "offsets": {
+        "start": 7,
+        "end": 13
+      },
+      "expectedLemma": "call",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "llamar"
+      ],
+      "incompatibleTranslations": [
+        "llamada"
+      ],
+      "expectedDefinitionConcepts": [
+        "llamar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "No one <b>called</b> last night.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-08",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "She hardly spoke all evening.",
+      "nextCue": "",
+      "token": "speak",
+      "surface": "spoke",
+      "offsets": {
+        "start": 11,
+        "end": 16
+      },
+      "expectedLemma": "speak",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "hablar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "hablar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "She hardly <b>spoke</b> all evening.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-09",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "I barely know him.",
+      "nextCue": "",
+      "token": "know",
+      "surface": "know",
+      "offsets": {
+        "start": 9,
+        "end": 13
+      },
+      "expectedLemma": "know",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "conocer",
+        "saber"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "conocer",
+        "saber"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "I barely <b>know</b> him.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "negation-10",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "negation-ambiguity",
+      "prevCue": "",
+      "currentCue": "You can't be serious.",
+      "nextCue": "",
+      "token": "serious",
+      "surface": "serious",
+      "offsets": {
+        "start": 13,
+        "end": 20
+      },
+      "expectedLemma": "serious",
+      "expressionType": "word",
+      "sense": "negation",
+      "acceptableTranslations": [
+        "serio"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "serio"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "You can&#39;t be <b>serious</b>.",
+      "ambiguity": "low",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-01-ring",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "Give me a",
+      "currentCue": "ring tonight.",
+      "nextCue": "She smiled.",
+      "token": "ring",
+      "surface": "ring",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "ring",
+      "expressionType": "word",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "llamada"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "llamada"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>ring</b> tonight.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-02-turn",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "Can you",
+      "currentCue": "turn it off?",
+      "nextCue": "",
+      "token": "turn",
+      "surface": "turn",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "turn off",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "turn off",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "apagar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>turn</b> it off?",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-03-piece",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "The exam was a",
+      "currentCue": "piece of cake.",
+      "nextCue": "",
+      "token": "piece",
+      "surface": "piece",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "piece of cake",
+      "expressionType": "idiom",
+      "resolvedPhrase": "piece of cake",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "pan comido"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "pan comido"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>piece</b> of cake.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-04-bank",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "Meet me by the",
+      "currentCue": "river bank.",
+      "nextCue": "",
+      "token": "bank",
+      "surface": "bank",
+      "offsets": {
+        "start": 6,
+        "end": 10
+      },
+      "expectedLemma": "bank",
+      "expressionType": "word",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "orilla"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "orilla"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "river <b>bank</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-05-run",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "She",
+      "currentCue": "runs the company.",
+      "nextCue": "",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "run",
+      "expressionType": "word",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "dirigir"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "dirigir"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>runs</b> the company.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-06-wait",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "Please",
+      "currentCue": "wait 'til tomorrow.",
+      "nextCue": "",
+      "token": "wait",
+      "surface": "wait",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "wait",
+      "expressionType": "word",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "esperar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "esperar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>wait</b> &#39;til tomorrow.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-07-look",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "She",
+      "currentCue": "looked at the letter.",
+      "nextCue": "",
+      "token": "look",
+      "surface": "looked",
+      "offsets": {
+        "start": 0,
+        "end": 6
+      },
+      "expectedLemma": "look",
+      "expressionType": "word",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "mirar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "mirar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>looked</b> at the letter.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-08-light",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "Turn on the",
+      "currentCue": "light.",
+      "nextCue": "",
+      "token": "light",
+      "surface": "light",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "light",
+      "expressionType": "word",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "luz"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "luz"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>light</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-09-close",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "Please",
+      "currentCue": "close the door.",
+      "nextCue": "",
+      "token": "close",
+      "surface": "close",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "close",
+      "expressionType": "word",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "cerrar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "cerrar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>close</b> the door.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "split-cue-10-call",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "split-cues",
+      "prevCue": "I will",
+      "currentCue": "call you tonight.",
+      "nextCue": "",
+      "token": "call",
+      "surface": "call",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "call",
+      "expressionType": "word",
+      "sense": "split-cue",
+      "acceptableTranslations": [
+        "llamar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "llamar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "<b>call</b> you tonight.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-01-ring",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "[phone buzzes] Give me a ring tonight.",
+      "nextCue": "",
+      "token": "ring",
+      "surface": "ring",
+      "offsets": {
+        "start": 25,
+        "end": 29
+      },
+      "expectedLemma": "ring",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "llamada"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "llamada"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "[phone buzzes] Give me a <b>ring</b> tonight.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-02-light",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "[MUSIC] Turn on the light.",
+      "nextCue": "",
+      "token": "light",
+      "surface": "light",
+      "offsets": {
+        "start": 20,
+        "end": 25
+      },
+      "expectedLemma": "light",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "luz"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "luz"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "[MUSIC] Turn on the <b>light</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-03-bank",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "MAN: Meet me by the river bank.",
+      "nextCue": "",
+      "token": "bank",
+      "surface": "bank",
+      "offsets": {
+        "start": 26,
+        "end": 30
+      },
+      "expectedLemma": "bank",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "orilla"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "orilla"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "MAN: Meet me by the river <b>bank</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-04-wait",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "[door slams] Wait here.",
+      "nextCue": "",
+      "token": "wait",
+      "surface": "Wait",
+      "offsets": {
+        "start": 13,
+        "end": 17
+      },
+      "expectedLemma": "wait",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "esperar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "esperar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "[door slams] <b>Wait</b> here.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-05-run",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "♪ ♪\nShe runs the company.",
+      "nextCue": "",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 8,
+        "end": 12
+      },
+      "expectedLemma": "run",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "dirigir"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "dirigir"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "♪ ♪\nShe <b>runs</b> the company.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-06-close",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "WOMAN: Close the door, please.",
+      "nextCue": "",
+      "token": "close",
+      "surface": "Close",
+      "offsets": {
+        "start": 7,
+        "end": 12
+      },
+      "expectedLemma": "close",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "cerrar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "cerrar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "WOMAN: <b>Close</b> the door, please.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-07-call",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "[LAUGHS] I will call you.",
+      "nextCue": "",
+      "token": "call",
+      "surface": "call",
+      "offsets": {
+        "start": 16,
+        "end": 20
+      },
+      "expectedLemma": "call",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "llamar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "llamar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "[LAUGHS] I will <b>call</b> you.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-08-look",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "(sighs) Look at this.",
+      "nextCue": "",
+      "token": "look",
+      "surface": "Look",
+      "offsets": {
+        "start": 8,
+        "end": 12
+      },
+      "expectedLemma": "look",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "mirar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "mirar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "(sighs) <b>Look</b> at this.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-09-turn",
+      "split": "dev",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "[APPLAUSE] Turn it off now.",
+      "nextCue": "",
+      "token": "turn off",
+      "surface": "Turn",
+      "offsets": {
+        "start": 11,
+        "end": 15
+      },
+      "expectedLemma": "turn off",
+      "expressionType": "separable-phrasal",
+      "resolvedPhrase": "turn off",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "apagar"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "[APPLAUSE] <b>Turn</b> it off now.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "sdh-10-date",
+      "split": "eval",
+      "provenance": "synthetic-constructed",
+      "license": "CC0-1.0",
+      "type": "sdh-music-speaker",
+      "prevCue": "",
+      "currentCue": "♪ La la la ♪\nWhat is the date?",
+      "nextCue": "",
+      "token": "date",
+      "surface": "date",
+      "offsets": {
+        "start": 25,
+        "end": 29
+      },
+      "expectedLemma": "date",
+      "expressionType": "word",
+      "sense": "sdh",
+      "acceptableTranslations": [
+        "fecha"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "fecha"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "expectedCloze": "♪ La la la ♪\nWhat is the <b>date</b>?",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    }
+  ]
+}

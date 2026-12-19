@@ -441,6 +441,14 @@ function hasNegativePolarity(sentence: string): boolean {
 // this module's existing external callers.
 import { sentencePosHint } from '../../shared/pos-hint';
 export { sentencePosHint };
+import {
+  buildResolvedSense,
+  collectContextDomains,
+  conflictsWithContext,
+  domainCompatibilityScore,
+  exampleBelongsToContext,
+  splitSenseClauses,
+} from './sense';
 
 /** Classify a Spanish gloss by shape: VERB (infinitive -ar/-er/-ir or
  * periphrastic "poner peros a"-style), NOUN-ADJ (anything else). Used by
@@ -459,11 +467,18 @@ export function glossPosShape(gloss: string): 'verb' | 'noun-adj' {
 }
 
 
+export type TranslationTraceHint = {
+  nativeHint?: string;
+  definition?: string;
+  targetLang?: string;
+  contextDomains?: Set<string>;
+};
+
 function contextTranslationScore(
   candidate: string,
   token: string,
   sentence?: string,
-  hint?: { nativeHint?: string; definition?: string },
+  hint?: TranslationTraceHint,
 ): number {
   const [score] = contextTranslationTrace(candidate, token, sentence, hint);
   return score;
@@ -475,7 +490,7 @@ function contextTranslationReasons(
   candidate: string,
   token: string,
   sentence?: string,
-  hint?: { nativeHint?: string; definition?: string },
+  hint?: TranslationTraceHint,
 ): string[] {
   const [, reasons] = contextTranslationTrace(candidate, token, sentence, hint);
   return reasons;
@@ -524,7 +539,10 @@ const DOMAIN_SENSE_RULES: Array<{
 }> = [
   {
     token: 'ring',
-    context: /\b(?:phone|call|telephone|rang|ringing|give .* a ring|tonight|dial)\b/,
+    // Noun "phone call" sense only: a ringing phone is the SOUND sense and
+    // must not get the call-gloss bonus (audit 2026-12-18: "The phone started
+    // to ring." published "llamar" with "To make a phone call.").
+    context: /\b(?:give .* a ring|phone call|make a call|call (?:me|him|her|us|them|you)|give me a ring)\b/,
     prefer: /^(?:llamar|llamada|telefonear|llamada telefónica|timbre)$/,
     penalize: /^(?:anillo|sortija|aro|anilla)$/,
     code: 'ok-ring-call-sense',
@@ -573,7 +591,7 @@ function contextTranslationTrace(
   candidate: string,
   token: string,
   sentence?: string,
-  hint?: { nativeHint?: string; definition?: string },
+  hint?: TranslationTraceHint,
 ): [number, string[]] {
   const c = candidate.toLowerCase().trim();
   const t = token.toLowerCase().trim();
@@ -593,6 +611,18 @@ function contextTranslationTrace(
         if (hintStems.has(stem)) { score -= 14; reasons.push('ok-native-hint'); break; }
       }
     }
+  }
+
+  // Concept-domain compatibility with the human evidence (sentence + native
+  // subtitle): a gloss belonging to the context's domain wins, a gloss
+  // belonging to a DIFFERENT domain is the wrong sense ("apagar" cannot win
+  // for an attitude sentence whose native hint says "desagrada").
+  const glossLang = (hint?.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
+  const glossDomains = hint?.contextDomains
+    ?? collectContextDomains({ sentence, nativeHint: hint?.nativeHint, targetLang: hint?.targetLang });
+  {
+    const [domainScore, domainReasons] = domainCompatibilityScore(c, glossLang, glossDomains);
+    if (domainScore !== 0) { score += domainScore; reasons.push(...domainReasons); }
   }
 
   // Domain signals from the sentence AND the winning definition.
@@ -1812,7 +1842,11 @@ function lexicalShapePenalty(value: string): number {
 export function pickLexicalTranslations(
   token: string,
   translations: Array<{ source: string; text: string }>,
-  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint'> & { targetLang?: string; definition?: string },
+  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint'> & {
+    targetLang?: string;
+    definition?: string;
+    contextDomains?: Set<string>;
+  },
 ): string[] {
   return pickLexicalTranslationsWithSources(token, translations, ctx).map((g) => g.text);
 }
@@ -1878,13 +1912,24 @@ export interface GlossWithSources {
 function pickLexicalTranslationsWithSources(
   token: string,
   translations: Array<{ source: string; text: string }>,
-  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint'> & { targetLang?: string; definition?: string },
+  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint'> & {
+    targetLang?: string;
+    definition?: string;
+    contextDomains?: Set<string>;
+  },
 ): GlossWithSources[] {
   const candidates = new Map<string, RankedTranslation>();
   const contextualTranslations = [...translations];
   const normalizedToken = token.trim().toLowerCase();
   const sentence = ctx.sentence ?? '';
-  const hint = { nativeHint: ctx.nativeHint, definition: ctx.definition };
+  const contextDomains = ctx.contextDomains
+    ?? collectContextDomains({ sentence: ctx.sentence, nativeHint: ctx.nativeHint, targetLang: ctx.targetLang });
+  const hint: TranslationTraceHint = {
+    nativeHint: ctx.nativeHint,
+    definition: ctx.definition,
+    targetLang: ctx.targetLang,
+    contextDomains,
+  };
   // Expand a sense-default bundled gloss with the sense the sentence /
   // definition names (run + company → dirigir). The synthetic candidate is
   // attributed to `bundled` so it carries the bundle's trust bonus, while the
@@ -2019,8 +2064,9 @@ function definitionContextScore(
   token: string,
   sentence?: string,
   defPos?: Map<string, 'noun' | 'verb' | 'adjective' | 'adverb'>,
+  contextDomains?: Set<string>,
 ): number {
-  const [score] = definitionContextTrace(definition, token, sentence, defPos);
+  const [score] = definitionContextTrace(definition, token, sentence, defPos, contextDomains);
   return score;
 }
 
@@ -2034,8 +2080,9 @@ export function definitionContextReasons(
   token: string,
   sentence?: string,
   defPos?: Map<string, 'noun' | 'verb' | 'adjective' | 'adverb'>,
+  contextDomains?: Set<string>,
 ): string[] {
-  const [, reasons] = definitionContextTrace(definition, token, sentence, defPos);
+  const [, reasons] = definitionContextTrace(definition, token, sentence, defPos, contextDomains);
   return reasons;
 }
 
@@ -2046,6 +2093,7 @@ function definitionContextTrace(
   token: string,
   sentence?: string,
   defPos?: Map<string, 'noun' | 'verb' | 'adjective' | 'adverb'>,
+  contextDomains?: Set<string>,
 ): [number, string[]] {
   const d = definition.toLowerCase();
   const s = sentence?.toLowerCase() ?? '';
@@ -2059,6 +2107,22 @@ function definitionContextTrace(
   // `wait` mono surfaced "Ellipsis of wait state.".
   if (/^\s*(?:ellipsis of|plural of|singular of|alternative (?:form|spelling) of|variant of|inflection of|past tense of|present participle of|third-person singular (?:of|simple present)|simple past of|past participle of|synonym of|diminutive of|feminine of|masculine of)\b/i.test(definition.trim())) {
     score += 18; reasons.push('penalty-form-of-gloss');
+  }
+  // "Used other than figuratively or idiomatically: see turn, off." is a
+  // pointer to the separate words, not a meaning (`turn off` "turns me off"
+  // published it). Treat it like a cross-reference.
+  if (/^\s*used other than figuratively or idiomatically\b/i.test(definition.trim())) {
+    score += 18; reasons.push('penalty-placeholder-gloss');
+  }
+  // Concept-domain compatibility with the human evidence: a definition that
+  // names the context's concept domain ("phone call" for a ringing-phone
+  // scene) beats a neutral one, and a definition naming a DIFFERENT domain
+  // ("circular band worn on a finger", "move quickly on foot") is the wrong
+  // sense. The penalty is large enough that a compatible candidate always
+  // outranks a conflicting one.
+  {
+    const [domainScore, domainReasons] = domainCompatibilityScore(definition, 'en', contextDomains);
+    if (domainScore !== 0) { score += domainScore; reasons.push(...domainReasons); }
   }
   if (/\b(?:dialect|obsolete|archaic|dated|placeholder verb)\b/.test(d)) { score += 14; reasons.push('penalty-dialect-or-obsolete'); }
   if (/^\(?\s*as (?:a )?(?:pronoun|verb|noun|adjective)\s*\)?$/i.test(definition.trim())) { score += 20; reasons.push('penalty-pos-label-only'); }
@@ -2078,7 +2142,10 @@ function definitionContextTrace(
   if (!sentence) return [score, reasons];
   const semanticSignals: Array<[RegExp, RegExp, string]> = [
     [/\b(?:relationship|couple|girlfriend|boyfriend|marriage|dating|divorce)\b/, /\b(?:relationship|romantic|couple|marriage|separate|end|together)\b/, 'ok-relationship-sense'],
-    [/\b(?:run|ran|running|jog|race|home|fast|quickly)\b/, /\b(?:move|legs|quickly|running|race)\b/, 'ok-motion-sense'],
+    // Motion needs a motion COMPANION (ran home, runs fast, jog, race), not the
+    // bare -ing form: "The engine is running." contains "running" and must not
+    // pull the motion definition onto an operate scene.
+    [/\b(?:ran (?:home|away|fast|quickly)|runs? (?:every|fast|quickly|home|away)|running (?:fast|late|away|home)|jog(?:ging|ged)?|sprint(?:ed|ing)?|race|raced|racing|marathon|on foot|treadmill|every morning)\b/, /\b(?:move|legs|quickly|swiftly|running|race|stride|sprint|on foot|fast pace)\b/, 'ok-motion-sense'],
     [/\b(?:company|business|team|project|manage)\b/, /\b(?:manage|control|direct|business|organization)\b/, 'ok-manage-sense'],
   ];
   for (const [contextPattern, definitionPattern, code] of semanticSignals) {
@@ -2134,7 +2201,7 @@ function definitionContextTrace(
   // names the domain (phone call, river bank, correctness vs direction), so
   // the matching sense definition must win over Wiktionary's first-listed
   // sense (`webring`, `money; profit`, `real; veritable`).
-  if (t === 'ring' && /\b(?:phone|call|telephone|rang|ringing|give .* a ring|tonight|dial)\b/.test(s)) {
+  if (t === 'ring' && /\b(?:give .* a ring|phone call|make a call|call (?:me|him|her|us|them|you)|give me a ring)\b/.test(s)) {
     if (/\b(?:telephone|phone call|call someone|make a call|telephone call|call to someone)\b/.test(d)) { score -= 16; reasons.push('ok-ring-call-sense'); }
     if (/\b(?:webring|circular band|worn on a finger|jewell?ery|circle|boxing ring|sound|bell)\b/.test(d)) { score += 10; reasons.push('penalty-ring-jewelry-sense'); }
   }
@@ -2192,8 +2259,13 @@ export function pickDefinitions(
   token: string,
   sentence?: string,
   defPos?: Map<string, 'noun' | 'verb' | 'adjective' | 'adverb'>,
+  contextDomains?: Set<string>,
 ): Array<{ source: string; text: string }> {
-  const priority = ['longman', 'cambridge', 'oxfordLearners', 'dictionaryCom', 'britannicaDictionary', 'merriamWebster', 'wordnet', 'wiktApi', 'wiktionaryApi', 'wiktionary', 'freeDictionary', 'bundled'];
+  // The curated bundle sits above the scraped Standard dictionaries: its
+  // entries are authored and audited, and their multi-sense clauses now
+  // compete per sense (`ring` jewelry → "A circular band worn on a finger."
+  // must beat an anonymous Wiktionary paraphrase on a tie).
+  const priority = ['longman', 'cambridge', 'oxfordLearners', 'dictionaryCom', 'britannicaDictionary', 'merriamWebster', 'wordnet', 'bundled', 'wiktApi', 'wiktionaryApi', 'wiktionary', 'freeDictionary'];
   const seen = new Set<string>();
   return [...definitions]
     .filter((definition) => {
@@ -2204,7 +2276,8 @@ export function pickDefinitions(
       return true;
     })
     .sort((a, b) =>
-      definitionContextScore(a.text, token, sentence, defPos) - definitionContextScore(b.text, token, sentence, defPos) ||
+      definitionContextScore(a.text, token, sentence, defPos, contextDomains)
+        - definitionContextScore(b.text, token, sentence, defPos, contextDomains) ||
       sourcePriority(a.source, priority) - sourcePriority(b.source, priority) ||
       a.text.length - b.text.length,
     );
@@ -2296,6 +2369,16 @@ export function mergeFields(
   const ordered = [...partials].sort(
     (a, b) => sourceTierRank(a.source.id) - sourceTierRank(b.source.id),
   );
+  // Concept domains read from the HUMAN evidence only (the sentence the user
+  // hovered + the native subtitle they saw). Every field ranking below asks
+  // whether a candidate belongs to these domains, so definitions, glosses,
+  // synonyms, collocations and examples all target the same sense instead of
+  // each picking its own.
+  const contextDomains = collectContextDomains({
+    sentence: ctx.sentence,
+    nativeHint: ctx.nativeHint,
+    targetLang: ctx.targetLang,
+  });
   const entry: DictionaryEntry = {
     token,
     type: token.includes(' ') ? 'phrase' : 'word',
@@ -2376,7 +2459,14 @@ export function mergeFields(
       if (text !== d) {
         dbg('[kivara:enrichment:raw]', { source: source.id, token, before: d, after: text });
       }
-      if (text) allDefs.push({ source: source.id, text });
+      if (!text) continue;
+      // Curated bundle entries list several senses in one string ("A circular
+      // band worn on a finger; a phone call; to make a phone call."). Ranking
+      // the joined text lets it contradict the context gloss AND poisons the
+      // sense anchor for synonyms/examples, so each clause competes as its own
+      // candidate and the ranking picks the sense that matches the scene.
+      const clauses = source.id === 'bundled' || /;/.test(text) ? splitSenseClauses(text) : [text];
+      for (const clause of clauses) allDefs.push({ source: source.id, text: clause });
     }
     for (const d of partial.definitionsPos ?? []) {
       if (d.pos && !definitionPos.has(d.text.trim().toLowerCase())) {
@@ -2541,12 +2631,13 @@ export function mergeFields(
   // the winning English definition ("to make a telephone call") is a sense
   // signal for the translation ranking even when the sentence alone is
   // ambiguous or no native subtitle exists.
-  const rankedDefinitions = pickDefinitions(allDefs, token, ctx.sentence, definitionPos);
+  const rankedDefinitions = pickDefinitions(allDefs, token, ctx.sentence, definitionPos, contextDomains);
 
   // Pick clean lexical translations from all source-attributed candidates.
   const rankedGlosses = pickLexicalTranslationsWithSources(token, allTrans, {
     ...ctx,
     definition: rankedDefinitions[0]?.text,
+    contextDomains,
   });
   const lexicalTranslations = rankedGlosses.map((g) => g.text);
   if (lexicalTranslations.length) {
@@ -2569,16 +2660,42 @@ export function mergeFields(
       field: 'translation',
       winner: lexicalTranslations[0],
       source: winnerSources.size ? [...winnerSources].join('+') : null,
-      score: contextTranslationScore(lexicalTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint }),
-      reasons: contextTranslationReasons(lexicalTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint }),
+      score: contextTranslationScore(lexicalTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
+      reasons: contextTranslationReasons(lexicalTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
       candidates: allTrans.length,
       runnerUps: lexicalTranslations.slice(1, 4).map((text) => ({
         source: allTrans.find((t) => t.text.trim().toLowerCase() === text.toLowerCase())?.source ?? null,
         text,
-        score: contextTranslationScore(text, token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint }),
+        score: contextTranslationScore(text, token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
       })),
     });
   }
+
+  // The shared contextual sense: one decision consumed by the card builder,
+  // the popover and the audit. A definition that contradicts the human
+  // evidence's domain keeps its place in `vip.definitions` (the trace stays
+  // honest about what the sources said) but is never published as the
+  // meaning: `contextualDefinition` stays undefined and the field degrades.
+  const definitionWinner = rankedDefinitions[0]?.text;
+  const definitionCompatible = definitionWinner
+    ? !conflictsWithContext(definitionWinner, 'en', contextDomains)
+    : false;
+  const glossWinner = lexicalTranslations[0];
+  const glossCompatible = glossWinner
+    ? !conflictsWithContext(glossWinner, (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en', contextDomains)
+    : false;
+  const resolvedSense = buildResolvedSense({
+    token,
+    sentence: ctx.sentence,
+    nativeHint: ctx.nativeHint,
+    targetLang: ctx.targetLang,
+    glosses: lexicalTranslations,
+    definitions: rankedDefinitions.map((definition) => definition.text),
+    contextDomains,
+    definitionCompatible,
+    glossCompatible,
+  });
+  vip.sense = resolvedSense;
 
   // Re-scope the etymology pick with the winning definition's domain: a
   // domain-labeled paragraph from another field ("in anatomy, one of
@@ -2654,13 +2771,13 @@ export function mergeFields(
       field: 'definition',
       winner: winner.text.slice(0, 120),
       source: winner.source,
-      score: definitionContextScore(winner.text, token, ctx.sentence, definitionPos),
-      reasons: definitionContextReasons(winner.text, token, ctx.sentence, definitionPos),
+      score: definitionContextScore(winner.text, token, ctx.sentence, definitionPos, contextDomains),
+      reasons: definitionContextReasons(winner.text, token, ctx.sentence, definitionPos, contextDomains),
       candidates: allDefs.length,
       runnerUps: rankedDefinitions.slice(1, 4).map((definition) => ({
         source: definition.source,
         text: definition.text.slice(0, 80),
-        score: definitionContextScore(definition.text, token, ctx.sentence, definitionPos),
+        score: definitionContextScore(definition.text, token, ctx.sentence, definitionPos, contextDomains),
       })),
     });
   }
@@ -2709,8 +2826,13 @@ export function mergeFields(
 
   // Synonyms / antonyms / collocations / audio go on entry directly so
   // the popover and the Anki mapper don't have to dig into vip.*
-  const rankedSynonyms = pickRelatedTerms(token, synonymPool, 12, senseAnchorTerms);
-  const rankedAntonyms = pickRelatedTerms(token, antonymPool, 8, senseAnchorTerms);
+  // Concept-domain gate for relation lists: a synonym that names a different
+  // domain than the scene is the wrong sense ("band" for a phone-call ring).
+  // Neutral terms (no cue) still pass; the sense anchor handles those.
+  const domainSafeSynonyms = synonymPool.filter((c) => !conflictsWithContext(c.text, 'en', contextDomains));
+  const domainSafeAntonyms = antonymPool.filter((c) => !conflictsWithContext(c.text, 'en', contextDomains));
+  const rankedSynonyms = pickRelatedTerms(token, domainSafeSynonyms, 12, senseAnchorTerms);
+  const rankedAntonyms = pickRelatedTerms(token, domainSafeAntonyms, 8, senseAnchorTerms);
   // Explicit delete (not just skip): the entry object is reused across
   // merge paths, and a stale [] from a previous tier/purpose run reads
   // as "field resolved empty" instead of "field absent". Verified
@@ -2823,9 +2945,10 @@ export function mergeFields(
       return editorial.length >= 1 && chunk.sources.size >= 2;
     });
   }
+  const domainSafeCollocations = collocationPool.filter((c) => !conflictsWithContext(c.text, 'en', contextDomains));
   const rankedCollocations = pickCollocations(
     token,
-    collocationPool,
+    domainSafeCollocations,
     // Chunks of a substantively-selected group already earned the
     // contextual gate via their gloss; the flat anchor would kill
     // sense-correct terms that never appear in prose (`well run`).
@@ -2877,7 +3000,14 @@ export function mergeFields(
       .slice(0, 4);
   }
 
-  const rankedExamples = pickExamples(token, allExamples, ctx.sentence);
+  // Concept-domain gate for examples: an example whose text (or its
+  // translation) names a different domain than the scene teaches the wrong
+  // sense ("She wore a gold ring." on the phone-call card). Neutral examples
+  // stay; pickExamples still ranks them by contextual overlap.
+  const targetLangForExample = (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
+  const domainSafeExamples = allExamples.filter((example) =>
+    exampleBelongsToContext(example, token, ctx.sentence, contextDomains, targetLangForExample));
+  const rankedExamples = pickExamples(token, domainSafeExamples, ctx.sentence);
 
   // VIP block surfaces full source-attributed lists.
   if (rankedDefinitions.length) vip.definitions = rankedDefinitions.slice(0, 12);
@@ -2919,11 +3049,17 @@ export function mergeFields(
   if (provenance.length) vip.provenance = provenance;
 
   // Pick the highest-quality definition after contextual sense ranking.
-  if (rankedDefinitions.length) {
+  // Honest degradation (audit 2026-12-18): when the winning definition's
+  // concept domain contradicts the scene, publishing it contradicts the
+  // gloss/tag on the same card. The card shows no definition rather than a
+  // wrong sense.
+  if (rankedDefinitions.length && definitionCompatible) {
     const primary = rankedDefinitions[0].text;
     entry.monolingual = primary.length > 280
       ? (primary.match(/^.{40,280}?[.!?](?:\s|$)/)?.[0].trim() ?? `${primary.slice(0, 277).trim()}…`)
       : primary;
+  } else {
+    delete entry.monolingual;
   }
   if (rankedExamples.length) {
     entry.examples = rankedExamples.slice(0, 4).map((example) =>

@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2026-12-19T05:34:09.881Z",
+  "source": "AnkiConnect retrieveMediaFile (read-only)",
+  "summary": {
+    "deck": "Kivara QA",
+    "notes": 8,
+    "imagesReferenced": 7,
+    "imagesValid": 7,
+    "wordAudioReferenced": 7,
+    "wordAudioValid": 7,
+    "sentenceAudioReferenced": 0,
+    "sentenceAudioValid": 0,
+    "notesWithoutImage": [
+      "piece of cake"
+    ],
+    "notesWithoutWordAudio": [
+      "turn off"
+    ],
+    "notesWithoutSentenceAudio": [
+      "ring",
+      "bank",
+      "run",
+      "talk",
+      "turn off",
+      "piece of cake",
+      "id",
+      "wait"
+    ]
+  },
+  "notes": [
+    {
+      "noteId": 1797503304245,
+      "word": "ring",
+      "modelName": "KivaraLingo",
+      "media": [
+        {
+          "field": "picture",
+          "kind": "image",
+          "filename": "kivara_ring_img_1797503302958.jpg",
+          "origin": "enrichment-image",
+          "exists": true,
+          "bytes": 137321,
+          "sniffed": "jpeg",
+          "ok": true
+        },
+        {
+          "field": "word audio",
+          "kind": "audio",
+          "filename": "kivara_ring_1797503304190.mp3",
+          "origin": "word-audio",
+          "exists": true,
+          "bytes": 10706,
+          "sniffed": "mp3-id3",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "noteId": 1797503313990,
+      "word": "bank",
+      "modelName": "KivaraLingo",
+      "media": [
+        {
+          "field": "picture",
+          "kind": "image",
+          "filename": "kivara_bank_img_1797503312706.jpg",
+          "origin": "enrichment-image",
+          "exists": true,
+          "bytes": 207862,
+          "sniffed": "jpeg",
+          "ok": true
+        },
+        {
+          "field": "word audio",
+          "kind": "audio",
+          "filename": "kivara_bank_1797503313936.mp3",
+          "origin": "word-audio",
+          "exists": true,
+          "bytes": 13396,
+          "sniffed": "mp3-id3",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "noteId": 1797503324117,
+      "word": "run",
+      "modelName": "KivaraLingo",
+      "media": [
+        {
+          "field": "picture",
+          "kind": "image",
+          "filename": "kivara_run_img_1797503322123.jpg",
+          "origin": "enrichment-image",
+          "exists": true,
+          "bytes": 325965,
+          "sniffed": "jpeg",
+          "ok": true
+        },
+        {
+          "field": "word audio",
+          "kind": "audio",
+          "filename": "kivara_run_1797503324064.mp3",
+          "origin": "word-audio",
+          "exists": true,
+          "bytes": 13093,
+          "sniffed": "mp3-id3",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "noteId": 1797503333307,
+      "word": "talk",
+      "modelName": "KivaraLingo",
+      "media": [
+        {
+          "field": "picture",
+          "kind": "image",
+          "filename": "kivara_talk_img_1797503332839.jpg",
+          "origin": "enrichment-image",
+          "exists": true,
+          "bytes": 77328,
+          "sniffed": "jpeg",
+          "ok": true
+        },
+        {
+          "field": "word audio",
+          "kind": "audio",
+          "filename": "kivara_talk_1797503333222.mp3",
+          "origin": "word-audio",
+          "exists": true,
+          "bytes": 14339,
+          "sniffed": "mp3-id3",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "noteId": 1797503343926,
+      "word": "turn off",
+      "modelName": "KivaraLingo",
+      "media": [
+        {
+          "field": "picture",
+          "kind": "image",
+          "filename": "kivara_turn_off_img_1797503343055.jpg",
+          "origin": "enrichment-image",
+          "exists": true,
+          "bytes": 187828,
+          "sniffed": "jpeg",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "noteId": 1797503353525,
+      "word": "piece of cake",
+      "modelName": "KivaraLingo",
+      "media": [
+        {
+          "field": "word audio",
+          "kind": "audio",
+          "filename": "kivara_piece_of_cake_1797503353460.mp3",
+          "origin": "word-audio",
+          "exists": true,
+          "bytes": 9408,
+          "sniffed": "mp3-frame",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "noteId": 1797503360494,
+      "word": "id",
+      "modelName": "KivaraLingo",
+      "media": [
+        {
+          "field": "picture",
+          "kind": "image",
+          "filename": "kivara_id_img_1797503359423.jpg",
+          "origin": "enrichment-image",
+          "exists": true,
+          "bytes": 102449,
+          "sniffed": "jpeg",
+          "ok": true
+        },
+        {
+          "field": "word audio",
+          "kind": "audio",
+          "filename": "kivara_id_1797503360448.mp3",
+          "origin": "word-audio",
+          "exists": true,
+          "bytes": 15739,
+          "sniffed": "mp3-id3",
+          "ok": true
+        }
+      ]
+    },
+    {
+      "noteId": 1797503370586,
+      "word": "wait",
+      "modelName": "KivaraLingo",
+      "media": [
+        {
+          "field": "picture",
+          "kind": "image",
+          "filename": "kivara_wait_img_1797503368596.jpg",
+          "origin": "enrichment-image",
+          "exists": true,
+          "bytes": 197358,
+          "sniffed": "jpeg",
+          "ok": true
+        },
+        {
+          "field": "word audio",
+          "kind": "audio",
+          "filename": "kivara_wait_1797503370538.mp3",
+          "origin": "word-audio",
+          "exists": true,
+          "bytes": 8281,
+          "sniffed": "mp3-id3",
+          "ok": true
+        }
+      ]
+    }
+  ]
+}

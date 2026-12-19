@@ -612,6 +612,17 @@
       "C'mon, we're going to be late!"
     ]
   },
+  "call back": {
+    "token": "call back",
+    "type": "phrase",
+    "phraseKind": "phrasal",
+    "translation": "devolver la llamada",
+    "bilingual": "(phrasal) devolver la llamada",
+    "monolingual": "To telephone someone again, or return a telephone call.",
+    "examples": [
+      "I will call you back later."
+    ]
+  },
   "call it a day": {
     "token": "call it a day",
     "type": "phrase",
@@ -3349,11 +3360,12 @@
     "token": "run",
     "type": "word",
     "level": "A1",
-    "translation": "correr",
-    "bilingual": "(verbo) correr",
-    "monolingual": "To move quickly on foot, with both feet leaving the ground between steps.",
+    "translation": "correr · dirigir, gestionar · funcionar · quedarse sin",
+    "bilingual": "(verbo) correr; dirigir, gestionar (empresa); funcionar (máquina); quedarse sin (tiempo)",
+    "monolingual": "To move quickly on foot; to manage or control; to function or operate; to use up or exhaust.",
     "examples": [
-      "She ran home."
+      "He runs every morning.",
+      "She runs the company."
     ]
   },
   "run away": {
@@ -3522,6 +3534,17 @@
     "monolingual": "To arrive somewhere.",
     "examples": [
       "He didn't show up to the meeting."
+    ]
+  },
+  "shut down": {
+    "token": "shut down",
+    "type": "phrase",
+    "phraseKind": "phrasal",
+    "translation": "apagar, cerrar",
+    "bilingual": "(phrasal) apagar (un aparato, un negocio)",
+    "monolingual": "To switch off or close something (a device, a business).",
+    "examples": [
+      "Shut down the computer before you leave."
     ]
   },
   "shut up": {
@@ -3736,6 +3759,17 @@
     "monolingual": "To assume something as the case.",
     "examples": [
       "I suppose you're right."
+    ]
+  },
+  "switch off": {
+    "token": "switch off",
+    "type": "phrase",
+    "phraseKind": "phrasal",
+    "translation": "apagar",
+    "bilingual": "(phrasal) apagar (un aparato)",
+    "monolingual": "To turn off a device or appliance.",
+    "examples": [
+      "Switch off the light, please."
     ]
   },
   "take back": {
@@ -4046,9 +4080,9 @@
     "token": "turn off",
     "type": "phrase",
     "phraseKind": "phrasal",
-    "translation": "apagar",
-    "bilingual": "(phrasal) apagar (un aparato)",
-    "monolingual": "To switch off a device.",
+    "translation": "apagar · desagradar · salir de",
+    "bilingual": "(phrasal) apagar (un aparato); desagradar (quitar el interés); salir de (una carretera)",
+    "monolingual": "To switch off a device; to repel or disgust; to leave a road.",
     "examples": [
       "Don't forget to turn off the TV."
     ]

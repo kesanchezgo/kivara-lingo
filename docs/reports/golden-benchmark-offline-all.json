@@ -1,0 +1,99 @@
+{
+  "generatedAt": "2026-12-19T05:23:04.053Z",
+  "mode": "offline",
+  "split": "all",
+  "corpus": {
+    "total": 200,
+    "evaluated": 200,
+    "dev": 160,
+    "eval": 40
+  },
+  "metrics": {
+    "tokenization": {
+      "passed": 200,
+      "evaluable": 200,
+      "percent": 100
+    },
+    "offsets": {
+      "passed": 200,
+      "evaluable": 200,
+      "percent": 100
+    },
+    "lemmatization": {
+      "passed": 199,
+      "evaluable": 200,
+      "percent": 99.5
+    },
+    "pos": {
+      "passed": 95,
+      "evaluable": 95,
+      "percent": 100
+    },
+    "mwe": {
+      "passed": 68,
+      "evaluable": 68,
+      "percent": 100
+    },
+    "separablePhrasal": {
+      "passed": 22,
+      "evaluable": 22,
+      "percent": 100
+    },
+    "translationTop1": {
+      "passed": 0,
+      "evaluable": 0,
+      "percent": null
+    },
+    "translationCoverage": {
+      "passed": 0,
+      "evaluable": 0,
+      "percent": null
+    },
+    "definitionCoherence": {
+      "passed": 0,
+      "evaluable": 0,
+      "percent": null
+    },
+    "synonymsCoherence": {
+      "passed": 0,
+      "evaluable": 0,
+      "percent": null
+    },
+    "examplesCoherence": {
+      "passed": 0,
+      "evaluable": 0,
+      "percent": null
+    },
+    "cloze": {
+      "passed": 200,
+      "evaluable": 200,
+      "percent": 100
+    },
+    "hoverConsistency": {
+      "passed": 200,
+      "evaluable": 200,
+      "percent": 100
+    },
+    "abstention": {
+      "passed": 0,
+      "evaluable": 0,
+      "percent": null
+    },
+    "falsePositives": {
+      "passed": 0,
+      "evaluable": 0,
+      "percent": null
+    }
+  },
+  "latencyMs": {
+    "samples": 0,
+    "p50": null,
+    "p95": null,
+    "mean": null
+  },
+  "failures": {
+    "lemmatization": [
+      "split-cue-07-look: key=look at lemma=look at want=look"
+    ]
+  }
+}

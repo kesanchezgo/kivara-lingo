@@ -1,4 +1,11 @@
 {
+  "a": {
+    "token": "a",
+    "type": "word",
+    "translation": "un, una",
+    "bilingual": "(art.) un, una",
+    "monolingual": "The indefinite article, used before a singular countable noun."
+  },
   "aah": {
     "token": "aah",
     "type": "word",
@@ -3209,10 +3216,10 @@
     "token": "bank",
     "type": "word",
     "level": "A2",
-    "translation": "banco · orilla",
+    "translation": "banco · orilla · contar con",
     "phonetic": "/ˈbæŋk/",
-    "bilingual": "(sust.) banco (dinero); orilla (río)",
-    "monolingual": "A financial institution; the land alongside a river or lake.",
+    "bilingual": "(sust./verbo) banco (dinero); orilla (río); contar con (confiar)",
+    "monolingual": "A financial institution; the land alongside a river or lake; to rely on or depend on.",
     "examples": [
       "blood bank; data bank; sperm bank"
     ]
@@ -5066,10 +5073,10 @@
     "token": "call",
     "type": "word",
     "level": "A1",
-    "translation": "llame al",
+    "translation": "llamar, llamada",
     "phonetic": "/kɔːl/",
-    "bilingual": "(verbo) llame al",
-    "monolingual": "To reach out with one's voice. To request, summon, or beckon.",
+    "bilingual": "(verbo/sust.) llamar, llamada",
+    "monolingual": "To reach out with one's voice; to make a telephone call.",
     "examples": [
       "That person is hurt; call for help!"
     ]
@@ -9623,7 +9630,7 @@
     "translation": "fecha, cita, dátil",
     "phonetic": "/deɪt/",
     "bilingual": "(sust./verbo) fecha, cita, dátil; salir con",
-    "monolingual": "The fruit of the date palm, Phoenix dactylifera, somewhat in the shape of an olive, containing a soft, sweet pulp and enclosing a hard kernel.",
+    "monolingual": "A point in time; a romantic outing; the fruit of the date palm.",
     "examples": [
       "We made a nice cake from dates."
     ]
@@ -22098,10 +22105,10 @@
     "token": "light",
     "type": "word",
     "level": "A1",
-    "translation": "luz, ligero; encender",
+    "translation": "luz · ligero · encender",
     "phonetic": "/laɪt/",
-    "bilingual": "(sust./adj./verbo) luz, ligero; encender",
-    "monolingual": "Electromagnetic radiation in the wavelength range visible to the human eye (about 400–750 nanometers): visible light.",
+    "bilingual": "(sust./adj./verbo) luz; ligero; encender",
+    "monolingual": "A source of illumination; not heavy; to ignite or switch on.",
     "examples": [
       "As you can see, this spacious dining-room gets a lot of light in the mornings."
     ]
@@ -32938,10 +32945,10 @@
     "token": "right",
     "type": "word",
     "level": "A1",
-    "translation": "correcto, bien, derecha",
+    "translation": "correcto, bien, derecha, derecho, enseguida",
     "phonetic": "/ˈɹaɪt/",
-    "bilingual": "(adj./adv./sust.) correcto, bien, derecha",
-    "monolingual": "Correct or true; the right-hand side; a legal or moral entitlement.",
+    "bilingual": "(adj./adv./sust.) correcto, bien, derecha, derecho (entitlement); enseguida (ahora mismo)",
+    "monolingual": "Correct or true; the right-hand side; a legal or moral entitlement; immediately or exactly.",
     "examples": [
       "After the accident, her right leg was slightly shorter than her left."
     ]
@@ -32978,9 +32985,9 @@
   "ring": {
     "token": "ring",
     "type": "word",
-    "translation": "anillo · llamada, llamar",
-    "bilingual": "(sust./verbo) anillo, sortija, llamada; llamar (por teléfono)",
-    "monolingual": "A circular band worn on a finger; a phone call; to make a phone call.",
+    "translation": "anillo · llamada, llamar · sonar",
+    "bilingual": "(sust./verbo) anillo, sortija, llamada; llamar (por teléfono); sonar (timbre)",
+    "monolingual": "A circular band worn on a finger; a phone call; to make a phone call; to produce a ringing sound.",
     "examples": [
       "Give me a ring tonight.",
       "She wore a gold ring."
@@ -33445,11 +33452,14 @@
     "token": "run",
     "type": "word",
     "level": "A1",
-    "translation": "carrera",
+    "translation": "correr · dirigir, gestionar · funcionar · quedarse sin",
     "phonetic": "/ɹʌn/",
     "examples": [
-      "Run, and you might still catch the train!"
-    ]
+      "He runs every morning.",
+      "She runs the company."
+    ],
+    "bilingual": "(verbo) correr; dirigir, gestionar (empresa); funcionar (máquina); quedarse sin (tiempo)",
+    "monolingual": "To move quickly on foot; to manage or control; to function or operate; to use up or exhaust."
   },
   "running": {
     "token": "running",
@@ -42942,10 +42952,10 @@
     "token": "watch",
     "type": "word",
     "level": "A1",
-    "translation": "ver",
+    "translation": "mirar, ver, reloj",
     "phonetic": "/ˈwɒt͡ʃ/",
-    "bilingual": "(sust.) ver",
-    "monolingual": "A portable or wearable timepiece.",
+    "bilingual": "(verbo/sust.) mirar, ver; reloj",
+    "monolingual": "A portable or wearable timepiece; to look at attentively.",
     "examples": [
       "More people today carry a watch on their wrists than in their pockets; some people today don't use a watch at all, because their smartphone serves the purpose well enough."
     ]

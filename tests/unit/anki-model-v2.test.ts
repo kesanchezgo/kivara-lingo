@@ -150,7 +150,7 @@ describe('Bloque 1 — modelFieldAdd y migración en ensureKivaraModel', () => {
         Front: '<div class="kvl-card"><div class="kvl-word">{{word}}</div></div>',
         Back: '{{FrontSide}}<hr id="answer">{{#bilingual}}<div class="kvl-meaning">{{bilingual}}</div>{{/bilingual}}',
       },
-    });
+    }, '.kvl-card { text-align: center; }');
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });
@@ -166,26 +166,22 @@ describe('Bloque 1 — modelFieldAdd y migración en ensureKivaraModel', () => {
     expect(css).toContain('.night_mode .kvl-shell');
   });
 
-  it('repara el CSS (y solo el CSS) cuando la plantilla es canónica pero el estilo no lo es', async () => {
-    // Caso real: la plantilla se actualizó a mano en Anki o el CSS quedó
-    // sustituido por el de otro mazo; el render sale sin .kvl-shell y las
-    // tarjetas se ven como un note pelado. La plantilla no debe reescribirse
-    // (el usuario pudo retocarla) pero el estilo sí.
+  it('preserva un CSS personalizado cuando la plantilla es canónica (Fase 8)', async () => {
+    // Un CSS que no es el oficial ni el antiguo es del usuario (o de otro
+    // mazo): ensureKivaraModel no debe sobrescribirlo. La restauración
+    // explícita (`restoreKivaraModel`) es la única que sí lo hace.
     const { buildKivaraModel } = await import('../../src/shared/anki-model');
     const canonical = buildKivaraModel();
     const m = modelMocks(
       CANONICAL_18,
       { 'Card 1': { Front: canonical.cardTemplates[0]!.Front, Back: canonical.cardTemplates[0]!.Back } },
-      '.card { text-align: center; }',
+      '.card { background: #123456; }',
     );
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });
     expect(m.updateModelTemplates).not.toHaveBeenCalled();
-    expect(m.updateModelStyling).toHaveBeenCalledTimes(1);
-    const css = (m.updateModelStyling.mock.calls[0] as unknown as [string, string])[1];
-    expect(css).toContain('.kvl-shell');
-    expect(css).toContain('.night_mode .kvl-shell');
+    expect(m.updateModelStyling).not.toHaveBeenCalled();
   });
 
   it('un modelo sano con .kvl-shell no se toca', async () => {

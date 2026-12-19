@@ -976,7 +976,45 @@ export interface DictionaryEntry {
  * sources are appended when enabled. Every field is optional; sources fail
  * independently so a Cambridge timeout doesn't break the rest.
  */
+/** Evidence that contributed to a sense decision, kept for audits. */
+export interface SenseEvidence {
+  /** Which human signal was read. System translations are never evidence. */
+  source: 'sentence' | 'nativeHint' | 'pos';
+  /** Machine-readable signal (`domain:telephone`, `pos:verb`, …). */
+  signal: string;
+  /** Optional short detail (the matched substring) for debugging. */
+  detail?: string;
+}
+
+/**
+ * The shared contextual-sense representation (audit 2026-12-18, Fase 2).
+ * Attached to the enrichment result as `vip.sense` so hover, popover, preview
+ * and the Anki save consume the SAME sense decision instead of re-deriving a
+ * possibly incompatible one per field.
+ */
+export interface ResolvedSense {
+  /** Dictionary lemma (the hovered token, citation form). */
+  lemma: string;
+  /** Surface form found in the sentence ("runs", "talkin'", "ring"). */
+  surface: string;
+  pos?: 'noun' | 'verb' | 'adjective' | 'adverb';
+  /** Stable id for the selected sense when domains were resolved. */
+  senseId?: string;
+  /** Winning target-language gloss for this scene. */
+  contextualGloss?: string;
+  /** Winning source-language definition for this scene. */
+  contextualDefinition?: string;
+  /** Glosses that are compatible with the resolved sense (primary first). */
+  compatibleTranslations: string[];
+  /** Glosses that belong to a conflicting sense (kept, never promoted). */
+  alternativeTranslations: string[];
+  confidence: 'high' | 'medium' | 'low';
+  evidence: SenseEvidence[];
+}
+
 export interface VipEnrichment {
+  /** Shared contextual sense decided once for every field of the card. */
+  sense?: ResolvedSense;
   /** Per-source short definitions in the source language. */
   definitions?: Array<{ source: string; text: string }>;
   /** Per-source bilingual translations beyond the local dictionary. */

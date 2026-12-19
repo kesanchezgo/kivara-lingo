@@ -17,6 +17,7 @@ import { buildExactNoteQuery, buildIdentityNoteQuery } from '../shared/anki-sear
 import { isClozeModelName } from '../shared/anki-field-detect';
 import { lemmaTag, senseTag, classifySense, isPhraseLevelSave, normalizeContextGloss } from '../shared/word-identity';
 import { htmlToPlain } from '../shared/anki-text';
+import { buildClozeHtml } from '../shared/cloze';
 import {
   buildCardTags,
   cardSourceFromMedia,
@@ -194,49 +195,22 @@ function requestKind(request: CreateCardRequest): CreateCardKind {
 }
 
 /**
- * Locate the FIRST word-bounded occurrence of `token` in `sentence` and return
- * its surface extent. The hover token is the CITATION form while the sentence
- * carries the inflection ("She runs the company.") or the oral elision of the
- * gerund ("What are you talkin' about?"), so wrapping `token.length` characters
- * split the word on the card (`She <b>run</b>s…`, `<b>talk</b>in'…`). The
- * longest suffix that still ENDS the word wins, and a plain substring inside a
- * longer word is not an occurrence at all ("rundown" is not `run`). Returns
- * null when the sentence does not carry the token as a word.
- */
-function findTokenSurface(sentence: string, token: string): { idx: number; length: number } | null {
-  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const match = new RegExp(
-    `(?<![\\p{L}\\p{N}])${escaped}(?:s|es|ed|d|ing|in['’])?(?![\\p{L}\\p{N}])`,
-    'giu',
-  ).exec(sentence);
-  return match ? { idx: match.index, length: match[0].length } : null;
-}
-
-/**
  * Cloze field. Uses the caller's text when present, otherwise wraps the first
  * occurrence of the token inside the escaped sentence — markup is ours, all
  * text is escaped first. On a real Cloze model the wrap is Anki deletion
- * syntax `{{c1::…}}` (a `<b>` creates no gap and Anki rejects the note);
- * anywhere else `cloze` is just highlighting, so `<b>` stays.
+ * syntax `{{c1::…}}`; anywhere else `cloze` is just highlighting, so `<b>`
+ * stays. Shared implementation in `shared/cloze.ts` (benchmarkable).
  */
 function clozeHtml(request: CreateCardRequest, modelName?: string): string {
-  if (request.cloze?.trim()) return escapeHtml(request.cloze);
-  const sentence = request.sentence ?? '';
-  const token = request.token ?? '';
-  if (!token) return escapeHtml(sentence);
-  const surface = findTokenSurface(sentence, token);
-  if (!surface) return escapeHtml(sentence);
-  const open = isClozeModelName(modelName) ? '{{c1::' : '<b>';
-  const close = isClozeModelName(modelName) ? '}}' : '</b>';
-  const end = surface.idx + surface.length;
-  return [
-    escapeHtml(sentence.slice(0, surface.idx)),
-    open,
-    escapeHtml(sentence.slice(surface.idx, end)),
-    close,
-    escapeHtml(sentence.slice(end)),
-  ].join('');
+  return buildClozeHtml({
+    token: request.token,
+    sentence: request.sentence,
+    surface: request.surface,
+    cloze: request.cloze,
+    clozeSyntax: isClozeModelName(modelName),
+  });
 }
+
 
 /** Dedupe key for one bilingual gloss row. Folds case and accents, drops every
  * parenthetical label — the POS tag of a bundle gloss ("(verbo) correr") and
@@ -1122,23 +1096,34 @@ export async function createCardFromRequest(
         ctx.translation = usable(e.translation);
       }
       if (!ctx.bilingual && isLexicalGloss(e.bilingual)) ctx.bilingual = usable(e.bilingual);
-      if (!ctx.monolingual && usable(e.monolingual)) ctx.monolingual = usable(e.monolingual);
-      if (!ctx.phonetic && usable(e.phonetic)) ctx.phonetic = usable(e.phonetic);
-      // Examples: keep local curated examples, but append enriched examples
-      // from Standard/VIP sources so the single `examples` Anki field
-      // represents the same rich card the popover shows. Dedupe by text to
-      // avoid saving the same sentence twice when bundled/Yomitan overlap.
-      if (e.examples && e.examples.length > 0) {
-        const seen = new Set<string>();
-        ctx.examples = [...ctx.examples, ...e.examples]
-          .filter((ex) => {
-            const key = ex.trim().toLowerCase();
-            if (!key || seen.has(key)) return false;
-            seen.add(key);
-            return true;
-          })
+      // Fase 3 (auditoría 2026-12-18): the shared `ResolvedSense` is the
+      // single source of truth for the meaning fields. Its context-selected
+      // definition wins over the raw bundled prefill; when the sense degraded
+      // (every candidate contradicted the scene) the contradictory prefill is
+      // CLEARED instead of published. Examples come from the sense-gated
+      // enrichment list rather than the raw bundled examples.
+      const resolvedSense = enriched.vip?.sense;
+      if (resolvedSense) {
+        ctx.monolingual = usable(resolvedSense.contextualDefinition ?? '');
+        ctx.examples = (e.examples ?? [])
+          .map((example) => usable(example))
+          .filter(Boolean)
           .slice(0, 8);
+      } else {
+        if (!ctx.monolingual && usable(e.monolingual)) ctx.monolingual = usable(e.monolingual);
+        if (e.examples && e.examples.length > 0) {
+          const seen = new Set<string>();
+          ctx.examples = [...ctx.examples, ...e.examples]
+            .filter((ex) => {
+              const key = ex.trim().toLowerCase();
+              if (!key || seen.has(key)) return false;
+              seen.add(key);
+              return true;
+            })
+            .slice(0, 8);
+        }
       }
+      if (!ctx.phonetic && usable(e.phonetic)) ctx.phonetic = usable(e.phonetic);
       if (e.synonyms) ctx.synonyms = e.synonyms;
       if (e.antonyms) ctx.antonyms = e.antonyms;
       if (e.collocations) ctx.collocations = e.collocations;
@@ -1158,7 +1143,13 @@ export async function createCardFromRequest(
     if (enriched.vip) {
       const sourceDefinitions = enriched.vip.definitions ?? [];
       const sourceTranslations = enriched.vip.translations ?? [];
-      if (!ctx.monolingual && sourceDefinitions.length > 0) ctx.monolingual = usable(sourceDefinitions[0].text);
+      // With a resolved sense, the definition field was already decided by
+      // `sense.contextualDefinition` (or deliberately left empty on honest
+      // degradation). Re-filling it from the raw ranked list would resurrect a
+      // definition the sense layer rejected.
+      if (!enriched.vip.sense && !ctx.monolingual && sourceDefinitions.length > 0) {
+        ctx.monolingual = usable(sourceDefinitions[0].text);
+      }
       // Dedup defensively: vip.translations publishes one row per GLOSS and
       // captures the highest-tier source per gloss, but a payload produced
       // before that fix (or by any other writer) can repeat a gloss — and the
@@ -1184,6 +1175,17 @@ export async function createCardFromRequest(
         // winner still outranks a bare local gloss, because the chain
         // ranked it for THIS sentence.
         const localDefault = request.contextGlossSource !== 'contextual';
+        // Order the glosses by the resolved sense: compatible meanings first,
+        // conflicting senses after. The primary gloss and the sense tag both
+        // read from this order, so they agree with the definition and examples.
+        const sense = enriched.vip.sense;
+        const senseOrderedTranslations = sense
+          ? [
+              ...sense.compatibleTranslations,
+              ...sense.alternativeTranslations,
+              ...lexicalTranslations,
+            ]
+          : lexicalTranslations;
         const ctxGloss = isLexicalGloss(ctx.bilingual) ? usable(ctx.bilingual) : '';
         // A pre-joined gloss list arrives as ONE string ("llamada · anillo ·
         // llamar"): replaying it whole appended the same senses again, and the
@@ -1191,7 +1193,7 @@ export async function createCardFromRequest(
         // anillo · llamar` (live-verified 2026-12-17). Split it back into
         // single glosses before deduping.
         const ctxGlossParts = ctxGloss ? ctxGloss.split(GLOSS_SEPARATOR).map((g) => g.trim()).filter(Boolean) : [];
-        const winner = lexicalTranslations[0]!;
+        const winner = senseOrderedTranslations[0]!;
         const primary = localDefault ? winner : (ctxGlossParts[0] ?? ctxGloss ?? winner);
         // One row per target-language meaning, primary first: the key folds
         // case, accents and parenthetical labels, so "(verbo) correr" and
@@ -1199,7 +1201,7 @@ export async function createCardFromRequest(
         const seenGloss = new Set<string>([glossDedupeKey(primary)]);
         const merged = [primary];
         for (const text of [
-          ...lexicalTranslations,
+          ...senseOrderedTranslations,
           ...ctxGlossParts,
         ]) {
           const key = glossDedupeKey(text);

@@ -1,6 +1,6 @@
 import { noteRanges } from '../../shared/study/subtitleText';
 import { getDictionary } from './dictionary';
-import { isLikelyProperNoun, lemmaCandidates } from './lemma';
+import { IRREGULAR_LEMMAS, isLikelyProperNoun, lemmaCandidates } from './lemma';
 import { mweLemmaCandidates } from './mwe-lemma';
 import { hasYomitanHeadword } from './yomitan-headwords';
 
@@ -80,7 +80,7 @@ export interface Token {
  * `expanded` lets the user manually break apart an MWE; tokens inside an
  * expanded MWE are emitted as their individual single-word tokens instead.
  */
-const MAX_MWE_LEN = 5;
+const MAX_MWE_LEN = 8;
 
 /**
  * Lowercase surfaces that must NOT consult their ALL-CAPS acronym entry:
@@ -158,9 +158,14 @@ export function tokenizeSentence(
   for (const piece of raw) {
     const m = /^['\u2019]([\p{L}]+)(['\u2019])?$/u.exec(piece);
     if (m) {
+      // `'em` / `’em` (apostrophe BEFORE) is apheresis; `talkin'` / `nothin'`
+      // (apostrophe AFTER) is an oral -in' elision. Both are closed-list
+      // forms: the token keeps its apostrophe so the key matches the curated
+      // entry instead of splitting into punctuation + stem.
       const lower = `'${m[1].toLowerCase()}`;
       const isApheresis = !m[2] && Object.prototype.hasOwnProperty.call(APHERESIS, lower);
-      if (!isApheresis) {
+      const isOralElision = Boolean(m[2]) && /^[\p{L}]{3,}in$/u.test(m[1]);
+      if (!isApheresis && !isOralElision) {
         pieces.push(piece[0], m[1]);
         if (m[2]) pieces.push(m[2]);
         continue;
@@ -270,11 +275,60 @@ export function tokenizeSentence(
     let resolvedKey = literal;
     let resolvedLemma: string | undefined;
     let isKnown = !!dict[literal];
+    // Inflected surfaces that ALSO exist as an unrelated dictionary headword
+    // (`runs` = carreras, `saw` = sierra, `thought` = líder, `took` = se ha
+    // vuelto, `looks` = apariencia, `went` = fui) used to win as `known` with
+    // the wrong sense. When the surface is a regular/irregular inflection of
+    // a known verb and the sentence reads it verbally, the LEMMA entry is the
+    // one the hover must resolve to (Fase 6, golden corpus: lemmatization).
+    // Inflected surfaces that ALSO have an unrelated headword entry
+    // (`runs` = carreras, `saw` = sierra, `thought` = líder, `called` = …)
+    // resolve to the verb's lemma unless the sentence clearly uses the noun
+    // ("a thought", "my looks", "the saw").
+    if (isKnown && IRREGULAR_LEMMAS[literal]) {
+      const lemma = IRREGULAR_LEMMAS[literal]!;
+      if (dict[lemma] && lemma !== literal) {
+        // English determiner frame (grammar pattern, not UI copy).
+        const detFrame = '\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|some|any|no)\\s+';
+        const nounFrame = new RegExp(detFrame + literal + '\\b').test(sentence.toLowerCase());
+        if (!nounFrame) {
+          resolvedKey = lemma;
+          resolvedLemma = lemma;
+        }
+      }
+    }
+    if (isKnown && !IRREGULAR_LEMMAS[literal] && Boolean(dict[literal])) {
+      // Only prefer the lemma when the literal is NOT the base form of its own
+      // lemma chain (i.e. a real inflection) and a lemma candidate exists.
+      const cands = lemmaCandidates(w.text);
+      for (let c = 1; c < cands.length; c += 1) {
+        const cand = cands[c]!;
+        if (cand === literal) break;
+        if (!dict[cand]) continue;
+        // A regular plural noun ("shoes", "keys") is not a verb inflection:
+        // keep the literal when the token is not in a verbal frame.
+        if (/s$/.test(literal) && !IRREGULAR_LEMMAS[literal] && !/[aeiou]/.test(literal)) break;
+        const verbal = new RegExp(
+          `\\b(?:i|you|we|they|he|she|it|who|that|to|do|does|did|will|would|can|could|should|must|may|might|have|has|had|is|are|was|were|been|being|don't|doesn't|didn't|won't|can't|couldn't|shouldn't)\\s+${literal}\\b`,
+        ).test(sentence.toLowerCase())
+          || new RegExp(
+            `\\b${literal}\\s+(?:it|me|him|her|us|them|that|this|the|a|an|to|about|over|with|for|at|in|on|off|out|up|down)\\b`,
+          ).test(sentence.toLowerCase());
+        if (!verbal) break;
+        isKnown = true;
+        resolvedKey = cand;
+        resolvedLemma = cand;
+        break;
+      }
+    }
     // Oral apheresis ('til, 'cause, 'em, 'bout, 'round): the bundle carries
     // the contraction entry for its gloss, but the token's KEY is the real
     // lemma so popovers, dedup and status keys unify with the full form.
-    const apheresisLemma = APHERESIS[literal];
-    if (apheresisLemma && dict[literal]) {
+    const apheresisLemma = APHERESIS[literal] ?? APHERESIS[literal.replace(/[’]/g, "'")];
+    if (apheresisLemma) {
+      // The closed apheresis list is known even when its curated entry is not
+      // in the bundle (`'em` under the typographic apostrophe): the key is
+      // the real lemma so popover, dedup and status keys unify.
       isKnown = true;
       resolvedKey = apheresisLemma;
       resolvedLemma = apheresisLemma;
@@ -333,7 +387,10 @@ export function tokenizeSentence(
     // `lemma(V) + ' ' + P` present in the dictionary as a phrasal. The verb
     // token links to the phrasal; the intermediate words stay their own
     // tokens (never swallowed) so indices and selection keep working.
-    if (!w.blocked) {
+    // A note BEFORE the verb ("[APPLAUSE] Turn it off") does not break the
+    // expression: `wordsAdjacent` rejects a note BETWEEN the words, which is
+    // the only case that must never assemble a phrase across a note.
+    {
       const tryLink = (particleIdx: number): string | null => {
         const particle = words[particleIdx];
         if (!particle || particle.blocked) return null;

@@ -73,6 +73,123 @@ const PASSIVE_PARTICIPLES = new Set([
   'read', 'put', 'set', 'hit', 'let', 'run', 'come', 'born', 'dead',
 ]);
 
+// Common irregular heads of phrasal verbs: every form the tokenizer's
+// lemmatizer accepts as the head verb. The sentence carries the inflected
+// form ("broke down", "brought up"), while the phrasal token carries the
+// citation form ("break down", "bring up").
+const PHRASAL_HEAD_FORMS: Record<string, string[]> = {
+  break: ['break', 'breaks', 'broke', 'broken', 'breaking'],
+  bring: ['bring', 'brings', 'brought', 'bringing'],
+  come: ['come', 'comes', 'came', 'coming'],
+  give: ['give', 'gives', 'gave', 'given', 'giving'],
+  go: ['go', 'goes', 'went', 'gone', 'going'],
+  make: ['make', 'makes', 'made', 'making'],
+  run: ['run', 'runs', 'ran', 'running'],
+  take: ['take', 'takes', 'took', 'taken', 'taking'],
+  get: ['get', 'gets', 'got', 'gotten', 'getting'],
+  put: ['put', 'puts', 'putting'],
+  look: ['look', 'looks', 'looked', 'looking'],
+  pick: ['pick', 'picks', 'picked', 'picking'],
+  turn: ['turn', 'turns', 'turned', 'turning'],
+  shut: ['shut', 'shuts', 'shutting'],
+  call: ['call', 'calls', 'called', 'calling'],
+  switch: ['switch', 'switches', 'switched', 'switching'],
+  show: ['show', 'shows', 'showed', 'shown', 'showing'],
+  keep: ['keep', 'keeps', 'kept', 'keeping'],
+  hang: ['hang', 'hangs', 'hung', 'hanging'],
+  drop: ['drop', 'drops', 'dropped', 'dropping'],
+  check: ['check', 'checks', 'checked', 'checking'],
+  carry: ['carry', 'carries', 'carried', 'carrying'],
+  figure: ['figure', 'figures', 'figured', 'figuring'],
+  pass: ['pass', 'passes', 'passed', 'passing'],
+};
+
+// Irregular past / participle forms per base verb, so the sentence's
+// inflected form ("ran", "went", "bought") matches the citation token the
+// hover carries ("run", "go", "buy").
+const IRREGULAR_VERB_FORMS: Record<string, string[]> = {
+  be: ['am', 'is', 'are', 'was', 'were', 'been', 'being'],
+  become: ['became', 'become'],
+  begin: ['began', 'begun'],
+  break: ['broke', 'broken'],
+  bring: ['brought'],
+  build: ['built'],
+  buy: ['bought'],
+  catch: ['caught'],
+  choose: ['chose', 'chosen'],
+  come: ['came'],
+  do: ['did', 'done', 'does'],
+  draw: ['drew', 'drawn'],
+  drink: ['drank', 'drunk'],
+  drive: ['drove', 'driven'],
+  eat: ['ate', 'eaten'],
+  fall: ['fell', 'fallen'],
+  feel: ['felt'],
+  fight: ['fought'],
+  find: ['found'],
+  fly: ['flew', 'flown'],
+  forget: ['forgot', 'forgotten'],
+  get: ['got', 'gotten'],
+  give: ['gave', 'given'],
+  go: ['went', 'gone', 'goes'],
+  grow: ['grew', 'grown'],
+  have: ['had', 'has'],
+  hear: ['heard'],
+  hide: ['hid', 'hidden'],
+  hold: ['held'],
+  keep: ['kept'],
+  know: ['knew', 'known'],
+  lay: ['laid'],
+  lead: ['led'],
+  leave: ['left'],
+  lend: ['lent'],
+  let: ['let'],
+  lie: ['lay', 'lain'],
+  lose: ['lost'],
+  make: ['made'],
+  mean: ['meant'],
+  meet: ['met'],
+  pay: ['paid'],
+  put: ['put'],
+  read: ['read'],
+  ride: ['rode', 'ridden'],
+  ring: ['rang', 'rung'],
+  rise: ['rose', 'risen'],
+  run: ['ran'],
+  say: ['said'],
+  see: ['saw', 'seen'],
+  sell: ['sold'],
+  send: ['sent'],
+  set: ['set'],
+  shake: ['shook', 'shaken'],
+  shine: ['shone'],
+  shoot: ['shot'],
+  show: ['showed', 'shown'],
+  shut: ['shut'],
+  sing: ['sang', 'sung'],
+  sink: ['sank', 'sunk'],
+  sit: ['sat'],
+  sleep: ['slept'],
+  speak: ['spoke', 'spoken'],
+  spend: ['spent'],
+  stand: ['stood'],
+  steal: ['stole', 'stolen'],
+  stick: ['stuck'],
+  strike: ['struck'],
+  swim: ['swam', 'swum'],
+  take: ['took', 'taken'],
+  teach: ['taught'],
+  tear: ['tore', 'torn'],
+  tell: ['told'],
+  think: ['thought'],
+  throw: ['threw', 'thrown'],
+  understand: ['understood'],
+  wake: ['woke', 'woken'],
+  wear: ['wore', 'worn'],
+  win: ['won'],
+  write: ['wrote', 'written'],
+};
+
 /** Infer the likely part of speech of the headword from the sentence.
  * General POS patterns — NOT token-specific rules. A subject pronoun or
  * auxiliary directly before the token marks a verb; a determiner/adjective
@@ -165,20 +282,42 @@ export function sentencePosHint(token: string, sentence?: string): 'verb' | 'nou
   // participle ("was running").
   // NOTE: no more|most|less here — they precede nouns ("more time",
   // "most people"), and the noun rules below handle those correctly.
-  const COPULA = 'is|are|was|were|be|been|being|am|feels?|felt|seems?|seemed|looks?|looked|becomes?|became|stays?|stayed|remains?|remained|so|very|quite|too|really|rather';
+  const COPULA = 'is|are|was|were|be|been|being|am|ain\'t|isn\'t|aren\'t|wasn\'t|weren\'t|feels?|felt|seems?|seemed|looks?|looked|becomes?|became|stays?|stayed|remains?|remained|so|very|quite|too|really|rather';
   // Predicative adjective — but not for known nouns ("time is money" is a
   // nominal equation, not a description) nor passive participles.
   if (!PASSIVE_PARTICIPLES.has(bare)
     && !LY_NOUNS.has(bare)
     && !COMMON_NOUN_AFTER_COPULA.has(bare)
+    && !/ing$/.test(bare)
+    && !new RegExp(`\\b${t}\\s+(?:back|away|now|here|there|after|before)\\b`).test(s)
     && new RegExp(`\\b(?:${COPULA})\\s+${t}\\b`).test(s)) return 'adjective';
-  const inflected = [t, `${t}s`, `${t}es`, `${t}ed`, `${t}d`, `${t}ing`, t.replace(/e$/, 'ing'), t.replace(/y$/, 'ied')]
-    .filter((form, index, all) => form && all.indexOf(form) === index);
+  const doubled = t.length >= 2 && /[bcdfgklmnprstvz]$/.test(t) ? `${t}${t.slice(-1)}` : '';
+  const inflected = [
+    t, `${t}s`, `${t}es`, `${t}ed`, `${t}d`, `${t}ing`,
+    t.replace(/e$/, 'ing'), t.replace(/y$/, 'ied'),
+    // doubled consonant ("run" → "running") and silent-e drop ("close" → "closing")
+    doubled ? `${doubled}ing` : '', doubled ? `${doubled}ed` : '',
+    t.replace(/e$/, 'ed'),
+    ...(IRREGULAR_VERB_FORMS[t] ?? []),
+  ].filter((form, index, all) => form && all.indexOf(form) === index);
   const stems = inflected.join('|');
   // Verb: auxiliary or subject pronoun directly before any inflected form.
   if (new RegExp(`\\b(?:to|do|does|did|will|would|can|could|should|must|may|might|wants? to|going to|try(?:ing)? to|tries to|am|is|are|was|were|been|being|has|have|had|don't|doesn't|didn't|won't|can't|couldn't|shouldn't)\\s+(?:${stems})\\b`).test(s)) return 'verb';
   if (new RegExp(`\\b(?:i|you|we|they|he|she|it|who|that)\\s+(?:${stems})\\b`).test(s)) return 'verb';
-  if (new RegExp(`\\b${t}(?:s|es|ed|d|ing)?\\s+(?:over|about|with|for|to|at)\\b`).test(s)) return 'verb';
+  // Pronoun + one non-determiner word + inflected token ("They kept looking",
+  // "She really likes"). A determiner in between starts a noun phrase.
+  if (new RegExp(`\\b(?:i|you|we|they|he|she|it)\\s+(?!(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\b)\\w+\\s+(?:${stems})\\b`).test(s)) return 'verb';
+  // Transitive frame: token + determiner/possessive + noun ("match your dress").
+  if (new RegExp(`\\b${t}(?:s|es|ed|d)?\\s+(?:a|an|the|my|your|his|her|our|their|this|that|these|those)\\s+\\w+`).test(s)) return 'verb';
+  const determinerBefore = new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+${t}\\b`).test(s);
+  // Direction adverb after a motion verb ("turn right at the corner") is not
+  // a phrasal verb even though the next word is a preposition.
+  const afterMotionVerb = new RegExp(`\\b(?:turn|turns|turned|go|goes|went|walk|walks|walked|look|looks|looked|come|comes|came|keep|keeps|kept|move|moves|moved|head|heads|headed)\\s+${t}\\b`).test(s);
+  // Direction adverb: "turn right at the corner", "go left".
+  if (afterMotionVerb && (bare === 'right' || bare === 'left' || bare === 'straight')) return 'adverb';
+  // Immediacy adverb: "be right back", "right away", "right now".
+  if (bare === 'right' && new RegExp(`\\b${t}\\s+(?:back|away|now|here|there|after|before)\\b`).test(s)) return 'adverb';
+  if (!determinerBefore && !afterMotionVerb && new RegExp(`\\b${t}(?:s|es|ed|d|ing)?\\s+(?:over|about|with|for|to|at)\\b`).test(s)) return 'verb';
   if (new RegExp(`\\b${t.replace(/e$/, '')}(?:ing|ed)\\b`).test(s)) return 'verb';
   // Oral elision of the gerund: subtitles spell it `-in'` ("What are you
   // talkin' about?", "runnin' late", "comin' home"). The clipped form is
@@ -197,11 +336,28 @@ export function sentencePosHint(token: string, sentence?: string): 'verb' | 'nou
   // leading token directly followed by an object pronoun or a temporal /
   // deictic particle cannot be the head of a noun phrase, so it is the verb.
   // Separable phrasal tokens match on their FIRST word ("turn it off").
-  const head = t.split(/\s+/)[0];
+  const head = t.split(/\s+/)[0]!;
+  const isPhrasal = t.includes(' ');
   if (new RegExp(`^\\s*${head}\\s+(?:it|me|him|her|us|them|that|this|these|those|'til|til|till|until|please|here|there|now)\\b`).test(s)) return 'verb';
+  // Imperative + determiner ("Close the door", "Catch the ball").
+  if (new RegExp(`^\\s*${head}\\s+(?:a|an|the|my|your|his|her|our|their|this|that|these|those)\\s+\\w+`).test(s)) return 'verb';
+  if (new RegExp(`\\bplease\\s+${head}\\b`).test(s)) return 'verb';
+  // Phrasal token: the HEAD verb decides the frame ("turn it off", "turns me
+  // off", "Turn off the main road").
+  if (isPhrasal) {
+    // Irregular head forms ("broke down", "brought up", "gave in", "made up",
+    // "came up") and regular ones all count as the head verb present.
+    const forms = PHRASAL_HEAD_FORMS[head] ?? [head, `${head}s`, `${head}es`, `${head}ed`, `${head}d`, `${head}ing`];
+    const formsRe = forms.map((form) => form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    if (new RegExp(`\\b(?:${formsRe})\\b`).test(s)
+      && !new RegExp(`\\b(?:a|an|the|this|that|my|your|his|her|their|our|its)\\s+${head}\\b`).test(s)) return 'verb';
+  }
   // Noun: determiner/adjective before the token, "of/for/a token",
   // plural agreement.
   if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|last|next|every|some|any|no|pure|rare|public|strong|broad|full|moral|great|little|big|small)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
+  // Determiner + singular modifier + token ("a gold ring", "the river bank").
+  // A plural modifier is a subject noun ("the birds fly"), not a modifier.
+  if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+(?![a-z]+s\\b)\\w+\\s+${t}\\b`).test(s)) return 'noun';
   if (new RegExp(`\\b(?:of|for)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
   // Quantifier determiners ("more time", "most people", "less money",
   // "much time"): the token they quantify is a noun.

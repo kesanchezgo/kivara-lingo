@@ -71,10 +71,15 @@ const CORRECTIONS: Record<string, { translation: string; bilingual?: string; mon
     translation: 'yendo, ir',
     bilingual: '(verbo) yendo (gerundio de go), ir',
   },
+  a: {
+    translation: 'un, una',
+    bilingual: '(art.) un, una',
+    monolingual: 'The indefinite article, used before a singular countable noun.',
+  },
   right: {
-    translation: 'correcto, bien, derecha',
-    bilingual: '(adj./adv./sust.) correcto, bien, derecha',
-    monolingual: 'Correct or true; the right-hand side; a legal or moral entitlement.',
+    translation: 'correcto, bien, derecha, derecho, enseguida',
+    bilingual: '(adj./adv./sust.) correcto, bien, derecha, derecho (entitlement); enseguida (ahora mismo)',
+    monolingual: 'Correct or true; the right-hand side; a legal or moral entitlement; immediately or exactly.',
   },
   "wouldn't": {
     translation: 'no haría, no lo haría',
@@ -91,9 +96,25 @@ const CORRECTIONS: Record<string, { translation: string; bilingual?: string; mon
     bilingual: '(sust.) oficiales, agentes',
   },
   bank: {
-    translation: 'banco · orilla',
-    bilingual: '(sust.) banco (dinero); orilla (río)',
-    monolingual: 'A financial institution; the land alongside a river or lake.',
+    translation: 'banco · orilla · contar con',
+    bilingual: '(sust./verbo) banco (dinero); orilla (río); contar con (confiar)',
+    monolingual: 'A financial institution; the land alongside a river or lake; to rely on or depend on.',
+  },
+  run: {
+    translation: 'correr · dirigir, gestionar · funcionar · quedarse sin',
+    bilingual: '(verbo) correr; dirigir, gestionar (empresa); funcionar (máquina); quedarse sin (tiempo)',
+    monolingual: 'To move quickly on foot; to manage or control; to function or operate; to use up or exhaust.',
+    examples: ['He runs every morning.', 'She runs the company.'],
+  },
+  watch: {
+    translation: 'mirar, ver, reloj',
+    bilingual: '(verbo/sust.) mirar, ver; reloj',
+    monolingual: 'A portable or wearable timepiece; to look at attentively.',
+  },
+  call: {
+    translation: 'llamar, llamada',
+    bilingual: '(verbo/sust.) llamar, llamada',
+    monolingual: "To reach out with one's voice; to make a telephone call.",
   },
   couple: {
     translation: 'pareja, par',
@@ -132,8 +153,9 @@ const CORRECTIONS: Record<string, { translation: string; bilingual?: string; mon
     bilingual: '(sust./verbo) partido, coincidencia, cerilla; coincidir',
   },
   light: {
-    translation: 'luz, ligero; encender',
-    bilingual: '(sust./adj./verbo) luz, ligero; encender',
+    translation: 'luz · ligero · encender',
+    bilingual: '(sust./adj./verbo) luz; ligero; encender',
+    monolingual: 'A source of illumination; not heavy; to ignite or switch on.',
   },
   fair: {
     translation: 'justo, feria, rubio',
@@ -146,6 +168,7 @@ const CORRECTIONS: Record<string, { translation: string; bilingual?: string; mon
   date: {
     translation: 'fecha, cita, dátil',
     bilingual: '(sust./verbo) fecha, cita, dátil; salir con',
+    monolingual: 'A point in time; a romantic outing; the fruit of the date palm.',
   },
   fine: {
     translation: 'bien, multa, fino',
@@ -235,10 +258,10 @@ const CORRECTIONS: Record<string, { translation: string; bilingual?: string; mon
   advice: { translation: 'consejo', bilingual: '(sust.) consejo' },
   // Entradas que faltaban en el bundle (top F5 / subtítulos).
   ring: {
-    translation: 'anillo · llamada, llamar',
-    bilingual: '(sust./verbo) anillo, sortija, llamada; llamar (por teléfono)',
+    translation: 'anillo · llamada, llamar · sonar',
+    bilingual: '(sust./verbo) anillo, sortija, llamada; llamar (por teléfono); sonar (timbre)',
     phonetic: '/rɪŋ/',
-    monolingual: 'A circular band worn on a finger; a phone call; to make a phone call.',
+    monolingual: 'A circular band worn on a finger; a phone call; to make a phone call; to produce a ringing sound.',
     examples: ['Give me a ring tonight.', 'She wore a gold ring.'],
   },
   pull: {
@@ -690,7 +713,57 @@ const FILL: Record<string, { t: string; b: string; m?: string }> = {
 };
 
 /** Entradas nuevas que se añaden a `en-extensions.json`. */
+/** Correcciones exactas en en-extensions.json (frases hechas / phrasal). */
+const EXT_CORRECTIONS: Record<string, { translation: string; bilingual?: string; monolingual?: string; examples?: string[] }> = {
+  // `en-extensions.json` se superpone a `en.json` al construir el diccionario
+  // efectivo: su `run` antiguo (solo «correr» + definición de movimiento) tapaba
+  // la entrada multisentido de en.json y provocaba la contradicción dirigir ↔
+  // "To move quickly on foot" en la tarjeta. Se corrige aquí con las cuatro
+  // acepciones en cláusulas separadas.
+  run: {
+    translation: 'correr · dirigir, gestionar · funcionar · quedarse sin',
+    bilingual: '(verbo) correr; dirigir, gestionar (empresa); funcionar (máquina); quedarse sin (tiempo)',
+    monolingual: 'To move quickly on foot; to manage or control; to function or operate; to use up or exhaust.',
+    examples: ['He runs every morning.', 'She runs the company.'],
+  },
+  'turn off': {
+    translation: 'apagar · desagradar · salir de',
+    bilingual: '(phrasal) apagar (un aparato); desagradar (quitar el interés); salir de (una carretera)',
+    monolingual: 'To switch off a device; to repel or disgust; to leave a road.',
+  },
+};
+
 const EXT_ADDITIONS: Record<string, Entry> = {
+  // Phrasal verbs que faltaban en el bundle (golden corpus, Fase 6): la
+  // entrada existe en en-idioms con definición pero sin `phraseKind: phrasal`,
+  // así que el tokenizer no los reconocía como phrasal separable.
+  'shut down': {
+    token: 'shut down',
+    type: 'phrase',
+    phraseKind: 'phrasal',
+    translation: 'apagar, cerrar',
+    bilingual: '(phrasal) apagar (un aparato, un negocio)',
+    monolingual: 'To switch off or close something (a device, a business).',
+    examples: ['Shut down the computer before you leave.'],
+  },
+  'call back': {
+    token: 'call back',
+    type: 'phrase',
+    phraseKind: 'phrasal',
+    translation: 'devolver la llamada',
+    bilingual: '(phrasal) devolver la llamada',
+    monolingual: 'To telephone someone again, or return a telephone call.',
+    examples: ['I will call you back later.'],
+  },
+  'switch off': {
+    token: 'switch off',
+    type: 'phrase',
+    phraseKind: 'phrasal',
+    translation: 'apagar',
+    bilingual: '(phrasal) apagar (un aparato)',
+    monolingual: 'To turn off a device or appliance.',
+    examples: ['Switch off the light, please.'],
+  },
   "'til": {
     token: "'til",
     type: 'word',
@@ -838,6 +911,21 @@ function main(): void {
       };
       added += 1;
     }
+  }
+
+  // 1b. Correcciones exactas en en-extensions.json.
+  for (const [key, fix] of Object.entries(EXT_CORRECTIONS)) {
+    const current = ext[key] as Entry | undefined;
+    if (!current) continue;
+    const before = JSON.stringify(current);
+    ext[key] = {
+      ...current,
+      translation: fix.translation,
+      ...(fix.bilingual ? { bilingual: fix.bilingual } : {}),
+      ...(fix.monolingual ? { monolingual: fix.monolingual } : {}),
+      ...(fix.examples ? { examples: fix.examples } : {}),
+    };
+    if (JSON.stringify(ext[key]) !== before) extAdded += 1;
   }
 
   // 2. Limpiar artículos iniciales en lemas nominales restantes.
