@@ -1804,6 +1804,7 @@ export function SubtitleOverlay({
                         lookupToken={tok.key}
                         sentence={targetSentence}
                         sourceLang={cueLanguage}
+                        nativeHint={nativeLine.trim() && nativeLine.trim() !== targetSentence.trim() ? nativeLine.trim() : undefined}
                         languageMismatch={languageMismatch ?? undefined}
                         includeAi={includeAi}
                         kind={tok.kind}

@@ -32,12 +32,16 @@ beforeEach(() => {
 describe('buildKivaraModel — clases .kvl-* alineadas', () => {
   it('Front/Back usan las clases del contrato y CSS claro/night', () => {
     const model = buildKivaraModel();
+    const front = model.cardTemplates[0]?.Front ?? '';
     const back = model.cardTemplates[0]?.Back ?? '';
+    expect(front).toContain('kvl-shell');
+    expect(back).toContain('kvl-shell');
     expect(back).toContain('kvl-meaning');
-    expect(back).toContain('kvl-context');
+    expect(back).toContain('kvl-box');
+    expect(back).toContain('kvl-cloze-back');
+    expect(model.css).toContain('.kvl-shell');
     expect(model.css).toContain('.kvl-meaning');
-    expect(model.css).toContain('.kvl-card');
-    expect(model.css).toContain('.night_mode');
+    expect(model.css).toContain('.night_mode .kvl-shell');
   });
 
   it('el repair detecta la plantilla sin clases (build a8b24eb)', () => {
@@ -47,7 +51,7 @@ describe('buildKivaraModel — clases .kvl-* alineadas', () => {
     expect(needsKivaraTemplateRepair(current)).toBe(false);
   });
 
-  it('el repair detecta un Front sin .kvl-word aunque el Back esté al día', () => {
+  it('el repair detecta un Front sin .kvl-shell aunque el Back esté al día', () => {
     const currentBack = buildKivaraModel().cardTemplates[0]?.Back ?? '';
     const legacyFront = '{{word}}{{#phonetic}}x{{/phonetic}}';
     expect(needsKivaraTemplateRepair(currentBack, legacyFront)).toBe(true);

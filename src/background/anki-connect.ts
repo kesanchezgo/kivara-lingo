@@ -307,6 +307,25 @@ export const ankiConnect = {
     return invoke<string[]>('modelFieldNames', { modelName }, { url, apiKey });
   },
 
+  /**
+   * Append a field to an existing model (non-destructive migration: existing
+   * notes are preserved). AnkiConnect v6 action `modelFieldAdd` with
+   * `{ modelName, fieldName }` — the index is optional and omitted so the
+   * field lands at the end in the order the migration adds them.
+   */
+  async modelFieldAdd(
+    modelName: string,
+    fieldName: string,
+    url?: string,
+    apiKey?: string,
+  ): Promise<null> {
+    return invoke<null>(
+      'modelFieldAdd',
+      { modelName, fieldName },
+      { url, apiKey, allowFallbackRetry: false },
+    );
+  },
+
   async addNote(note: AnkiNote, url?: string, apiKey?: string): Promise<number> {
     // Media travels as [sound:]/<img> field references after storeMediaFile
     // (single-upload rule — note.audio/picture are always empty now), so the
@@ -414,6 +433,20 @@ export const ankiConnect = {
   },
 
   /** Replace a model's CSS (rides along with the template repair). */
+  /**
+   * Read a model's stylesheet (styling-repair check in ensureKivaraModel).
+   * REAL AnkiConnect v6 shape: `{ css: string }`.
+   */
+  async modelStyling(
+    modelName: string,
+    url?: string,
+    apiKey?: string,
+  ): Promise<{ css: string } | null> {
+    return invoke<{ css: string } | null>(
+      'modelStyling', { modelName }, { url, apiKey, allowFallbackRetry: false },
+    );
+  },
+
   async updateModelStyling(
     modelName: string,
     css: string,

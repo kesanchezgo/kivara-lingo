@@ -52,7 +52,12 @@ interface CardsTabProps {
 const fallbackDecks = (): string[] => [t('cards.wordField'), 'Default'];
 const FALLBACK_MODELS = ['KivaraLingo', 'Basic'];
 const FALLBACK_FIELDS: Record<string, string[]> = {
-  'KivaraLingo': ['word', 'phonetic', 'sentence', 'translation', 'bilingual', 'monolingual', 'picture', 'sentence audio', 'word audio'],
+  'KivaraLingo': [
+    'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
+    'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
+    'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
+    'etymology', 'mnemonic',
+  ],
   'Basic': ['Front', 'Back'],
 };
 

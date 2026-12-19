@@ -230,6 +230,8 @@ interface RunOptions {
   targetLang: string;
   /** Optional sentence the token appears in. */
   sentence?: string;
+  /** Optional native-language subtitle running in parallel (altCue). */
+  nativeHint?: string;
   /** VIP settings to honor. */
   vip: VipSettings;
   /** AbortSignal so the caller can cancel. */
@@ -274,7 +276,7 @@ const IMAGE_SOURCE_KEYS = new Set<keyof VipSettings>([
  * the old rules' output (rankings, caps, dedup), and would be served until
  * the TTL expired. The version, not time, is what invalidates it.
  */
-export const ENRICHMENT_CACHE_VERSION = 4;
+export const ENRICHMENT_CACHE_VERSION = 5;
 
 export function makeCacheKey(
   token: string,
@@ -290,7 +292,11 @@ export function makeCacheKey(
   // it must not satisfy a card lookup (which needs them) and vice-versa.
   const tier = vip.enabled ? 'vip' : 'std';
   const sentence = (ctx.sentence ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}`;
+  // The native subtitle (altCue) changes the ranking outcome, so it is part
+  // of the cache identity: the same word + sentence with a different native
+  // line can legitimately pick a different sense.
+  const native = (ctx.nativeHint ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}`;
 }
 
 /**
@@ -437,6 +443,7 @@ export async function runEnrichment(
     sourceLang: opts.sourceLang,
     targetLang: opts.targetLang,
     sentence: opts.sentence,
+    nativeHint: opts.nativeHint,
     // The popover uses a tighter per-source timeout so one slow scrape
     // can't hold the whole card hostage; the card flow keeps the full
     // budget since the user has committed and wants the richest result.

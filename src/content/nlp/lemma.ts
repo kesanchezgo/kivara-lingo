@@ -246,6 +246,25 @@ export function lemmaCandidates(token: string): string[] {
   const irregular = IRREGULAR_LEMMAS[lower];
   if (irregular) push(irregular);
 
+  // 1b. Elisión oral -in' (talkin', nothin', runnin', goin', doin',
+  // somethin', lookin'): el habla coloquial de subtítulos escribe la forma
+  // -ing sin la g. Se reconstruye la forma -ing y se aplican sobre ella las
+  // reglas normales (incluidos los irregulares: going → go, nothing).
+  if (lower.endsWith("in'") && lower.length >= 5) {
+    const expanded = `${lower.slice(0, -3)}ing`;
+    const expandedIrregular = IRREGULAR_LEMMAS[expanded];
+    if (expandedIrregular) push(expandedIrregular);
+    // Prefer the true lemma (talk, look, run) over the -ing form itself when
+    // both exist in the bundle; the -ing form stays as the fallback.
+    const ingStem = expanded.slice(0, -3);
+    push(ingStem);
+    if (ingStem.length >= 2 && ingStem[ingStem.length - 1] === ingStem[ingStem.length - 2]) {
+      push(ingStem.slice(0, -1));
+    }
+    push(ingStem + 'e');
+    push(expanded);
+  }
+
   // 2. Regular inflection rules. Order matters — try longer suffixes first so
   // "running" → "run" rather than "running" → "runnin".
   if (lower.endsWith('ies') && lower.length > 4) push(lower.slice(0, -3) + 'y'); // tries → try

@@ -85,8 +85,18 @@ describe('translation POS gate', () => {
       expect(match).toContain('ok-pos-match');
     });
 
-    it('stays neutral when no POS metadata is available (no token rule needed)', () => {
+    it('infers the gloss POS from its own shape when the source has no metadata', () => {
+      // Bloque 5 (2026-12-17): la forma de la glosa ya es metadata suficiente
+      // — infinitivo = verbo, determinante + sustantivo = sintagma nominal —
+      // así el gate cubre también fuentes raspadas y la entrada curada, no
+      // solo los synsets de WordNet. "some gloss" es un sintagma nominal y la
+      // frase usa `interest` como sustantivo: coinciden.
       const reasons = definitionContextReasons('some gloss', 'interest', 'The bank charges high interest on loans.');
+      expect(reasons).toContain('ok-pos-match');
+    });
+
+    it('stays neutral when the gloss shape carries no signal', () => {
+      const reasons = definitionContextReasons('webring', 'interest', 'The bank charges high interest on loans.');
       expect(reasons).not.toContain('penalty-pos-mismatch');
       expect(reasons).not.toContain('ok-pos-match');
     });

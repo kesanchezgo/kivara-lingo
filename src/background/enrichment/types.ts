@@ -27,6 +27,10 @@ export interface EnrichmentContext {
   /** Optional sentence the token appears in. Used by sources that
    *  benefit from disambiguating polysemous words (Reverso, AI). */
   sentence?: string;
+  /** Optional native-language subtitle running in parallel (altCue): the
+   *  human translation of this scene. Used by the merge layer to pick the
+   *  sense whose gloss actually appears in the native line. */
+  nativeHint?: string;
   /** Per-source timeout in ms (passed to fetchWithTimeout). */
   timeoutMs: number;
   /**

@@ -180,6 +180,25 @@ export function sentencePosHint(token: string, sentence?: string): 'verb' | 'nou
   if (new RegExp(`\\b(?:i|you|we|they|he|she|it|who|that)\\s+(?:${stems})\\b`).test(s)) return 'verb';
   if (new RegExp(`\\b${t}(?:s|es|ed|d|ing)?\\s+(?:over|about|with|for|to|at)\\b`).test(s)) return 'verb';
   if (new RegExp(`\\b${t.replace(/e$/, '')}(?:ing|ed)\\b`).test(s)) return 'verb';
+  // Oral elision of the gerund: subtitles spell it `-in'` ("What are you
+  // talkin' about?", "runnin' late", "comin' home"). The clipped form is
+  // unambiguous evidence of a verb — the token IS the verb's citation form,
+  // so this decides the POS instead of falling through to the noun rules.
+  // Undoubled (`talkin'`), doubled (`runnin'`) and silent-e (`comin'`)
+  // stems are all covered.
+  const elided = [
+    `${t}in`,
+    `${t}${t.slice(-1)}in`,
+    `${t.replace(/e$/, '')}in`,
+  ].filter((form, index, all) => form && all.indexOf(form) === index);
+  if (new RegExp(`\\b(?:${elided.join('|')})['’](?!\\w)`).test(s)) return 'verb';
+  // Imperative at the head of the sentence: subtitles are full of them
+  // ("Wait 'til tomorrow.", "Turn it off, please.", "Ring me tonight."). A
+  // leading token directly followed by an object pronoun or a temporal /
+  // deictic particle cannot be the head of a noun phrase, so it is the verb.
+  // Separable phrasal tokens match on their FIRST word ("turn it off").
+  const head = t.split(/\s+/)[0];
+  if (new RegExp(`^\\s*${head}\\s+(?:it|me|him|her|us|them|that|this|these|those|'til|til|till|until|please|here|there|now)\\b`).test(s)) return 'verb';
   // Noun: determiner/adjective before the token, "of/for/a token",
   // plural agreement.
   if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|last|next|every|some|any|no|pure|rare|public|strong|broad|full|moral|great|little|big|small)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';

@@ -1501,9 +1501,13 @@ describe('enrichment field provenance', () => {
     });
 
     const definition = result.vip.provenance?.find((record) => record.field === 'definition');
-    // Raw mock gloss: no contextual bonus applies, so the score is the
-    // exact neutral 0 the ranking produced.
-    expect(definition?.score).toBe(0);
+    // Raw mock gloss: "a bundled offline sense" reads as a noun phrase (its
+    // own shape IS the POS metadata) while the sentence uses `run` as a verb,
+    // so the POS gate fires and the raw ranking output is the mismatch
+    // penalty. The invariant under test is that the number stored IS that
+    // raw per-field output — never normalized to a 0..1 scale.
+    expect(definition?.score).toBe(14);
+    expect(definition?.reasons).toContain('penalty-pos-mismatch');
   });
 });
 

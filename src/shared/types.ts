@@ -773,6 +773,8 @@ export interface ResolveWordRequest {
   sourceLang: string;
   /** Whether the caller wants the AI wave (only fires if AI settings allow it) */
   includeAi?: boolean;
+  /** Native-language subtitle running in parallel (altCue). */
+  nativeHint?: string;
 }
 
 export interface ResolveWordLocalWave {
@@ -864,6 +866,10 @@ export interface ResolveWordStreamRequest {
    * sources); 'card' runs the full save-time fan-out including images.
    * Used by the popover's lazy image fetch and the MV3 audit corpus. */
   purpose?: 'popover' | 'card';
+  /** Native-language subtitle running in parallel (altCue): the human
+   * translation of this scene. Feeds the merge layer's sense disambiguation
+   * (ring → llamar when the native line says «Llámame»). */
+  nativeHint?: string;
 }
 
 export interface OnboardingState {

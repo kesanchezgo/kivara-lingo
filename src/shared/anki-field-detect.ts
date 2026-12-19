@@ -68,6 +68,10 @@ export function detectFieldSource(fieldName: string, modelName?: string): FieldS
   // cards saved with an empty Back.
   if (/^(text|texto)$/.test(n) && isClozeModelName(modelName)) return 'cloze';
   if (/extra/.test(n) || /^(back|reverso)$/.test(n)) return 'bilingual';
+  // KivaraLingo's own `cloze` field (and any «hueco» field): the gap sentence.
+  // On a NON-Cloze model `clozeHtml` wraps the target word in `<b>…</b>`,
+  // never `{{c1::…}}`, so this field is plain highlighting there.
+  if (/^cloze$/.test(n) || /cloze|hueco/.test(n)) return 'cloze';
   if (/sentence|frase|context|cue/.test(n)) return 'cue';
   if (/\b(source|origen|origin)\b/.test(n)) return 'source';
   if (/word|palabra|term|anverso|front/.test(n)) return 'selection';

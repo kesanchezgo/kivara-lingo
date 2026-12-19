@@ -337,6 +337,43 @@ describe('Bloque 2 (auditoría) — fidelidad semántica del sentido guardado', 
   });
 });
 
+describe('Bloque 5 (auditoría) — tags de lema/sentido con guiones, nunca partidos', () => {
+  it('"looking into" emite lemma::look-into y sense con guiones', async () => {
+    const m = setupMocks();
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    await createCardFromRequest({
+      token: 'looking into',
+      sentence: "We're looking into it.",
+      kind: 'expression',
+      lang: 'en',
+      deck: 'Kivara QA',
+      contextGloss: 'investigar',
+      identityKey: 'look into',
+    }, QA_MAPPING as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ tags: string[] }]>)[0][0];
+    expect(note.tags).toContain('kivara::lemma::look-into');
+    expect(note.tags).toContain('kivara::sense::investigar');
+    // Ningún tag con espacios: Anki los partiría en dos tags sueltos.
+    expect(note.tags.every((t) => !/\s/.test(t))).toBe(true);
+  });
+
+  it('"piece of cake" emite lemma::piece-of-cake', async () => {
+    const m = setupMocks();
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    await createCardFromRequest({
+      token: 'piece of cake',
+      sentence: 'The exam was a piece of cake.',
+      kind: 'expression',
+      lang: 'en',
+      deck: 'Kivara QA',
+      identityKey: 'piece of cake',
+    }, QA_MAPPING as never, undefined as never);
+    const note = (m.addNote.mock.calls as unknown as Array<[{ tags: string[] }]>)[0][0];
+    expect(note.tags).toContain('kivara::lemma::piece-of-cake');
+    expect(note.tags.every((t) => !/\s/.test(t))).toBe(true);
+  });
+});
+
 describe('Bloque 2 — fallos visibles, nunca silenciosos', () => {
   it('la traducción de frase que responde ok:false avisa con su razón', async () => {
     const m = setupMocks({ sentenceOk: false, sentenceError: 'provider down' });

@@ -105,6 +105,9 @@ export interface WordPopoverProps {
   portalContainer?: HTMLElement | null;
   /** Index of the anchor token inside the same shadow root. */
   anchorIndex?: number;
+  /** Native-language subtitle running in parallel (altCue): the human
+   *  translation of this scene, fed to the merge layer's sense ranking. */
+  nativeHint?: string;
 }
 
 /* ── Resolve state (repo engine, unchanged) ─────────────────────────────── */
@@ -160,6 +163,7 @@ function useResolveWord(
   includeAi: boolean,
   /** Point 4: never resolve when the track's language is not the learned one. */
   disabled = false,
+  nativeHint = '',
 ): ResolveState {
   const [state, setState] = useState<ResolveState>(INITIAL_STATE);
 
@@ -252,6 +256,7 @@ function useResolveWord(
         sentence,
         sourceLang,
         includeAi,
+        ...(nativeHint.trim() ? { nativeHint: nativeHint.trim() } : {}),
       } satisfies ResolveWordStreamRequest,
       {
         onMessage: (msg) => {
@@ -331,7 +336,13 @@ function useResolveWord(
       try {
         const resp = (await sendMessage(
           'RESOLVE_WORD',
-          { token, sentence, sourceLang, includeAi },
+          {
+            token,
+            sentence,
+            sourceLang,
+            includeAi,
+            ...(nativeHint.trim() ? { nativeHint: nativeHint.trim() } : {}),
+          },
           'background',
         )) as ResolveWordResponse;
         if (closed) return;
@@ -371,7 +382,7 @@ function useResolveWord(
       stream.close();
       stopPronunciation();
     };
-  }, [token, sentence, sourceLang, includeAi, disabled]);
+  }, [token, sentence, sourceLang, includeAi, disabled, nativeHint]);
 
   return state;
 }
@@ -676,9 +687,10 @@ export function WordPopover({
   onStatusClear,
   portalContainer = null,
   anchorIndex,
+  nativeHint = '',
 }: WordPopoverProps) {
   const canonicalToken = lookupToken ?? token;
-  const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch);
+  const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch, nativeHint);
   const rank = useWordRank(canonicalToken, sourceLang);
   // The card's height is capped, but the header GROWS when the badges and the
   // phonetic arrive — the body's scroll area absorbs that growth so the

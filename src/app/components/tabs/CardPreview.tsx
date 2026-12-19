@@ -1,5 +1,5 @@
 import React from 'react';
-import { Volume2, Info, Eye, AlertTriangle } from '../../../ui/icons';
+import { Volume2, Info, Eye, AlertTriangle, FilmSlate } from '../../../ui/icons';
 import { t } from '../../../shared/i18n';
 import { formatRankBand } from '../../../shared/frequency';
 import type { AnkiMapping, FieldSource } from '../../../shared/types';
@@ -198,7 +198,9 @@ type FieldOf = (field: string) => FieldValue;
 function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
   const word = v('word');
   const sentence = v('sentence');
+  const cloze = v('cloze');
   const wordAudio = v('word audio');
+  const context = cloze.kind === 'cloze' ? cloze : sentence;
   return (
     <div className="kvl-ui flex-1 flex flex-col min-h-[230px]">
       <div className="flex items-center justify-between min-h-8">
@@ -219,25 +221,46 @@ function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
           </span>
         )}
       </div>
-      {/* No cloze block here: KivaraLingo is NOT a cloze model — Anki would
-          render `{{c1::…}}` literally on the front. The context sentence
-          lives on the Back (with the word revealed), exactly like the real
-          card. (The cloze gap preview belongs to genuine Cloze models via
-          GenericSide.) */}
+      {!isEmpty(context) && (
+        <div className={`${tplBlock} px-3.5 py-3`}>
+          <div className={`${tplLabel} mb-1.5`}>{t('cards.tplCloze')}</div>
+          <p className="text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+            {isTargetSentence(context, card)
+              ? <ClozeSentence card={card} reveal={false} />
+              : <FieldNode value={context} card={card} side="front" />}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One lexical-extra row: label + value, only when the field has content. */
+function ExtraRow({ label, value, card }: { label: string; value: FieldValue; card: CardPreviewData }) {
+  if (isEmpty(value)) return null;
+  return (
+    <div className="flex items-start gap-2 text-[12.5px] leading-snug text-zinc-700 dark:text-zinc-300">
+      <span className="shrink-0 min-w-[86px] pt-px text-[10px] font-semibold uppercase tracking-[0.07em] text-zinc-400 dark:text-zinc-500">
+        {label}
+      </span>
+      <span className="min-w-0 break-words">
+        <FieldNode value={value} card={card} side="back" />
+      </span>
     </div>
   );
 }
 
 function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
   const sentence = v('sentence');
+  const cloze = v('cloze');
   const sentenceAudio = v('sentence audio');
   const translation = v('translation');
-  // No `source` block: KIVARA_MODEL_FIELDS has no such field (it was a
-  // phantom that always rendered empty on this model). Models that DO map
-  // a source field draw it through their own template (GenericSide).
+  const source = v('source');
+  const frequency = v('frequency');
+  const context = cloze.kind === 'cloze' ? cloze : sentence;
   return (
     <div className="kvl-ui space-y-3">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <EyebrowTag>{t('cards.tplVocab')}</EyebrowTag>
           <div className="kvl-display mt-2 text-[22px] font-bold leading-[1.15] text-zinc-900 dark:text-white truncate">
@@ -249,7 +272,14 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
             </div>
           )}
         </div>
-        {v('word audio').kind === 'audio' && <AudioDot what="word" />}
+        <div className="flex items-center gap-2 shrink-0">
+          {frequency.kind === 'text' && (
+            <span className="inline-flex items-center rounded-full bg-indigo-500/[0.10] dark:bg-indigo-400/[0.16] text-indigo-700 dark:text-indigo-300 px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap">
+              <FieldNode value={frequency} card={card} side="back" />
+            </span>
+          )}
+          {v('word audio').kind === 'audio' && <AudioDot what="word" />}
+        </div>
       </div>
 
       <div className="h-px bg-zinc-900/[0.06] dark:bg-white/[0.07]" />
@@ -276,17 +306,17 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
 
       {v('picture').kind === 'image' && <SceneImage />}
 
-      {(!isEmpty(sentence) || !isEmpty(translation)) && (
+      {(!isEmpty(context) || !isEmpty(translation)) && (
         <div className={`${tplBlock} px-3.5 py-3`}>
           <div className="flex items-center justify-between mb-1.5 min-h-7">
             <span className={tplLabel}>{t('cards.tplContext')}</span>
             {sentenceAudio.kind === 'audio' && <AudioDot what="sentence" />}
           </div>
-          {!isEmpty(sentence) && (
+          {!isEmpty(context) && (
             <div className="text-[13.5px] italic leading-snug text-zinc-900 dark:text-zinc-100">
-              “{isTargetSentence(sentence, card)
+              “{isTargetSentence(context, card)
                 ? <ClozeSentence card={card} reveal />
-                : <FieldNode value={sentence} card={card} side="back" />}”
+                : <FieldNode value={context} card={card} side="back" />}”
             </div>
           )}
           {!isEmpty(translation) && (
@@ -302,6 +332,21 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
         </div>
       )}
 
+      <div className="space-y-2">
+        <ExtraRow label={t('cards.synonyms')} value={v('synonyms')} card={card} />
+        <ExtraRow label={t('cards.antonyms')} value={v('antonyms')} card={card} />
+        <ExtraRow label={t('cards.srcLabelCombos')} value={v('collocations')} card={card} />
+        <ExtraRow label={t('cards.examples')} value={v('examples')} card={card} />
+        <ExtraRow label={t('cards.etymology')} value={v('etymology')} card={card} />
+        <ExtraRow label={t('cards.mnemonic')} value={v('mnemonic')} card={card} />
+      </div>
+
+      {source.kind === 'text' && (
+        <div className="flex items-start gap-1.5 text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">
+          <FilmSlate size={13} className="shrink-0 mt-px" />
+          <span className="min-w-0 break-words">{source.text}</span>
+        </div>
+      )}
     </div>
   );
 }

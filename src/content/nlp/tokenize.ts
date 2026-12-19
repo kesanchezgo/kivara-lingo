@@ -90,6 +90,34 @@ const MAX_MWE_LEN = 5;
  */
 const AMBIGUOUS_LOWERCASE_ACRONYMS = new Set(['er']);
 
+/**
+ * Closed list of oral apheresis written with a leading apostrophe in
+ * subtitles. Only these keep the leading apostrophe as part of ONE word
+ * token; any other leading/trailing apostrophe is dialogue quoting and is
+ * split into its own punctuation token ('hello' → ' + hello + ').
+ */
+const APHERESIS: Record<string, string> = {
+  "'til": 'until',
+  "'cause": 'because',
+  "'em": 'them',
+  "'bout": 'about',
+  "'round": 'around',
+};
+
+/** Separable-phrasal window tokens (bloque 4 §2). */
+const PHRASAL_PRONOUN_OBJECTS = new Set([
+  'it', 'him', 'her', 'them', 'me', 'us', 'you', 'this', 'that',
+  'myself', 'yourself', 'himself', 'herself', 'ourselves', 'themselves',
+]);
+const PHRASAL_DETERMINERS = new Set([
+  'the', 'a', 'an', 'my', 'your', 'his', 'her', 'its', 'our', 'their',
+  'this', 'that', 'these', 'those',
+]);
+const PHRASAL_PARTICLES = new Set([
+  'up', 'down', 'off', 'on', 'out', 'in', 'away', 'back', 'over',
+  'through', 'apart', 'aside',
+]);
+
 export function tokenizeSentence(
   sentence: string,
   expanded: Set<string> = new Set(),
@@ -121,6 +149,25 @@ export function tokenizeSentence(
   // lookup key normalizes by dropping the dots ("I.D." → "id").
   const DOTTED = "(?:\\p{L}\\.){2,}";
   const raw = sentence.match(new RegExp(`${DOTTED}|${WORD}|[^\\p{L}\\p{N}\\p{M}\\s-]+|-+|\\s+`, 'gu')) ?? [];
+  // Split dialogue quoting from real words: a piece like `'hello'` or
+  // `'hello` becomes punctuation + word (+ punctuation). Only the closed
+  // apheresis list ('til, 'cause, 'em, 'bout, 'round) keeps the leading
+  // apostrophe inside the word token. Splitting preserves the total length,
+  // so the note ranges (computed over the sentence) still line up.
+  const pieces: string[] = [];
+  for (const piece of raw) {
+    const m = /^['\u2019]([\p{L}]+)(['\u2019])?$/u.exec(piece);
+    if (m) {
+      const lower = `'${m[1].toLowerCase()}`;
+      const isApheresis = !m[2] && Object.prototype.hasOwnProperty.call(APHERESIS, lower);
+      if (!isApheresis) {
+        pieces.push(piece[0], m[1]);
+        if (m[2]) pieces.push(m[2]);
+        continue;
+      }
+    }
+    pieces.push(piece);
+  }
 
   // Notes (descriptions, speaker tags, music) are marked over the CUE's own
   // offsets, so a raw piece belongs to one when it sits entirely inside a
@@ -133,7 +180,7 @@ export function tokenizeSentence(
   const words: { text: string; idx: number; blocked?: true }[] = [];
   let at = 0;
   let afterNote = false;
-  raw.forEach((t, idx) => {
+  pieces.forEach((t, idx) => {
     const start = at;
     at += t.length;
     if (ranges.length && ranges.some((r) => start >= r.start && at <= r.end)) {
@@ -146,6 +193,13 @@ export function tokenizeSentence(
   });
 
   const dict = getDictionary(lang);
+  /** True when only whitespace sits between two raw piece indices. */
+  const wordsAdjacent = (a: number, b: number): boolean => {
+    for (let k = a + 1; k < b; k += 1) {
+      if (!/^\s+$/u.test(pieces[k])) return false;
+    }
+    return true;
+  };
 
   const wordKey = new Map<number, Token>();
   let i = 0;
@@ -155,6 +209,10 @@ export function tokenizeSentence(
     for (let len = Math.min(MAX_MWE_LEN, words.length - i); len >= 2; len--) {
       const group = words.slice(i, i + len);
       if (group.slice(1).some((w) => w.blocked)) continue;
+      // An oral -in' elision as the head word is never folded into an MWE:
+      // "talkin' about" must resolve `talkin'` → talk (the elided surface is
+      // not a reliable citation form for phrase matching).
+      if (/^[\p{L}]{3,}in['\u2019]$/u.test(group[0].text)) continue;
       const phrase = group.map((w) => w.text).join(' ').toLowerCase();
       // Probe the literal phrase first, then lemmatized candidates so an
       // inflected MWE in speech ("big girls", "kicked the bucket",
@@ -212,6 +270,15 @@ export function tokenizeSentence(
     let resolvedKey = literal;
     let resolvedLemma: string | undefined;
     let isKnown = !!dict[literal];
+    // Oral apheresis ('til, 'cause, 'em, 'bout, 'round): the bundle carries
+    // the contraction entry for its gloss, but the token's KEY is the real
+    // lemma so popovers, dedup and status keys unify with the full form.
+    const apheresisLemma = APHERESIS[literal];
+    if (apheresisLemma && dict[literal]) {
+      isKnown = true;
+      resolvedKey = apheresisLemma;
+      resolvedLemma = apheresisLemma;
+    }
     if (!hasDots && (literal === 'am' || literal === 'pm')) {
       // "am" → be (verb); bare "pm" has no verbal reading — leave unknown
       // only if no entry; the clock sense requires the dotted surface.
@@ -261,6 +328,56 @@ export function tokenizeSentence(
       }
     }
 
+    // 2b. Separable phrasal verb (bloque 4 §2): verb + [pronoun object] OR
+    // [det + simple noun] + particle, with only whitespace between words and
+    // `lemma(V) + ' ' + P` present in the dictionary as a phrasal. The verb
+    // token links to the phrasal; the intermediate words stay their own
+    // tokens (never swallowed) so indices and selection keep working.
+    if (!w.blocked) {
+      const tryLink = (particleIdx: number): string | null => {
+        const particle = words[particleIdx];
+        if (!particle || particle.blocked) return null;
+        if (!wordsAdjacent(w.idx, words[i + 1].idx)) return null;
+        for (let k = i + 1; k < particleIdx; k += 1) {
+          if (!wordsAdjacent(words[k].idx, words[k + 1].idx)) return null;
+        }
+        const p = particle.text.toLowerCase();
+        if (!PHRASAL_PARTICLES.has(p)) return null;
+        const verbCandidates = lemmaCandidates(surface);
+        for (const candidate of verbCandidates) {
+          const phrase = `${candidate} ${p}`;
+          const hit = dict[phrase];
+          if (hit?.type === 'phrase' && hit.phraseKind === 'phrasal' && !expanded.has(phrase)) {
+            return phrase;
+          }
+        }
+        return null;
+      };
+      // Window 1: verb + pronoun object + particle ("turn it off").
+      let phrasalKey: string | null = null;
+      const next = words[i + 1];
+      if (next && !next.blocked && PHRASAL_PRONOUN_OBJECTS.has(next.text.toLowerCase())) {
+        phrasalKey = tryLink(i + 2);
+      }
+      // Window 2: verb + det + simple noun + particle ("turn the light off").
+      if (!phrasalKey) {
+        const det = words[i + 1];
+        const noun = words[i + 2];
+        if (
+          det && noun && !det.blocked && !noun.blocked
+          && PHRASAL_DETERMINERS.has(det.text.toLowerCase())
+          && /^[\p{L}]+$/u.test(noun.text)
+        ) {
+          phrasalKey = tryLink(i + 3);
+        }
+      }
+      if (phrasalKey) {
+        isKnown = true;
+        resolvedKey = phrasalKey;
+        resolvedLemma = phrasalKey;
+      }
+    }
+
     // 3. Decide final kind.
     let kind: TokenKind;
     // Pure numbers are never learnable vocabulary ("2024", "100", "5").
@@ -300,17 +417,23 @@ export function tokenizeSentence(
       kind = isLikelyProperNoun(w.text, cuePos) ? 'ignored' : 'unknown';
     }
 
+    const phrasalEntry = resolvedKey.includes(' ')
+      ? dict[resolvedKey]
+      : undefined;
     wordKey.set(w.idx, {
       text: w.text,
       key: resolvedKey,
       kind,
       lemma: resolvedLemma,
+      ...(phrasalEntry?.type === 'phrase' && phrasalEntry.phraseKind === 'phrasal'
+        ? { mweKind: 'phrasal' as const }
+        : {}),
     });
     i++;
   }
 
   const tokens: Token[] = [];
-  raw.forEach((t, idx) => {
+  pieces.forEach((t, idx) => {
     if (noteIdx.has(idx)) tokens.push({ text: t, key: `_n${idx}`, kind: 'punct', note: true });
     else if (/^\s+$/u.test(t)) tokens.push({ text: t, key: `_sp${idx}`, kind: 'punct' });
     else if (/^[^\p{L}\p{N}\p{M}\s]+$/u.test(t)) tokens.push({ text: t, key: `_p${idx}`, kind: 'punct' });

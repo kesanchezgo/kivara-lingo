@@ -16,10 +16,12 @@ class FakeAnkiError extends Error {
   }
 }
 
-/** The 9 standard KivaraLingo fields (CardsTab FALLBACK_FIELDS order). */
-const FIELDS_9 = [
-  'word', 'phonetic', 'sentence', 'translation', 'bilingual',
-  'monolingual', 'picture', 'sentence audio', 'word audio',
+/** The 18 canonical KivaraLingo fields (CardsTab FALLBACK_FIELDS order). */
+const FIELDS_18 = [
+  'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
+  'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
+  'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
+  'etymology', 'mnemonic',
 ];
 
 function setupMocks(opts: {
@@ -148,7 +150,7 @@ describe('a save into a deck Anki does not have yet', () => {
 });
 
 describe('the KivaraLingo model', () => {
-  it('ensureKivaraModel creates it with the 9 fields and a Front/Back template when missing', async () => {
+  it('ensureKivaraModel creates it with the 18 fields and a Front/Back template when missing', async () => {
     const m = setupMocks({ modelNames: [] });
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel(MAPPING.ankiUrl, undefined);
@@ -161,7 +163,7 @@ describe('the KivaraLingo model', () => {
       cardTemplates: Array<{ Name: string }>;
     }];
     expect(model.modelName).toBe('KivaraLingo');
-    expect(model.inOrderFields).toEqual(FIELDS_9);
+    expect(model.inOrderFields).toEqual(FIELDS_18);
     expect(model.cardTemplates.map((t) => t.Name)).toEqual(['Card 1']);
   });
 

@@ -1,4 +1,10 @@
 {
+  "aah": {
+    "token": "aah",
+    "type": "word",
+    "translation": "ah (interj.)",
+    "bilingual": "(interj.) ah"
+  },
   "abandon": {
     "token": "abandon",
     "type": "word",
@@ -15,20 +21,22 @@
     "token": "abide",
     "type": "word",
     "level": "B2",
-    "translation": "respetar",
+    "translation": "cumplir, soportar",
     "phonetic": "/əˈbaɪd/",
-    "monolingual": "To accept or act in accordance with a rule or decision."
+    "monolingual": "To accept or act in accordance with a rule or decision.",
+    "bilingual": "(verbo) cumplir, soportar"
   },
   "ability": {
     "token": "ability",
     "type": "word",
     "level": "A2",
     "phonetic": "/əˈbɪl.ə.ti/",
-    "bilingual": "(sust.) .",
+    "bilingual": "(sust.) habilidad, capacidad",
     "monolingual": "Suitableness.",
     "examples": [
       "This phone has the ability to have its software upgraded wirelessly."
-    ]
+    ],
+    "translation": "habilidad, capacidad"
   },
   "able": {
     "token": "able",
@@ -146,9 +154,10 @@
     "token": "abstract",
     "type": "word",
     "level": "B2",
-    "translation": "resumen",
+    "translation": "abstracto, resumen",
     "phonetic": "/ˈæb.strækt/",
-    "monolingual": "A brief summary of a research article or thesis."
+    "monolingual": "A brief summary of a research article or thesis.",
+    "bilingual": "(adj./sust.) abstracto, resumen"
   },
   "absurd": {
     "token": "absurd",
@@ -450,9 +459,9 @@
     "token": "across",
     "type": "word",
     "level": "A2",
-    "translation": "en",
+    "translation": "a través de, al otro lado",
     "phonetic": "/əˈkɹɒs/",
-    "bilingual": "(prep.) en",
+    "bilingual": "(prep./adv.) a través de, al otro lado",
     "monolingual": "To, toward, or from the far side of (something that lies between two points of interest).",
     "examples": [
       "We rowed across the river."
@@ -738,9 +747,9 @@
     "token": "advice",
     "type": "word",
     "level": "A2",
-    "translation": "asesoramiento",
+    "translation": "consejo",
     "phonetic": "/ədˈvaɪs/",
-    "bilingual": "(sust.) asesoramiento",
+    "bilingual": "(sust.) consejo",
     "monolingual": "An opinion offered to guide behavior in an effort to be helpful.",
     "examples": [
       "She was offered various pieces of advice on what to do."
@@ -818,6 +827,12 @@
       "We can't afford a new car."
     ]
   },
+  "afraid": {
+    "token": "afraid",
+    "type": "word",
+    "translation": "asustado, temeroso",
+    "bilingual": "(adj.) asustado, temeroso"
+  },
   "after": {
     "token": "after",
     "type": "word",
@@ -846,9 +861,9 @@
     "token": "against",
     "type": "word",
     "level": "A1",
-    "translation": "c o n t r a",
+    "translation": "contra",
     "phonetic": "/əˈɡɛ̟nst/",
-    "bilingual": "(prep.) c o n t r a",
+    "bilingual": "(prep.) contra",
     "monolingual": "In a contrary direction to.",
     "examples": [
       "It is hard work to swim against the current."
@@ -870,11 +885,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈeɪ.d͡ʒən.si/",
-    "bilingual": "(sust.) agency",
+    "bilingual": "(sust.) agencia",
     "monolingual": "The capacity, condition, or state of acting or of exerting power.",
     "examples": [
       "moral agency"
-    ]
+    ],
+    "translation": "agencia"
   },
   "agenda": {
     "token": "agenda",
@@ -934,9 +950,9 @@
     "token": "agree",
     "type": "word",
     "level": "A2",
-    "translation": "De acuerdo",
+    "translation": "estar de acuerdo, acordar",
     "phonetic": "/əˈɡɹiː/",
-    "bilingual": "(verbo) De acuerdo",
+    "bilingual": "(verbo) estar de acuerdo, acordar",
     "monolingual": "To be in harmony about an opinion, statement, or action; to have a consistent idea between two or more people.",
     "examples": [
       "All parties agree in the expediency of the law."
@@ -946,9 +962,9 @@
     "token": "agreed",
     "type": "word",
     "level": "B1",
-    "translation": "consensuada",
+    "translation": "acordado, de acuerdo",
     "phonetic": "/əˈɡɹiːd/",
-    "bilingual": "(verbo) consensuada",
+    "bilingual": "(adj./verbo) acordado, de acuerdo",
     "monolingual": "simple past and past participle of agree",
     "examples": [
       "It was agreed to move to a new headquaters."
@@ -958,21 +974,27 @@
     "token": "agreement",
     "type": "word",
     "level": "A2",
-    "translation": "y mantenimiento",
+    "translation": "acuerdo",
     "phonetic": "/əˈɡɹiːmənt/",
-    "bilingual": "(sust.) y mantenimiento",
+    "bilingual": "(sust.) acuerdo",
     "monolingual": "An understanding between entities to follow a specific course of conduct.",
     "examples": [
       "to enter an agreement"
     ]
   },
+  "ah": {
+    "token": "ah",
+    "type": "word",
+    "translation": "ah (interj.)",
+    "bilingual": "(interj.) ah"
+  },
   "ahead": {
     "token": "ahead",
     "type": "word",
     "level": "A2",
-    "translation": "adelantado",
+    "translation": "delante, adelante",
     "phonetic": "/əˈhɛd/",
-    "bilingual": "(adv.) adelantado",
+    "bilingual": "(adv.) delante, adelante",
     "monolingual": "At or towards the front; in the direction one is facing or moving.",
     "examples": [
       "The island was directly ahead."
@@ -1041,7 +1063,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/æl/",
-    "monolingual": "Symbol for attoliter , an SI unit of fluid measure equal to 10 liters ."
+    "monolingual": "Symbol for attoliter , an SI unit of fluid measure equal to 10 liters .",
+    "translation": "símbolo del attolitro",
+    "bilingual": "(sust.) símbolo del attolitro"
   },
   "alarm": {
     "token": "alarm",
@@ -1098,6 +1122,12 @@
     "examples": [
       "The movie is about an alien invasion."
     ]
+  },
+  "alive": {
+    "token": "alive",
+    "type": "word",
+    "translation": "vivo, con vida",
+    "bilingual": "(adj.) vivo, con vida"
   },
   "all": {
     "token": "all",
@@ -1186,9 +1216,9 @@
     "token": "allow",
     "type": "word",
     "level": "A2",
-    "translation": "permiten a",
+    "translation": "permitir, dejar",
     "phonetic": "/əˈlaʊ/",
-    "bilingual": "(verbo) permiten a",
+    "bilingual": "(verbo) permitir, dejar",
     "monolingual": "To let one have as a suitable share of something.",
     "examples": [
       "to allow a servant his liberty; to allow a free passage; to allow one day for rest"
@@ -1286,6 +1316,12 @@
       "I was surprised that she hadn’t already told me the news."
     ]
   },
+  "alright": {
+    "token": "alright",
+    "type": "word",
+    "translation": "bien, de acuerdo, vale",
+    "bilingual": "(adv.) bien, de acuerdo, vale"
+  },
   "also": {
     "token": "also",
     "type": "word",
@@ -1327,7 +1363,9 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/əm/",
-    "monolingual": "Symbol for attometre , an SI unit of length equal to 10 metres ."
+    "monolingual": "Symbol for attometre , an SI unit of length equal to 10 metres .",
+    "translation": "soy, estoy (forma de be)",
+    "bilingual": "(verbo) soy, estoy (forma de be)"
   },
   "amalgamate": {
     "token": "amalgamate",
@@ -1433,6 +1471,12 @@
     "translation": "enmienda",
     "phonetic": "/əˈmend.mənt/",
     "monolingual": "A change to a law or document."
+  },
+  "american": {
+    "token": "american",
+    "type": "word",
+    "translation": "americano, estadounidense",
+    "bilingual": "(adj./sust.) americano, estadounidense"
   },
   "amnesty": {
     "token": "amnesty",
@@ -1588,7 +1632,8 @@
     "examples": [
       "I'd been walking since sunrise, and I was hungry."
     ],
-    "bilingual": "(conj.) y"
+    "bilingual": "(conj.) y, e",
+    "translation": "y, e"
   },
   "anecdotal": {
     "token": "anecdotal",
@@ -1638,6 +1683,12 @@
     "examples": [
       "There is animosity between the two groups."
     ]
+  },
+  "anna": {
+    "token": "anna",
+    "type": "word",
+    "translation": "Anna (nombre)",
+    "bilingual": "(sust.) Anna (nombre)"
   },
   "announced": {
     "token": "announced",
@@ -1799,6 +1850,12 @@
     ],
     "bilingual": "(adj.) cualquier, algún"
   },
+  "anybody": {
+    "token": "anybody",
+    "type": "word",
+    "translation": "alguien, cualquiera",
+    "bilingual": "(pron.) alguien, cualquiera"
+  },
   "anymore": {
     "token": "anymore",
     "type": "word",
@@ -1919,9 +1976,9 @@
     "token": "appeared",
     "type": "word",
     "level": "B1",
-    "translation": "comparecieron",
+    "translation": "apareció, aparecieron",
     "phonetic": "/əˈpɪɹd/",
-    "bilingual": "(verbo) comparecieron",
+    "bilingual": "(verbo) apareció, aparecieron",
     "monolingual": "simple past and past participle of appear"
   },
   "appears": {
@@ -1972,6 +2029,12 @@
     "examples": [
       "The audience applauded loudly."
     ]
+  },
+  "applause": {
+    "token": "applause",
+    "type": "word",
+    "translation": "aplausos",
+    "bilingual": "(sust.) aplausos"
   },
   "appliance": {
     "token": "appliance",
@@ -2049,9 +2112,9 @@
     "token": "approach",
     "type": "word",
     "level": "A2",
-    "translation": "reactivo",
+    "translation": "enfoque, acercarse",
     "phonetic": "/əˈpɹəʊt͡ʃ/",
-    "bilingual": "(verbo) reactivo",
+    "bilingual": "(sust./verbo) enfoque, acercarse",
     "monolingual": "To come or go near, in place or time; to move toward; to advance nearer; to draw nigh.",
     "examples": [
       "She approached the door cautiously."
@@ -2140,8 +2203,8 @@
     "token": "areas",
     "type": "word",
     "level": "A2",
-    "translation": "76.",
-    "bilingual": "(sust.) 76.",
+    "translation": "áreas, zonas",
+    "bilingual": "(sust.) áreas, zonas",
     "monolingual": "plural of area"
   },
   "aren't": {
@@ -2182,11 +2245,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/əˈɹaʊnd/",
-    "bilingual": "(prep.) .",
+    "bilingual": "(prep./adv.) alrededor de, cerca",
     "monolingual": "Forming a circle or closed curve containing (something).",
     "examples": [
       "She wore a gold chain around her neck."
-    ]
+    ],
+    "translation": "alrededor de, cerca"
   },
   "arraignment": {
     "token": "arraignment",
@@ -2220,6 +2284,12 @@
       "The police arrested the suspect."
     ]
   },
+  "arrived": {
+    "token": "arrived",
+    "type": "word",
+    "translation": "llegó, llegado (pasado de arrive)",
+    "bilingual": "(verbo) llegó, llegado (pasado de arrive)"
+  },
   "arrogant": {
     "token": "arrogant",
     "type": "word",
@@ -2237,7 +2307,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈɑːr.sən.əl/",
-    "monolingual": "A collection of weapons and military equipment."
+    "monolingual": "A collection of weapons and military equipment.",
+    "translation": "arsenal",
+    "bilingual": "(sust.) arsenal"
   },
   "art": {
     "token": "art",
@@ -2297,7 +2369,9 @@
     "monolingual": "Symbol for attosecond, an SI unit of time equal to 10 seconds.",
     "examples": [
       "She regards her kids as (being) as holy as saints."
-    ]
+    ],
+    "translation": "como, mientras",
+    "bilingual": "(prep./conj.) como, mientras"
   },
   "as well": {
     "token": "as well",
@@ -2363,9 +2437,9 @@
     "token": "asking",
     "type": "word",
     "level": "A2",
-    "translation": "askin",
+    "translation": "preguntando",
     "phonetic": "/ˈæskɪŋ/",
-    "bilingual": "(verbo) askin",
+    "bilingual": "(verbo) preguntando",
     "monolingual": "present participle of ask",
     "examples": [
       "His asking was greeted with silence."
@@ -2458,6 +2532,12 @@
     "phonetic": "/ˈæs.et/",
     "monolingual": "Something valuable owned by a person or organization."
   },
+  "asshole": {
+    "token": "asshole",
+    "type": "word",
+    "translation": "capullo, imbécil (vulgar)",
+    "bilingual": "(sust.) capullo, imbécil (vulgar)"
+  },
   "assign": {
     "token": "assign",
     "type": "word",
@@ -2510,9 +2590,9 @@
     "token": "association",
     "type": "word",
     "level": "A2",
-    "translation": "contra el bullying",
+    "translation": "asociación",
     "phonetic": "/əˌsəʊʃiˈeɪʃn̩/",
-    "bilingual": "(sust.) contra el bullying",
+    "bilingual": "(sust.) asociación",
     "monolingual": "The act of associating."
   },
   "assume": {
@@ -2704,7 +2784,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈɔː.də.bəl/",
-    "monolingual": "Able to be heard."
+    "monolingual": "Able to be heard.",
+    "translation": "audible, oíble",
+    "bilingual": "(adj.) audible, oíble"
   },
   "audit": {
     "token": "audit",
@@ -2754,9 +2836,10 @@
     "token": "authoritative",
     "type": "word",
     "level": "B2",
-    "translation": "autorizado",
+    "translation": "autoritativo, con autoridad",
     "phonetic": "/əˈθɔːr.ə.t̬ə.t̬ɪv/",
-    "monolingual": "Considered reliable because of expert knowledge."
+    "monolingual": "Considered reliable because of expert knowledge.",
+    "bilingual": "(adj.) autoritativo, con autoridad"
   },
   "authority": {
     "token": "authority",
@@ -2878,6 +2961,12 @@
       "I avoided the slap easily."
     ]
   },
+  "aw": {
+    "token": "aw",
+    "type": "word",
+    "translation": "oh, ay (interj.)",
+    "bilingual": "(interj.) oh, ay"
+  },
   "awake": {
     "token": "awake",
     "type": "word",
@@ -2894,9 +2983,9 @@
     "token": "award",
     "type": "word",
     "level": "A2",
-    "translation": "esta",
+    "translation": "premio, otorgar",
     "phonetic": "/əˈwɔːd/",
-    "bilingual": "(sust.) esta",
+    "bilingual": "(sust./verbo) premio, otorgar",
     "monolingual": "A judgment, sentence, or final decision. Specifically: The decision of arbitrators in a case submitted.",
     "examples": [
       "Four or five of these medals are awarded every year."
@@ -2918,9 +3007,9 @@
     "token": "away",
     "type": "word",
     "level": "A1",
-    "translation": "distancia",
+    "translation": "lejos, fuera",
     "phonetic": "/əˈweɪ/",
-    "bilingual": "(adv.) distancia",
+    "bilingual": "(adv.) lejos, fuera",
     "monolingual": "From a place, hence.",
     "examples": [
       "He went away on vacation."
@@ -2930,9 +3019,9 @@
     "token": "awesome",
     "type": "word",
     "level": "A2",
-    "translation": "impresionanteComment",
+    "translation": "impresionante, genial",
     "phonetic": "/ˈɔː.səm/",
-    "bilingual": "(adj.) impresionanteComment",
+    "bilingual": "(adj.) impresionante, genial",
     "monolingual": "Causing awe or terror; inspiring wonder or excitement.",
     "examples": [
       "The waterfall in the middle of the rainforest was an awesome sight."
@@ -2958,6 +3047,12 @@
     "phonetic": "/ˈæk.si.əm/",
     "monolingual": "A statement regarded as established or self-evident."
   },
+  "aye": {
+    "token": "aye",
+    "type": "word",
+    "translation": "sí (voto afirmativo)",
+    "bilingual": "(adv.) sí (voto afirmativo)"
+  },
   "b": {
     "token": "b",
     "type": "word",
@@ -2966,7 +3061,15 @@
     "monolingual": "The second letter of the basic modern Latin alphabet.",
     "examples": [
       "ima prolly b at home tn"
-    ]
+    ],
+    "translation": "b (letra)",
+    "bilingual": "(sust.) b (letra)"
+  },
+  "babe": {
+    "token": "babe",
+    "type": "word",
+    "translation": "nena, cariño (coloq.)",
+    "bilingual": "(sust.) nena, cariño (coloq.)"
   },
   "baby": {
     "token": "baby",
@@ -3106,10 +3209,10 @@
     "token": "bank",
     "type": "word",
     "level": "A2",
-    "translation": "el banco",
+    "translation": "banco · orilla",
     "phonetic": "/ˈbæŋk/",
-    "bilingual": "(sust.) el banco",
-    "monolingual": "An institution where one can place and borrow money and take care of financial affairs.",
+    "bilingual": "(sust.) banco (dinero); orilla (río)",
+    "monolingual": "A financial institution; the land alongside a river or lake.",
     "examples": [
       "blood bank; data bank; sperm bank"
     ]
@@ -3146,7 +3249,8 @@
     "examples": [
       "The window was protected by steel bars."
     ],
-    "bilingual": "(noun) bar, barra"
+    "bilingual": "(sust.) bar, barra",
+    "translation": "bar, barra"
   },
   "bargain": {
     "token": "bargain",
@@ -3177,11 +3281,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/beɪs/",
-    "bilingual": "(sust.) Base",
+    "bilingual": "(sust.) base, fundamento",
     "monolingual": "Something from which other things extend; a foundation. A supporting, lower or bottom component of a structure or object.",
     "examples": [
       "The logarithm to base 2 of 8 is 3."
-    ]
+    ],
+    "translation": "base, fundamento"
   },
   "based": {
     "token": "based",
@@ -3219,6 +3324,12 @@
       "Flour is a basic ingredient of bread."
     ]
   },
+  "bastard": {
+    "token": "bastard",
+    "type": "word",
+    "translation": "bastardo, cabrón (insulto)",
+    "bilingual": "(sust.) bastardo, cabrón (insulto)"
+  },
   "battle": {
     "token": "battle",
     "type": "word",
@@ -3238,15 +3349,17 @@
     "phonetic": "/ˈbiː/",
     "examples": [
       "The dog was saved by the boy."
-    ]
+    ],
+    "translation": "ser, estar",
+    "bilingual": "(verbo) ser, estar"
   },
   "beach": {
     "token": "beach",
     "type": "word",
     "level": "A2",
-    "translation": "de Levante",
+    "translation": "playa",
     "phonetic": "/ˈbiːt͡ʃ/",
-    "bilingual": "(sust.) de Levante",
+    "bilingual": "(sust.) playa",
     "monolingual": "The shore of a body of water, especially when sandy or pebbly.",
     "examples": [
       "That beach should be punished!"
@@ -3353,6 +3466,12 @@
       "All the fries have been eaten."
     ]
   },
+  "beeping": {
+    "token": "beeping",
+    "type": "word",
+    "translation": "pitidos, pita",
+    "bilingual": "(sust./verbo) pitidos, pita"
+  },
   "before": {
     "token": "before",
     "type": "word",
@@ -3447,9 +3566,9 @@
     "token": "believe",
     "type": "word",
     "level": "A1",
-    "translation": "creer.",
+    "translation": "creer",
     "phonetic": "/bɪˈliːv/",
-    "bilingual": "(verbo) creer.",
+    "bilingual": "(verbo) creer",
     "monolingual": "To accept as true, particularly without absolute certainty (i.e., as opposed to knowing).",
     "examples": [
       "If you believe the numbers, you'll agree we need change."
@@ -3490,6 +3609,12 @@
     "examples": [
       "The treasure is buried two meters below the surface."
     ]
+  },
+  "ben": {
+    "token": "ben",
+    "type": "word",
+    "translation": "Ben (nombre)",
+    "bilingual": "(sust.) Ben (nombre)"
   },
   "benchmark": {
     "token": "benchmark",
@@ -3625,11 +3750,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/bɪˈjɒnd/",
-    "bilingual": "(prep.) -",
+    "bilingual": "(prep.) más allá de",
     "monolingual": "Further away than.",
     "examples": [
       "No swimming beyond this point."
-    ]
+    ],
+    "translation": "más allá de"
   },
   "bias": {
     "token": "bias",
@@ -3656,7 +3782,9 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/baɪˈkæm.ɚ.əl/",
-    "monolingual": "Having two chambers, especially of a legislature."
+    "monolingual": "Having two chambers, especially of a legislature.",
+    "translation": "bicameral",
+    "bilingual": "(adj.) bicameral"
   },
   "bid": {
     "token": "bid",
@@ -3711,12 +3839,20 @@
     "phonetic": "/ˈbɪl.ə.bəl/",
     "monolingual": "Of work or hours, possible to charge to a client."
   },
+  "billy": {
+    "token": "billy",
+    "type": "word",
+    "translation": "Billy (nombre)",
+    "bilingual": "(sust.) Billy (nombre)"
+  },
   "biodegradable": {
     "token": "biodegradable",
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌbaɪ.oʊ.dɪˈɡreɪ.də.bəl/",
-    "monolingual": "Capable of being decomposed by bacteria."
+    "monolingual": "Capable of being decomposed by bacteria.",
+    "translation": "biodegradable",
+    "bilingual": "(adj.) biodegradable"
   },
   "biodiversity": {
     "token": "biodiversity",
@@ -3792,6 +3928,18 @@
       "A horse hates having a bit put in its mouth."
     ],
     "bilingual": "(noun) poco, trozo · (verb) mordió"
+  },
+  "bitch": {
+    "token": "bitch",
+    "type": "word",
+    "translation": "perra, zorra (insulto)",
+    "bilingual": "(sust.) perra, zorra (insulto)"
+  },
+  "bite": {
+    "token": "bite",
+    "type": "word",
+    "translation": "mordisco, morder",
+    "bilingual": "(sust./verbo) mordisco, morder"
   },
   "bizarre": {
     "token": "bizarre",
@@ -3957,6 +4105,12 @@
     "phonetic": "/ˈblʌd.striːm/",
     "monolingual": "The blood circulating through the body."
   },
+  "bloody": {
+    "token": "bloody",
+    "type": "word",
+    "translation": "sangriento, maldito (Brit. coloq.)",
+    "bilingual": "(adj.) sangriento, maldito (Brit. coloq.)"
+  },
   "bloom": {
     "token": "bloom",
     "type": "word",
@@ -4044,6 +4198,18 @@
     "examples": [
       "He boasted about his achievements."
     ]
+  },
+  "bob": {
+    "token": "bob",
+    "type": "word",
+    "translation": "Bob (nombre)",
+    "bilingual": "(sust.) Bob (nombre)"
+  },
+  "bobby": {
+    "token": "bobby",
+    "type": "word",
+    "translation": "Bobby (nombre)",
+    "bilingual": "(sust.) Bobby (nombre)"
   },
   "body": {
     "token": "body",
@@ -4185,6 +4351,12 @@
       "Although not born in the country, she qualifies for nationality through her grandparents."
     ]
   },
+  "boss": {
+    "token": "boss",
+    "type": "word",
+    "translation": "jefe, jefa",
+    "bilingual": "(sust.) jefe, jefa"
+  },
   "botanical": {
     "token": "botanical",
     "type": "word",
@@ -4301,11 +4473,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/ˈbɹænd/",
-    "bilingual": "(sust.) brand",
+    "bilingual": "(sust.) marca",
     "monolingual": "A mark or scar made by burning with a hot iron, especially to mark cattle or to classify the contents of a cask.",
     "examples": [
       "Some brands of breakfast cereal contain a lot of sugar."
-    ]
+    ],
+    "translation": "marca"
   },
   "branding": {
     "token": "branding",
@@ -4344,11 +4517,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/bɹeɪk/",
-    "bilingual": "(verbo) .",
+    "bilingual": "(verbo/sust.) romper, pausa",
     "monolingual": "To separate into two or more pieces, to fracture or crack, by a process that cannot easily be reversed for reassembly.",
     "examples": [
       "If the vase falls to the floor, it might break."
-    ]
+    ],
+    "translation": "romper, pausa"
   },
   "breakdown": {
     "token": "breakdown",
@@ -4474,6 +4648,18 @@
       "The country was on the brink of war."
     ]
   },
+  "british": {
+    "token": "british",
+    "type": "word",
+    "translation": "británico",
+    "bilingual": "(adj./sust.) británico"
+  },
+  "bro": {
+    "token": "bro",
+    "type": "word",
+    "translation": "hermano, tío (coloq.)",
+    "bilingual": "(sust.) hermano, tío (coloq.)"
+  },
   "broad": {
     "token": "broad",
     "type": "word",
@@ -4592,11 +4778,18 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈbruː.təl/",
-    "bilingual": "(adj.) brutal",
+    "bilingual": "(adj.) brutal, salvaje",
     "monolingual": "Savagely violent.",
     "examples": [
       "The attack was brutal."
-    ]
+    ],
+    "translation": "brutal, salvaje"
+  },
+  "bucks": {
+    "token": "bucks",
+    "type": "word",
+    "translation": "dólares, machos (ciervos)",
+    "bilingual": "(sust.) dólares, machos (ciervos)"
   },
   "budget": {
     "token": "budget",
@@ -4674,6 +4867,12 @@
       "A bullet hit the wall."
     ]
   },
+  "bullshit": {
+    "token": "bullshit",
+    "type": "word",
+    "translation": "tonterías, mierda (vulgar)",
+    "bilingual": "(sust.) tonterías, mierda (vulgar)"
+  },
   "bunch": {
     "token": "bunch",
     "type": "word",
@@ -4717,6 +4916,12 @@
     "translation": "burocrático",
     "phonetic": "/ˌbjʊr.əˈkræt.ɪk/",
     "monolingual": "Relating to a system that follows official rules strictly."
+  },
+  "buried": {
+    "token": "buried",
+    "type": "word",
+    "translation": "enterrado, enterró",
+    "bilingual": "(verbo/adj.) enterrado, enterró"
   },
   "bury": {
     "token": "bury",
@@ -4811,6 +5016,12 @@
     "bilingual": "(adv.) por cierto, a propósito",
     "monolingual": "Used to introduce a remark that is not directly relevant."
   },
+  "bye": {
+    "token": "bye",
+    "type": "word",
+    "translation": "adiós, chao",
+    "bilingual": "(interj.) adiós, chao"
+  },
   "c": {
     "token": "c",
     "type": "word",
@@ -4819,7 +5030,9 @@
     "monolingual": "The third letter of the basic modern Latin alphabet.",
     "examples": [
       "May stand in for palatalized [kʲ], [tʲ], or as a more economical transcription of [t͜ʃ] or a similar ch-like sound."
-    ]
+    ],
+    "translation": "c (letra)",
+    "bilingual": "(sust.) c (letra)"
   },
   "cabin": {
     "token": "cabin",
@@ -5164,15 +5377,17 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌkɑːr.di.oʊˈvæs.kjə.lɚ/",
-    "monolingual": "Relating to the heart and blood vessels."
+    "monolingual": "Relating to the heart and blood vessels.",
+    "translation": "cardiovascular",
+    "bilingual": "(adj.) cardiovascular"
   },
   "care": {
     "token": "care",
     "type": "word",
     "level": "A1",
-    "translation": "atención",
+    "translation": "cuidado, atención, importar",
     "phonetic": "/kɛə/",
-    "bilingual": "(sust.) atención",
+    "bilingual": "(sust./verbo) cuidado, atención, importar",
     "monolingual": "Close attention; concern; responsibility.",
     "examples": [
       "Care should be taken when holding babies."
@@ -5367,10 +5582,10 @@
     "token": "catch",
     "type": "word",
     "level": "A2",
-    "translation": "el truco",
+    "translation": "atrapar, coger",
     "phonetic": "/kat͡ʃ/",
-    "bilingual": "(sust.) el truco",
-    "monolingual": "The act of seizing or capturing.",
+    "bilingual": "(verbo) atrapar, coger",
+    "monolingual": "To intercept and hold something moving; to capture.",
     "examples": [
       "The catch of the perpetrator was the product of a year of police work."
     ]
@@ -5425,7 +5640,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/kɔːzd/",
-    "monolingual": "simple past and past participle of cause"
+    "monolingual": "simple past and past participle of cause",
+    "translation": "causado, causó",
+    "bilingual": "(verbo) causado, causó"
   },
   "caution": {
     "token": "caution",
@@ -5464,7 +5681,9 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/səˈles.tʃəl/",
-    "monolingual": "Positioned in the sky or outer space."
+    "monolingual": "Positioned in the sky or outer space.",
+    "translation": "celestial",
+    "bilingual": "(adj.) celestial"
   },
   "cell": {
     "token": "cell",
@@ -5552,7 +5771,8 @@
     "level": "A2",
     "phonetic": "/ˈsɛntɹ(ə)l/",
     "bilingual": "(adj.) central",
-    "monolingual": "Being in the centre."
+    "monolingual": "Being in the centre.",
+    "translation": "central"
   },
   "centre": {
     "token": "centre",
@@ -5580,7 +5800,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/səˈriː.brəl/",
-    "monolingual": "Of the brain or intellectually engaging."
+    "monolingual": "Of the brain or intellectually engaging.",
+    "translation": "cerebral",
+    "bilingual": "(adj.) cerebral"
   },
   "certain": {
     "token": "certain",
@@ -5760,9 +5982,9 @@
     "token": "charge",
     "type": "word",
     "level": "A2",
-    "translation": "carga",
+    "translation": "carga, acusación; cobrar, cargar",
     "phonetic": "/ˈt͡ʃɑːd͡ʒ/",
-    "bilingual": "(sust.) carga",
+    "bilingual": "(sust./verbo) carga, acusación; cobrar, cargar",
     "monolingual": "The amount of money levied for a service.",
     "examples": [
       "There will be a charge of five dollars."
@@ -5880,6 +6102,18 @@
       "The crowd cheered loudly."
     ]
   },
+  "cheering": {
+    "token": "cheering",
+    "type": "word",
+    "translation": "vitoreando, animando",
+    "bilingual": "(verbo) vitoreando, animando"
+  },
+  "cheers": {
+    "token": "cheers",
+    "type": "word",
+    "translation": "salud, gracias (coloq.)",
+    "bilingual": "(interj.) salud, gracias (coloq.)"
+  },
   "chemical": {
     "token": "chemical",
     "type": "word",
@@ -5977,23 +6211,32 @@
       "It's a china doll."
     ]
   },
+  "chinese": {
+    "token": "chinese",
+    "type": "word",
+    "translation": "chino, china",
+    "bilingual": "(adj./sust.) chino, china"
+  },
   "chip": {
     "token": "chip",
     "type": "word",
     "level": "B2",
     "phonetic": "/tʃɪp/",
-    "monolingual": "A small piece of semiconductor with an electronic circuit."
+    "monolingual": "A small piece of semiconductor with an electronic circuit.",
+    "translation": "chip, patata frita",
+    "bilingual": "(sust.) chip, patata frita"
   },
   "choice": {
     "token": "choice",
     "type": "word",
     "level": "A2",
     "phonetic": "/tʃɔɪs/",
-    "bilingual": "(sust.) choice",
+    "bilingual": "(sust.) elección, opción",
     "monolingual": "An option; a decision; an opportunity to choose or select something.",
     "examples": [
       "Do I have a choice of what color to paint it?"
-    ]
+    ],
+    "translation": "elección, opción"
   },
   "choose": {
     "token": "choose",
@@ -6019,6 +6262,12 @@
       "Chop the onions finely."
     ]
   },
+  "christ": {
+    "token": "christ",
+    "type": "word",
+    "translation": "Cristo",
+    "bilingual": "(sust.) Cristo"
+  },
   "christian": {
     "token": "christian",
     "type": "word",
@@ -6026,6 +6275,12 @@
     "translation": "cristiano",
     "bilingual": "(sust.) cristiano",
     "monolingual": "Uncommon spelling of Christian."
+  },
+  "christmas": {
+    "token": "christmas",
+    "type": "word",
+    "translation": "Navidad",
+    "bilingual": "(sust.) Navidad"
   },
   "chronic": {
     "token": "chronic",
@@ -6046,6 +6301,12 @@
     "translation": "cronología",
     "phonetic": "/krəˈnɒl.ə.dʒi/",
     "monolingual": "The arrangement of events in the order they occurred."
+  },
+  "chuckles": {
+    "token": "chuckles",
+    "type": "word",
+    "translation": "risitas, se ríe por lo bajo",
+    "bilingual": "(sust./verbo) risitas, se ríe por lo bajo"
   },
   "church": {
     "token": "church",
@@ -6137,7 +6398,8 @@
     "monolingual": "Having to do with people and government office as opposed to the military or religion.",
     "examples": [
       "She went into civil service because she wanted to help the people."
-    ]
+    ],
+    "translation": "civil"
   },
   "claim": {
     "token": "claim",
@@ -6388,9 +6650,9 @@
     "token": "club",
     "type": "word",
     "level": "A2",
-    "translation": "club.",
+    "translation": "club, club nocturno",
     "phonetic": "/klʌb/",
-    "bilingual": "(sust.) club.",
+    "bilingual": "(sust.) club, club nocturno",
     "monolingual": "A heavy object, often a kind of stick, intended for use as a bludgeoning weapon or a plaything. An implement to hit the ball in certain ball games, such as golf. An item used during routines, the apparatus consisting of a set of two clubs.",
     "examples": [
       "She was sitting in a jazz club, sipping wine and listening to a bass player's solo."
@@ -6412,8 +6674,9 @@
     "token": "co",
     "type": "word",
     "level": "A2",
-    "translation": "CO.",
-    "phonetic": "/kəʊ/"
+    "translation": "compañía (Co.)",
+    "phonetic": "/kəʊ/",
+    "bilingual": "(sust.) compañía (Co.)"
   },
   "coach": {
     "token": "coach",
@@ -6671,6 +6934,12 @@
       "The two cars collided."
     ]
   },
+  "colonel": {
+    "token": "colonel",
+    "type": "word",
+    "translation": "coronel",
+    "bilingual": "(sust.) coronel"
+  },
   "colonial": {
     "token": "colonial",
     "type": "word",
@@ -6680,7 +6949,8 @@
     "monolingual": "Relating to colonialism.",
     "examples": [
       "The colonial era shaped the region."
-    ]
+    ],
+    "translation": "colonial"
   },
   "colony": {
     "token": "colony",
@@ -6703,7 +6973,8 @@
     "monolingual": "The spectral composition of visible light.",
     "examples": [
       "Humans and birds can perceive color."
-    ]
+    ],
+    "translation": "color"
   },
   "column": {
     "token": "column",
@@ -6880,11 +7151,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈkɒm.ən/",
-    "bilingual": "(adj.) common",
+    "bilingual": "(adj.) común, frecuente",
     "monolingual": "Mutual; shared by more than one.",
     "examples": [
       "The two competitors have the common aim of winning the championship."
-    ]
+    ],
+    "translation": "común, frecuente"
   },
   "community": {
     "token": "community",
@@ -7269,7 +7541,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/kənˈsep.tʃu.əl/",
-    "monolingual": "Relating to or based on mental concepts."
+    "monolingual": "Relating to or based on mental concepts.",
+    "translation": "conceptual",
+    "bilingual": "(adj.) conceptual"
   },
   "concession": {
     "token": "concession",
@@ -7356,11 +7630,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/kənˈdɪʃ(ə)n/",
-    "bilingual": "(sust.) condition",
+    "bilingual": "(sust.) condición, estado",
     "monolingual": "A state or quality.",
     "examples": [
       "National reports on the condition of public education are dismal."
-    ]
+    ],
+    "translation": "condición, estado"
   },
   "conditions": {
     "token": "conditions",
@@ -7507,6 +7782,12 @@
     "translation": "conglomerado",
     "phonetic": "/kənˈɡlɒm.ər.ət/",
     "monolingual": "A large company made up of several different companies."
+  },
+  "congratulations": {
+    "token": "congratulations",
+    "type": "word",
+    "translation": "felicidades, enhorabuena",
+    "bilingual": "(interj./sust.) felicidades, enhorabuena"
   },
   "congregate": {
     "token": "congregate",
@@ -8256,6 +8537,12 @@
       "She learned to cope with stress."
     ]
   },
+  "cops": {
+    "token": "cops",
+    "type": "word",
+    "translation": "policías",
+    "bilingual": "(sust.) policías"
+  },
   "copyright": {
     "token": "copyright",
     "type": "word",
@@ -8360,6 +8647,12 @@
     "phonetic": "/ˈkɔːr.teks/",
     "monolingual": "The outer layer of an organ such as the brain."
   },
+  "cos": {
+    "token": "cos",
+    "type": "word",
+    "translation": "porque (coloq. de because)",
+    "bilingual": "(conj.) porque (coloq. de because)"
+  },
   "cosmetic": {
     "token": "cosmetic",
     "type": "word",
@@ -8437,11 +8730,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈkaʊn.səl/",
-    "bilingual": "(sust.) council",
+    "bilingual": "(sust.) consejo, ayuntamiento",
     "monolingual": "A committee that leads or governs (e.g. city council, student council). A local authority.",
     "examples": [
       "the First Council of Nicaea"
-    ]
+    ],
+    "translation": "consejo, ayuntamiento"
   },
   "counsel": {
     "token": "counsel",
@@ -8460,11 +8754,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/kaʊnt/",
-    "bilingual": "(verbo) count",
+    "bilingual": "(verbo/sust.) contar, conde",
     "monolingual": "To recite numbers in sequence.",
     "examples": [
       "Can you count to a hundred?"
-    ]
+    ],
+    "translation": "contar, conde"
   },
   "counterargument": {
     "token": "counterargument",
@@ -8535,9 +8830,9 @@
     "token": "couple",
     "type": "word",
     "level": "A2",
-    "translation": "La pareja",
+    "translation": "pareja, par",
     "phonetic": "/ˈkʌp.əl/",
-    "bilingual": "(sust.) La pareja",
+    "bilingual": "(sust.) pareja, par",
     "monolingual": "Two of the same kind connected or considered together.",
     "examples": [
       "A couple of police officers appeared at the door."
@@ -8638,6 +8933,12 @@
     "examples": [
       "Woodworking is a traditional craft."
     ]
+  },
+  "crap": {
+    "token": "crap",
+    "type": "word",
+    "translation": "mierda, basura (coloq.)",
+    "bilingual": "(sust.) mierda, basura (coloq.)"
   },
   "crash": {
     "token": "crash",
@@ -8801,7 +9102,8 @@
     "monolingual": "A time of intense difficulty or danger.",
     "examples": [
       "The country is in crisis."
-    ]
+    ],
+    "translation": "crisis"
   },
   "criteria": {
     "token": "criteria",
@@ -8904,11 +9206,12 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈkruː.ʃəl/",
-    "bilingual": "(adj.) crucial",
+    "bilingual": "(adj.) crucial, decisivo",
     "monolingual": "Of great importance.",
     "examples": [
       "This is a crucial moment."
-    ]
+    ],
+    "translation": "crucial, decisivo"
   },
   "crude": {
     "token": "crude",
@@ -8941,6 +9244,12 @@
     "examples": [
       "She led a crusade against corruption."
     ]
+  },
+  "crying": {
+    "token": "crying",
+    "type": "word",
+    "translation": "llorando, llanto",
+    "bilingual": "(verbo/sust.) llorando, llanto"
   },
   "cryptocurrency": {
     "token": "cryptocurrency",
@@ -9160,6 +9469,12 @@
       "He has a cynical view of politics."
     ]
   },
+  "da": {
+    "token": "da",
+    "type": "word",
+    "translation": "papá (coloq. de dad)",
+    "bilingual": "(sust.) papá (coloq. de dad)"
+  },
   "dad": {
     "token": "dad",
     "type": "word",
@@ -9170,6 +9485,12 @@
       "His dad was always there for him."
     ],
     "bilingual": "(noun) papá"
+  },
+  "daddy": {
+    "token": "daddy",
+    "type": "word",
+    "translation": "papi, papá",
+    "bilingual": "(sust.) papi, papá"
   },
   "daily": {
     "token": "daily",
@@ -9231,6 +9552,12 @@
       "I do a dance when she plays the drums!"
     ]
   },
+  "daniel": {
+    "token": "daniel",
+    "type": "word",
+    "translation": "Daniel (nombre)",
+    "bilingual": "(sust.) Daniel (nombre)"
+  },
   "dare": {
     "token": "dare",
     "type": "word",
@@ -9254,6 +9581,12 @@
     "examples": [
       "The room was too dark for reading."
     ]
+  },
+  "darling": {
+    "token": "darling",
+    "type": "word",
+    "translation": "cariño, querido",
+    "bilingual": "(sust.) cariño, querido"
   },
   "data": {
     "token": "data",
@@ -9287,9 +9620,9 @@
     "token": "date",
     "type": "word",
     "level": "A2",
-    "translation": "fecha",
+    "translation": "fecha, cita, dátil",
     "phonetic": "/deɪt/",
-    "bilingual": "(sust.) fecha",
+    "bilingual": "(sust./verbo) fecha, cita, dátil; salir con",
     "monolingual": "The fruit of the date palm, Phoenix dactylifera, somewhat in the shape of an olive, containing a soft, sweet pulp and enclosing a hard kernel.",
     "examples": [
       "We made a nice cake from dates."
@@ -9299,9 +9632,9 @@
     "token": "daughter",
     "type": "word",
     "level": "A2",
-    "translation": "una hija",
+    "translation": "hija",
     "phonetic": "/ˈdɔːtə/",
-    "bilingual": "(sust.) una hija",
+    "bilingual": "(sust.) hija",
     "monolingual": "One’s female offspring.",
     "examples": [
       "I already have a son, so I would like to have a daughter."
@@ -9345,7 +9678,9 @@
     "phonetic": "/ˈdɛ/",
     "examples": [
       "“Dum de dum, dum de dum”, he hummed as he sauntered down the road."
-    ]
+    ],
+    "translation": "de",
+    "bilingual": "(prep.) de"
   },
   "dead": {
     "token": "dead",
@@ -9383,13 +9718,19 @@
     "token": "deal",
     "type": "word",
     "level": "A1",
-    "translation": "oferta",
+    "translation": "trato, acuerdo, oferta",
     "phonetic": "/ˈdiːl/",
-    "bilingual": "(sust.) oferta",
+    "bilingual": "(sust./verbo) trato, acuerdo, oferta; repartir",
     "monolingual": "A division, a portion, a share, a part, a piece.",
     "examples": [
       "We gave three deals of grain in tribute to the king."
     ]
+  },
+  "dear": {
+    "token": "dear",
+    "type": "word",
+    "translation": "querido, estimado",
+    "bilingual": "(adj.) querido, estimado"
   },
   "death": {
     "token": "death",
@@ -9408,11 +9749,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/dɪˈbeɪt/",
-    "bilingual": "(sust.) debate",
+    "bilingual": "(sust./verbo) debate, debatir",
     "monolingual": "A formal discussion of opposing arguments.",
     "examples": [
       "The debate lasted three hours."
-    ]
+    ],
+    "translation": "debate, debatir"
   },
   "debenture": {
     "token": "debenture",
@@ -9895,7 +10237,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈden.t̬əl/",
-    "monolingual": "Relating to the teeth."
+    "monolingual": "Relating to the teeth.",
+    "translation": "dental",
+    "bilingual": "(adj.) dental"
   },
   "department": {
     "token": "department",
@@ -10410,7 +10754,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌdaɪ.əˈbiː.tiːz/",
-    "monolingual": "A disease in which the body produces inadequate insulin."
+    "monolingual": "A disease in which the body produces inadequate insulin.",
+    "translation": "diabetes",
+    "bilingual": "(sust.) diabetes"
   },
   "diagnose": {
     "token": "diagnose",
@@ -10456,6 +10802,12 @@
     "phonetic": "/ˈdaɪ.ə.fræm/",
     "monolingual": "A muscular dome-shaped partition between the chest and abdomen."
   },
+  "dick": {
+    "token": "dick",
+    "type": "word",
+    "translation": "polla (vulgar), Dick (nombre)",
+    "bilingual": "(sust.) polla (vulgar), Dick (nombre)"
+  },
   "dictator": {
     "token": "dictator",
     "type": "word",
@@ -10471,7 +10823,9 @@
     "phonetic": "/dɪd/",
     "examples": [
       "Jeez, did I make a mistake!"
-    ]
+    ],
+    "translation": "hice, hizo (pasado de do)",
+    "bilingual": "(verbo) hice, hizo (pasado de do)"
   },
   "didn't": {
     "token": "didn't",
@@ -10616,7 +10970,8 @@
     "monolingual": "Having to do with digits (fingers or toes); especially, performed with a finger.",
     "examples": [
       "digital palpation"
-    ]
+    ],
+    "translation": "digital"
   },
   "dignity": {
     "token": "dignity",
@@ -10657,6 +11012,12 @@
     "examples": [
       "The threat has diminished."
     ]
+  },
+  "dinner": {
+    "token": "dinner",
+    "type": "word",
+    "translation": "cena",
+    "bilingual": "(sust.) cena"
   },
   "diplomat": {
     "token": "diplomat",
@@ -10716,7 +11077,8 @@
     "level": "A2",
     "phonetic": "/dɪˈɹɛk.tə(ɹ)/",
     "bilingual": "(sust.) director",
-    "monolingual": "One who directs; the person in charge of managing a department or directorate (e.g., director of engineering), project, or production (as in a show or film, e.g., film director)."
+    "monolingual": "One who directs; the person in charge of managing a department or directorate (e.g., director of engineering), project, or production (as in a show or film, e.g., film director).",
+    "translation": "director"
   },
   "dirt": {
     "token": "dirt",
@@ -10741,6 +11103,12 @@
     "examples": [
       "He disappeared into the crowd."
     ]
+  },
+  "disappeared": {
+    "token": "disappeared",
+    "type": "word",
+    "translation": "desapareció",
+    "bilingual": "(verbo) desapareció"
   },
   "disappoint": {
     "token": "disappoint",
@@ -10829,6 +11197,12 @@
     "examples": [
       "Columbus discovered America."
     ]
+  },
+  "discovered": {
+    "token": "discovered",
+    "type": "word",
+    "translation": "descubrió, descubierto",
+    "bilingual": "(verbo) descubrió, descubierto"
   },
   "discrimination": {
     "token": "discrimination",
@@ -11150,6 +11524,12 @@
       "Do you go there often?"
     ]
   },
+  "doc": {
+    "token": "doc",
+    "type": "word",
+    "translation": "médico, doctor (coloq.)",
+    "bilingual": "(sust.) médico, doctor (coloq.)"
+  },
   "doctor": {
     "token": "doctor",
     "type": "word",
@@ -11167,7 +11547,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈdɒk.tɚ.əl/",
-    "monolingual": "Relating to a doctorate degree."
+    "monolingual": "Relating to a doctorate degree.",
+    "translation": "doctoral",
+    "bilingual": "(adj.) doctoral"
   },
   "doctrine": {
     "token": "doctrine",
@@ -11225,6 +11607,12 @@
     "examples": [
       "This is his doing. (= \"He did it.\")"
     ]
+  },
+  "dollars": {
+    "token": "dollars",
+    "type": "word",
+    "translation": "dólares",
+    "bilingual": "(sust.) dólares"
   },
   "domain": {
     "token": "domain",
@@ -11363,8 +11751,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ɖ/",
-    "bilingual": "(sust.) dr",
-    "monolingual": "Abbreviation of debtor, debit."
+    "bilingual": "(sust.) dr. (doctor)",
+    "monolingual": "Abbreviation of debtor, debit.",
+    "translation": "dr. (doctor)"
   },
   "draconian": {
     "token": "draconian",
@@ -11468,11 +11857,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/dɹɒp/",
-    "bilingual": "(sust.) drop",
+    "bilingual": "(verbo/sust.) dejar caer, gota",
     "monolingual": "A small quantity of liquid, just large enough to hold its own rounded shape through surface tension, especially one that falls from a source of liquid.",
     "examples": [
       "Put three drops of oil into the mixture."
-    ]
+    ],
+    "translation": "dejar caer, gota"
   },
   "drought": {
     "token": "drought",
@@ -11506,6 +11896,12 @@
       "Aspirin is a drug that reduces pain, acts against inflammation and lowers body temperature."
     ]
   },
+  "drugs": {
+    "token": "drugs",
+    "type": "word",
+    "translation": "drogas, medicamentos",
+    "bilingual": "(sust.) drogas, medicamentos"
+  },
   "duality": {
     "token": "duality",
     "type": "word",
@@ -11525,6 +11921,12 @@
     "examples": [
       "I was dubious about his motives."
     ]
+  },
+  "dude": {
+    "token": "dude",
+    "type": "word",
+    "translation": "tío, colega (coloq.)",
+    "bilingual": "(sust.) tío, colega (coloq.)"
   },
   "due": {
     "token": "due",
@@ -11628,6 +12030,12 @@
       "They dwell in the mountains."
     ]
   },
+  "dying": {
+    "token": "dying",
+    "type": "word",
+    "translation": "muriendo, moribundo",
+    "bilingual": "(verbo/adj.) muriendo, moribundo"
+  },
   "dynamics": {
     "token": "dynamics",
     "type": "word",
@@ -11723,6 +12131,12 @@
     "examples": [
       "She earns a good salary."
     ]
+  },
+  "ears": {
+    "token": "ears",
+    "type": "word",
+    "translation": "orejas, oídos",
+    "bilingual": "(sust.) orejas, oídos"
   },
   "earth": {
     "token": "earth",
@@ -11864,6 +12278,12 @@
     "phonetic": "/ˈiː.koʊˌsɪs.təm/",
     "monolingual": "A biological community of interacting organisms and environment."
   },
+  "ed": {
+    "token": "ed",
+    "type": "word",
+    "translation": "Ed (nombre)",
+    "bilingual": "(sust.) Ed (nombre)"
+  },
   "edge": {
     "token": "edge",
     "type": "word",
@@ -11889,7 +12309,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈed.ɪ.t̬ɚ/",
-    "monolingual": "A person who is in charge of a publication."
+    "monolingual": "A person who is in charge of a publication.",
+    "translation": "editor",
+    "bilingual": "(sust.) editor"
   },
   "educate": {
     "token": "educate",
@@ -11916,11 +12338,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ɪˈfɛkt/",
-    "bilingual": "(sust.) .",
+    "bilingual": "(sust.) efecto",
     "monolingual": "The result or outcome of a cause.",
     "examples": [
       "The effect of the hurricane was a devastated landscape."
-    ]
+    ],
+    "translation": "efecto"
   },
   "effective": {
     "token": "effective",
@@ -11962,6 +12385,18 @@
     "translation": "igualitario",
     "phonetic": "/ɪˌɡæl.ɪˈter.i.ən/",
     "monolingual": "Believing in or based on the principle of equal rights for all."
+  },
+  "eggs": {
+    "token": "eggs",
+    "type": "word",
+    "translation": "huevos",
+    "bilingual": "(sust.) huevos"
+  },
+  "eh": {
+    "token": "eh",
+    "type": "word",
+    "translation": "¿eh?, eh (interj.)",
+    "bilingual": "(interj.) ¿eh?, eh"
   },
   "eight": {
     "token": "eight",
@@ -12114,11 +12549,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ɛls/",
-    "bilingual": "(adj.) else",
+    "bilingual": "(adv./adj.) otro, más",
     "monolingual": "Other; in addition to previously mentioned items.",
     "examples": [
       "The instructor is busy. Can anyone else help me?"
-    ]
+    ],
+    "translation": "otro, más"
   },
   "elucidate": {
     "token": "elucidate",
@@ -12128,12 +12564,20 @@
     "phonetic": "/ɪˈluː.sə.deɪt/",
     "monolingual": "To make something clear by explaining it."
   },
+  "em": {
+    "token": "em",
+    "type": "word",
+    "translation": "les, los (coloquial de them)",
+    "bilingual": "(pron.) les, los (coloquial de them)"
+  },
   "embargo": {
     "token": "embargo",
     "type": "word",
     "level": "B2",
     "phonetic": "/ɪmˈbɑːr.ɡoʊ/",
-    "monolingual": "An official ban on trade or commercial activity with a country."
+    "monolingual": "An official ban on trade or commercial activity with a country.",
+    "translation": "embargo",
+    "bilingual": "(sust.) embargo"
   },
   "embarrass": {
     "token": "embarrass",
@@ -12927,7 +13371,9 @@
     "token": "etc",
     "type": "word",
     "level": "A2",
-    "phonetic": "/ˌɛt ˈsɛt(ə)ɹə/"
+    "phonetic": "/ˌɛt ˈsɛt(ə)ɹə/",
+    "translation": "etcétera",
+    "bilingual": "(adv.) etcétera"
   },
   "ethanol": {
     "token": "ethanol",
@@ -13083,11 +13529,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈɛv.(ə.)ɹi/",
-    "bilingual": "(det.) every",
+    "bilingual": "(det.) cada, todos",
     "monolingual": "All of a countable group (considered individually), without exception.",
     "examples": [
       "Every person in the room stood and cheered."
-    ]
+    ],
+    "translation": "cada, todos"
   },
   "everybody": {
     "token": "everybody",
@@ -13262,16 +13709,23 @@
     "phonetic": "/ɪkˈskriːt/",
     "monolingual": "To separate and expel as waste from a body."
   },
+  "excuse": {
+    "token": "excuse",
+    "type": "word",
+    "translation": "excusa, disculpa; disculpar",
+    "bilingual": "(sust./verbo) excusa, disculpa; disculpar"
+  },
   "executive": {
     "token": "executive",
     "type": "word",
     "level": "A2",
     "phonetic": "/ɪɡˈzɛkjʊtɪv/",
-    "bilingual": "(adj.) executive",
+    "bilingual": "(adj./sust.) ejecutivo",
     "monolingual": "Designed or fitted for execution, or carrying into effect.",
     "examples": [
       "executive act"
-    ]
+    ],
+    "translation": "ejecutivo"
   },
   "exemplify": {
     "token": "exemplify",
@@ -13454,11 +13908,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ɪkˈspleɪn/",
-    "bilingual": "(verbo) explain",
+    "bilingual": "(verbo) explicar",
     "monolingual": "To make plain, manifest, or intelligible; to clear of obscurity; to illustrate the meaning of.",
     "examples": [
       "The issue was explained to the governor in detail."
-    ]
+    ],
+    "translation": "explicar"
   },
   "explanatory": {
     "token": "explanatory",
@@ -13561,11 +14016,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈɛkstɹə/",
-    "bilingual": "(adj.) extra",
+    "bilingual": "(adj.) extra, adicional",
     "monolingual": "Beyond what is due, usual, expected, or necessary; extraneous; additional; supernumerary.",
     "examples": [
       "I don't mind doing some extra work, as long as I get extra pay."
-    ]
+    ],
+    "translation": "extra, adicional"
   },
   "extract": {
     "token": "extract",
@@ -13651,7 +14107,9 @@
     "monolingual": "The front part of the head of a human or other animal, featuring the eyes, nose, and mouth, and the surrounding area.",
     "examples": [
       "That girl has a pretty face."
-    ]
+    ],
+    "translation": "cara, rostro",
+    "bilingual": "(sust.) cara, rostro"
   },
   "facebook": {
     "token": "facebook",
@@ -13662,7 +14120,8 @@
     "monolingual": "A reference book or electronic directory containing the photographs and names of various individuals.",
     "examples": [
       "The shipment of facebooks will be distributed to the freshmen during orientation and move-in-week."
-    ]
+    ],
+    "translation": "Facebook"
   },
   "facet": {
     "token": "facet",
@@ -13744,9 +14203,9 @@
     "token": "fair",
     "type": "word",
     "level": "A2",
-    "translation": "bien",
+    "translation": "justo, feria, rubio",
     "phonetic": "/ˈfɛə/",
-    "bilingual": "(adj.) bien",
+    "bilingual": "(adj./sust.) justo, feria, rubio",
     "monolingual": "Beautiful, of a pleasing appearance, with a pure and fresh quality.",
     "examples": [
       "Monday's child is fair of face."
@@ -13801,11 +14260,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/fəˈmɪl.i.ər/",
-    "bilingual": "(adj.) familiar",
+    "bilingual": "(adj.) familiar, conocido",
     "monolingual": "Well known from long association.",
     "examples": [
       "Your face looks familiar."
-    ]
+    ],
+    "translation": "familiar, conocido"
   },
   "families": {
     "token": "families",
@@ -13866,8 +14326,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/fænz/",
-    "bilingual": "(sust.) fans",
-    "monolingual": "plural of fan"
+    "bilingual": "(sust.) aficionados, fans",
+    "monolingual": "plural of fan",
+    "translation": "aficionados, fans"
   },
   "far": {
     "token": "far",
@@ -13876,7 +14337,9 @@
     "phonetic": "/fɑː/",
     "examples": [
       "He went to a far land."
-    ]
+    ],
+    "translation": "lejos, lejano",
+    "bilingual": "(adv./adj.) lejos, lejano"
   },
   "fare": {
     "token": "fare",
@@ -13985,7 +14448,8 @@
     "monolingual": "An act of kindness.",
     "examples": [
       "Can you do me a favor?"
-    ]
+    ],
+    "translation": "favor"
   },
   "favorite": {
     "token": "favorite",
@@ -13995,6 +14459,12 @@
     "phonetic": "/ˈfeɪv.ɹɪt/",
     "bilingual": "(adj.) favorito",
     "monolingual": "US standard spelling of favourite."
+  },
+  "fbi": {
+    "token": "fbi",
+    "type": "word",
+    "translation": "FBI",
+    "bilingual": "(sust.) FBI"
   },
   "fear": {
     "token": "fear",
@@ -14058,7 +14528,8 @@
     "monolingual": "Pertaining to a league or treaty; derived from an agreement or covenant between parties, especially between nations.",
     "examples": [
       "federal theology"
-    ]
+    ],
+    "translation": "federal"
   },
   "fee": {
     "token": "fee",
@@ -14306,9 +14777,9 @@
     "token": "film",
     "type": "word",
     "level": "A2",
-    "translation": "--",
+    "translation": "película, filme",
     "phonetic": "/fɪlm/",
-    "bilingual": "(sust.) --",
+    "bilingual": "(sust.) película, filme",
     "monolingual": "A thin layer of some substance; a pellicle; a membranous covering, causing opacity.",
     "examples": [
       "a clear plastic film for wrapping food"
@@ -14327,11 +14798,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈfaɪnl̩/",
-    "bilingual": "(sust.) final",
+    "bilingual": "(adj./sust.) final",
     "monolingual": "A final examination; a test or examination given at the end of a term or class; the test that concludes a class.",
     "examples": [
       "final solution; the final day of a school term"
-    ]
+    ],
+    "translation": "final"
   },
   "finally": {
     "token": "finally",
@@ -14390,9 +14862,9 @@
     "token": "fine",
     "type": "word",
     "level": "A2",
-    "translation": "pequeños",
+    "translation": "bien, multa, fino",
     "phonetic": "/ˈfaɪ̯n/",
-    "bilingual": "(adj.) pequeños",
+    "bilingual": "(adj./sust.) bien, multa, fino",
     "monolingual": "Senses referring to subjective quality. Of superior quality.",
     "examples": [
       "The tree frog that they encountered was truly a fine specimen."
@@ -14459,7 +14931,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈfɝːm.wer/",
-    "monolingual": "Permanent software programmed into a device."
+    "monolingual": "Permanent software programmed into a device.",
+    "translation": "firmware",
+    "bilingual": "(sust.) firmware"
   },
   "first": {
     "token": "first",
@@ -14478,7 +14952,9 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/ˈfɪs.kəl/",
-    "monolingual": "Relating to government revenue, especially taxes."
+    "monolingual": "Relating to government revenue, especially taxes.",
+    "translation": "fiscal",
+    "bilingual": "(adj.) fiscal"
   },
   "fish": {
     "token": "fish",
@@ -14642,7 +15118,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈflɔːr.ə/",
-    "monolingual": "Plants of a particular region or period."
+    "monolingual": "Plants of a particular region or period.",
+    "translation": "flora",
+    "bilingual": "(sust.) flora"
   },
   "flotation": {
     "token": "flotation",
@@ -14675,6 +15153,12 @@
     "examples": [
       "The river flows to the sea."
     ]
+  },
+  "flowers": {
+    "token": "flowers",
+    "type": "word",
+    "translation": "flores",
+    "bilingual": "(sust.) flores"
   },
   "fluctuation": {
     "token": "fluctuation",
@@ -14751,6 +15235,12 @@
     "translation": "follaje",
     "phonetic": "/ˈfoʊ.li.ɪdʒ/",
     "monolingual": "The leaves of a plant or tree."
+  },
+  "folks": {
+    "token": "folks",
+    "type": "word",
+    "translation": "gente, familia (coloq.)",
+    "bilingual": "(sust.) gente, familia (coloq.)"
   },
   "follow": {
     "token": "follow",
@@ -15029,7 +15519,8 @@
     "monolingual": "Inspiring fear or respect through size or power.",
     "examples": [
       "She is a formidable opponent."
-    ]
+    ],
+    "translation": "formidable"
   },
   "formulate": {
     "token": "formulate",
@@ -15076,11 +15567,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈfɔːwəd/",
-    "bilingual": "(adj.) -",
+    "bilingual": "(adv./verbo) hacia delante, reenviar",
     "monolingual": "Situated toward or at the front of something.",
     "examples": [
       "The fire was confined to the forward portion of the store."
-    ]
+    ],
+    "translation": "hacia delante, reenviar"
   },
   "fossil": {
     "token": "fossil",
@@ -15385,6 +15877,12 @@
       "It's just common courtesy to help clean up after fucking ."
     ]
   },
+  "fuckin": {
+    "token": "fuckin",
+    "type": "word",
+    "translation": "puto, jodido (vulgar)",
+    "bilingual": "(adj.) puto, jodido (vulgar)"
+  },
   "fucking": {
     "token": "fucking",
     "type": "word",
@@ -15480,7 +15978,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌfʌn.dəˈmen.t̬əl/",
-    "monolingual": "Forming a necessary base or core."
+    "monolingual": "Forming a necessary base or core.",
+    "translation": "fundamental",
+    "bilingual": "(adj.) fundamental"
   },
   "fundraising": {
     "token": "fundraising",
@@ -15499,7 +15999,8 @@
     "monolingual": "A ceremony for honouring the dead.",
     "examples": [
       "The funeral was on Friday."
-    ]
+    ],
+    "translation": "funeral"
   },
   "funny": {
     "token": "funny",
@@ -15649,7 +16150,15 @@
     "phonetic": "/ɡæs/",
     "examples": [
       "A lot of gas had escaped from the cylinder."
-    ]
+    ],
+    "translation": "gas, gasolina",
+    "bilingual": "(sust.) gas, gasolina"
+  },
+  "gasps": {
+    "token": "gasps",
+    "type": "word",
+    "translation": "jadeos, jadea",
+    "bilingual": "(sust./verbo) jadeos, jadea"
   },
   "gather": {
     "token": "gather",
@@ -15687,7 +16196,9 @@
     "phonetic": "/ɡeɪ/",
     "examples": [
       "Cliff is gay, but his twin brother is straight."
-    ]
+    ],
+    "translation": "gay, homosexual",
+    "bilingual": "(adj.) gay, homosexual"
   },
   "gaze": {
     "token": "gaze",
@@ -15734,11 +16245,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈd͡ʒɛn.(ə.)ɹəl/",
-    "bilingual": "(adj.) general",
+    "bilingual": "(adj./sust.) general",
     "monolingual": "Including or involving every part or member of a given or implied entity, whole, etc.; common to all, universal.",
     "examples": [
       "general goods"
-    ]
+    ],
+    "translation": "general"
   },
   "generalization": {
     "token": "generalization",
@@ -15819,6 +16331,12 @@
     "examples": [
       "Be gentle with the baby."
     ]
+  },
+  "gentlemen": {
+    "token": "gentlemen",
+    "type": "word",
+    "translation": "caballeros",
+    "bilingual": "(sust.) caballeros"
   },
   "genuine": {
     "token": "genuine",
@@ -15913,8 +16431,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ɡɛts/",
-    "bilingual": "(verbo) gets",
-    "monolingual": "third-person singular simple present indicative of get"
+    "bilingual": "(verbo) obtiene, consigue",
+    "monolingual": "third-person singular simple present indicative of get",
+    "translation": "obtiene, consigue"
   },
   "getting": {
     "token": "getting",
@@ -15954,7 +16473,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈɡɪɡ.ə.baɪt/",
-    "monolingual": "A unit of computer memory equal to a billion bytes."
+    "monolingual": "A unit of computer memory equal to a billion bytes.",
+    "translation": "gigabyte",
+    "bilingual": "(sust.) gigabyte"
   },
   "girl": {
     "token": "girl",
@@ -16079,7 +16600,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ɡlɔːˈkoʊ.mə/",
-    "monolingual": "A condition causing pressure on the eye and visual loss."
+    "monolingual": "A condition causing pressure on the eye and visual loss.",
+    "translation": "glaucoma",
+    "bilingual": "(sust.) glaucoma"
   },
   "glitch": {
     "token": "glitch",
@@ -16094,11 +16617,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈɡləʊ.bəl/",
-    "bilingual": "(adj.) global",
+    "bilingual": "(adj.) global, mundial",
     "monolingual": "Concerning all parts of the world.",
     "examples": [
       "Pollution is a global problem."
-    ]
+    ],
+    "translation": "global, mundial"
   },
   "global warming": {
     "token": "global warming",
@@ -16210,6 +16734,12 @@
       "The most frequently used name for the Islamic god is Allah."
     ]
   },
+  "goddamn": {
+    "token": "goddamn",
+    "type": "word",
+    "translation": "maldito, condenado",
+    "bilingual": "(adj.) maldito, condenado"
+  },
   "goes": {
     "token": "goes",
     "type": "word",
@@ -16219,13 +16749,19 @@
     "bilingual": "(verbo) va",
     "monolingual": "third-person singular simple present indicative of go"
   },
+  "goin": {
+    "token": "goin",
+    "type": "word",
+    "translation": "yendo (coloq. de going)",
+    "bilingual": "(verbo) yendo (coloq. de going)"
+  },
   "going": {
     "token": "going",
     "type": "word",
     "level": "A1",
-    "translation": "va",
+    "translation": "yendo, ir",
     "phonetic": "/ˈɡəʊ.ɪŋ/",
-    "bilingual": "(verbo) va",
+    "bilingual": "(verbo) yendo (gerundio de go), ir",
     "monolingual": "present participle and gerund of go",
     "examples": [
       "I'm afraid I must be going."
@@ -16235,9 +16771,9 @@
     "token": "gold",
     "type": "word",
     "level": "A2",
-    "translation": "el oro",
+    "translation": "oro",
     "phonetic": "/ɡəʊld/",
-    "bilingual": "(sust.) el oro",
+    "bilingual": "(sust.) oro",
     "monolingual": "A heavy yellow elemental metal of great value, with atomic number 79 and symbol Au.",
     "examples": [
       "The pirates were searching for gold."
@@ -16247,9 +16783,9 @@
     "token": "gone",
     "type": "word",
     "level": "A2",
-    "translation": "No.",
+    "translation": "ido, desaparecido (pasado de go)",
     "phonetic": "/ɡɒn/",
-    "bilingual": "(verbo) No.",
+    "bilingual": "(verbo) ido, desaparecido (pasado de go)",
     "monolingual": "past participle of go",
     "examples": [
       "Are they gone already?"
@@ -16289,11 +16825,18 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈɡuː.ɡəl/",
-    "bilingual": "(verbo) google",
+    "bilingual": "(sust./verbo) Google, buscar en Google",
     "monolingual": "To bowl (a cricket ball) so that it performs a googly (“a ball by a leg-break bowler that spins from off to leg (to a right-handed batsman), unlike a normal leg-break delivery”).",
     "examples": [
       "The word oceanfront has 64,300,000 googles, so I think it must be a real word."
-    ]
+    ],
+    "translation": "Google, buscar en Google"
+  },
+  "gosh": {
+    "token": "gosh",
+    "type": "word",
+    "translation": "¡vaya!, Dios mío (interj.)",
+    "bilingual": "(interj.) ¡vaya!, Dios mío"
   },
   "got": {
     "token": "got",
@@ -16310,11 +16853,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈɡɒtə/",
-    "bilingual": "(verbo) Gotta",
+    "bilingual": "(verbo) tener que (coloquial)",
     "monolingual": "Synonym of have got to, have to",
     "examples": [
       "I gotta learn this for my exam."
-    ]
+    ],
+    "translation": "tener que (coloquial)"
   },
   "governance": {
     "token": "governance",
@@ -16359,6 +16903,18 @@
     "examples": [
       "a grand mountain"
     ]
+  },
+  "grandma": {
+    "token": "grandma",
+    "type": "word",
+    "translation": "abuela",
+    "bilingual": "(sust.) abuela"
+  },
+  "grandpa": {
+    "token": "grandpa",
+    "type": "word",
+    "translation": "abuelo",
+    "bilingual": "(sust.) abuelo"
   },
   "grant": {
     "token": "grant",
@@ -16559,6 +17115,12 @@
       "He has a strong grip."
     ]
   },
+  "groans": {
+    "token": "groans",
+    "type": "word",
+    "translation": "gemidos, gime",
+    "bilingual": "(sust./verbo) gemidos, gime"
+  },
   "gross": {
     "token": "gross",
     "type": "word",
@@ -16656,6 +17218,18 @@
       "He holds a grudge against her."
     ]
   },
+  "grunting": {
+    "token": "grunting",
+    "type": "word",
+    "translation": "gruñendo",
+    "bilingual": "(verbo) gruñendo"
+  },
+  "grunts": {
+    "token": "grunts",
+    "type": "word",
+    "translation": "gruñidos, gruñe",
+    "bilingual": "(sust./verbo) gruñidos, gruñe"
+  },
   "guarantee": {
     "token": "guarantee",
     "type": "word",
@@ -16747,11 +17321,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ɡaɪz/",
-    "bilingual": "(sust.) .",
+    "bilingual": "(sust.) chicos, gente",
     "monolingual": "plural of guy",
     "examples": [
       "Hi guys!"
-    ]
+    ],
+    "translation": "chicos, gente"
   },
   "h": {
     "token": "h",
@@ -16761,7 +17336,15 @@
     "monolingual": "The eighth letter of the basic modern Latin alphabet.",
     "examples": [
       "aspiration; (before a consonant) pre-aspiration; otherwise a weak, fleeting or epenthetic [h] – see ʰ."
-    ]
+    ],
+    "translation": "h (letra)",
+    "bilingual": "(sust.) h (letra)"
+  },
+  "ha": {
+    "token": "ha",
+    "type": "word",
+    "translation": "ja (risa)",
+    "bilingual": "(interj.) ja (risa)"
   },
   "habit": {
     "token": "habit",
@@ -16911,9 +17494,9 @@
     "token": "happens",
     "type": "word",
     "level": "A2",
-    "translation": "sucede.",
+    "translation": "sucede, ocurre",
     "phonetic": "/ˈhæpənz/",
-    "bilingual": "(verbo) sucede.",
+    "bilingual": "(verbo) sucede, ocurre",
     "monolingual": "third-person singular simple present indicative of happen"
   },
   "happy": {
@@ -16957,7 +17540,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈhɑːrd.wer/",
-    "monolingual": "The machines and equipment of a computer system."
+    "monolingual": "The machines and equipment of a computer system.",
+    "translation": "hardware, equipo",
+    "bilingual": "(sust.) hardware, equipo"
   },
   "harm": {
     "token": "harm",
@@ -16970,6 +17555,12 @@
     "examples": [
       "No harm was done."
     ]
+  },
+  "harry": {
+    "token": "harry",
+    "type": "word",
+    "translation": "Harry (nombre)",
+    "bilingual": "(sust.) Harry (nombre)"
   },
   "harsh": {
     "token": "harsh",
@@ -17053,6 +17644,12 @@
       "I have a house and a car."
     ]
   },
+  "haven": {
+    "token": "haven",
+    "type": "word",
+    "translation": "refugio, puerto",
+    "bilingual": "(sust.) refugio, puerto"
+  },
   "haven't": {
     "token": "haven't",
     "type": "word",
@@ -17101,14 +17698,18 @@
     "phonetic": "/ˈhiː/",
     "examples": [
       "That friend of your cousin's, he's on the phone."
-    ]
+    ],
+    "translation": "él",
+    "bilingual": "(pron.) él"
   },
   "he's": {
     "token": "he's",
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈhiːz/",
-    "monolingual": "Contraction of he +‎ is."
+    "monolingual": "Contraction of he +‎ is.",
+    "translation": "él es, él está",
+    "bilingual": "(pron.+verbo) él es, él está"
   },
   "head": {
     "token": "head",
@@ -17344,6 +17945,12 @@
     "phonetic": "/ˈhem.ə.rɪdʒ/",
     "monolingual": "An escape of blood from a ruptured blood vessel."
   },
+  "henry": {
+    "token": "henry",
+    "type": "word",
+    "translation": "Henry (nombre)",
+    "bilingual": "(sust.) Henry (nombre)"
+  },
   "her": {
     "token": "her",
     "type": "word",
@@ -17359,7 +17966,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈɝː.bəl/",
-    "monolingual": "Made from or relating to herbs."
+    "monolingual": "Made from or relating to herbs.",
+    "translation": "herbal, de hierbas",
+    "bilingual": "(adj.) herbal, de hierbas"
   },
   "herbivore": {
     "token": "herbivore",
@@ -17617,13 +18226,25 @@
       "One boy hit the other."
     ]
   },
+  "hmm": {
+    "token": "hmm",
+    "type": "word",
+    "translation": "mm, hm (interj.)",
+    "bilingual": "(interj.) mm, hm"
+  },
+  "ho": {
+    "token": "ho",
+    "type": "word",
+    "translation": "puta (vulgar)",
+    "bilingual": "(sust.) puta (vulgar)"
+  },
   "hold": {
     "token": "hold",
     "type": "word",
     "level": "A2",
-    "translation": "mantener",
+    "translation": "sostener, mantener",
     "phonetic": "/həʊld/",
-    "bilingual": "(verbo) mantener",
+    "bilingual": "(verbo/sust.) sostener, mantener",
     "monolingual": "To grasp or grip.",
     "examples": [
       "Hold the pencil like this."
@@ -17678,11 +18299,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/həʊm/",
-    "bilingual": "(sust.) home",
+    "bilingual": "(sust.) hogar, casa",
     "monolingual": "A dwelling. One’s own dwelling place; the house or structure in which one lives; especially the house in which one lives with one's family; the habitual abode of one’s family. The place (residence, settlement, country, etc.), where a person was born or raised; childhood or parental home; home of one’s parents or guardian.",
     "examples": [
       "Does she still live at home? - No, she moved out and got an apartment when she was 18, but she still lives in the city."
-    ]
+    ],
+    "translation": "hogar, casa"
   },
   "homicide": {
     "token": "homicide",
@@ -17691,6 +18313,18 @@
     "translation": "homicidio",
     "phonetic": "/ˈhɒm.ɪ.saɪd/",
     "monolingual": "The deliberate and unlawful killing of one person by another."
+  },
+  "honestly": {
+    "token": "honestly",
+    "type": "word",
+    "translation": "honestamente, sinceramente",
+    "bilingual": "(adv.) honestamente, sinceramente"
+  },
+  "honey": {
+    "token": "honey",
+    "type": "word",
+    "translation": "miel, cariño",
+    "bilingual": "(sust.) miel, cariño"
   },
   "honor": {
     "token": "honor",
@@ -17701,7 +18335,8 @@
     "monolingual": "High respect; great esteem.",
     "examples": [
       "It is an honor to be here."
-    ]
+    ],
+    "translation": "honor"
   },
   "hope": {
     "token": "hope",
@@ -17744,7 +18379,8 @@
     "monolingual": "An intense feeling of fear.",
     "examples": [
       "She watched in horror."
-    ]
+    ],
+    "translation": "horror"
   },
   "hospital": {
     "token": "hospital",
@@ -17755,7 +18391,8 @@
     "monolingual": "A large medical facility, usually in a building with multiple floors, where seriously ill or injured patients are given extensive medical or surgical treatment.",
     "examples": [
       "Luckily an ambulance arrived quickly and he was rushed to hospital."
-    ]
+    ],
+    "translation": "hospital"
   },
   "host": {
     "token": "host",
@@ -17797,7 +18434,8 @@
     "level": "A2",
     "phonetic": "/həʊˈtɛl/",
     "bilingual": "(sust.) hotel",
-    "monolingual": "Alternative letter-case form of Hotel of the ICAO/NATO radiotelephony alphabet."
+    "monolingual": "Alternative letter-case form of Hotel of the ICAO/NATO radiotelephony alphabet.",
+    "translation": "hotel"
   },
   "hour": {
     "token": "hour",
@@ -17882,6 +18520,12 @@
     "examples": [
       "Both of my parents are huge supporters of animal rights."
     ]
+  },
+  "huh": {
+    "token": "huh",
+    "type": "word",
+    "translation": "¿eh?, hm (interj.)",
+    "bilingual": "(interj.) ¿eh?, hm"
   },
   "human": {
     "token": "human",
@@ -17975,9 +18619,9 @@
     "token": "husband",
     "type": "word",
     "level": "A2",
-    "translation": "el esposo, el marido",
+    "translation": "esposo, marido",
     "phonetic": "/ˈhʌzbənd/",
-    "bilingual": "(sust.) el esposo, el marido",
+    "bilingual": "(sust.) esposo, marido",
     "monolingual": "A man in a marriage or marital relationship, especially in relation to his spouse.",
     "examples": [
       "You should start dating so you can find a suitable husband."
@@ -18055,9 +18699,10 @@
     "token": "i'm",
     "type": "word",
     "level": "A1",
-    "translation": "i. m.",
+    "translation": "soy, estoy",
     "phonetic": "/aɪm/",
-    "monolingual": "Contraction of I +‎ am."
+    "monolingual": "Contraction of I +‎ am.",
+    "bilingual": "(verbo) soy, estoy"
   },
   "ice": {
     "token": "ice",
@@ -18086,7 +18731,8 @@
     "monolingual": "An abstract archetype of a given thing, compared to which real-life examples are seen as imperfect approximations; pure essence, as opposed to actual examples.",
     "examples": [
       "The mere idea of you is enough to excite me."
-    ]
+    ],
+    "translation": "idea"
   },
   "ideas": {
     "token": "ideas",
@@ -18094,7 +18740,8 @@
     "level": "B1",
     "phonetic": "/aɪˈdɪəz/",
     "bilingual": "(sust.) ideas",
-    "monolingual": "plural of idea"
+    "monolingual": "plural of idea",
+    "translation": "ideas"
   },
   "identical": {
     "token": "identical",
@@ -18145,8 +18792,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈiː/",
-    "bilingual": "(núm.) i",
-    "monolingual": "Ⅱ, Roman numeral two (2)."
+    "bilingual": "(sust.) II (dos)",
+    "monolingual": "Ⅱ, Roman numeral two (2).",
+    "translation": "II (dos)"
   },
   "illegal": {
     "token": "illegal",
@@ -18443,7 +19091,9 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/ɪnˈeɪl.jə.nə.bəl/",
-    "monolingual": "Unable to be taken away or given away."
+    "monolingual": "Unable to be taken away or given away.",
+    "translation": "inalienable",
+    "bilingual": "(adj.) inalienable"
   },
   "incarceration": {
     "token": "incarceration",
@@ -18502,11 +19152,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ɪnˈkluːd/",
-    "bilingual": "(verbo) include",
+    "bilingual": "(verbo) incluir",
     "monolingual": "To bring into a group, class, set, or total as a (new) part or member.",
     "examples": [
       "I will purchase the vacation package if you will include car rental."
-    ]
+    ],
+    "translation": "incluir"
   },
   "included": {
     "token": "included",
@@ -18607,7 +19258,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌɪŋ.krəˈmen.t̬əl/",
-    "monolingual": "Relating to or denoting an increase or addition."
+    "monolingual": "Relating to or denoting an increase or addition.",
+    "translation": "incremental",
+    "bilingual": "(adj.) incremental"
   },
   "incumbent": {
     "token": "incumbent",
@@ -18662,8 +19315,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈindja/",
-    "bilingual": "(sust.) india",
-    "monolingual": "Alternative letter-case form of India of the ICAO/NATO radiotelephony alphabet."
+    "bilingual": "(sust.) India",
+    "monolingual": "Alternative letter-case form of India of the ICAO/NATO radiotelephony alphabet.",
+    "translation": "India"
   },
   "indian": {
     "token": "indian",
@@ -18739,18 +19393,27 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌɪn.dɪˈspen.sə.bəl/",
-    "monolingual": "Absolutely necessary."
+    "monolingual": "Absolutely necessary.",
+    "translation": "indispensable",
+    "bilingual": "(adj.) indispensable"
+  },
+  "indistinct": {
+    "token": "indistinct",
+    "type": "word",
+    "translation": "indistinto, confuso",
+    "bilingual": "(adj.) indistinto, confuso"
   },
   "individual": {
     "token": "individual",
     "type": "word",
     "level": "A2",
     "phonetic": "/ɪndɪˈvɪd͡ʒʊəl/",
-    "bilingual": "(sust.) individual",
+    "bilingual": "(adj./sust.) individual, individuo",
     "monolingual": "A person considered alone, rather than as belonging to a group of people.",
     "examples": [
       "He is an unusual individual."
-    ]
+    ],
+    "translation": "individual, individuo"
   },
   "induction": {
     "token": "induction",
@@ -18765,7 +19428,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ɪnˈdʌs.tri.əl/",
-    "monolingual": "Relating to industry or industrial production."
+    "monolingual": "Relating to industry or industrial production.",
+    "translation": "industrial",
+    "bilingual": "(adj.) industrial"
   },
   "industry": {
     "token": "industry",
@@ -18788,7 +19453,8 @@
     "monolingual": "Certain to happen; unavoidable.",
     "examples": [
       "Change is inevitable."
-    ]
+    ],
+    "translation": "inevitable"
   },
   "infect": {
     "token": "infect",
@@ -19138,6 +19804,12 @@
     "phonetic": "/ˈɪn.kwə.ri/",
     "monolingual": "An act of asking for information."
   },
+  "insane": {
+    "token": "insane",
+    "type": "word",
+    "translation": "loco, demente",
+    "bilingual": "(adj.) loco, demente"
+  },
   "insecticide": {
     "token": "insecticide",
     "type": "word",
@@ -19267,11 +19939,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ɪnˈʃɔː.ɹəns/",
-    "bilingual": "(sust.) insurance",
+    "bilingual": "(sust.) seguro",
     "monolingual": "A means of indemnity against a future occurrence of an uncertain event.",
     "examples": [
       "The car was totalled, but fortunately I had insurance."
-    ]
+    ],
+    "translation": "seguro"
   },
   "insurgency": {
     "token": "insurgency",
@@ -19294,7 +19967,9 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/ɪnˈtæn.dʒə.bəl/",
-    "monolingual": "Unable to be touched but real and existing."
+    "monolingual": "Unable to be touched but real and existing.",
+    "translation": "intangible",
+    "bilingual": "(adj.) intangible"
   },
   "integral": {
     "token": "integral",
@@ -19305,7 +19980,8 @@
     "monolingual": "Necessary to make a whole complete.",
     "examples": [
       "Music is an integral part of the culture."
-    ]
+    ],
+    "translation": "integral"
   },
   "integrate": {
     "token": "integrate",
@@ -19483,7 +20159,9 @@
     "monolingual": "Alternative letter-case form of Internet (“the specific internet consisting of a global network of computers that communicate using Internet Protocol (IP) and that use Border Gateway Protocol (BGP) to identify the best paths to route those communications”).",
     "examples": [
       "Most newspapers are available on the internet now."
-    ]
+    ],
+    "translation": "internet",
+    "bilingual": "(sust.) internet"
   },
   "internship": {
     "token": "internship",
@@ -19705,6 +20383,12 @@
       "I'd like to invite you to dinner."
     ]
   },
+  "invited": {
+    "token": "invited",
+    "type": "word",
+    "translation": "invitó, invitado",
+    "bilingual": "(verbo) invitó, invitado"
+  },
   "invoice": {
     "token": "invoice",
     "type": "word",
@@ -19762,7 +20446,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈaɪ.ɒn/",
-    "monolingual": "An atom or molecule with an electrical charge."
+    "monolingual": "An atom or molecule with an electrical charge.",
+    "translation": "ion",
+    "bilingual": "(sust.) ion"
   },
   "iron": {
     "token": "iron",
@@ -19874,18 +20560,21 @@
     "phonetic": "/ɪt/",
     "examples": [
       "Take this book and put it on the shelf."
-    ]
+    ],
+    "translation": "eso, lo",
+    "bilingual": "(pron.) eso, lo"
   },
   "it's": {
     "token": "it's",
     "type": "word",
     "level": "A1",
-    "translation": "es...",
+    "translation": "es, está",
     "phonetic": "/ɪts/",
     "monolingual": "Contraction of it +‎ is.",
     "examples": [
       "it’s too expensive; it’s coming right for us!; it's a free country"
-    ]
+    ],
+    "bilingual": "(verbo) es, está"
   },
   "item": {
     "token": "item",
@@ -19929,6 +20618,12 @@
       "℥j"
     ]
   },
+  "jack": {
+    "token": "jack",
+    "type": "word",
+    "translation": "Jack (nombre)",
+    "bilingual": "(sust.) Jack (nombre)"
+  },
   "jail": {
     "token": "jail",
     "type": "word",
@@ -19949,6 +20644,12 @@
     "phonetic": "/d͡ʒəˈpæn/",
     "bilingual": "(sust.) pascalespressure unit",
     "monolingual": "A hard black enamel varnish containing asphalt."
+  },
+  "japanese": {
+    "token": "japanese",
+    "type": "word",
+    "translation": "japonés, japonesa",
+    "bilingual": "(adj./sust.) japonés, japonesa"
   },
   "jar": {
     "token": "jar",
@@ -19986,6 +20687,12 @@
       "This could jeopardize the whole project."
     ]
   },
+  "jerry": {
+    "token": "jerry",
+    "type": "word",
+    "translation": "Jerry (nombre)",
+    "bilingual": "(sust.) Jerry (nombre)"
+  },
   "jewel": {
     "token": "jewel",
     "type": "word",
@@ -19997,6 +20704,12 @@
     "examples": [
       "The crown was set with jewels."
     ]
+  },
+  "jimmy": {
+    "token": "jimmy",
+    "type": "word",
+    "translation": "Jimmy (nombre)",
+    "bilingual": "(sust.) Jimmy (nombre)"
   },
   "job": {
     "token": "job",
@@ -20013,8 +20726,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/d͡ʒɑbz/",
-    "bilingual": "(sust.) jobs",
-    "monolingual": "plural of job"
+    "bilingual": "(sust.) trabajos, empleos",
+    "monolingual": "plural of job",
+    "translation": "trabajos, empleos"
   },
   "jog": {
     "token": "jog",
@@ -20033,8 +20747,15 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈd͡ʒɑn/",
-    "bilingual": "(sust.) john",
-    "monolingual": "A prostitute's client."
+    "bilingual": "(sust.) John (nombre)",
+    "monolingual": "A prostitute's client.",
+    "translation": "John (nombre)"
+  },
+  "johnny": {
+    "token": "johnny",
+    "type": "word",
+    "translation": "Johnny (nombre)",
+    "bilingual": "(sust.) Johnny (nombre)"
   },
   "join": {
     "token": "join",
@@ -20097,7 +20818,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/dʒuːˈdɪʃ.əl/",
-    "monolingual": "Relating to the administration of justice."
+    "monolingual": "Relating to the administration of justice.",
+    "translation": "judicial",
+    "bilingual": "(adj.) judicial"
   },
   "judiciary": {
     "token": "judiciary",
@@ -20192,7 +20915,9 @@
     "monolingual": "The eleventh letter of the basic modern Latin alphabet.",
     "examples": [
       "5k = 5000; 5K = 5000"
-    ]
+    ],
+    "translation": "k (letra)",
+    "bilingual": "(sust.) k (letra)"
   },
   "keen": {
     "token": "keen",
@@ -20309,11 +21034,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈkɪl/",
-    "bilingual": "(verbo) kill",
+    "bilingual": "(verbo) matar",
     "monolingual": "To put to death; to extinguish the life of.",
     "examples": [
       "Smoking kills more people each year than alcohol and hard drugs combined."
-    ]
+    ],
+    "translation": "matar"
   },
   "killed": {
     "token": "killed",
@@ -20341,7 +21067,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈkɪl.ə.baɪt/",
-    "monolingual": "A unit of computer memory equal to 1024 bytes."
+    "monolingual": "A unit of computer memory equal to 1024 bytes.",
+    "translation": "kilobyte",
+    "bilingual": "(sust.) kilobyte"
   },
   "kind": {
     "token": "kind",
@@ -20379,9 +21107,9 @@
     "token": "king",
     "type": "word",
     "level": "A2",
-    "translation": "el rey",
+    "translation": "rey",
     "phonetic": "/ˈkɪŋ/",
-    "bilingual": "(sust.) el rey",
+    "bilingual": "(sust.) rey",
     "monolingual": "A male monarch; a man who heads a monarchy; in an absolute monarchy, the supreme ruler of his nation.",
     "examples": [
       "Henry VIII was the king of England from 1509 to 1547."
@@ -20416,8 +21144,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈnjuː/",
-    "bilingual": "(verbo) knew",
-    "monolingual": "simple past of know"
+    "bilingual": "(verbo) sabía, supe (pasado de know)",
+    "monolingual": "simple past of know",
+    "translation": "sabía, supe (pasado de know)"
   },
   "knock": {
     "token": "knock",
@@ -20496,17 +21225,20 @@
     "monolingual": "The twelfth letter of the basic modern Latin alphabet.",
     "examples": [
       "lateral release; also [l]-coloring or a weak, fleeting or epenthetic [l] – see ⟨ˡ⟩."
-    ]
+    ],
+    "translation": "l (letra)",
+    "bilingual": "(sust.) l (letra)"
   },
   "la": {
     "token": "la",
     "type": "word",
     "level": "A2",
     "phonetic": "/lɑː/",
-    "bilingual": "(art. f. sg.) la",
+    "bilingual": "(sust.) nota musical (la)",
     "examples": [
       "\"La la la la, I can't hear you!\" Jimmy said, sticking his fingers in his ears."
-    ]
+    ],
+    "translation": "nota musical (la)"
   },
   "laboratory": {
     "token": "laboratory",
@@ -20754,7 +21486,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈlæt̬.ɚ.əl/",
-    "monolingual": "Of, at, toward, or from the side."
+    "monolingual": "Of, at, toward, or from the side.",
+    "translation": "lateral",
+    "bilingual": "(adj.) lateral"
   },
   "latest": {
     "token": "latest",
@@ -20767,6 +21501,18 @@
     "examples": [
       "Here is the latest news on the accident."
     ]
+  },
+  "laughing": {
+    "token": "laughing",
+    "type": "word",
+    "translation": "riendo, riéndose",
+    "bilingual": "(verbo) riendo, riéndose"
+  },
+  "laughs": {
+    "token": "laughs",
+    "type": "word",
+    "translation": "risas, se ríe",
+    "bilingual": "(sust./verbo) risas, se ríe"
   },
   "launch": {
     "token": "launch",
@@ -20793,7 +21539,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈlɑː.və/",
-    "monolingual": "Hot molten or semi-fluid rock erupted from a volcano."
+    "monolingual": "Hot molten or semi-fluid rock erupted from a volcano.",
+    "translation": "lava",
+    "bilingual": "(sust.) lava"
   },
   "law": {
     "token": "law",
@@ -20802,7 +21550,9 @@
     "phonetic": "/lɔː/",
     "examples": [
       "The courts interpret the law but should not make it."
-    ]
+    ],
+    "translation": "ley, derecho",
+    "bilingual": "(sust.) ley, derecho"
   },
   "lawful": {
     "token": "lawful",
@@ -21041,6 +21791,12 @@
     "phonetic": "/ˈledʒ.ɚ/",
     "monolingual": "A book or computer file with financial records."
   },
+  "lee": {
+    "token": "lee",
+    "type": "word",
+    "translation": "Lee (nombre)",
+    "bilingual": "(sust.) Lee (nombre)"
+  },
   "left": {
     "token": "left",
     "type": "word",
@@ -21070,14 +21826,17 @@
     "monolingual": "Relating to the law or to lawyers.",
     "examples": [
       "legal profession"
-    ]
+    ],
+    "translation": "legal"
   },
   "legible": {
     "token": "legible",
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈledʒ.ə.bəl/",
-    "monolingual": "Clear enough to read."
+    "monolingual": "Clear enough to read.",
+    "translation": "legible",
+    "bilingual": "(adj.) legible"
   },
   "legitimate": {
     "token": "legitimate",
@@ -21090,6 +21849,12 @@
     "examples": [
       "It was a legitimate business."
     ]
+  },
+  "legs": {
+    "token": "legs",
+    "type": "word",
+    "translation": "piernas",
+    "bilingual": "(sust.) piernas"
   },
   "leisure": {
     "token": "leisure",
@@ -21303,6 +22068,12 @@
       "The book lies on the table; the snow lies on the roof; he lies in his coffin."
     ]
   },
+  "lieutenant": {
+    "token": "lieutenant",
+    "type": "word",
+    "translation": "teniente",
+    "bilingual": "(sust.) teniente"
+  },
   "life": {
     "token": "life",
     "type": "word",
@@ -21327,9 +22098,9 @@
     "token": "light",
     "type": "word",
     "level": "A1",
-    "translation": "luz",
+    "translation": "luz, ligero; encender",
     "phonetic": "/laɪt/",
-    "bilingual": "(sust.) luz",
+    "bilingual": "(sust./adj./verbo) luz, ligero; encender",
     "monolingual": "Electromagnetic radiation in the wavelength range visible to the human eye (about 400–750 nanometers): visible light.",
     "examples": [
       "As you can see, this spacious dining-room gets a lot of light in the mornings."
@@ -21347,6 +22118,12 @@
       "I like reading books."
     ]
   },
+  "liked": {
+    "token": "liked",
+    "type": "word",
+    "translation": "gustó, gustaba (pasado de like)",
+    "bilingual": "(verbo) gustó, gustaba (pasado de like)"
+  },
   "likely": {
     "token": "likely",
     "type": "word",
@@ -21358,6 +22135,12 @@
     "examples": [
       "Rain is likely later this afternoon."
     ]
+  },
+  "likes": {
+    "token": "likes",
+    "type": "word",
+    "translation": "le gusta, gustos",
+    "bilingual": "(verbo/sust.) le gusta, gustos"
   },
   "limit": {
     "token": "limit",
@@ -21388,11 +22171,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/laɪn/",
-    "bilingual": "(sust.) line",
+    "bilingual": "(sust.) línea, fila",
     "monolingual": "A path through two or more points (compare ‘segment’); a continuous mark, including as made by a pen; any path, curved or straight.",
     "examples": [
       "The arrow descended in a curved line."
-    ]
+    ],
+    "translation": "línea, fila"
   },
   "linear": {
     "token": "linear",
@@ -21571,8 +22355,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/lɪvz/",
-    "bilingual": "(verbo) lives",
-    "monolingual": "third-person singular simple present indicative of live"
+    "bilingual": "(sust./verbo) vidas, vive",
+    "monolingual": "third-person singular simple present indicative of live",
+    "translation": "vidas, vive"
   },
   "living": {
     "token": "living",
@@ -21631,11 +22416,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈləʊ.kl̩/",
-    "bilingual": "(adj.) local",
+    "bilingual": "(adj./sust.) local",
     "monolingual": "From or in a nearby location.",
     "examples": [
       "We prefer local produce."
-    ]
+    ],
+    "translation": "local"
   },
   "locale": {
     "token": "locale",
@@ -21662,6 +22448,12 @@
     "phonetic": "/ləʊˈkeɪʃən/",
     "bilingual": "(sust.) ubicación",
     "monolingual": "A particular point or place in physical space."
+  },
+  "locked": {
+    "token": "locked",
+    "type": "word",
+    "translation": "cerrado con llave, bloqueado",
+    "bilingual": "(adj./verbo) cerrado con llave, bloqueado"
   },
   "locomotive": {
     "token": "locomotive",
@@ -21698,7 +22490,9 @@
     "phonetic": "/ɛl.əʊˈɛl/",
     "examples": [
       "Are you really that bad lol?"
-    ]
+    ],
+    "translation": "jajaja (risa)",
+    "bilingual": "(interj.) jajaja (risa)"
   },
   "long": {
     "token": "long",
@@ -21734,16 +22528,18 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/ˌlɒn.dʒəˈtjuː.dən.əl/",
-    "monolingual": "Involving information about an individual or group over time."
+    "monolingual": "Involving information about an individual or group over time.",
+    "translation": "longitudinal",
+    "bilingual": "(adj.) longitudinal"
   },
   "look": {
     "token": "look",
     "type": "word",
     "level": "A1",
-    "translation": "la lana",
+    "translation": "mirar, parecer",
     "phonetic": "/lʊk/",
-    "bilingual": "(verbo) la lana",
-    "monolingual": "To try to see, to pay attention to with one’s eyes.",
+    "bilingual": "(verbo) mirar, parecer",
+    "monolingual": "To direct the eyes toward something; to seem or appear.",
     "examples": [
       "They kept looking at me."
     ]
@@ -21901,6 +22697,12 @@
     "bilingual": "(verbo) amó",
     "monolingual": "simple past and past participle of love"
   },
+  "lover": {
+    "token": "lover",
+    "type": "word",
+    "translation": "amante, pareja",
+    "bilingual": "(sust.) amante, pareja"
+  },
   "low": {
     "token": "low",
     "type": "word",
@@ -21942,6 +22744,12 @@
     "translation": "lealtad",
     "phonetic": "/ˈlɔɪ.əl.t̬i/",
     "monolingual": "A strong feeling of support or allegiance."
+  },
+  "lt": {
+    "token": "lt",
+    "type": "word",
+    "translation": "teniente (Lt.)",
+    "bilingual": "(sust.) teniente (Lt.)"
   },
   "luck": {
     "token": "luck",
@@ -21992,7 +22800,15 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈluː.nɚ/",
-    "monolingual": "Of, determined by, or relating to the moon."
+    "monolingual": "Of, determined by, or relating to the moon.",
+    "translation": "lunar",
+    "bilingual": "(adj.) lunar"
+  },
+  "ma": {
+    "token": "ma",
+    "type": "word",
+    "translation": "mamá",
+    "bilingual": "(sust.) mamá"
   },
   "machine": {
     "token": "machine",
@@ -22014,13 +22830,20 @@
     "phonetic": "/məˈʃiː.nɚ.i/",
     "monolingual": "Machines collectively, or the components of a machine."
   },
+  "madam": {
+    "token": "madam",
+    "type": "word",
+    "translation": "señora",
+    "bilingual": "(sust.) señora"
+  },
   "made": {
     "token": "made",
     "type": "word",
     "level": "A1",
     "phonetic": "/meɪd/",
-    "bilingual": "(sust.) .",
-    "monolingual": "A grub or maggot."
+    "bilingual": "(verbo) hecho, hizo (pasado de make)",
+    "monolingual": "A grub or maggot.",
+    "translation": "hecho, hizo (pasado de make)"
   },
   "magic": {
     "token": "magic",
@@ -22047,7 +22870,9 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/ˈmæɡ.mə/",
-    "monolingual": "Hot fluid material below the earth's crust."
+    "monolingual": "Hot fluid material below the earth's crust.",
+    "translation": "magma",
+    "bilingual": "(sust.) magma"
   },
   "magnetic": {
     "token": "magnetic",
@@ -22128,6 +22953,12 @@
     "translation": "mantenimiento",
     "phonetic": "/ˈmeɪn.tən.əns/",
     "monolingual": "The process of keeping something in good condition."
+  },
+  "majesty": {
+    "token": "majesty",
+    "type": "word",
+    "translation": "majestad",
+    "bilingual": "(sust.) majestad"
   },
   "major": {
     "token": "major",
@@ -22238,7 +23069,15 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈmæl.wer/",
-    "monolingual": "Software designed to damage a computer or network."
+    "monolingual": "Software designed to damage a computer or network.",
+    "translation": "malware",
+    "bilingual": "(sust.) malware"
+  },
+  "mama": {
+    "token": "mama",
+    "type": "word",
+    "translation": "mamá",
+    "bilingual": "(sust.) mamá"
   },
   "mammal": {
     "token": "mammal",
@@ -22386,6 +23225,12 @@
     "phonetic": "/ˈmɑːr.dʒɪn/",
     "monolingual": "An empty space at the side of a page, or an amount in excess."
   },
+  "maria": {
+    "token": "maria",
+    "type": "word",
+    "translation": "María (nombre)",
+    "bilingual": "(sust.) María (nombre)"
+  },
   "mark": {
     "token": "mark",
     "type": "word",
@@ -22466,6 +23311,12 @@
       "Are you married or single?"
     ]
   },
+  "martin": {
+    "token": "martin",
+    "type": "word",
+    "translation": "Martin (nombre)",
+    "bilingual": "(sust.) Martin (nombre)"
+  },
   "marvel": {
     "token": "marvel",
     "type": "word",
@@ -22538,9 +23389,9 @@
     "token": "match",
     "type": "word",
     "level": "A2",
-    "translation": "partido",
+    "translation": "partido, coincidencia, cerilla; coincidir",
     "phonetic": "/mæt͡ʃ/",
-    "bilingual": "(sust.) partido",
+    "bilingual": "(sust./verbo) partido, coincidencia, cerilla; coincidir",
     "monolingual": "A competitive sporting event such as a boxing meet (commonly called a \"bout\"), a baseball game, or a cricket match.",
     "examples": [
       "My local team are playing in a match against their arch-rivals today."
@@ -22551,23 +23402,36 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/məˈtɪə.ɹi.əl/",
-    "bilingual": "(adj.) material",
+    "bilingual": "(sust./adj.) material",
     "monolingual": "Of, relating to, or consisting of matter, especially physical.",
     "examples": [
       "This compound has a number of interesting material properties."
-    ]
+    ],
+    "translation": "material"
+  },
+  "matt": {
+    "token": "matt",
+    "type": "word",
+    "translation": "Matt (nombre)",
+    "bilingual": "(sust.) Matt (nombre)"
   },
   "matter": {
     "token": "matter",
     "type": "word",
     "level": "A1",
-    "translation": "cuestión",
+    "translation": "asunto, importar",
     "phonetic": "/ˈmæt.ə/",
-    "bilingual": "(sust.) cuestión",
+    "bilingual": "(sust./verbo) asunto, importar",
     "monolingual": "Material; substance. Anything with mass and volume. Matter made up of normal particles, not antiparticles.",
     "examples": [
       "vegetable matter"
     ]
+  },
+  "max": {
+    "token": "max",
+    "type": "word",
+    "translation": "máximo, Max (nombre)",
+    "bilingual": "(sust./adj.) máximo, Max (nombre)"
   },
   "may": {
     "token": "may",
@@ -22627,9 +23491,9 @@
     "token": "mean",
     "type": "word",
     "level": "A1",
-    "translation": "media",
+    "translation": "significar, media, malo",
     "phonetic": "/miːn/",
-    "bilingual": "(verbo) media",
+    "bilingual": "(verbo/sust./adj.) significar, media, malo",
     "monolingual": "To intend. To intend, to plan (to do); to have as one's intention.",
     "examples": [
       "I didn't mean to knock your tooth out."
@@ -22709,11 +23573,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈmiː.di.ə/",
-    "bilingual": "(sust.) media",
+    "bilingual": "(sust.) medios de comunicación",
     "monolingual": "The middle layer of the wall of a blood vessel or lymph vessel which is composed of connective and muscular tissue.",
     "examples": [
       "The media have differed in their approaches to coverage of the scandal."
-    ]
+    ],
+    "translation": "medios de comunicación"
   },
   "mediate": {
     "token": "mediate",
@@ -22740,11 +23605,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈmɛdɪkl̩/",
-    "bilingual": "(adj.) medical",
+    "bilingual": "(adj.) médico",
     "monolingual": "Of or pertaining to the practice of medicine.",
     "examples": [
       "medical doctor; medical student"
-    ]
+    ],
+    "translation": "médico"
   },
   "medicate": {
     "token": "medicate",
@@ -22803,14 +23669,18 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈmeɡ.ə.baɪt/",
-    "monolingual": "A unit of computer memory equal to a million bytes."
+    "monolingual": "A unit of computer memory equal to a million bytes.",
+    "translation": "megabyte",
+    "bilingual": "(sust.) megabyte"
   },
   "melanoma": {
     "token": "melanoma",
     "type": "word",
     "level": "C1",
     "phonetic": "/ˌmel.əˈnoʊ.mə/",
-    "monolingual": "A skin tumor associated with skin cancer."
+    "monolingual": "A skin tumor associated with skin cancer.",
+    "translation": "melanoma",
+    "bilingual": "(sust.) melanoma"
   },
   "melody": {
     "token": "melody",
@@ -22866,7 +23736,8 @@
     "monolingual": "Worth remembering.",
     "examples": [
       "It was a memorable trip."
-    ]
+    ],
+    "translation": "memorable"
   },
   "memorandum": {
     "token": "memorandum",
@@ -22927,7 +23798,8 @@
     "monolingual": "Of or relating to the mind or specifically the total emotional and intellectual response of an individual to external reality. Occurring or experienced in the mind.",
     "examples": [
       "mental science"
-    ]
+    ],
+    "translation": "mental"
   },
   "mention": {
     "token": "mention",
@@ -23161,6 +24033,12 @@
     "phonetic": "/ˈmaɪ.ɡreɪt/",
     "monolingual": "To move from one region to another."
   },
+  "mike": {
+    "token": "mike",
+    "type": "word",
+    "translation": "Mike (nombre)",
+    "bilingual": "(sust.) Mike (nombre)"
+  },
   "miles": {
     "token": "miles",
     "type": "word",
@@ -23194,11 +24072,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈmɪlɪt(ə)ɹi/",
-    "bilingual": "(adj.) military",
+    "bilingual": "(adj./sust.) militar",
     "monolingual": "Characteristic of members of the armed forces.",
     "examples": [
       "She was dishonorably discharged from all military duties."
-    ]
+    ],
+    "translation": "militar"
   },
   "militia": {
     "token": "militia",
@@ -23245,11 +24124,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/maɪnd/",
-    "bilingual": "(sust.) .",
+    "bilingual": "(sust./verbo) mente, importar",
     "monolingual": "The capability for rational thought.",
     "examples": [
       "Despite advancing age, his mind was still as sharp as ever."
-    ]
+    ],
+    "translation": "mente, importar"
   },
   "mine": {
     "token": "mine",
@@ -23268,7 +24148,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈmɪn.ɚ.əl/",
-    "monolingual": "A solid inorganic substance with a characteristic chemical composition."
+    "monolingual": "A solid inorganic substance with a characteristic chemical composition.",
+    "translation": "mineral",
+    "bilingual": "(sust.) mineral"
   },
   "minister": {
     "token": "minister",
@@ -23428,6 +24310,12 @@
       "The morning mist lifted slowly."
     ]
   },
+  "mister": {
+    "token": "mister",
+    "type": "word",
+    "translation": "señor",
+    "bilingual": "(sust.) señor"
+  },
   "mitigate": {
     "token": "mitigate",
     "type": "word",
@@ -23451,6 +24339,18 @@
     "examples": [
       "Mix the eggs and flour."
     ]
+  },
+  "mm": {
+    "token": "mm",
+    "type": "word",
+    "translation": "mm (interj.)",
+    "bilingual": "(interj.) mm"
+  },
+  "mmm": {
+    "token": "mmm",
+    "type": "word",
+    "translation": "mmm (interj.)",
+    "bilingual": "(interj.) mmm"
   },
   "mob": {
     "token": "mob",
@@ -23553,7 +24453,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈmɒdʒ.ə.lɚ/",
-    "monolingual": "Consisting of separable interchangeable units."
+    "monolingual": "Consisting of separable interchangeable units.",
+    "translation": "modular",
+    "bilingual": "(adj.) modular"
   },
   "moisture": {
     "token": "moisture",
@@ -23590,6 +24492,12 @@
       "Wait a moment, while I lock the front door."
     ]
   },
+  "mommy": {
+    "token": "mommy",
+    "type": "word",
+    "translation": "mami, mamá",
+    "bilingual": "(sust.) mami, mamá"
+  },
   "monarchy": {
     "token": "monarchy",
     "type": "word",
@@ -23623,7 +24531,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈmɒn.ə.t̬ɚ/",
-    "monolingual": "A device used to observe data and processes."
+    "monolingual": "A device used to observe data and processes.",
+    "translation": "monitor, monitorear",
+    "bilingual": "(sust./verbo) monitor, monitorear"
   },
   "monograph": {
     "token": "monograph",
@@ -23703,11 +24613,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/ˈmɒr.əl/",
-    "bilingual": "(adj.) moral",
+    "bilingual": "(adj./sust.) moral",
     "monolingual": "Concerned with principles of right and wrong.",
     "examples": [
       "It is a moral question."
-    ]
+    ],
+    "translation": "moral"
   },
   "morale": {
     "token": "morale",
@@ -23810,11 +24721,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈmʌð.ə/",
-    "bilingual": "(sust.) mother",
+    "bilingual": "(sust.) madre",
     "monolingual": "A female parent, especially of a human; a female who parents a child (which she has given birth to, adopted, or fostered).",
     "examples": [
       "I am visiting my mother today."
-    ]
+    ],
+    "translation": "madre"
   },
   "motion": {
     "token": "motion",
@@ -23841,7 +24753,8 @@
     "monolingual": "A machine that converts energy into motion.",
     "examples": [
       "The motor needs repair."
-    ]
+    ],
+    "translation": "motor"
   },
   "mourning": {
     "token": "mourning",
@@ -23931,14 +24844,17 @@
     "token": "mr",
     "type": "word",
     "level": "A1",
-    "phonetic": "/mɛr/"
+    "phonetic": "/mɛr/",
+    "translation": "señor (Mr.)",
+    "bilingual": "(sust.) señor (Mr.)"
   },
   "mrs": {
     "token": "mrs",
     "type": "word",
     "level": "A2",
-    "translation": "Sra.",
-    "phonetic": "/mr̂ːs/"
+    "translation": "señora (Mrs.)",
+    "phonetic": "/mr̂ːs/",
+    "bilingual": "(sust.) señora (Mrs.)"
   },
   "much": {
     "token": "much",
@@ -23974,7 +24890,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌmʌl.tiˈkʌl.tʃɚ.əl/",
-    "monolingual": "Relating to or constituting several cultural groups."
+    "monolingual": "Relating to or constituting several cultural groups.",
+    "translation": "multicultural",
+    "bilingual": "(adj.) multicultural"
   },
   "multifaceted": {
     "token": "multifaceted",
@@ -23989,7 +24907,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌmʌl.tiˈmiː.di.ə/",
-    "monolingual": "Using more than one medium of expression."
+    "monolingual": "Using more than one medium of expression.",
+    "translation": "multimedia",
+    "bilingual": "(sust./adj.) multimedia"
   },
   "multinational": {
     "token": "multinational",
@@ -24016,7 +24936,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/mjuːˈnɪs.ə.pəl/",
-    "monolingual": "Relating to a city or town or its governing body."
+    "monolingual": "Relating to a city or town or its governing body.",
+    "translation": "municipal",
+    "bilingual": "(adj.) municipal"
   },
   "murder": {
     "token": "murder",
@@ -24077,7 +24999,9 @@
     "phonetic": "/maɪ/",
     "examples": [
       "I can't find my book."
-    ]
+    ],
+    "translation": "mi, mis",
+    "bilingual": "(det.) mi, mis"
   },
   "myself": {
     "token": "myself",
@@ -24102,6 +25026,12 @@
     "examples": [
       "The mystery remains unsolved."
     ]
+  },
+  "nah": {
+    "token": "nah",
+    "type": "word",
+    "translation": "no (coloq.)",
+    "bilingual": "(adv.) no (coloq.)"
   },
   "nail": {
     "token": "nail",
@@ -24175,6 +25105,12 @@
     "translation": "narrativa",
     "phonetic": "/ˈnær.ə.t̬ɪv/",
     "monolingual": "A spoken or written account of connected events."
+  },
+  "narrator": {
+    "token": "narrator",
+    "type": "word",
+    "translation": "narrador",
+    "bilingual": "(sust.) narrador"
   },
   "narrow": {
     "token": "narrow",
@@ -24293,7 +25229,8 @@
     "monolingual": "Of warships.",
     "examples": [
       "Naval forces defended the coast."
-    ]
+    ],
+    "translation": "naval"
   },
   "navigate": {
     "token": "navigate",
@@ -24525,7 +25462,8 @@
     "monolingual": "Not supporting either side.",
     "examples": [
       "Switzerland is neutral."
-    ]
+    ],
+    "translation": "neutral"
   },
   "neutrality": {
     "token": "neutrality",
@@ -24601,6 +25539,12 @@
     "phonetic": "/niːʃ/",
     "monolingual": "A specialized segment of the market for a product or service."
   },
+  "nick": {
+    "token": "nick",
+    "type": "word",
+    "translation": "Nick (nombre)",
+    "bilingual": "(sust.) Nick (nombre)"
+  },
   "nicotine": {
     "token": "nicotine",
     "type": "word",
@@ -24645,6 +25589,12 @@
       "She had a terrible nightmare."
     ]
   },
+  "nights": {
+    "token": "nights",
+    "type": "word",
+    "translation": "noches",
+    "bilingual": "(sust.) noches"
+  },
   "nine": {
     "token": "nine",
     "type": "word",
@@ -24671,7 +25621,9 @@
     "phonetic": "/nəʊ/",
     "examples": [
       "no one"
-    ]
+    ],
+    "translation": "no",
+    "bilingual": "(adv.) no"
   },
   "noble": {
     "token": "noble",
@@ -24682,7 +25634,8 @@
     "monolingual": "Belonging to a class of high social standing.",
     "examples": [
       "She came from a noble family."
-    ]
+    ],
+    "translation": "noble"
   },
   "nobody": {
     "token": "nobody",
@@ -24733,7 +25686,9 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/ˈnɒm.ə.nəl/",
-    "monolingual": "Existing in name only; very small."
+    "monolingual": "Existing in name only; very small.",
+    "translation": "nominal",
+    "bilingual": "(adj.) nominal"
   },
   "nominate": {
     "token": "nominate",
@@ -24782,6 +25737,12 @@
       "Stop talking nonsense."
     ]
   },
+  "nope": {
+    "token": "nope",
+    "type": "word",
+    "translation": "no (coloq.)",
+    "bilingual": "(adv.) no (coloq.)"
+  },
   "norm": {
     "token": "norm",
     "type": "word",
@@ -24799,7 +25760,8 @@
     "monolingual": "According to norms or rules or to a regular pattern.",
     "examples": [
       "Organize the data into third normal form."
-    ]
+    ],
+    "translation": "normal"
   },
   "normative": {
     "token": "normative",
@@ -24852,7 +25814,8 @@
     "monolingual": "Worthy of attention.",
     "examples": [
       "She is a notable scientist."
-    ]
+    ],
+    "translation": "notable"
   },
   "notary": {
     "token": "notary",
@@ -24887,9 +25850,9 @@
     "token": "nothing",
     "type": "word",
     "level": "A1",
-    "translation": "nda",
+    "translation": "nada",
     "phonetic": "/ˈnʌθɪŋ/",
-    "bilingual": "(pron.) nda",
+    "bilingual": "(pron.) nada",
     "monolingual": "Not any thing; no thing.",
     "examples": [
       "Don't just say nothing. Tell me what's going on."
@@ -24975,7 +25938,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈnuː.kli.ɚ/",
-    "monolingual": "Relating to the nucleus of an atom."
+    "monolingual": "Relating to the nucleus of an atom.",
+    "translation": "nuclear",
+    "bilingual": "(adj.) nuclear"
   },
   "nude": {
     "token": "nude",
@@ -25041,6 +26006,12 @@
     "phonetic": "/nuːˈtrɪʃ.ən/",
     "monolingual": "The process of providing or obtaining food."
   },
+  "nuts": {
+    "token": "nuts",
+    "type": "word",
+    "translation": "nueces, loco (coloq.)",
+    "bilingual": "(sust./adj.) nueces, loco (coloq.)"
+  },
   "o": {
     "token": "o",
     "type": "word",
@@ -25049,14 +26020,18 @@
     "monolingual": "The fifteenth letter of the basic modern Latin alphabet.",
     "examples": [
       "See º."
-    ]
+    ],
+    "translation": "o (letra)",
+    "bilingual": "(sust.) o (letra)"
   },
   "oasis": {
     "token": "oasis",
     "type": "word",
     "level": "B2",
     "phonetic": "/oʊˈeɪ.sɪs/",
-    "monolingual": "A fertile spot in a desert where water is found."
+    "monolingual": "A fertile spot in a desert where water is found.",
+    "translation": "oasis",
+    "bilingual": "(sust.) oasis"
   },
   "oath": {
     "token": "oath",
@@ -25335,18 +26310,18 @@
     "token": "officer",
     "type": "word",
     "level": "A2",
-    "translation": "Encargado",
+    "translation": "oficial, agente",
     "phonetic": "/ˈɒf.ɪ.sə/",
-    "bilingual": "(sust.) Encargado",
-    "monolingual": "One who has a position of authority in a hierarchical organization, especially in military, police or government organizations."
+    "bilingual": "(sust.) oficial, agente",
+    "monolingual": "A person holding a position of authority, especially in the police or military."
   },
   "officers": {
     "token": "officers",
     "type": "word",
     "level": "A2",
-    "translation": "la autoridad",
+    "translation": "oficiales, agentes",
     "phonetic": "/ˈɒf.ɪ.səz/",
-    "bilingual": "(sust.) la autoridad",
+    "bilingual": "(sust.) oficiales, agentes",
     "monolingual": "plural of officer"
   },
   "official": {
@@ -25377,24 +26352,31 @@
     "token": "oh",
     "type": "word",
     "level": "A1",
-    "translation": "oh.",
+    "translation": "oh",
     "phonetic": "/əʊ/",
-    "bilingual": "(interj.) oh.",
+    "bilingual": "(interj.) oh",
     "monolingual": "Expression of surprise.",
     "examples": [
       "Oh! I didn't see you there."
     ]
+  },
+  "ohh": {
+    "token": "ohh",
+    "type": "word",
+    "translation": "oh (interj.)",
+    "bilingual": "(interj.) oh"
   },
   "oil": {
     "token": "oil",
     "type": "word",
     "level": "A2",
     "phonetic": "/ɔɪl/",
-    "bilingual": "(sust.) -",
+    "bilingual": "(sust.) aceite, petróleo",
     "monolingual": "Liquid fat.",
     "examples": [
       "Oil is found in countries such as Saudi Arabia and is transported all over the world."
-    ]
+    ],
+    "translation": "aceite, petróleo"
   },
   "ointment": {
     "token": "ointment",
@@ -25566,6 +26548,12 @@
     "examples": [
       "The onset of winter brought snow."
     ]
+  },
+  "ooh": {
+    "token": "ooh",
+    "type": "word",
+    "translation": "oh, ooh (interj.)",
+    "bilingual": "(interj.) oh, ooh"
   },
   "opacity": {
     "token": "opacity",
@@ -25767,14 +26755,18 @@
     "phonetic": "/ə(ɹ)/",
     "examples": [
       "You may stay or go."
-    ]
+    ],
+    "translation": "o, u",
+    "bilingual": "(conj.) o, u"
   },
   "oral": {
     "token": "oral",
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈɔːr.əl/",
-    "monolingual": "Spoken rather than written, or relating to the mouth."
+    "monolingual": "Spoken rather than written, or relating to the mouth.",
+    "translation": "oral",
+    "bilingual": "(adj.) oral"
   },
   "orbit": {
     "token": "orbit",
@@ -25865,11 +26857,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/əˈɹɪd͡ʒ.ɪ.nəl/",
-    "bilingual": "(adj.) original",
+    "bilingual": "(adj./sust.) original",
     "monolingual": "Relating to the origin or beginning; preceding all others.",
     "examples": [
       "the original state of mankind; the original laws of a country; the original inventor of a process"
-    ]
+    ],
+    "translation": "original"
   },
   "ornament": {
     "token": "ornament",
@@ -25924,11 +26917,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈʌð.əˌwaɪz/",
-    "bilingual": "(adv.) o",
+    "bilingual": "(adv.) de lo contrario, si no",
     "monolingual": "Differently, in another way.",
     "examples": [
       "You may have a point, but I think otherwise."
-    ]
+    ],
+    "translation": "de lo contrario, si no"
   },
   "our": {
     "token": "our",
@@ -25947,11 +26941,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈäʊ̯t/",
-    "bilingual": "(adv.) .",
+    "bilingual": "(adv.) fuera, afuera",
     "monolingual": "Away from the inside or centre.",
     "examples": [
       "The magician tapped the hat, and a rabbit jumped out."
-    ]
+    ],
+    "translation": "fuera, afuera"
   },
   "outgoings": {
     "token": "outgoings",
@@ -26024,6 +27019,12 @@
     "translation": "subcontratación",
     "phonetic": "/ˈaʊtˌsɔːrs.ɪŋ/",
     "monolingual": "The practice of obtaining services from outside suppliers."
+  },
+  "outta": {
+    "token": "outta",
+    "type": "word",
+    "translation": "fuera de (coloq. de out of)",
+    "bilingual": "(prep.) fuera de (coloq. de out of)"
   },
   "over": {
     "token": "over",
@@ -26149,6 +27150,12 @@
       "She was overwhelmed by grief."
     ]
   },
+  "ow": {
+    "token": "ow",
+    "type": "word",
+    "translation": "¡ay! (interj.)",
+    "bilingual": "(interj.) ¡ay!"
+  },
   "owe": {
     "token": "owe",
     "type": "word",
@@ -26160,6 +27167,12 @@
     "examples": [
       "I owe you twenty dollars."
     ]
+  },
+  "own": {
+    "token": "own",
+    "type": "word",
+    "translation": "propio, poseer",
+    "bilingual": "(adj./verbo) propio, poseer"
   },
   "owner": {
     "token": "owner",
@@ -26197,7 +27210,9 @@
     "monolingual": "The sixteenth letter of the basic modern Latin alphabet.",
     "examples": [
       "The bathroom smells like p."
-    ]
+    ],
+    "translation": "p (letra)",
+    "bilingual": "(sust.) p (letra)"
   },
   "pack": {
     "token": "pack",
@@ -26267,6 +27282,12 @@
       "The greatest difficulty lies in treating patients with chronic pain."
     ]
   },
+  "pal": {
+    "token": "pal",
+    "type": "word",
+    "translation": "amigo, compadre (coloq.)",
+    "bilingual": "(sust.) amigo, compadre (coloq.)"
+  },
   "pale": {
     "token": "pale",
     "type": "word",
@@ -26302,6 +27323,12 @@
     "examples": [
       "Don't panic!"
     ]
+  },
+  "papa": {
+    "token": "papa",
+    "type": "word",
+    "translation": "papá",
+    "bilingual": "(sust.) papá"
   },
   "paper": {
     "token": "paper",
@@ -26398,6 +27425,12 @@
     "translation": "parásito",
     "phonetic": "/ˈper.ə.saɪt/",
     "monolingual": "An organism living on or in another organism."
+  },
+  "pardon": {
+    "token": "pardon",
+    "type": "word",
+    "translation": "perdón, indulto",
+    "bilingual": "(sust./verbo) perdón, indulto"
   },
   "parents": {
     "token": "parents",
@@ -26606,11 +27639,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/pɑːst/",
-    "bilingual": "(sust.) past",
+    "bilingual": "(sust./prep.) pasado, más allá de",
     "monolingual": "The period of time that has already happened, in contrast to the present and the future.",
     "examples": [
       "a book about a time machine that can transport people back into the past"
-    ]
+    ],
+    "translation": "pasado, más allá de"
   },
   "pasture": {
     "token": "pasture",
@@ -26787,7 +27821,9 @@
     "monolingual": "A state of tranquility, quiet, and harmony. For instance, a state free from civil disturbance.",
     "examples": [
       "Our lounge strives to maintain an environment of peace for the comfort of our customers."
-    ]
+    ],
+    "translation": "paz",
+    "bilingual": "(sust.) paz"
   },
   "peak": {
     "token": "peak",
@@ -26818,11 +27854,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/pɪˈkjuː.li.ər/",
-    "bilingual": "(adj.) peculiar",
+    "bilingual": "(adj.) peculiar, raro",
     "monolingual": "Different from the usual or normal.",
     "examples": [
       "That's a peculiar habit."
-    ]
+    ],
+    "translation": "peculiar, raro"
   },
   "pedestrian": {
     "token": "pedestrian",
@@ -26873,7 +27910,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈpel.ət/",
-    "monolingual": "A small, rounded, compressed mass."
+    "monolingual": "A small, rounded, compressed mass.",
+    "translation": "píldora, perdigón",
+    "bilingual": "(sust.) píldora, perdigón"
   },
   "penalty": {
     "token": "penalty",
@@ -26939,11 +27978,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/pəˈsɛnt/",
-    "bilingual": "(adv.) percent",
+    "bilingual": "(sust.) por ciento",
     "monolingual": "For every hundred (used with preceding numeral to form a noun phrase expressing a proportion).",
     "examples": [
       "only a small percent attain the top ranks"
-    ]
+    ],
+    "translation": "por ciento"
   },
   "percentile": {
     "token": "percentile",
@@ -27134,7 +28174,8 @@
     "monolingual": "Pertaining to persons (human beings as opposed to things or animals).",
     "examples": [
       "personal values; personal desire"
-    ]
+    ],
+    "translation": "personal"
   },
   "persuade": {
     "token": "persuade",
@@ -27350,9 +28391,9 @@
     "token": "pick",
     "type": "word",
     "level": "A2",
-    "translation": "recoger",
+    "translation": "recoger, elegir, pico",
     "phonetic": "/pɪk/",
-    "bilingual": "(sust.) recoger",
+    "bilingual": "(verbo/sust.) recoger, elegir, pico",
     "monolingual": "A tool used for digging; a pickaxe.",
     "examples": [
       "so many picks to an inch"
@@ -27552,9 +28593,9 @@
     "token": "plan",
     "type": "word",
     "level": "A2",
-    "translation": "planta.",
+    "translation": "plan, planear",
     "phonetic": "/plæn/",
-    "bilingual": "(sust.) planta.",
+    "bilingual": "(sust./verbo) plan, planear",
     "monolingual": "A drawing showing technical details of a building, machine, etc., with unwanted details omitted, and often using symbols rather than detailed drawing to represent doors, valves, etc.",
     "examples": [
       "The plans for many important buildings were once publicly available."
@@ -27598,7 +28639,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈplæz.mə/",
-    "monolingual": "The colorless fluid part of blood."
+    "monolingual": "The colorless fluid part of blood.",
+    "translation": "plasma",
+    "bilingual": "(sust.) plasma"
   },
   "plate": {
     "token": "plate",
@@ -27617,11 +28660,12 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/ˈplɔː.zɪ.bl̩/",
-    "bilingual": "(adj.) plausible",
+    "bilingual": "(adj.) plausible, creíble",
     "monolingual": "Seeming reasonable or probable.",
     "examples": [
       "His story was plausible."
-    ]
+    ],
+    "translation": "plausible, creíble"
   },
   "play": {
     "token": "play",
@@ -27843,9 +28887,9 @@
     "token": "point",
     "type": "word",
     "level": "A1",
-    "translation": "de engrasado",
+    "translation": "punto, señalar",
     "phonetic": "/pɔɪnt/",
-    "bilingual": "(sust.) de engrasado",
+    "bilingual": "(sust./verbo) punto, señalar",
     "monolingual": "A small dot or mark. Something tiny, as a pinprick; a very small mark.",
     "examples": [
       "The stars showed as tiny points of yellow light."
@@ -27957,11 +29001,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈpɒl.ɪ.tɪks/",
-    "bilingual": "(sust.) .",
+    "bilingual": "(sust.) política",
     "monolingual": "A methodology and activities associated with the interpersonal aspects of running a government, an organization, or a movement.",
     "examples": [
       "local politics"
-    ]
+    ],
+    "translation": "política"
   },
   "poll": {
     "token": "poll",
@@ -28018,7 +29063,9 @@
     "phonetic": "/pɒp/",
     "examples": [
       "Listen to the pop of a champagne cork."
-    ]
+    ],
+    "translation": "pop, estallido",
+    "bilingual": "(sust./adj.) pop, estallido"
   },
   "pope": {
     "token": "pope",
@@ -28041,7 +29088,8 @@
     "monolingual": "Common among the general public; generally accepted.",
     "examples": [
       "He is a popular singer."
-    ]
+    ],
+    "translation": "popular"
   },
   "population": {
     "token": "population",
@@ -28237,11 +29285,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈpaʊ̯ə̯/",
-    "bilingual": "(sust.) .",
+    "bilingual": "(sust.) poder, energía",
     "monolingual": "The ability to do or undergo something.",
     "examples": [
       "He has lost the power to speak."
-    ]
+    ],
+    "translation": "poder, energía"
   },
   "power of attorney": {
     "token": "power of attorney",
@@ -28687,11 +29736,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈpɹaɪ̯s/",
-    "bilingual": "(sust.) price",
+    "bilingual": "(sust.) precio",
     "monolingual": "The cost required to gain possession of something.",
     "examples": [
       "I paid a high price for my folly."
-    ]
+    ],
+    "translation": "precio"
   },
   "prices": {
     "token": "prices",
@@ -28731,7 +29781,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈpraɪ.meɪt/",
-    "monolingual": "A mammal of an order including monkeys, apes, and humans."
+    "monolingual": "A mammal of an order including monkeys, apes, and humans.",
+    "translation": "primate",
+    "bilingual": "(sust.) primate"
   },
   "prime": {
     "token": "prime",
@@ -28762,11 +29814,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/ˈprɪn.sə.pəl/",
-    "bilingual": "(adj.) principal",
+    "bilingual": "(adj./sust.) principal, director",
     "monolingual": "First in order of importance.",
     "examples": [
       "The principal reason for failure."
-    ]
+    ],
+    "translation": "principal, director"
   },
   "principle": {
     "token": "principle",
@@ -28843,7 +29896,9 @@
     "phonetic": "/pɹəʊ/",
     "examples": [
       "What are the pros and cons of buying a car?"
-    ]
+    ],
+    "translation": "profesional, a favor",
+    "bilingual": "(sust./adj.) profesional, a favor"
   },
   "probably": {
     "token": "probably",
@@ -29162,6 +30217,12 @@
     "phonetic": "/ˈprɒm.ɪ.nənt/",
     "monolingual": "Important; famous."
   },
+  "promise": {
+    "token": "promise",
+    "type": "word",
+    "translation": "promesa, prometer",
+    "bilingual": "(sust./verbo) promesa, prometer"
+  },
   "promote": {
     "token": "promote",
     "type": "word",
@@ -29203,7 +30264,8 @@
     "monolingual": "Information used to promote a political cause.",
     "examples": [
       "The regime used propaganda."
-    ]
+    ],
+    "translation": "propaganda"
   },
   "proper": {
     "token": "proper",
@@ -29506,6 +30568,17 @@
     "bilingual": "(verbo) publicado",
     "monolingual": "simple past and past participle of publish"
   },
+  "pull": {
+    "token": "pull",
+    "type": "word",
+    "translation": "tirar, atraer",
+    "bilingual": "(verbo/sust.) tirar, atraer, tirón",
+    "monolingual": "To exert force on something to move it toward oneself.",
+    "examples": [
+      "Pull the door open."
+    ],
+    "phonetic": "/pʊl/"
+  },
   "pump": {
     "token": "pump",
     "type": "word",
@@ -29610,15 +30683,27 @@
       "The police are in hot pursuit."
     ]
   },
+  "push": {
+    "token": "push",
+    "type": "word",
+    "translation": "empujar, empujón",
+    "bilingual": "(verbo/sust.) empujar, empujón",
+    "monolingual": "To press against something to move it away from oneself.",
+    "examples": [
+      "Push the button."
+    ],
+    "phonetic": "/pʊʃ/"
+  },
   "put": {
     "token": "put",
     "type": "word",
     "level": "A1",
-    "translation": "genere  desafíos  a  mis  mayores",
+    "translation": "poner, colocar",
     "phonetic": "/pʊt/",
     "examples": [
       "She put her books on the table."
-    ]
+    ],
+    "bilingual": "(verbo) poner, colocar"
   },
   "putting": {
     "token": "putting",
@@ -29879,7 +30964,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈreɪ.dɑːr/",
-    "monolingual": "A system using radio waves to detect objects."
+    "monolingual": "A system using radio waves to detect objects.",
+    "translation": "radar",
+    "bilingual": "(sust.) radar"
   },
   "radiation": {
     "token": "radiation",
@@ -29898,7 +30985,8 @@
     "monolingual": "The technology that allows for the transmission of sound or other signals by modulation of electromagnetic waves.",
     "examples": [
       "send a message by radio"
-    ]
+    ],
+    "translation": "radio"
   },
   "radioactivity": {
     "token": "radioactivity",
@@ -29976,7 +31064,9 @@
     "token": "ran",
     "type": "word",
     "level": "A2",
-    "phonetic": "/ɹæn/"
+    "phonetic": "/ɹæn/",
+    "translation": "corrió (pasado de run)",
+    "bilingual": "(verbo) corrió (pasado de run)"
   },
   "random": {
     "token": "random",
@@ -29995,18 +31085,21 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈɹeɪnd͡ʒ/",
-    "bilingual": "(sust.) -",
+    "bilingual": "(sust.) rango, gama, cordillera",
     "monolingual": "A line or series of mountains, buildings, etc.",
     "examples": [
       "We sell a wide range of cars."
-    ]
+    ],
+    "translation": "rango, gama, cordillera"
   },
   "ransomware": {
     "token": "ransomware",
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈræn.səm.wer/",
-    "monolingual": "Malicious software that demands payment to unlock data."
+    "monolingual": "Malicious software that demands payment to unlock data.",
+    "translation": "ransomware",
+    "bilingual": "(sust.) ransomware"
   },
   "rapid": {
     "token": "rapid",
@@ -30118,7 +31211,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/riˈæk.tɚ/",
-    "monolingual": "An apparatus or structure in which fission is initiated."
+    "monolingual": "An apparatus or structure in which fission is initiated.",
+    "translation": "reactor",
+    "bilingual": "(sust.) reactor"
   },
   "read": {
     "token": "read",
@@ -30161,11 +31256,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈɹiːəl/",
-    "bilingual": "(adj.) real",
+    "bilingual": "(adj.) real, verdadero",
     "monolingual": "True, genuine, not merely nominal or apparent.",
     "examples": [
       "City hall has its place, but this pub is the real heart of the town."
-    ]
+    ],
+    "translation": "real, verdadero"
   },
   "real estate": {
     "token": "real estate",
@@ -30679,7 +31775,8 @@
     "monolingual": "Bound by religious rule; belonging to a monastic or religious order (often as opposed to secular).",
     "examples": [
       "regular clergy, in distinction from the secular clergy"
-    ]
+    ],
+    "translation": "regular"
   },
   "regulation": {
     "token": "regulation",
@@ -31834,16 +32931,17 @@
     "monolingual": "A gun with a long barrel.",
     "examples": [
       "He carried a hunting rifle."
-    ]
+    ],
+    "translation": "rifle"
   },
   "right": {
     "token": "right",
     "type": "word",
     "level": "A1",
-    "translation": "derecha",
+    "translation": "correcto, bien, derecha",
     "phonetic": "/ˈɹaɪt/",
-    "bilingual": "(adj.) derecha",
-    "monolingual": "Designating the side of the body which is positioned to the east if one is facing north, the side on which the heart is not located in most humans. This arrow points to the reader's right: →",
+    "bilingual": "(adj./adv./sust.) correcto, bien, derecha",
+    "monolingual": "Correct or true; the right-hand side; a legal or moral entitlement.",
     "examples": [
       "After the accident, her right leg was slightly shorter than her left."
     ]
@@ -31876,6 +32974,18 @@
     "translation": "riguroso",
     "phonetic": "/ˈrɪɡ.ɚ.əs/",
     "monolingual": "Extremely thorough, exhaustive, or accurate."
+  },
+  "ring": {
+    "token": "ring",
+    "type": "word",
+    "translation": "anillo · llamada, llamar",
+    "bilingual": "(sust./verbo) anillo, sortija, llamada; llamar (por teléfono)",
+    "monolingual": "A circular band worn on a finger; a phone call; to make a phone call.",
+    "examples": [
+      "Give me a ring tonight.",
+      "She wore a gold ring."
+    ],
+    "phonetic": "/rɪŋ/"
   },
   "rinse": {
     "token": "rinse",
@@ -31946,7 +33056,8 @@
     "monolingual": "A person competing with another.",
     "examples": [
       "She is my biggest rival."
-    ]
+    ],
+    "translation": "rival"
   },
   "river": {
     "token": "river",
@@ -32275,6 +33386,12 @@
       "The rain ruined our picnic."
     ]
   },
+  "ruined": {
+    "token": "ruined",
+    "type": "word",
+    "translation": "arruinado, arruinó",
+    "bilingual": "(verbo/adj.) arruinado, arruinó"
+  },
   "rule": {
     "token": "rule",
     "type": "word",
@@ -32321,7 +33438,8 @@
     "monolingual": "An unverified piece of information.",
     "examples": [
       "I heard a rumor."
-    ]
+    ],
+    "translation": "rumor"
   },
   "run": {
     "token": "run",
@@ -32366,7 +33484,14 @@
     "monolingual": "In or of the countryside.",
     "examples": [
       "She lives in a rural area."
-    ]
+    ],
+    "translation": "rural"
+  },
+  "russian": {
+    "token": "russian",
+    "type": "word",
+    "translation": "ruso, rusa",
+    "bilingual": "(adj./sust.) ruso, rusa"
   },
   "rust": {
     "token": "rust",
@@ -32467,11 +33592,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/sɛd/",
-    "bilingual": "(verbo) .",
+    "bilingual": "(verbo) dicho, dijo (pasado de say)",
     "monolingual": "simple past and past participle of say",
     "examples": [
       "It´s said to be a good roadhouse."
-    ]
+    ],
+    "translation": "dicho, dijo (pasado de say)"
   },
   "sail": {
     "token": "sail",
@@ -32541,6 +33667,12 @@
     "phonetic": "/səˈlɪn.ə.t̬i/",
     "monolingual": "The amount of salt dissolved in water."
   },
+  "sam": {
+    "token": "sam",
+    "type": "word",
+    "translation": "Sam (nombre)",
+    "bilingual": "(sust.) Sam (nombre)"
+  },
   "same": {
     "token": "same",
     "type": "word",
@@ -32569,7 +33701,9 @@
     "token": "san",
     "type": "word",
     "level": "A2",
-    "phonetic": "/ˈsæn/"
+    "phonetic": "/ˈsæn/",
+    "translation": "san (santo)",
+    "bilingual": "(sust.) san (santo)"
   },
   "sanction": {
     "token": "sanction",
@@ -32594,6 +33728,12 @@
     "examples": [
       "The kids played in the sand."
     ]
+  },
+  "santa": {
+    "token": "santa",
+    "type": "word",
+    "translation": "Papá Noel, Santa",
+    "bilingual": "(sust.) Papá Noel, Santa"
   },
   "satellite": {
     "token": "satellite",
@@ -32785,6 +33925,12 @@
       "You scared me!"
     ]
   },
+  "scared": {
+    "token": "scared",
+    "type": "word",
+    "translation": "asustado, con miedo",
+    "bilingual": "(adj.) asustado, con miedo"
+  },
   "scatter": {
     "token": "scatter",
     "type": "word",
@@ -32918,9 +34064,9 @@
     "token": "science",
     "type": "word",
     "level": "A2",
-    "translation": "la ciencia",
+    "translation": "ciencia",
     "phonetic": "/ˈsaɪ.əns/",
-    "bilingual": "(sust.) la ciencia",
+    "bilingual": "(sust.) ciencia",
     "monolingual": "A particular discipline or branch of knowledge that is natural, measurable or consisting of systematic principles rather than intuition or technical skill.",
     "examples": [
       "Of course in my opinion Social Studies is more of a science than an art."
@@ -32939,11 +34085,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/skɔː/",
-    "bilingual": "(sust.) score",
+    "bilingual": "(sust./verbo) puntuación, marcar",
     "monolingual": "The total number of goals, points, runs, etc. earned by a participant in a game.",
     "examples": [
       "The player with the highest score is the winner."
-    ]
+    ],
+    "translation": "puntuación, marcar"
   },
   "scout": {
     "token": "scout",
@@ -32980,6 +34127,18 @@
     "examples": [
       "She screamed for help."
     ]
+  },
+  "screaming": {
+    "token": "screaming",
+    "type": "word",
+    "translation": "gritando, chillando",
+    "bilingual": "(verbo) gritando, chillando"
+  },
+  "screams": {
+    "token": "screams",
+    "type": "word",
+    "translation": "gritos, grita",
+    "bilingual": "(sust./verbo) gritos, grita"
   },
   "screen": {
     "token": "screen",
@@ -33159,7 +34318,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈsek.tɚ/",
-    "monolingual": "A part of an economy distinguished by a shared activity type."
+    "monolingual": "A part of an economy distinguished by a shared activity type.",
+    "translation": "sector",
+    "bilingual": "(sust.) sector"
   },
   "secure": {
     "token": "secure",
@@ -33413,11 +34574,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈsinjɚ/",
-    "bilingual": "(adj.) senior",
+    "bilingual": "(adj.) mayor, senior",
     "monolingual": "Older.",
     "examples": [
       "senior citizen"
-    ]
+    ],
+    "translation": "mayor, senior"
   },
   "sense": {
     "token": "sense",
@@ -33460,7 +34622,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈsen.sɚ/",
-    "monolingual": "A device that detects events or changes in its environment."
+    "monolingual": "A device that detects events or changes in its environment.",
+    "translation": "sensor",
+    "bilingual": "(sust.) sensor"
   },
   "sent": {
     "token": "sent",
@@ -33514,6 +34678,12 @@
     "translation": "secuestrar",
     "phonetic": "/sɪˈkwes.tɚ/",
     "monolingual": "To isolate or hide away, especially a jury."
+  },
+  "sergeant": {
+    "token": "sergeant",
+    "type": "word",
+    "translation": "sargento",
+    "bilingual": "(sust.) sargento"
   },
   "series": {
     "token": "series",
@@ -33893,6 +35063,18 @@
       "They sought shelter from the rain."
     ]
   },
+  "sheriff": {
+    "token": "sheriff",
+    "type": "word",
+    "translation": "alguacil, sheriff",
+    "bilingual": "(sust.) alguacil, sheriff"
+  },
+  "shh": {
+    "token": "shh",
+    "type": "word",
+    "translation": "chist, shh (interj.)",
+    "bilingual": "(interj.) chist, shh"
+  },
   "shift": {
     "token": "shift",
     "type": "word",
@@ -33966,11 +35148,18 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/ʃɒk/",
-    "bilingual": "(sust.) shock",
+    "bilingual": "(sust.) choque, conmoción",
     "monolingual": "A sudden upsetting or surprising event.",
     "examples": [
       "The news was a shock."
-    ]
+    ],
+    "translation": "choque, conmoción"
+  },
+  "shoes": {
+    "token": "shoes",
+    "type": "word",
+    "translation": "zapatos",
+    "bilingual": "(sust.) zapatos"
   },
   "shoot": {
     "token": "shoot",
@@ -34071,6 +35260,12 @@
       "Don't shout."
     ]
   },
+  "shouting": {
+    "token": "shouting",
+    "type": "word",
+    "translation": "gritando",
+    "bilingual": "(verbo) gritando"
+  },
   "shovel": {
     "token": "shovel",
     "type": "word",
@@ -34164,6 +35359,12 @@
       "He just shrugged."
     ]
   },
+  "shut": {
+    "token": "shut",
+    "type": "word",
+    "translation": "cerrar, cerrado",
+    "bilingual": "(verbo/adj.) cerrar, cerrado"
+  },
   "sick": {
     "token": "sick",
     "type": "word",
@@ -34184,7 +35385,9 @@
     "monolingual": "A bounding straight edge of a two-dimensional shape.",
     "examples": [
       "A square has four sides."
-    ]
+    ],
+    "translation": "lado",
+    "bilingual": "(sust.) lado"
   },
   "siege": {
     "token": "siege",
@@ -34209,6 +35412,12 @@
     "examples": [
       "She sighed deeply."
     ]
+  },
+  "sighs": {
+    "token": "sighs",
+    "type": "word",
+    "translation": "suspiros, suspira",
+    "bilingual": "(sust./verbo) suspiros, suspira"
   },
   "sight": {
     "token": "sight",
@@ -34339,22 +35548,24 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈsɪm.ɪ.lə/",
-    "bilingual": "(adj.) similar",
+    "bilingual": "(adj.) similar, parecido",
     "monolingual": "Having traits or characteristics in common; alike, allied, comparable.",
     "examples": [
       "My new car is quite similar to my old one, except it has a bit more space in the back."
-    ]
+    ],
+    "translation": "similar, parecido"
   },
   "simple": {
     "token": "simple",
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈsɪm.pəl/",
-    "bilingual": "(adj.) simple",
+    "bilingual": "(adj.) simple, sencillo",
     "monolingual": "Uncomplicated; lacking complexity; taken by itself, with nothing added.",
     "examples": [
       "a simple ascidian"
-    ]
+    ],
+    "translation": "simple, sencillo"
   },
   "simply": {
     "token": "simply",
@@ -34481,7 +35692,9 @@
     "phonetic": "/sɪt/",
     "examples": [
       "After a long day of walking, it was good just to sit and relax."
-    ]
+    ],
+    "translation": "sentarse",
+    "bilingual": "(verbo) sentarse"
   },
   "site": {
     "token": "site",
@@ -34743,22 +35956,24 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/smɔl/",
-    "bilingual": "(adj.) -",
+    "bilingual": "(adj.) pequeño",
     "monolingual": "Not large or big; insignificant; few in number.",
     "examples": [
       "A small serving of ice cream."
-    ]
+    ],
+    "translation": "pequeño"
   },
   "smart": {
     "token": "smart",
     "type": "word",
     "level": "B1",
     "phonetic": "/smɑɹt/",
-    "bilingual": "(verbo) smart",
+    "bilingual": "(adj.) inteligente, elegante",
     "monolingual": "To hurt or sting.",
     "examples": [
       "After being hit with a pitch, the batter exclaimed \"Ouch, my arm smarts!\""
-    ]
+    ],
+    "translation": "inteligente, elegante"
   },
   "smartphone": {
     "token": "smartphone",
@@ -34844,7 +36059,9 @@
     "phonetic": "/səʊ/",
     "examples": [
       "I got an earlier train to work so I'd have plenty of time to prepare for the meeting."
-    ]
+    ],
+    "translation": "así, entonces, muy",
+    "bilingual": "(adv./conj.) así, entonces, muy"
   },
   "sob": {
     "token": "sob",
@@ -34867,7 +36084,8 @@
     "monolingual": "Being extroverted or outgoing.",
     "examples": [
       "James is a very social guy; he knows lots of people."
-    ]
+    ],
+    "translation": "social"
   },
   "society": {
     "token": "society",
@@ -34910,7 +36128,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈsɒf.twer/",
-    "monolingual": "The programs used by a computer."
+    "monolingual": "The programs used by a computer.",
+    "translation": "software",
+    "bilingual": "(sust.) software"
   },
   "soil": {
     "token": "soil",
@@ -34929,7 +36149,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈsoʊ.lɚ/",
-    "monolingual": "Relating to or determined by the sun."
+    "monolingual": "Relating to or determined by the sun.",
+    "translation": "solar",
+    "bilingual": "(adj.) solar"
   },
   "solar panel": {
     "token": "solar panel",
@@ -34947,6 +36169,12 @@
     "phonetic": "/səʊld/",
     "bilingual": "(verbo) vendió",
     "monolingual": "simple past and past participle of sell"
+  },
+  "soldiers": {
+    "token": "soldiers",
+    "type": "word",
+    "translation": "soldados",
+    "bilingual": "(sust.) soldados"
   },
   "sole": {
     "token": "sole",
@@ -35046,11 +36274,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/sʌm/",
-    "bilingual": "(pron.) .",
+    "bilingual": "(det./pron.) algo, algunos",
     "monolingual": "A certain number (multiple but not all).",
     "examples": [
       "Some enjoy spicy food, others prefer it milder."
-    ]
+    ],
+    "translation": "algo, algunos"
   },
   "somebody": {
     "token": "somebody",
@@ -35119,14 +36348,18 @@
     "phonetic": "/sʌn/",
     "examples": [
       "Before the birth of the man's child, he said: \"I want a son, not a daughter.\""
-    ]
+    ],
+    "translation": "hijo",
+    "bilingual": "(sust.) hijo"
   },
   "sonar": {
     "token": "sonar",
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈsoʊ.nɑːr/",
-    "monolingual": "A system for detecting objects using sound waves."
+    "monolingual": "A system for detecting objects using sound waves.",
+    "translation": "sonar",
+    "bilingual": "(sust.) sonar"
   },
   "song": {
     "token": "song",
@@ -35342,6 +36575,12 @@
     "examples": [
       "The span of his career."
     ]
+  },
+  "spanish": {
+    "token": "spanish",
+    "type": "word",
+    "translation": "español, española",
+    "bilingual": "(adj./sust.) español, española"
   },
   "spare": {
     "token": "spare",
@@ -35764,7 +37003,9 @@
     "token": "st",
     "type": "word",
     "level": "A2",
-    "phonetic": "/sɛt/"
+    "phonetic": "/sɛt/",
+    "translation": "san, santo (St.)",
+    "bilingual": "(sust.) san, santo (St.)"
   },
   "stable": {
     "token": "stable",
@@ -35891,11 +37132,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/stænd/",
-    "bilingual": "(verbo) .",
+    "bilingual": "(verbo/sust.) estar de pie, soportar, puesto",
     "monolingual": "To position or be positioned physically: To support oneself on the feet in an erect position.",
     "examples": [
       "Here I stand, wondering what to do next."
-    ]
+    ],
+    "translation": "estar de pie, soportar, puesto"
   },
   "standard": {
     "token": "standard",
@@ -36321,11 +37563,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/stɒk/",
-    "bilingual": "(sust.) stock",
+    "bilingual": "(sust.) existencias, acciones",
     "monolingual": "A store or supply. A store of goods ready for sale; inventory.",
     "examples": [
       "We have a stock of televisions on hand."
-    ]
+    ],
+    "translation": "existencias, acciones"
   },
   "stockbroker": {
     "token": "stockbroker",
@@ -36383,11 +37626,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/stɔː/",
-    "bilingual": "(sust.) Store",
+    "bilingual": "(sust./verbo) tienda, almacenar",
     "monolingual": "A place where items may be accumulated or routinely kept.",
     "examples": [
       "This building used to be a store for old tires."
-    ]
+    ],
+    "translation": "tienda, almacenar"
   },
   "stories": {
     "token": "stories",
@@ -37160,7 +38404,9 @@
     "monolingual": "Of excellent quality, superfine.",
     "examples": [
       "The party was super awesome."
-    ]
+    ],
+    "translation": "súper, genial",
+    "bilingual": "(adj.) súper, genial"
   },
   "supplement": {
     "token": "supplement",
@@ -37450,6 +38696,18 @@
       "a sweet apple"
     ]
   },
+  "sweetheart": {
+    "token": "sweetheart",
+    "type": "word",
+    "translation": "cariño, amor",
+    "bilingual": "(sust.) cariño, amor"
+  },
+  "sweetie": {
+    "token": "sweetie",
+    "type": "word",
+    "translation": "cariño, cielo",
+    "bilingual": "(sust.) cariño, cielo"
+  },
   "swift": {
     "token": "swift",
     "type": "word",
@@ -37716,9 +38974,9 @@
     "token": "talk",
     "type": "word",
     "level": "A1",
-    "translation": "charla",
+    "translation": "hablar, conversar, charla",
     "phonetic": "/tɔːk/",
-    "bilingual": "(verbo) charla",
+    "bilingual": "(verbo/sust.) hablar, conversar, charla",
     "monolingual": "To communicate, usually by means of speech.",
     "examples": [
       "Let's sit down and talk."
@@ -37750,7 +39008,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈtæn.dʒə.bəl/",
-    "monolingual": "Perceptible by touch; real and not imaginary."
+    "monolingual": "Perceptible by touch; real and not imaginary.",
+    "translation": "tangible",
+    "bilingual": "(adj.) tangible"
   },
   "tap": {
     "token": "tap",
@@ -37914,11 +39174,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/tɛkˈnɒl.ə.dʒi/",
-    "bilingual": "(sust.) technology",
+    "bilingual": "(sust.) tecnología",
     "monolingual": "The combined application of science and art in practical ways in industry, as for example in designing new machines.",
     "examples": [
       "Humankind relies on technology to keep average standard of living higher than it would otherwise be."
-    ]
+    ],
+    "translation": "tecnología"
   },
   "tectonic": {
     "token": "tectonic",
@@ -38101,7 +39362,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈter.ə.baɪt/",
-    "monolingual": "A unit of information equal to one trillion bytes."
+    "monolingual": "A unit of information equal to one trillion bytes.",
+    "translation": "terabyte",
+    "bilingual": "(sust.) terabyte"
   },
   "term": {
     "token": "term",
@@ -38120,11 +39383,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/ˈtɜːr.mɪ.nəl/",
-    "bilingual": "(sust.) terminal",
+    "bilingual": "(sust./adj.) terminal",
     "monolingual": "A departure and arrival building.",
     "examples": [
       "Meet me at the terminal."
-    ]
+    ],
+    "translation": "terminal"
   },
   "terms": {
     "token": "terms",
@@ -38160,7 +39424,8 @@
     "monolingual": "Extremely bad or serious.",
     "examples": [
       "What terrible news."
-    ]
+    ],
+    "translation": "terrible"
   },
   "terrific": {
     "token": "terrific",
@@ -38207,7 +39472,8 @@
     "monolingual": "Extreme fear.",
     "examples": [
       "He was paralyzed by terror."
-    ]
+    ],
+    "translation": "terror"
   },
   "terrorism": {
     "token": "terrorism",
@@ -38222,11 +39488,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/tɛst/",
-    "bilingual": "(sust.) -",
+    "bilingual": "(sust./verbo) prueba, examen, probar",
     "monolingual": "A challenge, trial. An examination, given often during the academic term. A session in which a product, piece of equipment, or system is examined under everyday or extreme conditions to evaluate its durability, etc. A standardised measure, consisting of one or more items.",
     "examples": [
       "aptitude test"
-    ]
+    ],
+    "translation": "prueba, examen, probar"
   },
   "testament": {
     "token": "testament",
@@ -38253,8 +39520,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈtɛk.səs/",
-    "bilingual": "(sust.) texas",
-    "monolingual": "The topmost cabin deck on a steamboat."
+    "bilingual": "(sust.) Texas",
+    "monolingual": "The topmost cabin deck on a steamboat.",
+    "translation": "Texas"
   },
   "text": {
     "token": "text",
@@ -38339,11 +39607,12 @@
     "token": "the",
     "type": "word",
     "level": "A1",
-    "translation": "el día",
+    "translation": "el, la, los, las",
     "phonetic": "/ðə/",
     "examples": [
       "I’m reading the book Mary reviewed. (Compare I’m reading a book Mary reviewed.)"
-    ]
+    ],
+    "bilingual": "(art.) el, la, los, las"
   },
   "theft": {
     "token": "theft",
@@ -38621,9 +39890,9 @@
     "token": "things",
     "type": "word",
     "level": "A1",
-    "translation": "las cosas",
+    "translation": "cosas",
     "phonetic": "/ˈθɪŋz/",
-    "bilingual": "(sust.) las cosas",
+    "bilingual": "(sust.) cosas",
     "monolingual": "plural of thing",
     "examples": [
       "Have you brought all your things with you?"
@@ -38721,6 +39990,12 @@
     "examples": [
       "The greatest weapon against stress is our ability to choose one thought over another."
     ]
+  },
+  "thoughts": {
+    "token": "thoughts",
+    "type": "word",
+    "translation": "pensamientos",
+    "bilingual": "(sust.) pensamientos"
   },
   "threat": {
     "token": "threat",
@@ -38967,11 +40242,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈtaɪ̯.təl/",
-    "bilingual": "(sust.) title",
+    "bilingual": "(sust.) título",
     "monolingual": "The name of a film, musical piece, painting, or other work of art.",
     "examples": [
       "I know the singer's name, but not the title of the song."
-    ]
+    ],
+    "translation": "título"
   },
   "to": {
     "token": "to",
@@ -38980,7 +40256,9 @@
     "phonetic": "/tuː/",
     "examples": [
       "I want to leave."
-    ]
+    ],
+    "translation": "a, hacia, para",
+    "bilingual": "(prep.) a, hacia, para"
   },
   "today": {
     "token": "today",
@@ -39022,7 +40300,9 @@
     "phonetic": "/tɒm/",
     "examples": [
       "Toms 90p a pound"
-    ]
+    ],
+    "translation": "Tom (nombre)",
+    "bilingual": "(sust.) Tom (nombre)"
   },
   "tomb": {
     "token": "tomb",
@@ -39151,11 +40431,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈtəʊ.tl̩/",
-    "bilingual": "(sust.) total",
+    "bilingual": "(adj./sust.) total",
     "monolingual": "An amount obtained by the addition of smaller amounts.",
     "examples": [
       "A total of £145 was raised by the bring-and-buy stall."
-    ]
+    ],
+    "translation": "total"
   },
   "totalitarian": {
     "token": "totalitarian",
@@ -39468,7 +40749,9 @@
     "type": "word",
     "level": "C1",
     "phonetic": "/trænˈzɪs.tɚ/",
-    "monolingual": "A semiconductor device used to amplify or switch electronic signals."
+    "monolingual": "A semiconductor device used to amplify or switch electronic signals.",
+    "translation": "transistor",
+    "bilingual": "(sust.) transistor"
   },
   "transit": {
     "token": "transit",
@@ -39692,7 +40975,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/traɪˈbjuː.nəl/",
-    "monolingual": "A body established to settle certain types of dispute."
+    "monolingual": "A body established to settle certain types of dispute.",
+    "translation": "tribunal",
+    "bilingual": "(sust.) tribunal"
   },
   "trick": {
     "token": "trick",
@@ -39768,7 +41053,8 @@
     "monolingual": "Of or relating to the tropics.",
     "examples": [
       "She loves tropical fruits."
-    ]
+    ],
+    "translation": "tropical"
   },
   "tropics": {
     "token": "tropics",
@@ -39886,7 +41172,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/tsuːˈnɑː.mi/",
-    "monolingual": "A long, high sea wave caused by an underwater earthquake."
+    "monolingual": "A long, high sea wave caused by an underwater earthquake.",
+    "translation": "tsunami",
+    "bilingual": "(sust.) tsunami"
   },
   "tube": {
     "token": "tube",
@@ -39905,7 +41193,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈtuː.mɚ/",
-    "monolingual": "A swelling caused by abnormal growth of tissue."
+    "monolingual": "A swelling caused by abnormal growth of tissue.",
+    "translation": "tumor",
+    "bilingual": "(sust.) tumor"
   },
   "tunnel": {
     "token": "tunnel",
@@ -39935,9 +41225,9 @@
     "token": "turn",
     "type": "word",
     "level": "A1",
-    "translation": "girar",
+    "translation": "girar, turno, convertir",
     "phonetic": "/tɜːn/",
-    "bilingual": "(verbo) girar",
+    "bilingual": "(verbo/sust.) girar, turno, convertir",
     "monolingual": "To make a non-linear physical movement. To move about an axis through itself.",
     "examples": [
       "the Earth turns"
@@ -39973,8 +41263,9 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/tiviː/",
-    "bilingual": "(sust.) D",
-    "monolingual": "Alternative form of TV."
+    "bilingual": "(sust.) tele, televisión",
+    "monolingual": "Alternative form of TV.",
+    "translation": "tele, televisión"
   },
   "twice": {
     "token": "twice",
@@ -40005,11 +41296,12 @@
     "type": "word",
     "level": "B1",
     "phonetic": "/ˈtwɪtə/",
-    "bilingual": "(sust.) Twitter",
+    "bilingual": "(sust.) Twitter, gorjeo",
     "monolingual": "The sound of a succession of chirps as uttered by birds.",
     "examples": [
       "I often listen to the twitter of the birds in the park."
-    ]
+    ],
+    "translation": "Twitter, gorjeo"
   },
   "two": {
     "token": "two",
@@ -40075,6 +41367,12 @@
       "They rose up against tyranny."
     ]
   },
+  "ugh": {
+    "token": "ugh",
+    "type": "word",
+    "translation": "uf, puaj (interj.)",
+    "bilingual": "(interj.) uf, puaj"
+  },
   "ugly": {
     "token": "ugly",
     "type": "word",
@@ -40087,11 +41385,19 @@
       "What an ugly hat."
     ]
   },
+  "uh": {
+    "token": "uh",
+    "type": "word",
+    "translation": "eh, uh (interj.)",
+    "bilingual": "(interj.) eh, uh"
+  },
   "uk": {
     "token": "uk",
     "type": "word",
     "level": "A2",
-    "phonetic": "/ʏk/"
+    "phonetic": "/ʏk/",
+    "translation": "Reino Unido (UK)",
+    "bilingual": "(sust.) Reino Unido (UK)"
   },
   "ultimate": {
     "token": "ultimate",
@@ -40120,6 +41426,12 @@
     "translation": "ultravioleta",
     "phonetic": "/ˌʌl.trəˈvaɪ.ə.lət/",
     "monolingual": "Of electromagnetic radiation having a wavelength just shorter than violet light."
+  },
+  "um": {
+    "token": "um",
+    "type": "word",
+    "translation": "eh, este (interj.)",
+    "bilingual": "(interj.) eh, este"
   },
   "umbrella": {
     "token": "umbrella",
@@ -40266,11 +41578,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈjuː.njən/",
-    "bilingual": "(sust.) union",
+    "bilingual": "(sust.) unión, sindicato",
     "monolingual": "The act of uniting or joining two or more things into one.",
     "examples": [
       "Actors have to be union to get work here."
-    ]
+    ],
+    "translation": "unión, sindicato"
   },
   "unique": {
     "token": "unique",
@@ -40441,11 +41754,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/əˈpɒn/",
-    "bilingual": "(prep.) a",
+    "bilingual": "(prep.) sobre, encima de",
     "monolingual": "A higher-register or more formal alternative to on in most, though not all, prepositional uses.",
     "examples": [
       "A vase of flowers stood upon the table. — The painting hangs upon the wall."
-    ]
+    ],
+    "translation": "sobre, encima de"
   },
   "upset": {
     "token": "upset",
@@ -40515,7 +41829,9 @@
     "monolingual": "Alternative form of μs.",
     "examples": [
       "Don't treat us like idiots."
-    ]
+    ],
+    "translation": "nosotros, nos",
+    "bilingual": "(pron.) nosotros, nos"
   },
   "use": {
     "token": "use",
@@ -40639,7 +41955,9 @@
     "monolingual": "The twenty-second letter of the basic modern Latin alphabet.",
     "examples": [
       "The impact was so strong, it bent the bar into a v."
-    ]
+    ],
+    "translation": "v (letra)",
+    "bilingual": "(sust.) v (letra)"
   },
   "vacant": {
     "token": "vacant",
@@ -40886,7 +42204,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈvɝː.bəl/",
-    "monolingual": "Relating to or in the form of words."
+    "monolingual": "Relating to or in the form of words.",
+    "translation": "verbal",
+    "bilingual": "(adj.) verbal"
   },
   "verdict": {
     "token": "verdict",
@@ -40981,7 +42301,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈviː.t̬oʊ/",
-    "monolingual": "A constitutional right to reject a decision."
+    "monolingual": "A constitutional right to reject a decision.",
+    "translation": "veto, vetar",
+    "bilingual": "(sust./verbo) veto, vetar"
   },
   "via": {
     "token": "via",
@@ -41000,7 +42322,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈvaɪ.ə.bəl/",
-    "monolingual": "Capable of working successfully; feasible."
+    "monolingual": "Capable of working successfully; feasible.",
+    "translation": "viable",
+    "bilingual": "(adj.) viable"
   },
   "vibrant": {
     "token": "vibrant",
@@ -41039,11 +42363,12 @@
     "type": "word",
     "level": "A1",
     "phonetic": "/ˈvɪd.i.əʊ/",
-    "bilingual": "(sust.) video",
+    "bilingual": "(sust.) vídeo, video",
     "monolingual": "Television, a television show, or a movie.",
     "examples": [
       "We made a video montage of Robbie for his fiftieth birthday."
-    ]
+    ],
+    "translation": "vídeo, video"
   },
   "view": {
     "token": "view",
@@ -41079,7 +42404,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˌvɪdʒ.əˈlæn.t̬i/",
-    "monolingual": "A member of a self-appointed group enforcing laws."
+    "monolingual": "A member of a self-appointed group enforcing laws.",
+    "translation": "vigilante",
+    "bilingual": "(sust.) vigilante"
   },
   "vigorous": {
     "token": "vigorous",
@@ -41130,7 +42457,9 @@
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈvɝː.tʃu.əl/",
-    "monolingual": "Not physically existing as such but made by software to appear to do so."
+    "monolingual": "Not physically existing as such but made by software to appear to do so.",
+    "translation": "virtual",
+    "bilingual": "(adj.) virtual"
   },
   "virtue": {
     "token": "virtue",
@@ -41153,14 +42482,17 @@
     "monolingual": "A submicroscopic infectious agent.",
     "examples": [
       "The flu virus spreads quickly."
-    ]
+    ],
+    "translation": "virus"
   },
   "visa": {
     "token": "visa",
     "type": "word",
     "level": "B2",
     "phonetic": "/ˈviː.zə/",
-    "monolingual": "A formal endorsement allowing the holder to enter a country."
+    "monolingual": "A formal endorsement allowing the holder to enter a country.",
+    "translation": "visado, visa",
+    "bilingual": "(sust.) visado, visa"
   },
   "viscous": {
     "token": "viscous",
@@ -41203,7 +42535,8 @@
     "monolingual": "Relating to seeing or sight.",
     "examples": [
       "Visual aids help learning."
-    ]
+    ],
+    "translation": "visual"
   },
   "vocabulary": {
     "token": "vocabulary",
@@ -41333,8 +42666,9 @@
     "token": "vs",
     "type": "word",
     "level": "B1",
-    "bilingual": "(prep.) vs",
-    "monolingual": "Alternative form of vs.."
+    "bilingual": "(prep.) contra (vs.)",
+    "monolingual": "Alternative form of vs..",
+    "translation": "contra (vs.)"
   },
   "w": {
     "token": "w",
@@ -41344,7 +42678,9 @@
     "monolingual": "The twenty-third letter of the basic modern Latin alphabet.",
     "examples": [
       "Specifically, on a vowel letter: an [u] off-glide (diphthong) or a protruded (as opposed to compressed) vowel, e.g. Swedish /yʷː/."
-    ]
+    ],
+    "translation": "w (letra)",
+    "bilingual": "(sust.) w (letra)"
   },
   "wage": {
     "token": "wage",
@@ -41386,10 +42722,10 @@
     "token": "wait",
     "type": "word",
     "level": "A1",
-    "translation": "camarero/camarera",
+    "translation": "esperar",
     "phonetic": "/weɪt/",
-    "bilingual": "(verbo) camarero/camarera",
-    "monolingual": "To delay movement or action until some event or time; to remain neglected or in readiness.",
+    "bilingual": "(verbo) esperar",
+    "monolingual": "To delay movement or action until some event or time.",
     "examples": [
       "Wait here until your car arrives."
     ]
@@ -41502,7 +42838,9 @@
     "phonetic": "/wɔː/",
     "examples": [
       "holy war; just war; civil war"
-    ]
+    ],
+    "translation": "guerra",
+    "bilingual": "(sust.) guerra"
   },
   "warm": {
     "token": "warm",
@@ -41576,7 +42914,8 @@
     "level": "A2",
     "phonetic": "/ˈwaʃiŋton/",
     "bilingual": "(sust.) Washington",
-    "monolingual": "Synonym of agawan base (a team game)"
+    "monolingual": "Synonym of agawan base (a team game)",
+    "translation": "Washington"
   },
   "wasn't": {
     "token": "wasn't",
@@ -41682,7 +43021,9 @@
     "phonetic": "/weɪ/",
     "examples": [
       "Do you know the way to the airport? Come this way and I'll show you a shortcut. It's a long way from here."
-    ]
+    ],
+    "translation": "camino, manera",
+    "bilingual": "(sust.) camino, manera"
   },
   "ways": {
     "token": "ways",
@@ -41933,9 +43274,9 @@
     "token": "went",
     "type": "word",
     "level": "A1",
-    "translation": "Love.",
+    "translation": "fui, fue (pasado de go)",
     "phonetic": "/wɛnt/",
-    "bilingual": "(verbo) Love.",
+    "bilingual": "(verbo) fui, fue (pasado de go)",
     "monolingual": "simple past of go"
   },
   "were": {
@@ -42148,7 +43489,9 @@
     "monolingual": "What person or people; which person or people; asks for the identity of someone; used in a direct or indirect question.",
     "examples": [
       "You're getting married‽ Who to? (direct question)"
-    ]
+    ],
+    "translation": "quién, quien",
+    "bilingual": "(pron.) quién, quien"
   },
   "who's": {
     "token": "who's",
@@ -42160,6 +43503,12 @@
     "examples": [
       "Who’s that in my bed?"
     ]
+  },
+  "whoa": {
+    "token": "whoa",
+    "type": "word",
+    "translation": "¡vaya!, ¡eh! (interj.)",
+    "bilingual": "(interj.) ¡vaya!, ¡eh!"
   },
   "whole": {
     "token": "whole",
@@ -42191,6 +43540,12 @@
     "examples": [
       "Whom did you ask?"
     ]
+  },
+  "whoo": {
+    "token": "whoo",
+    "type": "word",
+    "translation": "¡yuju!, ¡guau! (interj.)",
+    "bilingual": "(interj.) ¡yuju!, ¡guau!"
   },
   "whose": {
     "token": "whose",
@@ -42233,11 +43588,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/waɪd/",
-    "bilingual": "(adj.) wide",
+    "bilingual": "(adj.) ancho, amplio",
     "monolingual": "Having a large physical extent from side to side.",
     "examples": [
       "We walked down a wide corridor."
-    ]
+    ],
+    "translation": "ancho, amplio"
   },
   "widow": {
     "token": "widow",
@@ -42267,9 +43623,9 @@
     "token": "wife",
     "type": "word",
     "level": "A2",
-    "translation": "una mujer",
+    "translation": "esposa, mujer",
     "phonetic": "/wæf/",
-    "bilingual": "(sust.) una mujer",
+    "bilingual": "(sust.) esposa, mujer",
     "monolingual": "A married woman, especially in relation to her spouse.",
     "examples": [
       "The Fisherman and His Wife"
@@ -42422,11 +43778,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/ˈwɪʃ/",
-    "bilingual": "(sust.) .",
+    "bilingual": "(sust./verbo) deseo, desear",
     "monolingual": "A desire, hope, or longing for something or for something to happen.",
     "examples": [
       "It is my wish that the bequest (should) be given to an almshouse."
-    ]
+    ],
+    "translation": "deseo, desear"
   },
   "witch": {
     "token": "witch",
@@ -42614,11 +43971,12 @@
     "type": "word",
     "level": "A2",
     "phonetic": "/wɜːd/",
-    "bilingual": "(sust.) word",
+    "bilingual": "(sust.) palabra",
     "monolingual": "The smallest unit of language that has a particular meaning and can be expressed by itself; the smallest discrete, meaningful unit of language. The smallest discrete unit of spoken language with a particular meaning, composed of one or more phonemes and one or more morphemes The smallest discrete unit of written language with a particular meaning, composed of one or more let…",
     "examples": [
       "mum's the word"
-    ]
+    ],
+    "translation": "palabra"
   },
   "words": {
     "token": "words",
@@ -42786,10 +44144,10 @@
     "token": "wouldn't",
     "type": "word",
     "level": "A2",
-    "translation": "la miraría",
+    "translation": "no haría, no lo haría",
     "phonetic": "/ˈwʊdn̩t/",
-    "bilingual": "(verbo) la miraría",
-    "monolingual": "would not (negative auxiliary)",
+    "bilingual": "(verbo) no haría, no lo haría",
+    "monolingual": "Contraction of would not.",
     "examples": [
       "Wouldn't you often have supper on the terrace on Sundays?"
     ]
@@ -42940,7 +44298,15 @@
     "monolingual": "The twenty-fourth letter of the basic modern Latin alphabet.",
     "examples": [
       "[x]-fricated release, [x]-coloring, or a weak, fleeting or epenthetic [x] – see ⟨ˣ⟩."
-    ]
+    ],
+    "translation": "x (letra)",
+    "bilingual": "(sust.) x (letra)"
+  },
+  "ya": {
+    "token": "ya",
+    "type": "word",
+    "translation": "ya, tú (coloq.)",
+    "bilingual": "(adv./pron.) ya, tú (coloq.)"
   },
   "yard": {
     "token": "yard",
@@ -43013,6 +44379,18 @@
       "Don't yell at me."
     ]
   },
+  "yelling": {
+    "token": "yelling",
+    "type": "word",
+    "translation": "gritando, chillando",
+    "bilingual": "(verbo) gritando, chillando"
+  },
+  "yep": {
+    "token": "yep",
+    "type": "word",
+    "translation": "sí, sip (coloq.)",
+    "bilingual": "(adv.) sí, sip (coloq.)"
+  },
   "yes": {
     "token": "yes",
     "type": "word",
@@ -43055,13 +44433,20 @@
       "They refused to yield."
     ]
   },
+  "yo": {
+    "token": "yo",
+    "type": "word",
+    "translation": "hola, oye (coloq.)",
+    "bilingual": "(interj.) hola, oye (coloq.)"
+  },
   "york": {
     "token": "york",
     "type": "word",
     "level": "A1",
     "phonetic": "/jɔː(ɹ)k/",
-    "bilingual": "(verbo) York",
-    "monolingual": "to bowl a yorker at a batsman, especially to get a batsman out in this way."
+    "bilingual": "(sust.) York",
+    "monolingual": "to bowl a yorker at a batsman, especially to get a batsman out in this way.",
+    "translation": "York"
   },
   "you": {
     "token": "you",
@@ -43125,6 +44510,12 @@
     "examples": [
       "Let’s meet tomorrow at your convenience."
     ]
+  },
+  "yours": {
+    "token": "yours",
+    "type": "word",
+    "translation": "tuyo, suyo (de usted)",
+    "bilingual": "(pron.) tuyo, suyo (de usted)"
   },
   "yourself": {
     "token": "yourself",

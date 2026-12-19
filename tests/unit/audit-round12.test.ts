@@ -19,13 +19,20 @@ describe('P1 — ONE KivaraLingo card template', () => {
     const model = buildKivaraModel();
     expect(model.cardTemplates).toHaveLength(1);
     expect(model.cardTemplates[0]?.Name).toBe('Card 1');
-    expect(model.cardTemplates[0]?.Back).toContain('{{FrontSide}}<hr id="answer">');
+    // Back carries its own .kvl-shell with <div id="answer"> for Anki scroll.
+    expect(model.cardTemplates[0]?.Back).toContain('id="answer"');
+    expect(model.cardTemplates[0]?.Back).toContain('kvl-shell');
   });
 
   it('KIVARA_MODEL_FIELDS is exported for the automap path', async () => {
     const m = await import('../../src/shared/anki-model');
     expect((m as unknown as { KIVARA_MODEL_FIELDS?: readonly string[] }).KIVARA_MODEL_FIELDS)
-      .toEqual(['word', 'phonetic', 'sentence', 'translation', 'bilingual', 'monolingual', 'picture', 'sentence audio', 'word audio']);
+      .toEqual([
+        'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
+        'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
+        'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
+        'etymology', 'mnemonic',
+      ]);
   });
 });
 
@@ -36,7 +43,7 @@ describe('P1b — template aligned with CardPreview (bloque 2)', () => {
     expect(front).toContain('{{word}}');
     expect(front).toContain('{{#phonetic}}');
     expect(front).toContain('{{#word audio}}');
-    expect(front).toContain('{{word audio}}{{/word audio}}');
+    expect(front).toContain('{{word audio}}');
     expect(front).not.toContain('sentence audio');
   });
 
@@ -46,16 +53,17 @@ describe('P1b — template aligned with CardPreview (bloque 2)', () => {
     expect(front).toContain('<div class="kvl-word">{{word}}</div>');
   });
 
-  it('Back order: FrontSide first (no repeated header), bilingual, monolingual, picture, context', async () => {
+  it('Back order: shell + #answer, header, bilingual, monolingual, picture, context', async () => {
     const { buildKivaraModel } = await import('../../src/shared/anki-model');
     const back = buildKivaraModel().cardTemplates[0]?.Back ?? '';
     const idx = (s: string) => back.indexOf(s);
-    // {{FrontSide}} already renders the whole Front (word+phonetic+word
-    // audio): repeating the header would duplicate word/IPA and play the
-    // word MP3 twice on flip.
-    expect(back.startsWith('{{FrontSide}}<hr id="answer">')).toBe(true);
-    expect(back).not.toContain('{{FrontSide}}<hr id="answer">{{word}}');
-    expect(idx('{{#bilingual}}')).toBeGreaterThan(-1);
+    // The Back draws its own shell and header; it never repeats {{FrontSide}}
+    // (which would duplicate word/IPA and play the word MP3 twice on flip).
+    expect(back.startsWith('<div class="kvl-shell">')).toBe(true);
+    expect(back).not.toContain('{{FrontSide}}');
+    expect(idx('id="answer"')).toBeGreaterThan(-1);
+    expect(idx('{{word}}')).toBeGreaterThan(idx('id="answer"'));
+    expect(idx('{{#bilingual}}')).toBeGreaterThan(idx('{{word}}'));
     expect(idx('{{#monolingual}}')).toBeGreaterThan(idx('{{#bilingual}}'));
     expect(idx('{{#picture}}')).toBeGreaterThan(idx('{{#monolingual}}'));
     expect(idx('{{sentence}}')).toBeGreaterThan(idx('{{#picture}}'));
@@ -67,8 +75,8 @@ describe('P1b — template aligned with CardPreview (bloque 2)', () => {
     const { buildKivaraModel } = await import('../../src/shared/anki-model');
     const model = buildKivaraModel();
     expect(model.cardTemplates[0]?.Back).not.toContain('src="{{picture}}"');
-    expect(model.cardTemplates[0]?.Back).toContain('{{#picture}}<br>{{picture}}{{/picture}}');
-    expect(model.css).toContain('.card img');
+    expect(model.cardTemplates[0]?.Back).toContain('{{#picture}}<div class="kvl-pic">{{picture}}</div>{{/picture}}');
+    expect(model.css).toContain('.kvl-pic img');
   });
 });
 
@@ -78,7 +86,7 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
   function modelMocks(existingBack: string | null) {
     const modelNames = vi.fn(async () => (existingBack == null ? [] : ['KivaraLingo']));
     // Real AnkiConnect v6 shape: an OBJECT keyed by template name.
-    const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: '<div class="kvl-card"><div class="kvl-word">{{word}}</div></div>', Back: existingBack } }));
+    const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: '<div class="kvl-shell"><div class="kvl-word">{{word}}</div></div>', Back: existingBack } }));
     const updateModelTemplates = vi.fn(async () => null);
     const updateModelStyling = vi.fn(async () => null);
     const createModel = vi.fn(async () => null);
@@ -115,7 +123,8 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
   });
 
   it('leaves a healthy installed model untouched', async () => {
-    const m = modelMocks('{{FrontSide}}<hr id="answer">{{#bilingual}}<div class="kvl-meaning">{{bilingual}}</div>{{/bilingual}}{{#picture}}<br>{{picture}}{{/picture}}');
+    const canonical = (await import('../../src/shared/anki-model')).buildKivaraModel();
+    const m = modelMocks(canonical.cardTemplates[0]!.Back);
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });
@@ -192,7 +201,7 @@ describe('P2 — full auto-provision of model + deck in ONE save', () => {
 
   beforeEach(() => vi.resetModules());
 
-  it('empty fieldSources + KivaraLingo automaps the 9 fields; both missing pieces are created in one save', async () => {
+  it('empty fieldSources + KivaraLingo automaps the 18 fields; both missing pieces are created in one save', async () => {
     const m = mocks({ modelError: true, deckError: true });
     const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
     const res = await createCardFromRequest({
@@ -207,8 +216,10 @@ describe('P2 — full auto-provision of model + deck in ONE save', () => {
     const lastCall = m.addNote.mock.calls.at(-1) as unknown as [{ fields: Record<string, string> }] | undefined;
     const fields = lastCall?.[0]?.fields ?? {};
     expect(Object.keys(fields).sort()).toEqual([
-      'bilingual', 'monolingual', 'word', 'phonetic', 'picture', 'sentence',
-      'sentence audio', 'translation', 'word audio',
+      'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
+      'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
+      'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
+      'etymology', 'mnemonic',
     ].sort());
   });
 

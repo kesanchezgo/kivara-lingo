@@ -69,11 +69,12 @@ interface ResolveContext {
   mnemonic: string;
   imageUrl: string;
   videoLink: string;
-  /** Word-level audio URL chosen by the enrichment chain (Forvo /
-   *  Cambridge / Oxford / Wikimedia / Google TTS fallback). When set,
-   *  the orchestrator downloads it and attaches it to the
-   *  word-audio field so Anki has a real recording to play. */
-  wordAudioUrl: string;
+  /** Word-level audio URLs offered by the enrichment chain, best first
+   *  (Forvo / Cambridge / Oxford / Wikimedia / Google TTS fallback). The
+   *  orchestrator downloads them IN ORDER and attaches the first one that
+   *  really resolves, so one dead host (a 404 from the free-dictionary API
+   *  was live-verified) no longer leaves the field empty. */
+  wordAudioUrls: string[];
 }
 
 function safeFilename(base: string, ext: string): string {
@@ -193,6 +194,25 @@ function requestKind(request: CreateCardRequest): CreateCardKind {
 }
 
 /**
+ * Locate the FIRST word-bounded occurrence of `token` in `sentence` and return
+ * its surface extent. The hover token is the CITATION form while the sentence
+ * carries the inflection ("She runs the company.") or the oral elision of the
+ * gerund ("What are you talkin' about?"), so wrapping `token.length` characters
+ * split the word on the card (`She <b>run</b>s…`, `<b>talk</b>in'…`). The
+ * longest suffix that still ENDS the word wins, and a plain substring inside a
+ * longer word is not an occurrence at all ("rundown" is not `run`). Returns
+ * null when the sentence does not carry the token as a word.
+ */
+function findTokenSurface(sentence: string, token: string): { idx: number; length: number } | null {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = new RegExp(
+    `(?<![\\p{L}\\p{N}])${escaped}(?:s|es|ed|d|ing|in['’])?(?![\\p{L}\\p{N}])`,
+    'giu',
+  ).exec(sentence);
+  return match ? { idx: match.index, length: match[0].length } : null;
+}
+
+/**
  * Cloze field. Uses the caller's text when present, otherwise wraps the first
  * occurrence of the token inside the escaped sentence — markup is ours, all
  * text is escaped first. On a real Cloze model the wrap is Anki deletion
@@ -204,18 +224,39 @@ function clozeHtml(request: CreateCardRequest, modelName?: string): string {
   const sentence = request.sentence ?? '';
   const token = request.token ?? '';
   if (!token) return escapeHtml(sentence);
-  const idx = sentence.toLowerCase().indexOf(token.toLowerCase());
-  if (idx < 0) return escapeHtml(sentence);
+  const surface = findTokenSurface(sentence, token);
+  if (!surface) return escapeHtml(sentence);
   const open = isClozeModelName(modelName) ? '{{c1::' : '<b>';
   const close = isClozeModelName(modelName) ? '}}' : '</b>';
+  const end = surface.idx + surface.length;
   return [
-    escapeHtml(sentence.slice(0, idx)),
+    escapeHtml(sentence.slice(0, surface.idx)),
     open,
-    escapeHtml(sentence.slice(idx, idx + token.length)),
+    escapeHtml(sentence.slice(surface.idx, end)),
     close,
-    escapeHtml(sentence.slice(idx + token.length)),
+    escapeHtml(sentence.slice(end)),
   ].join('');
 }
+
+/** Dedupe key for one bilingual gloss row. Folds case and accents, drops every
+ * parenthetical label — the POS tag of a bundle gloss ("(verbo) correr") and
+ * the English disambiguator of a dictionary gloss ("banco (dinero)") — and
+ * collapses whitespace. Two rows that only differ in their annotation are the
+ * same target-language meaning, so the card must list it once.
+ * Live-verified 2026-12-17: `correr · (verbo) correr` and a replayed joined
+ * list both reached the Anki field. */
+function glossDedupeKey(text: string): string {
+  return usable(text)
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** Separators a joined gloss list uses (`"llamada · anillo, llamar"`). */
+const GLOSS_SEPARATOR = /\s*·\s*|\s*;\s*|\s*,\s*/;
 
 function isLexicalGloss(value?: string | null): boolean {
   const text = usable(value);
@@ -1002,7 +1043,7 @@ export async function createCardFromRequest(
     mnemonic: '',
     imageUrl: '',
     videoLink: '',
-    wordAudioUrl: '',
+    wordAudioUrls: [],
   };
 
   let targetLang = 'es';
@@ -1035,6 +1076,12 @@ export async function createCardFromRequest(
     }
   }
   if (!ctx.sentenceTranslation) ctx.sentenceTranslation = usable(request.sentenceTranslation);
+  // Clean a leading speaker dash from the visible sentence translation
+  // ("- ¿De que estás hablando?" → "¿De que estás hablando?"): the dash
+  // belongs to the subtitle layout, not to the sentence.
+  if (ctx.sentenceTranslation) {
+    ctx.sentenceTranslation = ctx.sentenceTranslation.replace(/^[-–—]\s*/, '').trim();
+  }
   // La segunda línea que el usuario ya vio en pantalla llega como
   // `contextGloss` cuando no es un gloss léxico (una frase entera de Netflix).
   // Es mejor traducción de la frase que dejar el campo vacío o inventar.
@@ -1059,6 +1106,10 @@ export async function createCardFromRequest(
       sourceLang: lang,
       targetLang,
       sentence: request.sentence,
+      // The native subtitle the user sees alongside the English line is the
+      // strongest sense signal: propagate it as nativeHint so the merge
+      // disambiguates ring/bank/right (bloque 5).
+      nativeHint: request.sentenceTranslation,
       vip: vipSettings,
       purpose: 'card',
     });
@@ -1091,10 +1142,17 @@ export async function createCardFromRequest(
       if (e.synonyms) ctx.synonyms = e.synonyms;
       if (e.antonyms) ctx.antonyms = e.antonyms;
       if (e.collocations) ctx.collocations = e.collocations;
-      // Audio: prefer human recordings (everything but Google TTS).
+      // Audio: prefer human recordings (everything but Google TTS), and keep
+      // EVERY candidate so a dead host falls through to the next one at
+      // download time instead of emptying the field.
       if (e.audio && e.audio.length > 0) {
-        const human = e.audio.find((a) => a.source !== 'googleTtsFallback');
-        ctx.wordAudioUrl = (human ?? e.audio[0]).url;
+        const seenAudio = new Set<string>();
+        ctx.wordAudioUrls = e.audio
+          .filter((a) => a.source !== 'googleTtsFallback')
+          .concat(e.audio.filter((a) => a.source === 'googleTtsFallback'))
+          .map((a) => a.url)
+          .filter((url): url is string => Boolean(url))
+          .filter((url) => (seenAudio.has(url) ? false : (seenAudio.add(url), true)));
       }
     }
     if (enriched.vip) {
@@ -1127,15 +1185,28 @@ export async function createCardFromRequest(
         // ranked it for THIS sentence.
         const localDefault = request.contextGlossSource !== 'contextual';
         const ctxGloss = isLexicalGloss(ctx.bilingual) ? usable(ctx.bilingual) : '';
+        // A pre-joined gloss list arrives as ONE string ("llamada · anillo ·
+        // llamar"): replaying it whole appended the same senses again, and the
+        // Anki field ended up with `llamada · anillo · llamar · llamada ·
+        // anillo · llamar` (live-verified 2026-12-17). Split it back into
+        // single glosses before deduping.
+        const ctxGlossParts = ctxGloss ? ctxGloss.split(GLOSS_SEPARATOR).map((g) => g.trim()).filter(Boolean) : [];
         const winner = lexicalTranslations[0]!;
-        const primary = localDefault ? winner : (ctxGloss || winner);
-        const merged = [
-          primary,
-          ...lexicalTranslations.filter(
-            (text) => text.toLowerCase() !== primary.toLowerCase(),
-          ),
-          ...(ctxGloss && ctxGloss.toLowerCase() !== primary.toLowerCase() ? [ctxGloss] : []),
-        ];
+        const primary = localDefault ? winner : (ctxGlossParts[0] ?? ctxGloss ?? winner);
+        // One row per target-language meaning, primary first: the key folds
+        // case, accents and parenthetical labels, so "(verbo) correr" and
+        // "correr" — the same sense listed twice — collapse into one row.
+        const seenGloss = new Set<string>([glossDedupeKey(primary)]);
+        const merged = [primary];
+        for (const text of [
+          ...lexicalTranslations,
+          ...ctxGlossParts,
+        ]) {
+          const key = glossDedupeKey(text);
+          if (!key || seenGloss.has(key)) continue;
+          seenGloss.add(key);
+          merged.push(text);
+        }
         ctx.bilingual = merged.slice(0, 8).join(' · ');
         if (!phraseSave && localDefault) {
           tags = [...tags.filter((t) => !t.startsWith('kivara::sense::')), senseTag(primary)];
@@ -1467,23 +1538,25 @@ export async function createCardFromRequest(
   }
   if (sentenceAudioAttached) storedMedia.audio = true;
 
-  // 2) Word audio: prefer the multi-source enrichment URL (Forvo /
-  //    Cambridge MP3 / Oxford MP3 / Wikimedia / Google TTS fallback)
-  //    over the synthesised TTS path. Real human pronunciation always
-  //    wins for vocabulary cards.
+  // 2) Word audio: prefer the multi-source enrichment URLs (Forvo /
+  //    Cambridge MP3 / Oxford MP3 / Wikimedia / Google TTS fallback),
+  //    tried in order, over the synthesised TTS path. Real human
+  //    pronunciation always wins for vocabulary cards.
   if (wordAudioField) {
     const headword = ctx.request.token;
     let attached = false;
-    if (ctx.wordAudioUrl) {
-      // Bounded fetch through the guarded path: the URL comes out of a
-      // scraped page, so it gets the same public-https gate, per-hop
+    if (ctx.wordAudioUrls.length > 0) {
+      // Bounded fetch through the guarded path: the URLs come out of
+      // scraped pages, so they get the same public-https gate, per-hop
       // redirect validation, timeout and size cap as anything else we
       // download inside the service worker. The extension comes from the
       // content-type (then the URL), so a Wikimedia `.ogg` no longer lands
-      // in Anki as `…​.mp3`.
+      // in Anki as `…​.mp3`. attachMedia walks every candidate: a dead host
+      // (404 from the free-dictionary API, live-verified) falls through to
+      // the next recording instead of emptying the field.
       const stored = await attachMedia(
         mapping,
-        [ctx.wordAudioUrl],
+        ctx.wordAudioUrls,
         'audio',
         headword,
         (filename) => {
@@ -1492,9 +1565,9 @@ export async function createCardFromRequest(
         },
       );
       if (!stored) {
-        // The URL came from an enrichment source and did not download: the
-        // usual reason is the host permission for that source, so the notice
-        // points at Site access (prototype wording, both locales).
+        // Every enrichment URL failed to download: the usual reason is the
+        // host permission for those sources, so the notice points at Site
+        // access (prototype wording, both locales).
         warnings.push(t('app.noWordAudioAccess'));
       }
     }

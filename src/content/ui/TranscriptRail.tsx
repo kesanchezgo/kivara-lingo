@@ -936,6 +936,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
           lookupToken={openWord.key}
           sentence={sentenceFor(openWord)}
           sourceLang={lang}
+          nativeHint={glossLines[openWord.line] ?? undefined}
           languageMismatch={languageMismatch ?? undefined}
           includeAi={ai !== null}
           kind={openWord.kind}

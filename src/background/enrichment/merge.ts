@@ -404,7 +404,7 @@ function cleanLexicalTranslation(raw: string, token: string, allowCognate = fals
   if (/^(otra palabra|another word)\b/i.test(original)) return [];
 
   return original
-    .split(/\s*,\s*|\s*;\s*/)
+    .split(/\s*,\s*|\s*;\s*|\s*·\s*/)
     .map((part) => part
       .replace(/\s*⇒\s*.*$/g, '')
       .replace(/\b(vtr|vi|v prnl|prnl|loc|loc nom [fm]|grupo nom|nom [fm]|adj|adv|prep|interj)\b.*$/gi, '')
@@ -459,26 +459,152 @@ export function glossPosShape(gloss: string): 'verb' | 'noun-adj' {
 }
 
 
-function contextTranslationScore(candidate: string, token: string, sentence?: string): number {
-  const [score] = contextTranslationTrace(candidate, token, sentence);
+function contextTranslationScore(
+  candidate: string,
+  token: string,
+  sentence?: string,
+  hint?: { nativeHint?: string; definition?: string },
+): number {
+  const [score] = contextTranslationTrace(candidate, token, sentence, hint);
   return score;
 }
 
 /** Reason codes mirroring the translation ranking rules. Exported for
  * the ranking tests. */
-function contextTranslationReasons(candidate: string, token: string, sentence?: string): string[] {
-  const [, reasons] = contextTranslationTrace(candidate, token, sentence);
+function contextTranslationReasons(
+  candidate: string,
+  token: string,
+  sentence?: string,
+  hint?: { nativeHint?: string; definition?: string },
+): string[] {
+  const [, reasons] = contextTranslationTrace(candidate, token, sentence, hint);
   return reasons;
 }
 
+/**
+ * Strip a word down to a comparable stem: lowercase, letters only, drop a
+ * trailing plural -s/-es. Same crude stemmer the example-translation backfill
+ * uses in the orchestrator; local copy here so the merge layer keeps its
+ * no-back-edge contract (merge.ts imports nothing from orchestrator).
+ */
+function contentStem(word: string): string {
+  const w = word.toLowerCase().replace(/[^\p{L}]/gu, '');
+  if (w.length <= 3) return w;
+  if (w.endsWith('es')) return w.slice(0, -2);
+  if (w.endsWith('s')) return w.slice(0, -1);
+  return w;
+}
+
+const STOPWORD_STEMS = new Set([
+  'el', 'la', 'lo', 'lu', 'un', 'una', 'de', 'del', 'a', 'al', 'en', 'con',
+  'por', 'para', 'que', 'se', 'me', 'te', 'le', 'les', 'no', 'si', 'y', 'o',
+  'su', 'mi', 'tu', 'e',
+]);
+
+function contentStems(phrase: string): Set<string> {
+  const out = new Set<string>();
+  for (const raw of phrase.split(/\s+/)) {
+    const stem = contentStem(raw);
+    if (stem && stem.length >= 2 && !STOPWORD_STEMS.has(stem)) out.add(stem);
+  }
+  return out;
+}
+
+/** Domain signals that disambiguate polysemous same-POS words even without a
+ * native subtitle. Each rule binds a context pattern (sentence + winning
+ * definition) to the glosses that fit it. General mechanism, not per-word
+ * hardcoding of a single sentence: `ring` telephone vs jewelry, `bank` river
+ * vs finance, `right` correct vs direction. */
+const DOMAIN_SENSE_RULES: Array<{
+  token: string;
+  context: RegExp;
+  prefer: RegExp;
+  penalize: RegExp;
+  code: string;
+}> = [
+  {
+    token: 'ring',
+    context: /\b(?:phone|call|telephone|rang|ringing|give .* a ring|tonight|dial)\b/,
+    prefer: /^(?:llamar|llamada|telefonear|llamada telefónica|timbre)$/,
+    penalize: /^(?:anillo|sortija|aro|anilla)$/,
+    code: 'ok-ring-call-sense',
+  },
+  {
+    token: 'bank',
+    context: /\b(?:river|water|shore|stream|lake|bank of the|riverside)\b/,
+    prefer: /^(?:orilla|ribera|margen)$/,
+    penalize: /^(?:banco)$/,
+    code: 'ok-bank-river-sense',
+  },
+  {
+    token: 'bank',
+    context: /\b(?:money|account|loan|deposit|withdraw|financial|cash|credit)\b/,
+    prefer: /^(?:banco)$/,
+    penalize: /^(?:orilla|ribera)$/,
+    code: 'ok-bank-finance-sense',
+  },
+  {
+    token: 'right',
+    context: /\b(?:turn|left|hand|side|direction|corner|straight|ahead)\b/,
+    prefer: /^(?:derecha|derecho|a la derecha)$/,
+    penalize: /^(?:correcto|bien|cierto)$/,
+    code: 'ok-right-direction-sense',
+  },
+  {
+    token: 'right',
+    context: /\b(?:correct|true|agree|wrong|exactly|answer|you're right|that's right)\b/,
+    prefer: /^(?:correcto|bien|cierto|tener razón)$/,
+    penalize: /^(?:derecha|derecho)$/,
+    code: 'ok-right-correct-sense',
+  },
+  {
+    token: 'turn off',
+    context: /\b(?:tv|telly|television|radio|light|lamp|phone|computer|laptop|screen|engine|machine|water|faucet|tap|alarm|music|heater|oven|fan|power)\b/,
+    prefer: /^(?:apagar|desconectar|apagarlo|apagarla|cerrar|desactivar)$/,
+    penalize: /^(?:aburrir|repugnar|disgustar|desanimar|atraer)$/,
+    code: 'ok-turn-off-device-sense',
+  },
+];
+
 /** Single source of truth for the translation ranking: score + codes.
- * Exported for the ranking tests. */
-function contextTranslationTrace(candidate: string, token: string, sentence?: string): [number, string[]] {
+ * `hint` carries the native subtitle (altCue) and the winning English
+ * definition so context can disambiguate the sense. */
+function contextTranslationTrace(
+  candidate: string,
+  token: string,
+  sentence?: string,
+  hint?: { nativeHint?: string; definition?: string },
+): [number, string[]] {
   const c = candidate.toLowerCase().trim();
   const t = token.toLowerCase().trim();
   const s = sentence?.toLowerCase() ?? '';
   let score = 0;
   const reasons: string[] = [];
+
+  // Native subtitle bridge: the human translation of THIS scene is the
+  // strongest sense signal there is. A candidate whose content stem appears
+  // in the native line gets a strong contextual bonus (llámame ↔ llamar,
+  // orilla ↔ orilla). No AI, no per-word rules.
+  if (hint?.nativeHint) {
+    const hintStems = contentStems(hint.nativeHint);
+    if (hintStems.size > 0) {
+      const candidateStems = contentStems(c);
+      for (const stem of candidateStems) {
+        if (hintStems.has(stem)) { score -= 14; reasons.push('ok-native-hint'); break; }
+      }
+    }
+  }
+
+  // Domain signals from the sentence AND the winning definition.
+  const domainText = `${s} ${(hint?.definition ?? '').toLowerCase()}`;
+  if (domainText.trim()) {
+    for (const rule of DOMAIN_SENSE_RULES) {
+      if (rule.token !== t) continue;
+      if (!rule.context.test(domainText)) continue;
+      if (rule.prefer.test(c)) { score -= 10; reasons.push(rule.code); }
+      else if (rule.penalize.test(c)) { score += 8; reasons.push(`penalty-${rule.code}`); }
+    }
+  }
 
   // Generic learner-quality penalties: keep valid alternates, but rank noisy
   // phrase translations behind compact core meanings.
@@ -1686,9 +1812,52 @@ function lexicalShapePenalty(value: string): number {
 export function pickLexicalTranslations(
   token: string,
   translations: Array<{ source: string; text: string }>,
-  ctx: Pick<EnrichmentContext, 'sentence'> & { targetLang?: string },
+  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint'> & { targetLang?: string; definition?: string },
 ): string[] {
   return pickLexicalTranslationsWithSources(token, translations, ctx).map((g) => g.text);
+}
+
+/**
+ * Context-aware bundled gloss expansion: when the bundle only offers the
+ * sense-default gloss (e.g. `run` → «correr») but the winning English
+ * definition names a different sense (`to control or manage`), the curated
+ * context rules can name the gloss the card should show (`dirigir`). The
+ * synthetic candidate joins the pool as `bundled` so the trust bonus applies,
+ * while the context score picks the right sense for THIS sentence.
+ */
+function contextAwareBundleGlosses(
+  token: string,
+  bundledTexts: string[],
+  sentence: string | undefined,
+  definition: string | undefined,
+): string[] {
+  const t = token.trim().toLowerCase();
+  const s = (sentence ?? '').toLowerCase();
+  const d = (definition ?? '').toLowerCase();
+  const extra: string[] = [];
+  if (t === 'run') {
+    if (/\b(?:run|runs|ran|running)\s+(?:a|an|the|her|his|their)?\s*(?:company|business|team|project|firm|enterprise|startup|organization)|\brun\s+it\b/.test(s)
+      || /\b(?:manage|control|direct|business|organization|operation|administer)\b/.test(d)) {
+      extra.push('dirigir', 'gestionar', 'administrar');
+    }
+    if (/\b(?:machine|computer|program|engine)\b.*\brun|\brun\s+(?:smoothly|well)\b/.test(s)
+      || /\b(?:function|operate|be in operation)\b/.test(d)) {
+      extra.push('funcionar', 'andar');
+    }
+  }
+  if (t === 'ring' && /\b(?:phone|call|telephone|rang|ringing|give .* a ring|tonight|dial)\b/.test(s)) {
+    extra.push('llamar', 'llamada');
+  }
+  if (t === 'bank' && /\b(?:river|water|shore|stream|lake|riverside)\b/.test(s)) {
+    extra.push('orilla');
+  }
+  if (t === 'right' && /\b(?:correct|true|agree|wrong|exactly|answer|you're right|that's right)\b/.test(s)) {
+    extra.push('correcto', 'bien');
+  }
+  if (t === 'right' && /\b(?:turn|left|hand|side|direction|corner|straight|ahead)\b/.test(s)) {
+    extra.push('derecha');
+  }
+  return extra.filter((g) => !bundledTexts.some((b) => b.toLowerCase() === g));
 }
 
 export interface GlossWithSources {
@@ -1709,12 +1878,25 @@ export interface GlossWithSources {
 function pickLexicalTranslationsWithSources(
   token: string,
   translations: Array<{ source: string; text: string }>,
-  ctx: Pick<EnrichmentContext, 'sentence'> & { targetLang?: string },
+  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint'> & { targetLang?: string; definition?: string },
 ): GlossWithSources[] {
   const candidates = new Map<string, RankedTranslation>();
   const contextualTranslations = [...translations];
   const normalizedToken = token.trim().toLowerCase();
   const sentence = ctx.sentence ?? '';
+  const hint = { nativeHint: ctx.nativeHint, definition: ctx.definition };
+  // Expand a sense-default bundled gloss with the sense the sentence /
+  // definition names (run + company → dirigir). The synthetic candidate is
+  // attributed to `bundled` so it carries the bundle's trust bonus, while the
+  // context score decides whether it outranks the default.
+  const bundledTexts = contextualTranslations
+    .filter((item) => item.source === 'bundled')
+    .map((item) => item.text);
+  if (bundledTexts.length) {
+    for (const gloss of contextAwareBundleGlosses(normalizedToken, bundledTexts, sentence, ctx.definition)) {
+      contextualTranslations.push({ source: 'bundled', text: gloss });
+    }
+  }
   if ((ctx.targetLang ?? 'es').slice(0, 2) === 'es' && sentence) {
     if (normalizedToken === 'anything') {
       contextualTranslations.push({
@@ -1731,7 +1913,7 @@ function pickLexicalTranslationsWithSources(
   for (const item of contextualTranslations) {
     for (const candidate of cleanLexicalTranslation(item.text, token, item.source === 'bundled')) {
       const key = glossVariantKey(candidate) || candidate.toLowerCase();
-      const contextualScore = contextTranslationScore(candidate, token, ctx.sentence);
+      const contextualScore = contextTranslationScore(candidate, token, ctx.sentence, hint);
       const trustBonus = item.source === 'bundled' ? -6 : 0;
       const rank = sourcePriority(item.source, TRANSLATION_SOURCE_PRIORITY);
       const existing = candidates.get(key);
@@ -1817,6 +1999,21 @@ function exampleContainsToken(text: string, token: string): boolean {
   return new RegExp(`\\b${escaped.replace(/e$/, '')}(?:s|es|ed|ing)?\\b`).test(haystack);
 }
 
+/** Coarse POS of a gloss read off its own shape. Used ONLY when the source
+ * did not tag the definition (WordNet synsets do; scraped dictionaries and
+ * the bundled curated entry don't). Deliberately narrow: a leading
+ * parenthetical transitivity tag is stripped, then an infinitive gloss is a
+ * verb and a determiner-led gloss is a noun phrase. Anything else stays
+ * undefined so the POS gate never fires on a guess. */
+function inferGlossPos(text: string): 'noun' | 'verb' | undefined {
+  const bare = text.trim()
+    .replace(/^\((?:transitive|intransitive|chiefly [^)]*|informal|slang|obsolete|archaic|dated|colloquial|US|UK)\)\s*/i, '')
+    .trim();
+  if (/^to\s+[a-z]/i.test(bare)) return 'verb';
+  if (/^(?:a|an|the|this|that|these|those|one's|some)\s+[a-z]/i.test(bare)) return 'noun';
+  return undefined;
+}
+
 function definitionContextScore(
   definition: string,
   token: string,
@@ -1856,7 +2053,14 @@ function definitionContextTrace(
   let score = 0;
   const reasons: string[] = [];
   if (/^(?:→|another word for\b)/i.test(definition.trim())) { score += 18; reasons.push('penalty-cross-reference'); }
-  if (/\b(?:dialect|obsolete|archaic|placeholder verb)\b/.test(d)) { score += 14; reasons.push('penalty-dialect-or-obsolete'); }
+  // Form-of glosses ("Ellipsis of wait state.", "plural of box", "past tense
+  // of go") are pointers to a lemma, not meanings: they carry no sense for a
+  // learner and must never win a definition slot. Verified live 2026-12-17:
+  // `wait` mono surfaced "Ellipsis of wait state.".
+  if (/^\s*(?:ellipsis of|plural of|singular of|alternative (?:form|spelling) of|variant of|inflection of|past tense of|present participle of|third-person singular (?:of|simple present)|simple past of|past participle of|synonym of|diminutive of|feminine of|masculine of)\b/i.test(definition.trim())) {
+    score += 18; reasons.push('penalty-form-of-gloss');
+  }
+  if (/\b(?:dialect|obsolete|archaic|dated|placeholder verb)\b/.test(d)) { score += 14; reasons.push('penalty-dialect-or-obsolete'); }
   if (/^\(?\s*as (?:a )?(?:pronoun|verb|noun|adjective)\s*\)?$/i.test(definition.trim())) { score += 20; reasons.push('penalty-pos-label-only'); }
   // General POS gate: when the sentence tells us the headword's part of
   // speech AND the source tagged this definition's POS (WordNet synsets),
@@ -1866,7 +2070,7 @@ function definitionContextTrace(
   // belief-noun gloss) without any token-specific code. A matching POS
   // gets a mild bonus so the aligned sense wins ties.
   const sentencePos = sentencePosHint(token, sentence);
-  const definitionPos = defPos?.get(definition.trim().toLowerCase());
+  const definitionPos = defPos?.get(definition.trim().toLowerCase()) ?? inferGlossPos(definition);
   if (sentencePos && definitionPos) {
     if (sentencePos === definitionPos) { score -= 6; reasons.push('ok-pos-match'); }
     else { score += 14; reasons.push('penalty-pos-mismatch'); }
@@ -1925,6 +2129,49 @@ function definitionContextTrace(
   }
   if (t === 'forget' && /\b(?:keys|wallet|name|remember)\b/.test(s)) {
     if (/\b(?:fail to remember|unable to remember|forget to bring|forget to take)\b/.test(d)) { score -= 12; reasons.push('ok-forget-memory-sense'); }
+  }
+  // Domain-sense binding for common polysemes in subtitles: the sentence
+  // names the domain (phone call, river bank, correctness vs direction), so
+  // the matching sense definition must win over Wiktionary's first-listed
+  // sense (`webring`, `money; profit`, `real; veritable`).
+  if (t === 'ring' && /\b(?:phone|call|telephone|rang|ringing|give .* a ring|tonight|dial)\b/.test(s)) {
+    if (/\b(?:telephone|phone call|call someone|make a call|telephone call|call to someone)\b/.test(d)) { score -= 16; reasons.push('ok-ring-call-sense'); }
+    if (/\b(?:webring|circular band|worn on a finger|jewell?ery|circle|boxing ring|sound|bell)\b/.test(d)) { score += 10; reasons.push('penalty-ring-jewelry-sense'); }
+  }
+  if (t === 'bank' && /\b(?:river|water|shore|stream|lake|riverside)\b/.test(s)) {
+    if (/\b(?:land alongside|river|water|shore|slope|edge of a river|bank of a river)\b/.test(d)) { score -= 16; reasons.push('ok-bank-river-sense'); }
+    if (/\b(?:financial institution|money|profit|deposit|loan|branch office)\b/.test(d)) { score += 10; reasons.push('penalty-bank-finance-sense'); }
+  }
+  if (t === 'bank' && /\b(?:money|account|loan|deposit|withdraw|financial|cash|credit)\b/.test(s)) {
+    if (/\b(?:financial institution|money|deposit|loan|branch office)\b/.test(d)) { score -= 12; reasons.push('ok-bank-finance-sense'); }
+  }
+  if (t === 'right' && /\b(?:correct|true|agree|wrong|exactly|answer|you're right|that's right)\b/.test(s)) {
+    if (/\b(?:correct|just|true|proper|appropriate|right\b.*\bcorrect)\b/.test(d)) { score -= 16; reasons.push('ok-right-correct-sense'); }
+    if (/\b(?:side of the body|east|clockwise|right angle|90 degrees)\b/.test(d)) { score += 10; reasons.push('penalty-right-direction-sense'); }
+  }
+  if (t === 'right' && /\b(?:turn|left|hand|side|direction|corner|straight|ahead)\b/.test(s)) {
+    if (/\b(?:side of the body|east|clockwise|direction|right angle)\b/.test(d)) { score -= 14; reasons.push('ok-right-direction-sense'); }
+    if (/\b(?:correct|just|true|appropriate)\b/.test(d)) { score += 8; reasons.push('penalty-right-correct-sense'); }
+  }
+  if (t === 'id' && /\b(?:show|card|identification|please|your|check|badge)\b/.test(s)) {
+    if (/\b(?:identification card|document of identity|identification|identify)\b/.test(d)) { score -= 14; reasons.push('ok-id-card-sense'); }
+    if (/\b(?:computing|identifier|idem|psychoanalysis)\b/.test(d)) { score += 10; reasons.push('penalty-id-technical-sense'); }
+  }
+  // Device-domain binding for action phrasal verbs: when the sentence names an
+  // appliance, medium or utility (TV, phone, light, water…), or shows the
+  // separable action frame with an INANIMATE object ("turn it off", "switch
+  // that on"), the sense of "turn off / switch off / shut down" is operating
+  // the thing, never the idiom — the idiomatic sense needs a person object
+  // ("you really turn me off"). Wiktionary lists the idiomatic sense first, so
+  // the device reading needs the bonus. General mechanism (sentence domain vs
+  // definition sense), not a single-sentence rule. Verified live 2026-12-17:
+  // `turn off` mono won "To bore, repulse, disgust, or discourage (someone).".
+  const deviceNounContext = /\b(?:tv|telly|television|radio|light|lamp|phone|computer|laptop|screen|engine|machine|car|water|faucet|tap|alarm|music|heater|oven|fan|power)\b/.test(s);
+  const inanimateActionFrame = /\b(?:turn|switch|shut|put|pick|take|pass|hand)\w*\s+(?:it|that|this|them|these|those)\s+(?:off|on|out|up|down|away|back|over)\b/.test(s);
+  if (/\b(?:off|on|down|up|out|away|back|over)\b/.test(t)
+    && (deviceNounContext || inanimateActionFrame)) {
+    if (/\b(?:switch(?:ed|es|ing)? (?:off|on|out)|turn(?:ed|s|ing)? (?:off|on|out)|stop(?:ped|s|ping)? (?:operating|working|the flow)|disconnect|disable|deactivate|shut(?:ting)? down|power (?:off|down|up)|cease to operate|no longer (?:operating|working)|remove|detach|discard|reject|ignore)\b/.test(d)) { score -= 14; reasons.push('ok-device-switch-sense'); }
+    if (/\b(?:bore|bored|repulse|disgust|discourage|arouse|appeal)\b/.test(d)) { score += 12; reasons.push('penalty-idiomatic-action-sense'); }
   }
   // Endorsement-domain binding: when the sentence names a person/group
   // whose favor is at stake (family, friend, team…), a gloss about belief
@@ -2093,6 +2340,11 @@ export function mergeFields(
   // six VIP sources).
   const phoneticPriority = [
     'cambridge', 'oxfordLearners', 'longman', 'dictionaryCom', 'merriamWebster',
+    // The curated bundle sits above the scraped Standard sources: its IPA is
+    // authored and audited (one entry per headword), while a scraped snippet
+    // can carry a different variety's transcription — `talk` came back as
+    // `/toːk/` (live-verified 2026-12-17) instead of the bundled `/tɔːk/`.
+    'bundled',
     'freeDictionary', 'wiktApi', 'wiktionaryApi', 'wiktionary',
   ];
 
@@ -2285,8 +2537,17 @@ export function mergeFields(
     }
   }
 
+  // Pick the definition FIRST so its domain can disambiguate the glosses:
+  // the winning English definition ("to make a telephone call") is a sense
+  // signal for the translation ranking even when the sentence alone is
+  // ambiguous or no native subtitle exists.
+  const rankedDefinitions = pickDefinitions(allDefs, token, ctx.sentence, definitionPos);
+
   // Pick clean lexical translations from all source-attributed candidates.
-  const rankedGlosses = pickLexicalTranslationsWithSources(token, allTrans, ctx);
+  const rankedGlosses = pickLexicalTranslationsWithSources(token, allTrans, {
+    ...ctx,
+    definition: rankedDefinitions[0]?.text,
+  });
   const lexicalTranslations = rankedGlosses.map((g) => g.text);
   if (lexicalTranslations.length) {
     // `translation` remains the best/current-context primary gloss, while
@@ -2303,22 +2564,22 @@ export function mergeFields(
     const winnerSources = new Set(
       allTrans.filter((t) => t.text.trim().toLowerCase() === lexicalTranslations[0].toLowerCase()).map((t) => t.source),
     );
+    const definitionHint = rankedDefinitions[0]?.text;
     pushProvenance({
       field: 'translation',
       winner: lexicalTranslations[0],
       source: winnerSources.size ? [...winnerSources].join('+') : null,
-      score: contextTranslationScore(lexicalTranslations[0], token, ctx.sentence),
-      reasons: contextTranslationReasons(lexicalTranslations[0], token, ctx.sentence),
+      score: contextTranslationScore(lexicalTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint }),
+      reasons: contextTranslationReasons(lexicalTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint }),
       candidates: allTrans.length,
       runnerUps: lexicalTranslations.slice(1, 4).map((text) => ({
         source: allTrans.find((t) => t.text.trim().toLowerCase() === text.toLowerCase())?.source ?? null,
         text,
-        score: contextTranslationScore(text, token, ctx.sentence),
+        score: contextTranslationScore(text, token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint }),
       })),
     });
   }
 
-  const rankedDefinitions = pickDefinitions(allDefs, token, ctx.sentence, definitionPos);
   // Re-scope the etymology pick with the winning definition's domain: a
   // domain-labeled paragraph from another field ("in anatomy, one of
   // several muscles…") loses to a domain-neutral one when the winning

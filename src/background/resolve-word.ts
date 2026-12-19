@@ -71,6 +71,9 @@ export interface ResolveWordParams {
    * request so the popover's lazy image fetch and the audit corpus can
    * exercise the card path. */
   purpose?: 'popover' | 'card';
+  /** Native-language subtitle running in parallel (altCue): the human
+   * translation of this scene, used to disambiguate polysemous senses. */
+  nativeHint?: string;
 }
 
 type Emit = (msg: ResolveWordStreamMsg) => void;
@@ -255,6 +258,7 @@ export async function resolveWordStreaming(
         sourceLang,
         targetLang,
         sentence,
+        nativeHint: params.nativeHint,
         vip: vipSettings,
         purpose: params.purpose ?? 'popover',
       });

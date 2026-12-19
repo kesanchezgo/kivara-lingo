@@ -55,8 +55,8 @@ describe('orchestrator exports', () => {
     // the old merge's output until the TTL expired.
     expect(key.startsWith(`v${mod.ENRICHMENT_CACHE_VERSION}|`)).toBe(true);
     // The unpinned parts stay in the key after the prefix (tier, signature,
-    // langs, token, sentence).
-    expect(key.split('|')).toHaveLength(8);
+    // langs, token, sentence, nativeHint).
+    expect(key.split('|')).toHaveLength(9);
   });
 
   it('clears the cache and reports how many rows went', async () => {
