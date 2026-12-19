@@ -226,7 +226,7 @@ describe('golden benchmark', () => {
               }),
               new Promise<EnrichmentLite>((resolveTimeout) => setTimeout(
                 () => resolveTimeout({ entry: null }),
-                process.env.KIVARA_GOLDEN_VIP === '1' ? 30_000 : 3_000,
+                process.env.KIVARA_GOLDEN_VIP === '1' ? 30_000 : 15_000,
               )),
             ]);
           } catch {

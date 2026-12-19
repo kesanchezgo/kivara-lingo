@@ -1,0 +1,228 @@
+{
+  "generatedAt": "2026-12-19T05:56:09.916Z",
+  "mode": "online",
+  "split": "all",
+  "corpus": {
+    "total": 200,
+    "evaluated": 200,
+    "dev": 160,
+    "eval": 40
+  },
+  "metrics": {
+    "tokenization": {
+      "passed": 200,
+      "evaluable": 200,
+      "percent": 100
+    },
+    "offsets": {
+      "passed": 200,
+      "evaluable": 200,
+      "percent": 100
+    },
+    "lemmatization": {
+      "passed": 199,
+      "evaluable": 200,
+      "percent": 99.5
+    },
+    "pos": {
+      "passed": 95,
+      "evaluable": 95,
+      "percent": 100
+    },
+    "mwe": {
+      "passed": 68,
+      "evaluable": 68,
+      "percent": 100
+    },
+    "separablePhrasal": {
+      "passed": 22,
+      "evaluable": 22,
+      "percent": 100
+    },
+    "translationTop1": {
+      "passed": 127,
+      "evaluable": 200,
+      "percent": 63.5
+    },
+    "translationCoverage": {
+      "passed": 160,
+      "evaluable": 200,
+      "percent": 80
+    },
+    "definitionCoherence": {
+      "passed": 60,
+      "evaluable": 200,
+      "percent": 30
+    },
+    "synonymsCoherence": {
+      "passed": 41,
+      "evaluable": 41,
+      "percent": 100
+    },
+    "examplesCoherence": {
+      "passed": 188,
+      "evaluable": 189,
+      "percent": 99.5
+    },
+    "cloze": {
+      "passed": 200,
+      "evaluable": 200,
+      "percent": 100
+    },
+    "hoverConsistency": {
+      "passed": 200,
+      "evaluable": 200,
+      "percent": 100
+    },
+    "abstention": {
+      "passed": 0,
+      "evaluable": 0,
+      "percent": null
+    },
+    "falsePositives": {
+      "passed": 84,
+      "evaluable": 84,
+      "percent": 100
+    }
+  },
+  "latencyMs": {
+    "samples": 200,
+    "p50": 6058,
+    "p95": 10784,
+    "mean": 6610
+  },
+  "failures": {
+    "translationCoverage": [
+      "polysemy-06-bank: no translation",
+      "phrasal-14-call-off: no translation",
+      "idiom-08-bite-the-bullet: no translation",
+      "idiom-10-cost-an-arm-and-a-leg: no translation",
+      "idiom-11-hit-the-nail-on-the-head: no translation",
+      "idiom-13-hot-water: no translation",
+      "idiom-15-cut-corners: no translation",
+      "idiom-16-break-the-ice: no translation",
+      "idiom-17-pull-someone-s-leg: no translation",
+      "idiom-18-piece-of-the-pie: no translation",
+      "idiom-19-make-ends-meet: no translation",
+      "idiom-20-take-it-easy: no translation",
+      "elision-01-til: no translation",
+      "elision-02-cause: no translation",
+      "elision-03-em: no translation",
+      "elision-04-bout: no translation",
+      "elision-05-round: no translation",
+      "elision-06-cmon: no translation",
+      "elision-10-kinda: no translation",
+      "elision-11-sorta: no translation",
+      "elision-12-outta: no translation",
+      "elision-13-gonna: no translation",
+      "elision-15-gotta: no translation",
+      "elision-16-aint: no translation",
+      "elision-17-yall: no translation",
+      "elision-18-dont: no translation",
+      "irregular-04-took: no translation",
+      "irregular-08-brought: no translation",
+      "irregular-10-taught: no translation",
+      "function-05-in: no translation",
+      "function-08-with: no translation",
+      "abbrev-05-fbi: no translation",
+      "abbrev-08-ok: no translation",
+      "abbrev-10-dr: no translation",
+      "proper-01-sherlock: no translation",
+      "proper-02-netflix: no translation",
+      "proper-09-john: no translation",
+      "proper-10-california: no translation",
+      "split-cue-07-look: no translation",
+      "sdh-08-look: no translation"
+    ],
+    "translationTop1": [
+      "polysemy-06-bank: got \"—\" want one of contar con/confiar",
+      "polysemy-34-hold: got \"sostener\" want one of celebrar/organizar",
+      "phrasal-14-call-off: got \"—\" want one of cancelar/suspender",
+      "separable-03-let-down: got \"fallar\" want one of decepcionar/defraudar/dejar",
+      "idiom-02-kick-the-bucket: got \"morir\" want one of estirar la pata",
+      "idiom-05-under-the-weather: got \"mal\" want one of pachucho",
+      "idiom-06-once-in-a-blue-moon: got \"muy de vez en cuando\" want one of muy rara vez",
+      "idiom-07-spill-the-beans: got \"revelar un secreto\" want one of revelar el secreto",
+      "idiom-08-bite-the-bullet: got \"—\" want one of hacer de tripas corazón",
+      "idiom-09-let-the-cat-out-of-the-bag: got \"revelar un secreto\" want one of revelar el secreto",
+      "idiom-10-cost-an-arm-and-a-leg: got \"—\" want one of costar un ojo de la cara",
+      "idiom-11-hit-the-nail-on-the-head: got \"—\" want one of dar en el clavo",
+      "idiom-12-on-the-same-page: got \"en la misma sintonía\" want one of en la misma onda",
+      "idiom-13-hot-water: got \"—\" want one of en problemas",
+      "idiom-15-cut-corners: got \"—\" want one of escabullir esfuerzos",
+      "idiom-16-break-the-ice: got \"—\" want one of romper el hielo",
+      "idiom-17-pull-someone-s-leg: got \"—\" want one of tomar el pelo",
+      "idiom-18-piece-of-the-pie: got \"—\" want one of una parte del pastel",
+      "idiom-19-make-ends-meet: got \"—\" want one of llegar a fin de mes",
+      "idiom-20-take-it-easy: got \"—\" want one of tomárselo con calma",
+      "elision-01-til: got \"—\" want one of hasta",
+      "elision-02-cause: got \"—\" want one of porque",
+      "elision-03-em: got \"—\" want one of ellos",
+      "elision-04-bout: got \"—\" want one of sobre",
+      "elision-05-round: got \"—\" want one of alrededor",
+      "elision-06-cmon: got \"—\" want one of vamos",
+      "elision-07-dunno: got \"sepa\" want one of no sé",
+      "elision-10-kinda: got \"—\" want one of algo",
+      "elision-11-sorta: got \"—\" want one of algo",
+      "elision-12-outta: got \"—\" want one of sin",
+      "elision-13-gonna: got \"—\" want one of voy a",
+      "elision-14-wanna: got \"querer (informal de \"want to\")\" want one of quieres",
+      "elision-15-gotta: got \"—\" want one of tengo que",
+      "elision-16-aint: got \"—\" want one of no es",
+      "elision-17-yall: got \"—\" want one of vosotros",
+      "elision-18-dont: got \"—\" want one of no",
+      "elision-20-talkin: got \"hablar\" want one of hablando",
+      "irregular-02-went: got \"fui\" want one of fue",
+      "irregular-03-saw: got \"sierra\" want one of vi",
+      "irregular-04-took: got \"—\" want one of tomaron"
+    ],
+    "definitionCoherence": [
+      "polysemy-23-match: got \"To be equal.\"",
+      "polysemy-24-close: got \"To move a thing, or part of a thing, nearer to another so that the gap or opening between \"",
+      "polysemy-25-close: got \"See also close to.\"",
+      "polysemy-26-look: got \"To seem or appear.\"",
+      "polysemy-27-look: got \"To seem or appear.\"",
+      "polysemy-30-watch: got \"A group of sailors and officers aboard a ship or shore station with a common period of dut\"",
+      "polysemy-32-call: got \"To make a telephone call.\"",
+      "polysemy-33-hold: got \"To take place, to occur.\"",
+      "polysemy-34-hold: got \"To take place, to occur.\"",
+      "phrasal-24-pass-out: got \"To lose consciousness.\"",
+      "separable-01-turn-off: got \"To switch off a device.\"",
+      "separable-03-let-down: got \"To disappoint someone.\"",
+      "separable-05-turn-off: got \"To switch off a device.\"",
+      "separable-06-put-on: got \"To dress in something.\"",
+      "separable-08-give-back: got \"To return something.\"",
+      "separable-09-wake-up: got \"To stop sleeping.\"",
+      "separable-10-calm-down: got \"To become less excited or upset.\"",
+      "separable-11-write-down: got \"To record in writing.\"",
+      "separable-13-clean-up: got \"To tidy or clean thoroughly.\"",
+      "separable-14-hand-in: got \"To submit something to an authority.\"",
+      "separable-15-throw-away: got \"To dispose of by discarding.\"",
+      "separable-16-fill-out: got \"To complete a form by adding information.\"",
+      "separable-17-shut-down: got \"To switch off or close something (a device, a business).\"",
+      "separable-18-call-back: got \"To telephone someone again, or return a telephone call.\"",
+      "separable-20-switch-off: got \"To turn off a device or appliance.\"",
+      "idiom-01-piece-of-cake: got \"Something very easy to do.\"",
+      "idiom-02-kick-the-bucket: got \"To break down such that it cannot be repaired.\"",
+      "idiom-03-break-a-leg: got \"(idiomatic) Good luck!.\"",
+      "idiom-04-hit-the-sack: got \"(slang) To go to bed.\"",
+      "idiom-05-under-the-weather: got \"Slightly ill or feeling unwell.\"",
+      "idiom-06-once-in-a-blue-moon: got \"(idiomatic) Very rarely.\"",
+      "idiom-07-spill-the-beans: got \"To disclose information.\"",
+      "idiom-08-bite-the-bullet: got \"To accept an undesirable or counterintuitive implication of an argument or view .\"",
+      "idiom-09-let-the-cat-out-of-the-bag: got \"To reveal a secret, often accidentally.\"",
+      "idiom-10-cost-an-arm-and-a-leg: got \"To be very expensive.\"",
+      "idiom-11-hit-the-nail-on-the-head: got \"To realize.\"",
+      "idiom-12-on-the-same-page: got \"Sharing the same understanding or opinion.\"",
+      "idiom-13-hot-water: got \"(idiomatic, figuratively) Fierce criticism.\"",
+      "idiom-14-call-it-a-day: got \"To stop working for the day.\"",
+      "idiom-15-cut-corners: got \"To save money or effort by finding cheaper or easier ways to do something. They’re always \""
+    ],
+    "examplesCoherence": [
+      "polysemy-32-call: examples Call back. — Vuelva a llamar. | Why don’t you call me in the morning ?"
+    ],
+    "lemmatization": [
+      "split-cue-07-look: key=look at lemma=look at want=look"
+    ]
+  }
+}
