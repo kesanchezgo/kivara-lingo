@@ -133,15 +133,20 @@
        */
       function driveCaptions(video) {
         const line = document.querySelector('.caption-visual-line');
-        const LINES = [
-          { from: 0, to: 3, text: 'Hello, this is a test cue.' },
-          { from: 3, to: 6, text: 'The rat ships frames and audio.' },
-          { from: 6, to: 9, text: 'Every crumb gets gnawed.' },
-        ];
+        const params = new URLSearchParams(location.search);
+        const custom = params.get('r3lines');
+        const LINES = custom
+          ? JSON.parse(decodeURIComponent(custom))
+          : [
+              { from: 0, to: 3, text: 'Hello, this is a test cue.' },
+              { from: 3, to: 6, text: 'The rat ships frames and audio.' },
+              { from: 6, to: 9, text: 'Every crumb gets gnawed.' },
+            ];
         let shown = '';
         const tick = () => {
           const at = video.currentTime;
-          const hit = LINES.find((cue) => at >= cue.from && at < cue.to);
+          const override = window.__kivaraCaptionOverride;
+          const hit = override ? { text: override } : LINES.find((cue) => at >= cue.from && at < cue.to);
           const text = hit ? hit.text : '';
           if (text !== shown) {
             shown = text;

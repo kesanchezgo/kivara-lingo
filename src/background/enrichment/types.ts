@@ -31,6 +31,8 @@ export interface EnrichmentContext {
    *  human translation of this scene. Used by the merge layer to pick the
    *  sense whose gloss actually appears in the native line. */
   nativeHint?: string;
+  /** Provenance of nativeHint. A machine translation is never sense evidence. */
+  nativeHintKind?: 'native-track' | 'machine-translation';
   /** Per-source timeout in ms (passed to fetchWithTimeout). */
   timeoutMs: number;
   /**
@@ -136,6 +138,25 @@ export interface SourcePartial {
  * with every successful partial. Sources that failed silently leave
  * `null`/empty fields untouched — the popover degrades gracefully.
  */
+export interface EnrichmentTimings {
+  /** Wall-clock epoch ms when runEnrichment started. */
+  startedAt: number;
+  /** Permission/host gate + active source list build. */
+  gateMs: number;
+  /** Parallel source fan-out (slowest source). */
+  fanoutMs: number;
+  /** Merge/ranking of all source partials. */
+  mergeMs: number;
+  /** Example-translation backfill (blocking today). */
+  exampleBackfillMs: number;
+  /** Total until the result is returned. */
+  totalMs: number;
+  /** Per-source wall time (source id → ms), for bottleneck attribution. */
+  perSourceMs: Record<string, number>;
+  /** True when the result came from the persisted enrichment cache. */
+  cached?: boolean;
+}
+
 export interface EnrichmentResult {
   /** Local dictionary entry — always populated by the local layer. */
   entry: DictionaryEntry | null;
@@ -153,6 +174,8 @@ export interface EnrichmentResult {
    * actionable thing the user can do.
    */
   needsAccess?: Array<{ source: string; group: string }>;
+  /** Ronda 3 — stage timings for the performance audit (not cached). */
+  timings?: EnrichmentTimings;
 }
 
 /**

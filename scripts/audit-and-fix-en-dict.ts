@@ -221,6 +221,8 @@ const CORRECTIONS: Record<string, { translation: string; bilingual?: string; mon
   talk: {
     translation: 'hablar, conversar, charla',
     bilingual: '(verbo/sust.) hablar, conversar, charla',
+    monolingual: 'To speak about something or have a conversation; to speak (a certain language).',
+    examples: ["Let's sit down and talk.", 'What are you talking about?'],
   },
   // Glosas con forma rota / basura de la auditoría.
   areas: { translation: 'áreas, zonas', bilingual: '(sust.) áreas, zonas' },

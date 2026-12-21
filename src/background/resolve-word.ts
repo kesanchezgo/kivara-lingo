@@ -74,6 +74,8 @@ export interface ResolveWordParams {
   /** Native-language subtitle running in parallel (altCue): the human
    * translation of this scene, used to disambiguate polysemous senses. */
   nativeHint?: string;
+  /** Provenance of nativeHint; machine translations are never evidence. */
+  nativeHintKind?: 'native-track' | 'machine-translation';
 }
 
 type Emit = (msg: ResolveWordStreamMsg) => void;
@@ -259,6 +261,7 @@ export async function resolveWordStreaming(
         targetLang,
         sentence,
         nativeHint: params.nativeHint,
+        nativeHintKind: params.nativeHintKind,
         vip: vipSettings,
         purpose: params.purpose ?? 'popover',
       });

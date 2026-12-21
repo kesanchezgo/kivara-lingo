@@ -38,6 +38,7 @@ export type ResolveWordStreamFn = (
     includeAi: boolean;
     purpose: 'popover' | 'card';
     nativeHint?: string;
+    nativeHintKind?: 'native-track' | 'machine-translation';
   },
   onEmit: (msg: ResolveWordStreamMsg) => void,
 ) => Promise<void>;
@@ -62,6 +63,7 @@ export function installResolveWordPort(
           includeAi: !!msg.includeAi,
           purpose: msg.purpose ?? 'popover',
           nativeHint: msg.nativeHint,
+          nativeHintKind: msg.nativeHintKind,
         },
         (out: ResolveWordStreamMsg) => {
           if (cancelled) return;

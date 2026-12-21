@@ -1080,10 +1080,11 @@ export async function createCardFromRequest(
       sourceLang: lang,
       targetLang,
       sentence: request.sentence,
-      // The native subtitle the user sees alongside the English line is the
-      // strongest sense signal: propagate it as nativeHint so the merge
-      // disambiguates ring/bank/right (bloque 5).
-      nativeHint: request.sentenceTranslation,
+      // `request.sentenceTranslation` is (or may be) the system translation
+      // produced above, and its provenance is not distinguishable here. The
+      // sense layer rejects machine translations as evidence, so it is not
+      // forwarded as a human native subtitle: the save uses the English
+      // sentence + dictionary sources only.
       vip: vipSettings,
       purpose: 'card',
     });
@@ -1175,26 +1176,31 @@ export async function createCardFromRequest(
         // winner still outranks a bare local gloss, because the chain
         // ranked it for THIS sentence.
         const localDefault = request.contextGlossSource !== 'contextual';
-        // Order the glosses by the resolved sense: compatible meanings first,
-        // conflicting senses after. The primary gloss and the sense tag both
-        // read from this order, so they agree with the definition and examples.
+        // The shared ResolvedSense separates COMPATIBLE meanings from other
+        // senses. The main meaning field publishes only the compatible ones
+        // (when the sense layer found compatible glosses); incompatible
+        // meanings stay in `sense.alternativeTranslations` as secondary info
+        // and never leak into `bilingual` (R2 live: `llamada · anillo`).
+        // Without a resolved sense (legacy callers/tests) behaviour is
+        // unchanged.
         const sense = enriched.vip.sense;
-        const senseOrderedTranslations = sense
-          ? [
-              ...sense.compatibleTranslations,
-              ...sense.alternativeTranslations,
-              ...lexicalTranslations,
-            ]
-          : lexicalTranslations;
+        const senseMain = sense && sense.compatibleTranslations.length > 0
+          ? sense.compatibleTranslations
+          : null;
+        const senseOrderedTranslations = senseMain ?? lexicalTranslations;
         const ctxGloss = isLexicalGloss(ctx.bilingual) ? usable(ctx.bilingual) : '';
         // A pre-joined gloss list arrives as ONE string ("llamada · anillo ·
         // llamar"): replaying it whole appended the same senses again, and the
         // Anki field ended up with `llamada · anillo · llamar · llamada ·
         // anillo · llamar` (live-verified 2026-12-17). Split it back into
         // single glosses before deduping.
-        const ctxGlossParts = ctxGloss ? ctxGloss.split(GLOSS_SEPARATOR).map((g) => g.trim()).filter(Boolean) : [];
+        const ctxGlossPartsAll = ctxGloss ? ctxGloss.split(GLOSS_SEPARATOR).map((g) => g.trim()).filter(Boolean) : [];
+        const altKeys = new Set((sense?.alternativeTranslations ?? []).map((g) => g.toLowerCase()));
+        const ctxGlossParts = sense
+          ? ctxGlossPartsAll.filter((g) => !altKeys.has(g.toLowerCase()))
+          : ctxGlossPartsAll;
         const winner = senseOrderedTranslations[0]!;
-        const primary = localDefault ? winner : (ctxGlossParts[0] ?? ctxGloss ?? winner);
+        const primary = localDefault ? winner : (ctxGlossParts[0] ?? ctxGlossParts[0] ?? ctxGloss ?? winner);
         // One row per target-language meaning, primary first: the key folds
         // case, accents and parenthetical labels, so "(verbo) correr" and
         // "correr" — the same sense listed twice — collapse into one row.

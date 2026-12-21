@@ -1805,6 +1805,7 @@ export function SubtitleOverlay({
                         sentence={targetSentence}
                         sourceLang={cueLanguage}
                         nativeHint={nativeLine.trim() && nativeLine.trim() !== targetSentence.trim() ? nativeLine.trim() : undefined}
+                        nativeHintKind={nativeAltText ? 'native-track' : 'machine-translation'}
                         languageMismatch={languageMismatch ?? undefined}
                         includeAi={includeAi}
                         kind={tok.kind}

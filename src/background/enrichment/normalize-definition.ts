@@ -19,6 +19,7 @@ const squash = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
 export function normalizeDefinition(text: string, lemma?: string): string {
   if (!text) return '';
+  const hadMachineArtifacts = /[_\[\]{}]/.test(text);
   // Machine keys: `greece_prefectures` → `greece prefectures`.
   let out = text.replace(/_/g, ' ').replace(/[{}[\]]/g, ' ');
   out = squash(out);
@@ -60,7 +61,9 @@ export function normalizeDefinition(text: string, lemma?: string): string {
   // Removing the echo can leave exactly the lemma: that is not a definition.
   const finalBare = out.replace(/^[\s\p{P}]+|[\s\p{P}]+$/gu, '').toLowerCase();
   if (lemmaKey && finalBare === lemmaKey) return '';
-  // A single very short fragment left over from a key is not a definition.
-  if (out.length <= 3 && !/\s/.test(out)) return '';
+  // Short single-word glosses are real translations ("con", "en", "no",
+  // "hasta"): keep them. Only a short leftover from a machine key
+  // ("_____ está via" → "via") is still discarded.
+  if (hadMachineArtifacts && out.length <= 3 && !/\s/.test(out)) return '';
   return out;
 }

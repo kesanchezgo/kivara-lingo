@@ -44,37 +44,42 @@ export interface ConceptDomain {
 const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   {
     id: 'telephone',
-    en: /\b(?:phone|telephone|mobile|cell ?phone|landline|dial|dialed|dialled|caller|ringtone|phone call|make a call|answer the (?:phone|call)|call (?:me|him|her|us|them|you)|ring (?:me|him|her|us|them|you)|give .+ a ring|\brang\b|ringing|started to ring)\b/i,
-    es: /\b(?:ll[aá]m(?:ar|ada|ado|a|ame|an|ó|o|ando|arle|arme|e)|tel[eé]fon(?:o|ear|ada|e|a)|marcar|sonar|suena|suene)\b/i,
+    en: /\b(?:phone|telephone|mobile|cell ?phone|landline|dial|dialed|dialled|caller|ringtone|phone call|make a call|answer the (?:phone|call)|call (?:me|him|her|us|them|you) (?:back|later|tonight|tomorrow|at|on|when|up)\b|ring (?:me|him|her|us|them|you)|give .+ a ring)\b/i,
+    es: /\b(?:ll[aá]m(?:ar|ada|ado|a|ame|an|ó|o|ando|arle|arme|e)|tel[eé]fon(?:o|ear|ada|e|a)|marcar)\b/i,
   },
   {
     id: 'jewelry',
-    en: /\b(?:gold(?:en)? ring|diamond|wedding (?:ring|band)|engagement ring|jewel(?:le?ry|s)?|ornament|worn on (?:a|the) finger|earring|pendant|bracelet|ring finger)\b/i,
-    es: /\b(?:anillo|sortija|joya|joyas|dedo|oro|diamante|pendiente|pulsera)\b/i,
+    en: /\b(?:gold(?:en)? ring|diamond|wedding (?:ring|band)|engagement ring|jewel(?:le?ry|s)?|ornament|worn on (?:a|the) finger|wore (?:a|an|the|her|his|my|your)?\s*(?:[\w-]+\s+){0,2}ring|ring on (?:a|the|her|his|my|your) finger|earring|pendant|bracelet|ring finger)\b/i,
+    es: /\b(?:anillo|anilla|anillas|aro|sortija|joya|joyas|dedo|oro|diamante|pendiente|pulsera)\b/i,
+  },
+  {
+    id: 'arena',
+    en: /\b(?:boxing ring|circus ring|bullring|wrestling ring|arena|stadium)\b/i,
+    es: /\b(?:pista|ruedo|cuadril[aá]tero|plaza de toros)\b/i,
   },
   {
     id: 'finance',
-    en: /\b(?:bank account|money|loan|deposit|withdraw(?:al)?|credit|debit|cash|financial|mortgage|salary|interest rate|fee|invoice|payment|price|cost|dollar|euro|fund|profit|invest(?:ment)?|savings|balance|debt|rob(?:bed|bery)? a bank|branch office|financial institution|banks? (?:are|is|were|was) (?:closed|open)|closed their doors|at a bank|works? at a bank)\b/i,
-    es: /\b(?:bancos?|bancario|dinero|cuenta|préstamo|prestamo|depósito|deposito|crédito|credito|efectivo|hipoteca|interés|interes|factura|pago|pagar|cobrar|precio|costo|dólar|dolar|euro|billete|fondo|ganancia|inversión|inversion|deuda|saldo|institución financiera|institucion financiera)\b/i,
+    en: /\b(?:bank (?:manager|account|teller|clerk|branch|loan|statement|robber|robbery)|money|loan|deposit|withdraw(?:al)?|credit|debit|cash|financial|mortgage|salary|interest rate|fee|invoice|payment|price|cost|dollar|euro|fund|profit|invest(?:ment)?|savings|balance|debt|rob(?:bed|bery)? a bank|branch office|financial institution|banks? (?:are|is|were|was) (?:closed|open)|closed their doors|at a bank|works? at a bank|banca|banque|moneychanger)\b/i,
+    es: /\b(?:bancos?|bancari[ao]s?|dinero|cuenta|préstamo|prestamo|depósito|deposito|crédito|credito|efectivo|hipoteca|interés|interes|factura|pago|pagar|cobrar|precio|costo|dólar|dolar|euro|billete|fondo|ganancia|inversión|inversion|deuda|saldo|institución financiera|institucion financiera)\b/i,
   },
   {
     id: 'water_edge',
-    en: /\b(?:river|lake|stream|shore|shoreline|coast|seaside|riverside|bank of the (?:river|lake|stream|water)|edge of the (?:river|water|lake)|water'?s edge|brook|creek|land alongside)\b/i,
-    es: /\b(?:orilla|ribera|margen|río|rio|laguna|lago|arroyo|playa|costa)\b/i,
+    en: /\b(?:river|lake|stream|shoreline|coast|seaside|riverside|bank of the (?:river|lake|stream|water)|edge of the (?:river|water|lake)|water'?s edge|brook|creek|land alongside|(?:river|lake|sea|ocean|water|coast|sandy|rocky)\s+shore)\b/i,
+    es: /\b(?:orilla|ribera|margen|(?<!me )(?<!se )río|(?<!me )(?<!se )rio|laguna|lago|arroyo|playa|costa)\b/i,
   },
   {
     id: 'motion',
-    en: /\b(?:ran (?:home|away|fast|quickly)|runs (?:every|fast|quickly|home|away)|running (?:fast|late|away|home)|jog(?:ging|ged|s)?|sprint(?:ed|ing)?|marathon|treadmill|on foot|stride|strides|race|raced|racing|move quickly|move swiftly|fast pace|go for a run|went for a run|morning run|evening run|run in the car|for a run|leave the ground|both feet)\b/i,
+    en: /\b(?:ran (?:home|away|fast|quickly)|run(?:s)? (?:every (?:morning|day|evening|week)|(?:very |so |too )?(?:fast|quickly)|home|away)|running (?:fast|late|away|home|when|shoes?)|(?:he|she|they|we|you|i)\s+(?:was|were|is|are|am|'s|'re)\s+running|jog(?:ging|ged|s)?|sprint(?:ed|ing)?|marathon|treadmill|on foot|stride|strides|race|raced|racing|runner(?:s)?|move quickly|move swiftly|fast pace|go for a run|went for a run|morning run|evening run|run in the car|for a run|leave the ground|both feet)\b/i,
     es: /\b(?:correr|corre|corría|corria|corrió|corrio|carrera|caminar|trotar|a pie|maratón|maraton|piernas|campo a través)\b/i,
   },
   {
     id: 'manage',
-    en: /\b(?:company|business|team|project|firm|enterprise|startup|organization|organisation|department|manage|manages|managed|manager|management|in charge|boss|director|ceo|run the (?:company|business|team|show)|runs? (?:a|the|his|her|their) (?:company|business|team|shop|store|restaurant|cafe|bar|hotel)|control or manage|be in charge)\b/i,
+    en: /\b(?:company|business|team|project|firm|enterprise|startup|organization|organisation|department|manage|manages|managed|manager|management|in charge|boss|director|ceo|campaign|election|my own business|own business|run the (?:company|business|team|show)|runs? (?:a|the|his|her|their) (?:company|business|team|shop|store|restaurant|cafe|bar|hotel)|control or manage|be in charge)\b/i,
     es: /\b(?:dirig(?:ir|e|ía|ia|ió|io|irá|ira|a|iendo|e la)|gestion(?:ar|a|ó|o|ando)|administr(?:ar|a|ó|o|ando)|empresa|negocio|jefe|jefa|encargarse|encarga|gerente|director|directora)\b/i,
   },
   {
     id: 'operate',
-    en: /\b(?:engine|motor|machine|machinery|computer|program|software|system|device|appliance|function(?:ing|s)?|operate|operating|operates|in operation|in motion|running smoothly|working properly|is running|are running|was running|were running|power down)\b/i,
+    en: /\b(?:engine|motor|machine|machinery|computer|program|software|system|device|appliance|function(?:ing|s)?|operate|operating|operates|in operation|in motion|running smoothly|working properly|power down)\b/i,
     es: /\b(?:motor|máquina|maquina|funcion(?:ar|a|ando|amiento|a bien)|en marcha|encendid[oa]|oper(?:ar|a|ando)|ordenador|computadora|programa|sistema|marcha)\b/i,
   },
   {
@@ -104,7 +109,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'device_switch',
-    en: /\b(?:(?:turn|switch|shut|power)\s+(?:it|that|this|them|the\s+(?:tv|television|telly|light|lights|lamp|computer|laptop|screen|radio|music|heater|oven|fan|engine|tap|faucet|water|alarm|phone|stove|gas|power))|turn (?:off|on)|switch (?:off|on)|power (?:off|down|up)|shut down|plug in|unplug)\b/i,
+    en: /\b(?:turn(?:s|ed|ing)?\s+(?:it|that|this|them|the\s+(?:tv|television|telly|light|lights|lamp|computer|laptop|screen|radio|music|heater|oven|fan|engine|tap|faucet|water|alarm|phone|stove|gas|power|machine|device))|turn(?:s|ed|ing)?\s+(?:off|on)\s+(?:the|a|that|this|your|my|his|her|their)?\s*(?:tv|television|telly|light|lights|lamp|computer|laptop|screen|radio|music|heater|oven|fan|engine|tap|faucet|water|alarm|phone|stove|gas|power|machine|device)|switch(?:es|ed|ing)?\s+(?:it|that|this|them|the\s+(?:tv|television|telly|light|lights|lamp|computer|laptop|screen|radio|music|heater|oven|fan|engine|power))|switch(?:es|ed|ing)?\s+(?:off|on)|power(?:s|ed|ing)?\s+(?:off|down|up)|shut(?:s|ting)? down|plug in|unplug)\b/i,
     es: /\b(?:apag(?:ar|a|ó|o|ando|alo|ala|uen|ar el|ar la|arlo|arla)|encend(?:er|ió|io|ia|iendo|er el|er la|elo|erla)|prender|prende|desenchufar|enchufar|power down)\b/i,
   },
   {
@@ -119,12 +124,12 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'illumination',
-    en: /\b(?:(?:the|a|an|some|this|that|turn on|turn off|switch on|switch off|dim)\s+(?:the\s+)?lights?|lights|lightbulb|bulbs?|lamps?|lantern|sunlight|moonlight|bright|darkness|shine|shining|illuminat\w*|glow|source of illumination)\b/i,
-    es: /\b(?:luz|luces|lámpara|lampara|bombilla|brillo|iluminar|iluminación|iluminacion|oscuro|oscuridad)\b/i,
+    en: /\b(?:(?:the|a|an|some|this|that|turn on|turn off|switch on|switch off|dim)\s+(?:the\s+)?lights?|lights|lightbulb|bulbs?|lamps?|lantern|sunlight|sun(?:shine)?|moonlight|bright|darkness|shin(?:e|es|ing)|illuminat\w*|glow|source of illumination|(?:enough|too much|some|no|more|less)\s+light|room is light)\b/i,
+    es: /\b(?:luz|luces|lámpara|lampara|bombilla|brillo|iluminar|iluminación|iluminacion|oscuro|oscuridad|clar[oa]s?|pálid[oa]s?|palido)\b/i,
   },
   {
     id: 'weight_light',
-    en: /\b(?:(?:is|are|was|were|too|very|so|really|quite)\s+light(?:weight)?\b|lightweight|heavy|weighs?|weighing|luggage|suitcase|feather|portable|kilos?|pounds?)\b/i,
+    en: /\b(?:(?:is|are|was|were|too|very|so|really|quite|surprisingly|extremely)\s+light(?:weight)?\b|lightweight|heavy|weighs?|weighing|luggage|suitcase|feather|kilos?|pounds?)\b/i,
     es: /\b(?:ligero|ligera|ligeros|ligeras|pesado|pesada|pesar|pesa|peso|maleta|plumas?)\b/i,
   },
   {
@@ -139,12 +144,12 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'food_plant',
-    en: /\b(?:fruit|palm|kernel|pulp|eat|ate|eating|meal|recipe|cook(?:ed|ing)?|sugar|milk|cream|cheese|meat|bread|soup|salad|sauce|flavor|flavour|taste)\b/i,
+    en: /\b(?:fruit|palm|kernel|pulp|eat|ate|eating|meal|recipe|cook(?:ed|ing)?|sugar|milk|cream|cheese|meat|bread|soup|salad|sauce|flavor|flavour|taste|beans|vegetables?|green beans)\b/i,
     es: /\b(?:fruta|palmera|fruto|comer|comida|plato|receta|cocinar|azúcar|azucar|leche|crema|queso|carne|sopa|ensalada|salsa|sabor)\b/i,
   },
   {
     id: 'sports_event',
-    en: /\b(?:match|matches|game|games|team|playing|score|goal|league|tournament|championship|final|playoff|kick-off|kickoff|umpire|referee|stadium|boxing meet)\b/i,
+    en: /\b(?:a match|the match|match starts|match was|football match|soccer match|tennis match|boxing match|matches|game|games|team|playing|score|goal|league|tournament|championship|final|playoff|kick-off|kickoff|umpire|referee|stadium|boxing meet)\b/i,
     es: /\b(?:partido|partidos|equipo|jugar|juega|jugando|gol|marcador|liga|torneo|campeonato|estadio|árbitro|arbitro)\b/i,
   },
   {
@@ -153,18 +158,58 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
     es: /\b(?:contar con|cuenta con|confiar|confía|confia|depender|fiarse)\b/i,
   },
   {
+    id: 'timepiece',
+    en: /\b(?:wristwatch|pocket watch|timepiece|clock|looked at (?:his|her|my|the) watch|(?:his|her|my|your|the) watch|check (?:the )?time)\b/i,
+    es: /\b(?:reloj|guanche|hora)\b/i,
+  },
+  {
+    id: 'naming',
+    en: /\b(?:call(?:s|ed|ing)? (?:him|her|me|them|us|you) (?!back\b|up\b|off\b|out\b|in\b|over\b)[a-z]+\b|give (?:a |the )?name\b|name (?:him|her|them|it)\b|named)\b/i,
+    es: /(?:^|\s)(?:llamar(?:le|lo|la|se)?|nombrar(?:le|lo)?|nombre)\b/i,
+  },
+  {
+    id: 'physical_grasp',
+    en: /\b(?:grasp|grip|clutch|hold(?:s|ing)? (?:the|my|your|his|her|their|this|that)\s+(?:door|hand|bag|key|keys|cup|phone|rope|box|book|arm|handle))\b/i,
+    es: /\b(?:agarrar|sujetar|sostener|asir|tener cogido)\b/i,
+  },
+  {
+    id: 'event',
+    en: /\b(?:hold(?:s|ing)? (?:a|an|the) (?:meeting|event|party|election|conference)|organize|organise|carry out an event|meeting|conference|ceremony|party)\b/i,
+    es: /\b(?:celebrar|organizar|evento|reunión|reunion|fiesta|ceremonia|conferencia)\b/i,
+  },
+  {
+    id: 'color_shade',
+    en: /\b(?:light (?:blue|green|grey|gray|brown|yellow|pink|red|purple|orange|color|colour)|pale (?:blue|green|grey|gray|yellow|pink|color|colour)|dark (?:blue|green|grey|gray|brown|red|color|colour))\b/i,
+    es: /\b(?:azul claro|verde claro|gris claro|marrón claro|color claro|tono claro)\b/i,
+  },
+  {
+    id: 'piggy_bank',
+    en: /\b(?:piggy bank|piggybank|coin bank|money box|container[^.]{0,80}slot[^.]{0,80}money|slot in the top|keeping money at home|savings bank)\b/i,
+    es: /\b(?:alcancía|alcancia|hucha|caja de ahorros)\b/i,
+  },
+  {
+    id: 'investigate',
+    en: /\b(?:look(?:s|ed|ing)? into|investigat(?:e|es|ed|ing|ion)|inquir(?:y|ies)|police|detective|probe|examine the matter|look into the matter)\b/i,
+    es: /\b(?:investigar|investiga|investigación|investigacion|indagar|policía|policia|averiguar)\b/i,
+  },
+  {
+    id: 'recover',
+    en: /\b(?:recover(?:s|ed|ing|y)?|get(?:s|ting)? over (?:the |a |an |his |her |their |my |your )?(?:illness|flu|cold|operation|surgery|injury|breakup|disease|divorce)|illness|surgery|operation|breakup|injury|disease|flu)\b/i,
+    es: /\b(?:recuperar(?:se|a|ó|o|ación|acion)?|superar|enfermedad|operación|operacion|gripe|lesión|lesion|ruptura)\b/i,
+  },
+  {
     id: 'wait_patience',
-    en: /\b(?:wait|waits|waited|waiting|hold on|hang on|until|till|patience|be patient|delay(?:ed)?)\b/i,
+    en: /(?:\b(?:hold on|hang on|until|till|any longer|cannot wait|can['’]t wait|patience|be patient|delay(?:ed)?)\b|(?:['’])til\b)/i,
     es: /\b(?:esper(?:ar|a|e|en|ando|emos)|aguanta|paciencia|hasta|retraso)\b/i,
   },
   {
     id: 'sight',
-    en: /\b(?:look at|looking at|looked at|look for|looking for|stare|staring|glance|glancing|gaze|gazing|watch(?:ing|ed)?|see|seeing|saw|eyes?|notice)\b/i,
+    en: /\b(?:look(?:s|ed|ing)? (?:closely |carefully |around |back |up |down )?at|look for|looking for|stare|staring|glance|glancing|gaze|gazing|watch(?:ing|ed)?|see|seeing|saw|eyes?|notice)\b/i,
     es: /\b(?:mirar|mira|mirada|mirando|mirándome|mirandome|ver|viendo|observar|observando|fijamente|ojos?)\b/i,
   },
   {
     id: 'appear_seem',
-    en: /\b(?:look like|looks like|looked like|look as if|looks? as if|seem|seems|seemed|appear|appears|appeared|sound like)\b/i,
+    en: /\b(?:look like|looks like|looked like|look as if|looks? as if|looks? (?:tired|happy|sad|angry|worried|nervous|young|old|sick|ill|pale|great|good|bad|fine|nice|beautiful|strange|different|similar|familiar|ready|busy)\b|seem|seems|seemed|appear|appears|appeared|sound like)\b/i,
     es: /\b(?:parecer|parece|parecía|parecia|asemeja|luce)\b/i,
   },
   {
@@ -209,6 +254,26 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
 ];
 
+/** Domains narrow enough that naming them in a candidate contradicts a scene
+ * that did not name them, even if a broader shared domain also matches
+ * (a piggy bank definition also contains "money" → finance, but "She works at
+ * a bank." is institutional finance, not a container). */
+const NARROW_DOMAINS = new Set([
+  'piggy_bank', 'arena', 'road_exit', 'disgust', 'weight_light',
+  'entitlement', 'phone_ring_sound', 'run_out', 'investigate', 'recover',
+]);
+
+function hasNarrowConflict(
+  candidateDomains: Set<string>,
+  contextDomains: Set<string> | undefined,
+): boolean {
+  if (!contextDomains || contextDomains.size === 0) return false;
+  for (const id of candidateDomains) {
+    if (NARROW_DOMAINS.has(id) && !contextDomains.has(id)) return true;
+  }
+  return false;
+}
+
 /** Domains whose cue words appear in `text`. `lang` picks the cue list. */
 export function detectDomains(text: string, lang: 'en' | 'es'): Set<string> {
   const out = new Set<string>();
@@ -220,25 +285,92 @@ export function detectDomains(text: string, lang: 'en' | 'es'): Set<string> {
   return out;
 }
 
+/** Clause boundaries used to keep a cue in another clause from steering the
+ * target sense ("She wore a ring while making a phone call."). */
+const CLAUSE_BREAK_RE = /[,;:.!?—–]|\b(?:while|when|because|although|though|whereas|however|which|who|whose|that)\b/gi;
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function findTargetRange(text: string, token: string): { start: number; end: number } | null {
+  const clean = token.trim().toLowerCase();
+  if (!clean) return null;
+  const full = new RegExp(`\\b${escapeRegex(clean)}\\b`, 'i').exec(text);
+  if (full) return { start: full.index, end: full.index + full[0].length };
+  const head = clean.split(/\s+/)[0]!;
+  const inflected = new RegExp(`\\b${escapeRegex(head)}(?:s|es|ed|d|ing|in['’])?\\b`, 'i').exec(text);
+  if (inflected) return { start: inflected.index, end: inflected.index + inflected[0].length };
+  return null;
+}
+
+function clauseAroundTarget(text: string, token: string): { scope: string; targetStart: number } | null {
+  const range = findTargetRange(text, token);
+  if (!range) return null;
+  let start = 0;
+  let end = text.length;
+  CLAUSE_BREAK_RE.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = CLAUSE_BREAK_RE.exec(text)) !== null) {
+    const mStart = match.index;
+    const mEnd = mStart + match[0].length;
+    if (mStart < range.start) start = mEnd;
+    else if (mStart >= range.end) { end = mStart; break; }
+  }
+  // Keep the target token when a connector matched at the clause start.
+  if (start > range.start) start = 0;
+  const scope = text.slice(start, end);
+  return { scope, targetStart: range.start - start };
+}
+
+function wordIndexAt(text: string, charIndex: number): number {
+  return (text.slice(0, Math.max(0, charIndex)).match(/[A-Za-zÀ-ÿ0-9']+/g) ?? []).length;
+}
+
+function wordIndexOfMatchEnd(text: string, charEnd: number): number {
+  const words = wordIndexAt(text, charEnd);
+  return Math.max(0, words - 1);
+}
+
 /**
- * Concept domains read from the ONLY independent human evidence available:
- * the English sentence the user hovered and the native subtitle (altCue) they
- * saw alongside it. A system-generated translation is NEVER fed back in as
- * evidence — that would let the pipeline confirm its own guess.
+ * Domains read from the clause that actually contains the target token, and
+ * weighted by proximity: a cue that overlaps/abuts the target beats a domain
+ * mentioned across the sentence ("The bank manager walked along the river."
+ * → bank manager = finance, not the river). The target word itself never
+ * supplies a domain: cues matching only the headword are excluded by keeping
+ * domain regexes dependent on their disambiguating companions.
  */
-export function collectContextDomains(ctx: {
-  sentence?: string;
-  nativeHint?: string;
-  targetLang?: string;
-}): Set<string> {
-  const domains = new Set<string>();
-  if (ctx.sentence) {
-    for (const id of detectDomains(ctx.sentence, 'en')) domains.add(id);
+function domainsNearTarget(text: string, token: string, lang: 'en' | 'es'): Set<string> {
+  const clause = clauseAroundTarget(text, token);
+  if (!clause) return detectDomains(text, lang);
+  const scope = clause.scope;
+  const targetWord = wordIndexAt(scope, clause.targetStart);
+  const distances = new Map<string, number>();
+  for (const domain of CONCEPT_DOMAINS) {
+    const base = lang === 'es' ? domain.es : domain.en;
+    const flags = base.flags.includes('g') ? base.flags : `${base.flags}g`;
+    const re = new RegExp(base.source, flags);
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(scope)) !== null) {
+      const mStartWord = wordIndexAt(scope, m.index);
+      const mEndWord = wordIndexOfMatchEnd(scope, m.index + Math.max(1, m[0].length));
+      const dist = targetWord >= mStartWord && targetWord <= mEndWord
+        ? 0
+        : Math.min(Math.abs(targetWord - mStartWord), Math.abs(targetWord - mEndWord));
+      const prev = distances.get(domain.id);
+      if (prev === undefined || dist < prev) distances.set(domain.id, dist);
+      if (m.index === re.lastIndex) re.lastIndex += 1;
+    }
   }
-  if (ctx.nativeHint) {
-    const lang = (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
-    for (const id of detectDomains(ctx.nativeHint, lang)) domains.add(id);
-  }
+  if (distances.size === 0) return new Set<string>();
+  const minDist = Math.min(...distances.values());
+  const threshold = minDist === 0 ? 1 : Math.min(4, minDist + 1);
+  const out = new Set<string>();
+  for (const [id, dist] of distances) if (dist <= threshold) out.add(id);
+  return out;
+}
+
+function narrowDomains(domains: Set<string>, sentence: string): Set<string> {
   // A scene cannot be leaving a road or disgusted AND switching an appliance
   // off at the same time ("Turn off the main road.", "turns me off"): the
   // narrower reading wins over the generic device-switch cue. Same for a
@@ -246,7 +378,64 @@ export function collectContextDomains(ctx: {
   if (domains.has('road_exit') || domains.has('disgust')) domains.delete('device_switch');
   if (domains.has('weight_light')) domains.delete('illumination');
   if (domains.has('entitlement')) domains.delete('direction');
+  // "The phone started to ring." is the ring-sound sense, not "to call
+  // someone": when the scene has a phone/bell producing a sound and no
+  // call-making cue, the broad telephone domain must not legitimize
+  // "llamar" as the primary meaning.
+  if (domains.has('phone_ring_sound') &&
+      !/\b(?:phone call|make a call|call (?:me|him|her|us|them|you)|ring (?:me|him|her|us|them|you)|give .+ a ring|dial)\b/i.test(sentence)) {
+    domains.delete('telephone');
+  }
   return domains;
+}
+
+/**
+ * Concept domains read from the ONLY independent evidence available: the
+ * English sentence the user hovered (scoped to the clause around the token)
+ * and the native subtitle (altCue) they saw alongside it. A system-generated
+ * translation is NEVER fed back in as evidence — the provenance `nativeHintKind`
+ * is checked here, not just documented in a comment.
+ */
+export function collectContextDomains(ctx: {
+  sentence?: string;
+  nativeHint?: string;
+  targetLang?: string;
+  token?: string;
+  nativeHintKind?: 'native-track' | 'machine-translation';
+}): Set<string> {
+  const domains = new Set<string>();
+  if (ctx.sentence) {
+    const read = ctx.token
+      ? domainsNearTarget(ctx.sentence, ctx.token, 'en')
+      : detectDomains(ctx.sentence, 'en');
+    for (const id of read) domains.add(id);
+  }
+  if (ctx.nativeHint && ctx.nativeHintKind !== 'machine-translation') {
+    const lang = (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
+    for (const id of detectDomains(ctx.nativeHint, lang)) domains.add(id);
+  }
+  return narrowDomains(domains, ctx.sentence ?? '');
+}
+
+/**
+ * Coarse POS shape of a target-language gloss, read off its own surface
+ * ("to move" / Spanish infinitives and gerunds are verbs; determiner-led
+ * phrases are noun-like). Kept in this module so the bilingual separation and
+ * the translation ranking share ONE definition (no circular import).
+ */
+export function glossPosShape(gloss: string): 'verb' | 'noun-adj' {
+  const g = gloss.trim().toLowerCase();
+  if (/^[a-záéíóúñü\s]+\s+(?:a|con|de|en|por|para|sobre)$/.test(g)) return 'verb';
+  if (/^(?:[a-záéíóúñü]+(?:se)?)(?:\s+[a-záéíóúñü]+){0,3}$/.test(g) &&
+      /^(?:[a-záéíóúñü]+(?:ar|er|ir)(?:se)?|(?:[a-záéíóúñü]+(?:ando|iendo)))\b/.test(g)) return 'verb';
+  return 'noun-adj';
+}
+
+function glossMatchesPos(gloss: string, pos: 'noun' | 'verb' | 'adjective' | 'adverb' | undefined): boolean {
+  if (!pos) return true;
+  if (pos === 'verb') return glossPosShape(gloss) === 'verb';
+  if (pos === 'noun' || pos === 'adjective') return glossPosShape(gloss) === 'noun-adj';
+  return true;
 }
 
 /**
@@ -264,14 +453,19 @@ export function domainCompatibilityScore(
   if (!contextDomains || contextDomains.size === 0) return [0, []];
   const domains = detectDomains(text, lang);
   if (domains.size === 0) return [0, []];
+  if (hasNarrowConflict(domains, contextDomains)) return [10, ['penalty-sense-domain-conflict']];
   let matches = 0;
   for (const id of domains) {
     if (contextDomains.has(id)) matches += 1;
   }
   // More shared domains = more specific fit ("sonar" matches both the phone
   // domain and the ringing-sound domain, "llamar" only the phone one).
-  if (matches > 0) return [-12 - 4 * (matches - 1), ['ok-sense-domain-match']];
-  return [10, ['penalty-sense-domain-conflict']];
+  // The reward scales with the share of the candidate's domains that match
+  // the context: a long naval-watch definition that also says "period of
+  // duty" and "look at" only half matches a timepiece scene and must not
+  // beat "A portable timepiece." (100% match).
+  const ratio = matches / domains.size;
+  return [-Math.round(12 * ratio) - 4 * (matches - 1), ['ok-sense-domain-match']];
 }
 
 /** Hard gate for list fields (examples, synonyms, collocations): a candidate
@@ -285,6 +479,7 @@ export function conflictsWithContext(
   if (!contextDomains || contextDomains.size === 0) return false;
   const domains = detectDomains(text, lang);
   if (domains.size === 0) return false;
+  if (hasNarrowConflict(domains, contextDomains)) return true;
   for (const id of domains) if (contextDomains.has(id)) return false;
   return true;
 }
@@ -302,9 +497,9 @@ export function conflictsWithContext(
  */
 export function splitSenseClauses(definition: string): string[] {
   const trimmed = definition.trim();
-  if (!trimmed.includes(';')) return [trimmed];
+  if (!trimmed.includes(';') && !/[.!?]\s+[A-Z]/.test(trimmed)) return [trimmed];
   const parts = trimmed
-    .split(/\s*;\s*/)
+    .split(/\s*;\s*|(?<=[.!?])\s+(?=[A-Z])/)
     .map((part) => part.trim())
     .filter(Boolean);
   if (parts.length < 2 || parts.some((part) => part.split(/\s+/).length < 2)) return [trimmed];
@@ -330,6 +525,7 @@ export interface SenseBuildInput {
   token: string;
   sentence?: string;
   nativeHint?: string;
+  nativeHintKind?: 'native-track' | 'machine-translation';
   targetLang?: string;
   /** Ranked target-language glosses (primary first). */
   glosses: string[];
@@ -352,17 +548,21 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
   const contextDomains = input.contextDomains ?? collectContextDomains({
     sentence: input.sentence,
     nativeHint: input.nativeHint,
+    nativeHintKind: input.nativeHintKind,
     targetLang: input.targetLang,
+    token: input.token,
   });
   const evidence: SenseEvidence[] = [];
   if (input.sentence) {
-    for (const id of detectDomains(input.sentence, 'en')) {
+    const read = domainsNearTarget(input.sentence, input.token, 'en');
+    for (const id of read) {
       evidence.push({ source: 'sentence', signal: `domain:${id}` });
     }
   }
-  if (input.nativeHint) {
+  const hintIsHuman = Boolean(input.nativeHint) && input.nativeHintKind !== 'machine-translation';
+  if (hintIsHuman) {
     const hintLang = (input.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
-    for (const id of detectDomains(input.nativeHint, hintLang)) {
+    for (const id of detectDomains(input.nativeHint!, hintLang)) {
       evidence.push({ source: 'nativeHint', signal: `domain:${id}` });
     }
   }
@@ -372,8 +572,20 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
   const compatibleTranslations: string[] = [];
   const alternativeTranslations: string[] = [];
   for (const gloss of input.glosses) {
-    if (conflictsWithContext(gloss, lang, contextDomains)) alternativeTranslations.push(gloss);
+    const domainConflict = conflictsWithContext(gloss, lang, contextDomains);
+    const posConflict = !glossMatchesPos(gloss, pos);
+    if (domainConflict || posConflict) alternativeTranslations.push(gloss);
     else compatibleTranslations.push(gloss);
+  }
+  // A POS hint inferred from the sentence can be wrong for an expression
+  // ("under the weather" is adjectival, not a verb; "a" is a determiner).
+  // When EVERY gloss was rejected only by POS (no domain conflict at all),
+  // the POS hint is the doubtful signal, not the glosses: keep them
+  // compatible instead of emptying the main field / hiding them as "other
+  // meanings". Domain conflicts still separate meanings.
+  if (compatibleTranslations.length === 0 && alternativeTranslations.length > 0 &&
+      !input.glosses.some((gloss) => conflictsWithContext(gloss, lang, contextDomains))) {
+    compatibleTranslations.push(...alternativeTranslations.splice(0, alternativeTranslations.length));
   }
   // A compatible primary gloss always leads; if every candidate conflicts
   // with the human hint (the lexicon and the subtitle disagree, or no
@@ -381,8 +593,8 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
   const ranked = [...compatibleTranslations, ...alternativeTranslations];
   const primaryGloss = ranked[0];
   const primaryDefinition = input.definitionCompatible === false ? undefined : input.definitions[0];
-  const hasHumanHint = Boolean(input.sentence || input.nativeHint);
-  const matchedGloss = primaryGloss ? !alternativeTranslations.includes(primaryGloss) && compatibleTranslations.length > 0 : false;
+  const hasHumanHint = Boolean(input.sentence || hintIsHuman);
+  const matchedGloss = primaryGloss ? compatibleTranslations.includes(primaryGloss) : false;
   const matchedDefinition = Boolean(primaryDefinition) && contextDomains.size > 0 && input.definitionCompatible !== false;
   let confidence: ResolvedSense['confidence'] = 'low';
   if (matchedGloss && matchedDefinition) {
@@ -397,6 +609,7 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
   }
   const domainList = [...contextDomains].sort();
   return {
+    lexicalUnit: input.token,
     lemma: input.token,
     surface: findSurfaceForm(input.sentence ?? '', input.token),
     pos,
@@ -410,19 +623,6 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
   };
 }
 
-/** Does `text` name any of the context's domains? */
-function matchesContextDomain(
-  text: string,
-  lang: 'en' | 'es',
-  contextDomains: Set<string> | undefined,
-): boolean {
-  if (!contextDomains || contextDomains.size === 0 || !text) return false;
-  for (const id of detectDomains(text, lang)) {
-    if (contextDomains.has(id)) return true;
-  }
-  return false;
-}
-
 const EXAMPLE_STOPWORDS = new Set([
   'a', 'an', 'the', 'this', 'that', 'these', 'those', 'it', 'its', 'he', 'she',
   'they', 'we', 'you', 'i', 'me', 'him', 'her', 'them', 'us', 'my', 'your',
@@ -430,6 +630,7 @@ const EXAMPLE_STOPWORDS = new Set([
   'does', 'did', 'to', 'of', 'in', 'on', 'at', 'for', 'by', 'with', 'from',
   'and', 'or', 'but', 'as', 'so', 'if', 'not', 'no', 'yes', 'there', 'here',
   'up', 'down', 'out', 'off', 'on', 'about', 'into', 'over', 'than', 'then',
+  'give', 'gives', 'gave', 'given', 'tell', 'tells', 'told', 'say', 'says',
 ]);
 
 function contentWords(text: string, tokenWords: string[], excluded: Set<string>): Set<string> {
@@ -467,10 +668,29 @@ export function exampleBelongsToContext(
   targetLang: 'en' | 'es',
 ): boolean {
   if (!contextDomains || contextDomains.size === 0) return true;
-  if (conflictsWithContext(example.text, 'en', contextDomains)) return false;
-  if (conflictsWithContext(example.translation ?? '', targetLang, contextDomains)) return false;
-  if (matchesContextDomain(example.text, 'en', contextDomains)) return true;
-  if (matchesContextDomain(example.translation ?? '', targetLang, contextDomains)) return true;
+  // POS coherence: a noun use of the headword cannot illustrate a verb scene
+  // ("we're in for a long wait" on "Wait 'til tomorrow.") and vice versa.
+  // Only fires when BOTH sides have a confident POS hint.
+  const sentencePos = sentencePosHint(token, sentence);
+  const examplePos = sentencePosHint(token, example.text);
+  if (sentencePos && examplePos && sentencePos !== examplePos) return false;
+  // Scope the domain read to the clause around THIS occurrence of the
+  // headword, like the context itself. A whole-example scan let a shared
+  // generic cue in another clause ("...make the team, but I didn't run the
+  // qualifying time.") legitimize a different sense of the target.
+  const local = domainsNearTarget(example.text, token, 'en');
+  const translationDomains = example.translation
+    ? detectDomains(example.translation, targetLang)
+    : new Set<string>();
+  const textShared = [...local].some((id) => contextDomains.has(id));
+  const textConflict = [...local].some((id) => !contextDomains.has(id));
+  const transShared = [...translationDomains].some((id) => contextDomains.has(id));
+  const transConflict = [...translationDomains].some((id) => !contextDomains.has(id));
+  // A conflicting domain in EITHER side wins over a shared one: an example
+  // whose English is compatible but whose Spanish translation names another
+  // domain (or vice versa) is misaligned or the wrong sense.
+  if (textConflict || transConflict) return false;
+  if (textShared || transShared) return true;
   const tokenLower = token.trim().toLowerCase();
   const tokenWords = tokenLower.split(/\s+/).filter(Boolean);
   const tokenForms = new Set<string>([tokenLower]);

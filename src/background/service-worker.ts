@@ -1145,6 +1145,7 @@ onMessage('RESOLVE_WORD', async ({ data }) => {
       sourceLang: req.sourceLang || 'en',
       includeAi: !!req.includeAi,
       nativeHint: req.nativeHint,
+      nativeHintKind: req.nativeHintKind,
     },
     (msg: ResolveWordStreamMsg) => {
       switch (msg.phase) {

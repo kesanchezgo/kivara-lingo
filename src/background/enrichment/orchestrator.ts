@@ -232,12 +232,17 @@ interface RunOptions {
   sentence?: string;
   /** Optional native-language subtitle running in parallel (altCue). */
   nativeHint?: string;
+  /** Provenance of nativeHint; a machine translation is never sense evidence. */
+  nativeHintKind?: 'native-track' | 'machine-translation';
   /** VIP settings to honor. */
   vip: VipSettings;
   /** AbortSignal so the caller can cancel. */
   signal?: AbortSignal;
   /** When `true`, skip cache lookup (force refresh). */
   bypassCache?: boolean;
+  /** Ronda 3 — offline/local benchmarks: skip the network example-MT
+   *  backfill so a bundled-only run never touches the network. */
+  skipExampleBackfill?: boolean;
   /**
    * What the enrichment is for:
    *  - 'popover' (default): the on-hover card. Skips the image sources
@@ -276,7 +281,7 @@ const IMAGE_SOURCE_KEYS = new Set<keyof VipSettings>([
  * the old rules' output (rankings, caps, dedup), and would be served until
  * the TTL expired. The version, not time, is what invalidates it.
  */
-export const ENRICHMENT_CACHE_VERSION = 5;
+export const ENRICHMENT_CACHE_VERSION = 6;
 
 export function makeCacheKey(
   token: string,
@@ -296,7 +301,8 @@ export function makeCacheKey(
   // of the cache identity: the same word + sentence with a different native
   // line can legitimately pick a different sense.
   const native = (ctx.nativeHint ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}`;
+  const nativeKind = ctx.nativeHintKind ?? 'native-track';
+  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}`;
 }
 
 /**
@@ -438,12 +444,15 @@ export async function runEnrichment(
   token: string,
   opts: RunOptions,
 ): Promise<EnrichmentResult> {
+  const startedAtWall = Date.now();
+  const startedAt = performance.now();
   const purpose = opts.purpose ?? 'popover';
   const ctx: EnrichmentContext = {
     sourceLang: opts.sourceLang,
     targetLang: opts.targetLang,
     sentence: opts.sentence,
     nativeHint: opts.nativeHint,
+    nativeHintKind: opts.nativeHintKind,
     // The popover uses a tighter per-source timeout so one slow scrape
     // can't hold the whole card hostage; the card flow keeps the full
     // budget since the user has committed and wants the richest result.
@@ -475,7 +484,19 @@ export async function runEnrichment(
     cacheKey,
     normalizeTtlDays(opts.vip.cacheTtlDays),
   );
-  if (cached) return cached;
+  if (cached) {
+    // Hover cache hit: report a real (near-zero) timing so the performance
+    // audit can separate cold vs hot cache.
+    return {
+      ...cached,
+      timings: {
+        startedAt: startedAtWall,
+        gateMs: 0, fanoutMs: 0, mergeMs: 0, exampleBackfillMs: 0,
+        totalMs: Math.round(performance.now() - startedAt),
+        perSourceMs: {}, cached: true,
+      },
+    };
+  }
   }
 
   // Build the active source list.
@@ -499,20 +520,41 @@ export async function runEnrichment(
   // OPTIONAL HOST PERMISSIONS — see permissions-gate.ts, which owns the listing
   // (one per lookup, not one per source), the match-pattern comparison and the
   // report the popover turns into its grant CTA.
+  const gateStarted = performance.now();
   const gate = await gateSources(active);
   active = gate.reachable;
   const permissionBlocked = gate.needsAccess;
+  const gateMs = performance.now() - gateStarted;
 
   // Fan out. Each source is timed here, not inside its own module, so the
   // health map reports the same number the user waited — and a source that
   // throws still leaves an observation behind.
   const slowMs = Math.max(250, Math.round(ctx.timeoutMs * SLOW_FRACTION));
+  const perSourceMs: Record<string, number> = {};
+  const fanoutStarted = performance.now();
   const settled = await Promise.allSettled(
     active.map(async (s) => {
       const startedAt = Date.now();
       try {
-        const partial = await s.enrich(token, ctx);
+        // Hard per-source budget: some sources make two sequential requests
+        // (wiktionaryHtml) or ignore the fetch timeout, doubling the budget
+        // to 8 s on a 4 s setting. Abort the source's signal and race a hard
+        // timer so one slow provider never stretches the whole card.
+        const controller = new AbortController();
+        const signal = ctx.signal ? AbortSignal.any([ctx.signal, controller.signal]) : controller.signal;
+        const budgetMs = ctx.timeoutMs;
+        const abortTimer = setTimeout(() => controller.abort(), budgetMs);
+        let hardTimer: ReturnType<typeof setTimeout> | undefined;
+        const partial = await Promise.race([
+          s.enrich(token, { ...ctx, signal }),
+          new Promise<never>((_resolve, reject) => {
+            hardTimer = setTimeout(() => reject(new Error(`source timeout after ${budgetMs}ms`)), budgetMs + 150);
+          }),
+        ]);
+        clearTimeout(abortTimer);
+        if (hardTimer) clearTimeout(hardTimer);
         const latencyMs = Date.now() - startedAt;
+        perSourceMs[s.id] = latencyMs;
         recordSourceHealth(s.id, latencyMs >= slowMs ? 'slow' : 'ok', latencyMs);
         // Cambridge and Oxford expose their pronunciation files together
         // with the dictionary payload. Honour the dedicated UI toggles by
@@ -527,6 +569,7 @@ export async function runEnrichment(
         }
         return { source: s, partial };
       } catch (err) {
+        perSourceMs[s.id] = Date.now() - startedAt;
         recordSourceHealth(
           s.id,
           'error',
@@ -537,6 +580,7 @@ export async function runEnrichment(
       }
     }),
   );
+  const fanoutMs = performance.now() - fanoutStarted;
 
   // Merge.
   const successfulSources: string[] = [];
@@ -568,13 +612,23 @@ export async function runEnrichment(
     }
   }
 
+  const mergeStarted = performance.now();
   const merged = mergeFields(token, partials, ctx);
+  const mergeMs = performance.now() - mergeStarted;
 
   // Backfill native-language translations on examples that came from
   // monolingual sources. Runs before the cache write so the cached payload
   // is already complete; the translator's own IndexedDB cache keeps this
   // from re-hitting provider quotas for a sentence we've seen before.
-  await fillMissingExampleTranslations(merged.vip.examples, ctx, token);
+  const backfillStarted = performance.now();
+  if (!opts.skipExampleBackfill) {
+    await fillMissingExampleTranslations(
+      merged.vip.examples?.slice(0, EXAMPLE_TRANSLATION_LIMIT),
+      ctx,
+      token,
+    );
+  }
+  const exampleBackfillMs = performance.now() - backfillStarted;
   // Re-render the card's top-4 example lines so the newly filled
   // translations show as `text — translation` (mergeFields built these from
   // the pre-backfill data).
@@ -591,6 +645,15 @@ export async function runEnrichment(
     vip: merged.vip,
     successfulSources,
     failedSources,
+    timings: {
+      startedAt: startedAtWall,
+      gateMs: Math.round(gateMs),
+      fanoutMs: Math.round(fanoutMs),
+      mergeMs: Math.round(mergeMs),
+      exampleBackfillMs: Math.round(exampleBackfillMs),
+      totalMs: Math.round(performance.now() - startedAt),
+      perSourceMs,
+    },
   };
   if (permissionBlocked.length > 0) {
     result.needsAccess = permissionBlocked;
@@ -599,7 +662,8 @@ export async function runEnrichment(
   // Best-effort cache write — never let a write failure surface.
   // The same effective TTL the READ used: the pruner now honors it, so a
   // user's cacheTtlDays: 30 no longer loses rows at the 14-day default.
-  void writeEnrichmentCache(cacheKey, result, normalizeTtlDays(opts.vip.cacheTtlDays)).catch(() => {});
+  const { timings: _timings, ...cacheable } = result;
+  void writeEnrichmentCache(cacheKey, cacheable, normalizeTtlDays(opts.vip.cacheTtlDays)).catch(() => {});
   return result;
 }
 
@@ -718,6 +782,15 @@ function isSuspectTranslation(
 }
 
 /**
+ * Published examples count: entry.examples renders only the top 4 (and the
+ * popover only the top 2). Translating the other ranked examples was pure
+ * blocking work on the save path (6-8 s in the 2026-12-20 benchmark).
+ */
+const EXAMPLE_TRANSLATION_LIMIT = 4;
+/** Wall-clock budget the save/hover path may spend waiting for example MT. */
+const EXAMPLE_TRANSLATION_BUDGET_MS = 800;
+
+/**
  * Backfill (and, for reviewable sources, repair) `translation` fields on
  * merged examples.
  *
@@ -755,48 +828,61 @@ async function fillMissingExampleTranslations(
   // Same source and target language ⇒ nothing to translate.
   if (ctx.sourceLang.slice(0, 2) === ctx.targetLang.slice(0, 2)) return;
 
-  // Does any reviewable-source example need judging? Only then do we pay for
-  // the head-token gloss lookup.
-  const hasReviewable = examples.some(
-    (ex) => REVIEWABLE_TRANSLATION_SOURCES.has(ex.source) && ex.translation && ex.text,
-  );
-  const glossStems = hasReviewable
-    ? await resolveExpectedGlossStems(token, ctx)
-    : null;
+  // Whole backfill (including the head-token gloss lookup used to repair
+  // reviewable sources) is bounded: it is optional enrichment and must never
+  // delay the card by several seconds.
+  let budgetTimer: ReturnType<typeof setTimeout> | undefined;
+  const task = (async () => {
+    // Does any reviewable-source example need judging? Only then do we pay for
+    // the head-token gloss lookup.
+    const hasReviewable = examples.some(
+      (ex) => REVIEWABLE_TRANSLATION_SOURCES.has(ex.source) && ex.translation && ex.text,
+    );
+    const glossStems = hasReviewable
+      ? await resolveExpectedGlossStems(token, ctx)
+      : null;
 
-  const pending = examples.filter((ex) => {
-    if (!ex.text || ex.text.trim().length === 0) return false;
-    if (!ex.translation) return true; // FILL: missing translation
-    // REPAIR: reviewable source with a suspect translation.
-    if (
-      REVIEWABLE_TRANSLATION_SOURCES.has(ex.source) &&
-      !TRUSTED_TRANSLATION_SOURCES.has(ex.source) &&
-      isSuspectTranslation(token, ex.text, ex.translation, glossStems)
-    ) {
-      return true;
-    }
-    return false;
-  });
-  if (pending.length === 0) return;
-
-  await Promise.all(
-    pending.map(async (ex) => {
-      try {
-        const res = await translateText({
-          text: ex.text,
-          sourceLang: ctx.sourceLang,
-          targetLang: ctx.targetLang,
-        });
-        if (res.ok && res.translatedText && res.translatedText.trim()) {
-          // Guard against a provider echoing the source back verbatim.
-          if (res.translatedText.trim().toLowerCase() !== ex.text.trim().toLowerCase()) {
-            ex.translation = res.translatedText.trim();
-          }
-        }
-      } catch {
-        // Best-effort: leave this example as-is on failure.
+    const pending = examples.filter((ex) => {
+      if (!ex.text || ex.text.trim().length === 0) return false;
+      if (!ex.translation) return true; // FILL: missing translation
+      // REPAIR: reviewable source with a suspect translation.
+      if (
+        REVIEWABLE_TRANSLATION_SOURCES.has(ex.source) &&
+        !TRUSTED_TRANSLATION_SOURCES.has(ex.source) &&
+        isSuspectTranslation(token, ex.text, ex.translation, glossStems)
+      ) {
+        return true;
       }
+      return false;
+    });
+    if (pending.length === 0) return;
+
+    await Promise.all(
+      pending.map(async (ex) => {
+        try {
+          const res = await translateText({
+            text: ex.text,
+            sourceLang: ctx.sourceLang,
+            targetLang: ctx.targetLang,
+          });
+          if (res.ok && res.translatedText && res.translatedText.trim()) {
+            // Guard against a provider echoing the source back verbatim.
+            if (res.translatedText.trim().toLowerCase() !== ex.text.trim().toLowerCase()) {
+              ex.translation = res.translatedText.trim();
+            }
+          }
+        } catch {
+          // Best-effort: leave this example as-is on failure.
+        }
+      }),
+    );
+  })();
+  await Promise.race([
+    task,
+    new Promise<void>((resolveBudget) => {
+      budgetTimer = setTimeout(resolveBudget, EXAMPLE_TRANSLATION_BUDGET_MS);
     }),
-  );
+  ]);
+  if (budgetTimer) clearTimeout(budgetTimer);
 }
 

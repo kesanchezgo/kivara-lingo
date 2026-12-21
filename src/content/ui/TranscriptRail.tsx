@@ -937,6 +937,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
           sentence={sentenceFor(openWord)}
           sourceLang={lang}
           nativeHint={glossLines[openWord.line] ?? undefined}
+          nativeHintKind={platformNative[openWord.line] ? 'native-track' : 'machine-translation'}
           languageMismatch={languageMismatch ?? undefined}
           includeAi={ai !== null}
           kind={openWord.kind}

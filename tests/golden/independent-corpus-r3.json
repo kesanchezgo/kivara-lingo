@@ -1,0 +1,5172 @@
+{
+  "_meta": {
+    "id": "kivara-independent-r3",
+    "version": 1,
+    "generatedBy": "scripts/build-r3-independent-corpus.mjs",
+    "description": "Second independent synthetic evaluation set (everyday dialogue, informal English, idioms/phrasal, polysemy outside current domains, conflicting signals, repeated lemmas, register variation).",
+    "provenance": "synthetic-constructed-r3 (no real film/series dialogue; not attributed to any work)",
+    "license": "CC0-1.0",
+    "reviewStatus": "same-agent-annotated (author is also the resolver implementer); independent human linguistic review pending",
+    "total": 119,
+    "dev": 95,
+    "eval": 24,
+    "splitRule": "hash(id) mod 5 === 0 -> eval (reserved; do not tune rules on it)",
+    "byType": {
+      "everyday-dialogue": {
+        "total": 24,
+        "dev": 19,
+        "eval": 5
+      },
+      "polysemy-unseen": {
+        "total": 25,
+        "dev": 19,
+        "eval": 6
+      },
+      "idioms-phrasal": {
+        "total": 20,
+        "dev": 15,
+        "eval": 5
+      },
+      "informal-contractions": {
+        "total": 20,
+        "dev": 16,
+        "eval": 4
+      },
+      "conflicting-signals": {
+        "total": 10,
+        "dev": 9,
+        "eval": 1
+      },
+      "repeated-lemma": {
+        "total": 10,
+        "dev": 9,
+        "eval": 1
+      },
+      "register-variation": {
+        "total": 10,
+        "dev": 8,
+        "eval": 2
+      }
+    },
+    "nativeHints": "All rows carry an author-written Spanish sentence line used as nativeHint in aligned-subtitle mode; they are synthetic annotations, not platform subtitles."
+  },
+  "cases": [
+    {
+      "id": "everyday-dialogue-01",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Could you open the window, please?",
+      "nextCue": "",
+      "token": "open",
+      "surface": "open",
+      "offsets": {
+        "start": 10,
+        "end": 14
+      },
+      "expectedLemma": "open",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "abrir"
+      ],
+      "incompatibleTranslations": [
+        "inaugurar"
+      ],
+      "expectedDefinitionConcepts": [
+        "open",
+        "closed",
+        "move",
+        "window"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "begin",
+        "start",
+        "inaugurate"
+      ],
+      "nativeHint": "¿Podrías abrir la ventana, por favor?",
+      "expectedCloze": "Could you <b>open</b> the window, please?",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-02",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Please close the door quietly.",
+      "nextCue": "",
+      "token": "close",
+      "surface": "close",
+      "offsets": {
+        "start": 7,
+        "end": 12
+      },
+      "expectedLemma": "close",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "cerrar"
+      ],
+      "incompatibleTranslations": [
+        "cerca"
+      ],
+      "expectedDefinitionConcepts": [
+        "shut",
+        "close",
+        "block",
+        "opening",
+        "door"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "near",
+        "distance"
+      ],
+      "nativeHint": "Por favor, cierra la puerta con cuidado.",
+      "expectedCloze": "Please <b>close</b> the door quietly.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-03",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She will carry the bag upstairs.",
+      "nextCue": "",
+      "token": "carry",
+      "surface": "carry",
+      "offsets": {
+        "start": 9,
+        "end": 14
+      },
+      "expectedLemma": "carry",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "llevar",
+        "cargar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "hold",
+        "transport",
+        "carry",
+        "weight"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "support",
+        "generate"
+      ],
+      "nativeHint": "Ella llevará la bolsa arriba.",
+      "expectedCloze": "She will <b>carry</b> the bag upstairs.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-04",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "I need to borrow a book from the library.",
+      "nextCue": "",
+      "token": "borrow",
+      "surface": "borrow",
+      "offsets": {
+        "start": 10,
+        "end": 16
+      },
+      "expectedLemma": "borrow",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "pedir prestado",
+        "tomar prestado"
+      ],
+      "incompatibleTranslations": [
+        "prestar"
+      ],
+      "expectedDefinitionConcepts": [
+        "take",
+        "use",
+        "return",
+        "permission",
+        "temporary"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "lend",
+        "give"
+      ],
+      "nativeHint": "Necesito pedir prestado un libro de la biblioteca.",
+      "expectedCloze": "I need to <b>borrow</b> a book from the library.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-05",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Can you lend me ten dollars?",
+      "nextCue": "",
+      "token": "lend",
+      "surface": "lend",
+      "offsets": {
+        "start": 8,
+        "end": 12
+      },
+      "expectedLemma": "lend",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "prestar"
+      ],
+      "incompatibleTranslations": [
+        "pedir prestado"
+      ],
+      "expectedDefinitionConcepts": [
+        "give",
+        "loan",
+        "temporary",
+        "money"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "borrow",
+        "take"
+      ],
+      "nativeHint": "¿Puedes prestarme diez dólares?",
+      "expectedCloze": "Can you <b>lend</b> me ten dollars?",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-06",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "We spent the afternoon at the beach.",
+      "nextCue": "",
+      "token": "spent",
+      "surface": "spent",
+      "offsets": {
+        "start": 3,
+        "end": 8
+      },
+      "expectedLemma": "spend",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "pasamos",
+        "pasar"
+      ],
+      "incompatibleTranslations": [
+        "gastar"
+      ],
+      "expectedDefinitionConcepts": [
+        "pass",
+        "time",
+        "use",
+        "spend"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "money",
+        "pay",
+        "cost"
+      ],
+      "nativeHint": "Pasamos la tarde en la playa.",
+      "expectedCloze": "We <b>spent</b> the afternoon at the beach.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-07",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Do not waste your time on that.",
+      "nextCue": "",
+      "token": "waste",
+      "surface": "waste",
+      "offsets": {
+        "start": 7,
+        "end": 12
+      },
+      "expectedLemma": "waste",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "desperdiciar",
+        "perder",
+        "malgastar"
+      ],
+      "incompatibleTranslations": [
+        "residuos",
+        "basura"
+      ],
+      "expectedDefinitionConcepts": [
+        "use",
+        "carelessly",
+        "unnecessarily",
+        "time"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "garbage",
+        "trash",
+        "rubbish"
+      ],
+      "nativeHint": "No desperdicies tu tiempo en eso.",
+      "expectedCloze": "Do not <b>waste</b> your time on that.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-08",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Hurry, or we will miss the bus.",
+      "nextCue": "",
+      "token": "miss",
+      "surface": "miss",
+      "offsets": {
+        "start": 18,
+        "end": 22
+      },
+      "expectedLemma": "miss",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "perder"
+      ],
+      "incompatibleTranslations": [
+        "extrañar"
+      ],
+      "expectedDefinitionConcepts": [
+        "fail",
+        "catch",
+        "bus",
+        "late",
+        "lose"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "feel",
+        "absence",
+        "long for"
+      ],
+      "nativeHint": "Date prisa o perderemos el autobús.",
+      "expectedCloze": "Hurry, or we will <b>miss</b> the bus.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-09",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "We have to catch the early train.",
+      "nextCue": "",
+      "token": "catch",
+      "surface": "catch",
+      "offsets": {
+        "start": 11,
+        "end": 16
+      },
+      "expectedLemma": "catch",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "tomar",
+        "coger",
+        "alcanzar"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "board",
+        "take",
+        "train",
+        "reach"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "throw",
+        "hold",
+        "capture"
+      ],
+      "nativeHint": "Tenemos que tomar el tren temprano.",
+      "expectedCloze": "We have to <b>catch</b> the early train.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-10",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "I'm meeting a friend for coffee tomorrow.",
+      "nextCue": "",
+      "token": "meeting",
+      "surface": "meeting",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "meet",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "ver",
+        "encontrar",
+        "quedar",
+        "reunir"
+      ],
+      "incompatibleTranslations": [
+        "cumplir"
+      ],
+      "expectedDefinitionConcepts": [
+        "come together",
+        "see",
+        "join",
+        "encounter"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "satisfy",
+        "requirements"
+      ],
+      "nativeHint": "Mañana me reúno con un amigo para tomar café.",
+      "expectedCloze": "I&#39;m <b>meeting</b> a friend for coffee tomorrow.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-11",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She is saving money for a new car.",
+      "nextCue": "",
+      "token": "saving",
+      "surface": "saving",
+      "offsets": {
+        "start": 7,
+        "end": 13
+      },
+      "expectedLemma": "save",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "ahorrar",
+        "ahorrando"
+      ],
+      "incompatibleTranslations": [
+        "salvar"
+      ],
+      "expectedDefinitionConcepts": [
+        "keep",
+        "reserve",
+        "money",
+        "future"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "rescue",
+        "danger"
+      ],
+      "nativeHint": "Está ahorrando dinero para un coche nuevo.",
+      "expectedCloze": "She is <b>saving</b> money for a new car.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-12",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Remember to save the file before closing.",
+      "nextCue": "",
+      "token": "save",
+      "surface": "save",
+      "offsets": {
+        "start": 12,
+        "end": 16
+      },
+      "expectedLemma": "save",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "guardar"
+      ],
+      "incompatibleTranslations": [
+        "salvar",
+        "ahorrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "store",
+        "record",
+        "keep",
+        "disk",
+        "file"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "rescue",
+        "money"
+      ],
+      "nativeHint": "Recuerda guardar el archivo antes de cerrar.",
+      "expectedCloze": "Remember to <b>save</b> the file before closing.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-13",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The doctor told him to take the medicine.",
+      "nextCue": "",
+      "token": "take",
+      "surface": "take",
+      "offsets": {
+        "start": 23,
+        "end": 27
+      },
+      "expectedLemma": "take",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "tomar"
+      ],
+      "incompatibleTranslations": [
+        "llevar"
+      ],
+      "expectedDefinitionConcepts": [
+        "consume",
+        "swallow",
+        "drug",
+        "medicine"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "carry",
+        "bring"
+      ],
+      "nativeHint": "El médico le dijo que tomara la medicina.",
+      "expectedCloze": "The doctor told him to <b>take</b> the medicine.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-14",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She took a photo of the sunset.",
+      "nextCue": "",
+      "token": "took",
+      "surface": "took",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "take",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "tomó",
+        "tomar",
+        "sacó",
+        "sacar"
+      ],
+      "incompatibleTranslations": [
+        "llevó"
+      ],
+      "expectedDefinitionConcepts": [
+        "photograph",
+        "picture",
+        "capture",
+        "take"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "carry",
+        "bring"
+      ],
+      "nativeHint": "Ella tomó una foto del atardecer.",
+      "expectedCloze": "She <b>took</b> a photo of the sunset.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-15",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "We watched a movie after dinner.",
+      "nextCue": "",
+      "token": "watched",
+      "surface": "watched",
+      "offsets": {
+        "start": 3,
+        "end": 10
+      },
+      "expectedLemma": "watch",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "vimos",
+        "ver",
+        "miramos",
+        "mirar"
+      ],
+      "incompatibleTranslations": [
+        "reloj"
+      ],
+      "expectedDefinitionConcepts": [
+        "look",
+        "observe",
+        "film",
+        "movie",
+        "screen"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "timepiece",
+        "wrist",
+        "duty"
+      ],
+      "nativeHint": "Vimos una película después de cenar.",
+      "expectedCloze": "We <b>watched</b> a movie after dinner.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-16",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "I booked a flight to Madrid.",
+      "nextCue": "",
+      "token": "booked",
+      "surface": "booked",
+      "offsets": {
+        "start": 2,
+        "end": 8
+      },
+      "expectedLemma": "book",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "reservé",
+        "reservar"
+      ],
+      "incompatibleTranslations": [
+        "libro"
+      ],
+      "expectedDefinitionConcepts": [
+        "reserve",
+        "arrange",
+        "ticket",
+        "flight"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "written",
+        "pages",
+        "read"
+      ],
+      "nativeHint": "Reservé un vuelo a Madrid.",
+      "expectedCloze": "I <b>booked</b> a flight to Madrid.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-17",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He parked the car outside the hotel.",
+      "nextCue": "",
+      "token": "parked",
+      "surface": "parked",
+      "offsets": {
+        "start": 3,
+        "end": 9
+      },
+      "expectedLemma": "park",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "aparcó",
+        "estacionó",
+        "aparcar",
+        "estacionar"
+      ],
+      "incompatibleTranslations": [
+        "parque"
+      ],
+      "expectedDefinitionConcepts": [
+        "leave",
+        "vehicle",
+        "car",
+        "stop",
+        "space"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "garden",
+        "green",
+        "children"
+      ],
+      "nativeHint": "Aparcó el coche fuera del hotel.",
+      "expectedCloze": "He <b>parked</b> the car outside the hotel.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-18",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Turn to the left at the corner.",
+      "nextCue": "",
+      "token": "left",
+      "surface": "left",
+      "offsets": {
+        "start": 12,
+        "end": 16
+      },
+      "expectedLemma": "left",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "izquierda"
+      ],
+      "incompatibleTranslations": [
+        "dejado"
+      ],
+      "expectedDefinitionConcepts": [
+        "side",
+        "direction",
+        "turn",
+        "left"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "went away",
+        "departed"
+      ],
+      "nativeHint": "Gira a la izquierda en la esquina.",
+      "expectedCloze": "Turn to the <b>left</b> at the corner.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-19",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "That is the right answer.",
+      "nextCue": "",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 12,
+        "end": 17
+      },
+      "expectedLemma": "right",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "correcta",
+        "correcto",
+        "bien"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "correct",
+        "true",
+        "proper",
+        "answer"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "side",
+        "east",
+        "direction"
+      ],
+      "nativeHint": "Esa es la respuesta correcta.",
+      "expectedCloze": "That is the <b>right</b> answer.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-20",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He gave her a present for her birthday.",
+      "nextCue": "",
+      "token": "present",
+      "surface": "present",
+      "offsets": {
+        "start": 14,
+        "end": 21
+      },
+      "expectedLemma": "present",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "regalo"
+      ],
+      "incompatibleTranslations": [
+        "presente",
+        "actual"
+      ],
+      "expectedDefinitionConcepts": [
+        "gift",
+        "give",
+        "object"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "current",
+        "now",
+        "introduce"
+      ],
+      "nativeHint": "Le dio un regalo por su cumpleaños.",
+      "expectedCloze": "He gave her a <b>present</b> for her birthday.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-21",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She is a very kind person.",
+      "nextCue": "",
+      "token": "kind",
+      "surface": "kind",
+      "offsets": {
+        "start": 14,
+        "end": 18
+      },
+      "expectedLemma": "kind",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "amable",
+        "buena",
+        "bueno"
+      ],
+      "incompatibleTranslations": [
+        "tipo"
+      ],
+      "expectedDefinitionConcepts": [
+        "friendly",
+        "caring",
+        "gentle",
+        "nice"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "type",
+        "sort",
+        "category"
+      ],
+      "nativeHint": "Es una persona muy amable.",
+      "expectedCloze": "She is a very <b>kind</b> person.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-22",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "It was a mean comment.",
+      "nextCue": "",
+      "token": "mean",
+      "surface": "mean",
+      "offsets": {
+        "start": 9,
+        "end": 13
+      },
+      "expectedLemma": "mean",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "malo",
+        "cruel",
+        "grosero"
+      ],
+      "incompatibleTranslations": [
+        "significar",
+        "media"
+      ],
+      "expectedDefinitionConcepts": [
+        "unkind",
+        "cruel",
+        "nasty",
+        "rude"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "signify",
+        "intend",
+        "average"
+      ],
+      "nativeHint": "Fue un comentario cruel.",
+      "expectedCloze": "It was a <b>mean</b> comment.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-23",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The weather is fine today.",
+      "nextCue": "",
+      "token": "fine",
+      "surface": "fine",
+      "offsets": {
+        "start": 15,
+        "end": 19
+      },
+      "expectedLemma": "fine",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "bueno",
+        "agradable",
+        "estupendo"
+      ],
+      "incompatibleTranslations": [
+        "multa"
+      ],
+      "expectedDefinitionConcepts": [
+        "pleasant",
+        "good",
+        "clear",
+        "sunny"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "money",
+        "penalty",
+        "pay"
+      ],
+      "nativeHint": "Hoy hace buen tiempo.",
+      "expectedCloze": "The weather is <b>fine</b> today.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "everyday-dialogue-24",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "everyday-dialogue",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He got a fine for parking there.",
+      "nextCue": "",
+      "token": "fine",
+      "surface": "fine",
+      "offsets": {
+        "start": 9,
+        "end": 13
+      },
+      "expectedLemma": "fine",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "multa"
+      ],
+      "incompatibleTranslations": [
+        "bueno"
+      ],
+      "expectedDefinitionConcepts": [
+        "penalty",
+        "money",
+        "pay",
+        "ticket"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "pleasant",
+        "good",
+        "acceptable"
+      ],
+      "nativeHint": "Le pusieron una multa por aparcar allí.",
+      "expectedCloze": "He got a <b>fine</b> for parking there.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-01",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "These shoes match your dress.",
+      "nextCue": "",
+      "token": "match",
+      "surface": "match",
+      "offsets": {
+        "start": 12,
+        "end": 17
+      },
+      "expectedLemma": "match",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "combinar",
+        "hacer juego",
+        "igualar"
+      ],
+      "incompatibleTranslations": [
+        "partido"
+      ],
+      "expectedDefinitionConcepts": [
+        "similar",
+        "suitable",
+        "correspond",
+        "harmonize",
+        "equal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "game",
+        "sport",
+        "competition"
+      ],
+      "nativeHint": "Estos zapatos combinan con tu vestido.",
+      "expectedCloze": "These shoes <b>match</b> your dress.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-02",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The match starts at three.",
+      "nextCue": "",
+      "token": "match",
+      "surface": "match",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "match",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "partido"
+      ],
+      "incompatibleTranslations": [
+        "combinar"
+      ],
+      "expectedDefinitionConcepts": [
+        "game",
+        "sport",
+        "competition",
+        "team"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "equal",
+        "similar",
+        "harmonize"
+      ],
+      "nativeHint": "El partido empieza a las tres.",
+      "expectedCloze": "The <b>match</b> starts at three.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-03",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Spring is my favourite season.",
+      "nextCue": "",
+      "token": "Spring",
+      "surface": "Spring",
+      "offsets": {
+        "start": 0,
+        "end": 6
+      },
+      "expectedLemma": "Spring",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "primavera"
+      ],
+      "incompatibleTranslations": [
+        "resorte",
+        "manantial"
+      ],
+      "expectedDefinitionConcepts": [
+        "season",
+        "year",
+        "summer",
+        "winter"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "coil",
+        "metal",
+        "jump"
+      ],
+      "nativeHint": "La primavera es mi estación favorita.",
+      "expectedCloze": "<b>Spring</b> is my favourite season.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-04",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The spring in the toy broke.",
+      "nextCue": "",
+      "token": "spring",
+      "surface": "spring",
+      "offsets": {
+        "start": 4,
+        "end": 10
+      },
+      "expectedLemma": "spring",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "resorte",
+        "muelle"
+      ],
+      "incompatibleTranslations": [
+        "primavera"
+      ],
+      "expectedDefinitionConcepts": [
+        "coil",
+        "metal",
+        "elastic",
+        "jump",
+        "bounce"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "season",
+        "summer",
+        "winter"
+      ],
+      "nativeHint": "El resorte del juguete se rompió.",
+      "expectedCloze": "The <b>spring</b> in the toy broke.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-05",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "We drank water from a mountain spring.",
+      "nextCue": "",
+      "token": "spring",
+      "surface": "spring",
+      "offsets": {
+        "start": 31,
+        "end": 37
+      },
+      "expectedLemma": "spring",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "manantial"
+      ],
+      "incompatibleTranslations": [
+        "primavera",
+        "resorte"
+      ],
+      "expectedDefinitionConcepts": [
+        "water",
+        "source",
+        "natural",
+        "ground"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "season",
+        "coil",
+        "metal"
+      ],
+      "nativeHint": "Bebimos agua de un manantial de montaña.",
+      "expectedCloze": "We drank water from a mountain <b>spring</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-06",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The price was fair.",
+      "nextCue": "",
+      "token": "fair",
+      "surface": "fair",
+      "offsets": {
+        "start": 14,
+        "end": 18
+      },
+      "expectedLemma": "fair",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "justo",
+        "razonable"
+      ],
+      "incompatibleTranslations": [
+        "feria"
+      ],
+      "expectedDefinitionConcepts": [
+        "reasonable",
+        "just",
+        "equitable",
+        "price"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "carnival",
+        "exhibition",
+        "market"
+      ],
+      "nativeHint": "El precio era justo.",
+      "expectedCloze": "The price was <b>fair</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-07",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "We visited the county fair.",
+      "nextCue": "",
+      "token": "fair",
+      "surface": "fair",
+      "offsets": {
+        "start": 22,
+        "end": 26
+      },
+      "expectedLemma": "fair",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "feria"
+      ],
+      "incompatibleTranslations": [
+        "justo"
+      ],
+      "expectedDefinitionConcepts": [
+        "exhibition",
+        "carnival",
+        "market",
+        "event",
+        "show"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "reasonable",
+        "just",
+        "equity"
+      ],
+      "nativeHint": "Visitamos la feria del condado.",
+      "expectedCloze": "We visited the county <b>fair</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-08",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "I need to charge my phone.",
+      "nextCue": "",
+      "token": "charge",
+      "surface": "charge",
+      "offsets": {
+        "start": 10,
+        "end": 16
+      },
+      "expectedLemma": "charge",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "cargar"
+      ],
+      "incompatibleTranslations": [
+        "cobrar",
+        "acusar"
+      ],
+      "expectedDefinitionConcepts": [
+        "power",
+        "electricity",
+        "battery",
+        "energy"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "money",
+        "price",
+        "accuse",
+        "crime"
+      ],
+      "nativeHint": "Necesito cargar mi teléfono.",
+      "expectedCloze": "I need to <b>charge</b> my phone.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-09",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "They will charge a fee for delivery.",
+      "nextCue": "",
+      "token": "charge",
+      "surface": "charge",
+      "offsets": {
+        "start": 10,
+        "end": 16
+      },
+      "expectedLemma": "charge",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "cobrar"
+      ],
+      "incompatibleTranslations": [
+        "cargar"
+      ],
+      "expectedDefinitionConcepts": [
+        "money",
+        "price",
+        "fee",
+        "payment",
+        "amount"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "battery",
+        "electricity",
+        "accuse"
+      ],
+      "nativeHint": "Cobrarán una tarifa por la entrega.",
+      "expectedCloze": "They will <b>charge</b> a fee for delivery.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-10",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The police decided to charge him.",
+      "nextCue": "",
+      "token": "charge",
+      "surface": "charge",
+      "offsets": {
+        "start": 22,
+        "end": 28
+      },
+      "expectedLemma": "charge",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "acusar",
+        "imputar"
+      ],
+      "incompatibleTranslations": [
+        "cobrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "accuse",
+        "crime",
+        "court",
+        "police",
+        "law"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "money",
+        "battery",
+        "price"
+      ],
+      "nativeHint": "La policía decidió acusarlo.",
+      "expectedCloze": "The police decided to <b>charge</b> him.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-11",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She pointed at the sign.",
+      "nextCue": "",
+      "token": "pointed",
+      "surface": "pointed",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "point",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "señaló",
+        "señalar",
+        "apuntó"
+      ],
+      "incompatibleTranslations": [
+        "punto"
+      ],
+      "expectedDefinitionConcepts": [
+        "finger",
+        "show",
+        "direct",
+        "aim",
+        "indicate"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "idea",
+        "score",
+        "place",
+        "dot"
+      ],
+      "nativeHint": "Señaló el letrero.",
+      "expectedCloze": "She <b>pointed</b> at the sign.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-12",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "That is a good point.",
+      "nextCue": "",
+      "token": "point",
+      "surface": "point",
+      "offsets": {
+        "start": 15,
+        "end": 20
+      },
+      "expectedLemma": "point",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "punto",
+        "idea",
+        "argumento"
+      ],
+      "incompatibleTranslations": [
+        "señalar"
+      ],
+      "expectedDefinitionConcepts": [
+        "idea",
+        "argument",
+        "purpose",
+        "meaning",
+        "detail"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "finger",
+        "direct",
+        "aim"
+      ],
+      "nativeHint": "Ese es un buen argumento.",
+      "expectedCloze": "That is a good <b>point</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-13",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The train arrives at noon.",
+      "nextCue": "",
+      "token": "train",
+      "surface": "train",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "train",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "tren"
+      ],
+      "incompatibleTranslations": [
+        "entrenar"
+      ],
+      "expectedDefinitionConcepts": [
+        "railway",
+        "rail",
+        "engine",
+        "transport",
+        "station"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "teach",
+        "practice",
+        "exercise"
+      ],
+      "nativeHint": "El tren llega al mediodía.",
+      "expectedCloze": "The <b>train</b> arrives at noon.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-14",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Athletes train every day.",
+      "nextCue": "",
+      "token": "train",
+      "surface": "train",
+      "offsets": {
+        "start": 9,
+        "end": 14
+      },
+      "expectedLemma": "train",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "entrenan",
+        "entrenar"
+      ],
+      "incompatibleTranslations": [
+        "tren"
+      ],
+      "expectedDefinitionConcepts": [
+        "teach",
+        "practice",
+        "exercise",
+        "coach",
+        "prepare"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "railway",
+        "engine",
+        "station"
+      ],
+      "nativeHint": "Los atletas entrenan todos los días.",
+      "expectedCloze": "Athletes <b>train</b> every day.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-15",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "A bat flew out of the cave.",
+      "nextCue": "",
+      "token": "bat",
+      "surface": "bat",
+      "offsets": {
+        "start": 2,
+        "end": 5
+      },
+      "expectedLemma": "bat",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "murciélago"
+      ],
+      "incompatibleTranslations": [
+        "bate"
+      ],
+      "expectedDefinitionConcepts": [
+        "animal",
+        "fly",
+        "night",
+        "wing",
+        "mammal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "baseball",
+        "wood",
+        "hit",
+        "sport"
+      ],
+      "nativeHint": "Un murciélago salió volando de la cueva.",
+      "expectedCloze": "A <b>bat</b> flew out of the cave.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-16",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He swung the bat and hit the ball.",
+      "nextCue": "",
+      "token": "bat",
+      "surface": "bat",
+      "offsets": {
+        "start": 13,
+        "end": 16
+      },
+      "expectedLemma": "bat",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "bate"
+      ],
+      "incompatibleTranslations": [
+        "murciélago"
+      ],
+      "expectedDefinitionConcepts": [
+        "baseball",
+        "wood",
+        "hit",
+        "club",
+        "sport"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "animal",
+        "fly",
+        "mammal",
+        "wings"
+      ],
+      "nativeHint": "Blandió el bate y golpeó la pelota.",
+      "expectedCloze": "He swung the <b>bat</b> and hit the ball.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-17",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The dog began to bark loudly.",
+      "nextCue": "",
+      "token": "bark",
+      "surface": "bark",
+      "offsets": {
+        "start": 17,
+        "end": 21
+      },
+      "expectedLemma": "bark",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "ladrar"
+      ],
+      "incompatibleTranslations": [
+        "corteza"
+      ],
+      "expectedDefinitionConcepts": [
+        "dog",
+        "sound",
+        "shout",
+        "sharp"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "tree",
+        "wood",
+        "outer",
+        "skin"
+      ],
+      "nativeHint": "El perro empezó a ladrar fuerte.",
+      "expectedCloze": "The dog began to <b>bark</b> loudly.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-18",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The bark of the tree was rough.",
+      "nextCue": "",
+      "token": "bark",
+      "surface": "bark",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "bark",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "corteza"
+      ],
+      "incompatibleTranslations": [
+        "ladrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "tree",
+        "wood",
+        "outer",
+        "covering",
+        "skin"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "dog",
+        "sound",
+        "shout"
+      ],
+      "nativeHint": "La corteza del árbol era áspera.",
+      "expectedCloze": "The <b>bark</b> of the tree was rough.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-19",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She painted her nails red.",
+      "nextCue": "",
+      "token": "nails",
+      "surface": "nails",
+      "offsets": {
+        "start": 16,
+        "end": 21
+      },
+      "expectedLemma": "nail",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "uñas"
+      ],
+      "incompatibleTranslations": [
+        "clavos"
+      ],
+      "expectedDefinitionConcepts": [
+        "finger",
+        "hand",
+        "body",
+        "keratin"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "metal",
+        "wood",
+        "hammer",
+        "tool"
+      ],
+      "nativeHint": "Se pintó las uñas de rojo.",
+      "expectedCloze": "She painted her <b>nails</b> red.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-20",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He hammered a nail into the wall.",
+      "nextCue": "",
+      "token": "nail",
+      "surface": "nail",
+      "offsets": {
+        "start": 14,
+        "end": 18
+      },
+      "expectedLemma": "nail",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "clavo"
+      ],
+      "incompatibleTranslations": [
+        "uña"
+      ],
+      "expectedDefinitionConcepts": [
+        "metal",
+        "wood",
+        "hammer",
+        "tool",
+        "fasten"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "finger",
+        "hand",
+        "body"
+      ],
+      "nativeHint": "Clavó un clavo en la pared.",
+      "expectedCloze": "He hammered a <b>nail</b> into the wall.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-21",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The wooden board was wet.",
+      "nextCue": "",
+      "token": "board",
+      "surface": "board",
+      "offsets": {
+        "start": 11,
+        "end": 16
+      },
+      "expectedLemma": "board",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "tabla",
+        "tablero"
+      ],
+      "incompatibleTranslations": [
+        "junta",
+        "consejo"
+      ],
+      "expectedDefinitionConcepts": [
+        "wood",
+        "flat",
+        "piece",
+        "plank",
+        "surface"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "committee",
+        "group",
+        "directors"
+      ],
+      "nativeHint": "La tabla de madera estaba mojada.",
+      "expectedCloze": "The wooden <b>board</b> was wet.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-22",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The board approved the budget.",
+      "nextCue": "",
+      "token": "board",
+      "surface": "board",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "board",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "junta",
+        "consejo"
+      ],
+      "incompatibleTranslations": [
+        "tabla"
+      ],
+      "expectedDefinitionConcepts": [
+        "committee",
+        "group",
+        "directors",
+        "manage",
+        "company"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "wood",
+        "plank",
+        "surface"
+      ],
+      "nativeHint": "La junta aprobó el presupuesto.",
+      "expectedCloze": "The <b>board</b> approved the budget.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-23",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She waved from the platform.",
+      "nextCue": "",
+      "token": "waved",
+      "surface": "waved",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "wave",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "saludó",
+        "despidió",
+        "saludar"
+      ],
+      "incompatibleTranslations": [
+        "ola"
+      ],
+      "expectedDefinitionConcepts": [
+        "hand",
+        "move",
+        "greet",
+        "gesture",
+        "goodbye"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "ocean",
+        "water",
+        "sea",
+        "beach"
+      ],
+      "nativeHint": "Saludó desde el andén.",
+      "expectedCloze": "She <b>waved</b> from the platform.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-24",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "A huge wave hit the shore.",
+      "nextCue": "",
+      "token": "wave",
+      "surface": "wave",
+      "offsets": {
+        "start": 7,
+        "end": 11
+      },
+      "expectedLemma": "wave",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "ola"
+      ],
+      "incompatibleTranslations": [
+        "saludar"
+      ],
+      "expectedDefinitionConcepts": [
+        "ocean",
+        "water",
+        "sea",
+        "beach",
+        "movement"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "hand",
+        "greet",
+        "gesture"
+      ],
+      "nativeHint": "Una ola enorme golpeó la orilla.",
+      "expectedCloze": "A huge <b>wave</b> hit the shore.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "polysemy-unseen-25",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "polysemy-unseen",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The room was painted light blue.",
+      "nextCue": "",
+      "token": "light",
+      "surface": "light",
+      "offsets": {
+        "start": 21,
+        "end": 26
+      },
+      "expectedLemma": "light",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "claro",
+        "clara"
+      ],
+      "incompatibleTranslations": [
+        "oscuro",
+        "pesado"
+      ],
+      "expectedDefinitionConcepts": [
+        "pale",
+        "bright",
+        "color",
+        "shade"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "weight",
+        "heavy",
+        "lamp"
+      ],
+      "nativeHint": "La habitación estaba pintada de azul claro.",
+      "expectedCloze": "The room was painted <b>light</b> blue.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-01",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "The quiz was a piece of cake.",
+      "nextCue": "",
+      "token": "piece of cake",
+      "surface": "piece of cake",
+      "offsets": {
+        "start": 15,
+        "end": 28
+      },
+      "expectedLemma": "piece of cake",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "pan comido",
+        "muy fácil"
+      ],
+      "incompatibleTranslations": [
+        "pastel",
+        "tarta"
+      ],
+      "expectedDefinitionConcepts": [
+        "easy",
+        "simple",
+        "very easy",
+        "something"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "cake",
+        "dessert",
+        "bake"
+      ],
+      "nativeHint": "El examen era pan comido.",
+      "expectedCloze": "The quiz was a <b>piece of cake</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-02",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "He told a joke to break the ice.",
+      "nextCue": "",
+      "token": "break the ice",
+      "surface": "break the ice",
+      "offsets": {
+        "start": 18,
+        "end": 31
+      },
+      "expectedLemma": "break the ice",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "romper el hielo",
+        "entablar conversación"
+      ],
+      "incompatibleTranslations": [
+        "hielo roto"
+      ],
+      "expectedDefinitionConcepts": [
+        "conversation",
+        "strangers",
+        "start",
+        "social",
+        "relax"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "freeze",
+        "frozen",
+        "water",
+        "ice cube"
+      ],
+      "nativeHint": "Contó un chiste para romper el hielo.",
+      "expectedCloze": "He told a joke to <b>break the ice</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-03",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "I'm really tired; time to hit the sack.",
+      "nextCue": "",
+      "token": "hit the sack",
+      "surface": "hit the sack",
+      "offsets": {
+        "start": 26,
+        "end": 38
+      },
+      "expectedLemma": "hit the sack",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "irse a dormir",
+        "ir a la cama"
+      ],
+      "incompatibleTranslations": [
+        "saco"
+      ],
+      "expectedDefinitionConcepts": [
+        "sleep",
+        "bed",
+        "go to bed",
+        "rest"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "bag",
+        "sack",
+        "hit",
+        "strike"
+      ],
+      "nativeHint": "Estoy muy cansado; hora de irse a la cama.",
+      "expectedCloze": "I&#39;m really tired; time to <b>hit the sack</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-04",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "Don't spill the beans about the surprise.",
+      "nextCue": "",
+      "token": "spill the beans",
+      "surface": "spill the beans",
+      "offsets": {
+        "start": 6,
+        "end": 21
+      },
+      "expectedLemma": "spill the beans",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "revelar el secreto",
+        "revelar un secreto",
+        "contar el secreto"
+      ],
+      "incompatibleTranslations": [
+        "frijoles",
+        "habas"
+      ],
+      "expectedDefinitionConcepts": [
+        "reveal",
+        "secret",
+        "tell",
+        "information",
+        "disclose"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "beans",
+        "food",
+        "spill",
+        "liquid"
+      ],
+      "nativeHint": "No reveles el secreto de la sorpresa.",
+      "expectedCloze": "Don&#39;t <b>spill the beans</b> about the surprise.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-05",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "She only calls once in a blue moon.",
+      "nextCue": "",
+      "token": "once in a blue moon",
+      "surface": "once in a blue moon",
+      "offsets": {
+        "start": 15,
+        "end": 34
+      },
+      "expectedLemma": "once in a blue moon",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "muy rara vez",
+        "de vez en cuando",
+        "casi nunca"
+      ],
+      "incompatibleTranslations": [
+        "luna azul"
+      ],
+      "expectedDefinitionConcepts": [
+        "rarely",
+        "seldom",
+        "rare",
+        "almost never"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "moon",
+        "blue",
+        "sky",
+        "night"
+      ],
+      "nativeHint": "Solo llama muy de vez en cuando.",
+      "expectedCloze": "She only calls <b>once in a blue moon</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-06",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "I'm feeling under the weather today.",
+      "nextCue": "",
+      "token": "under the weather",
+      "surface": "under the weather",
+      "offsets": {
+        "start": 12,
+        "end": 29
+      },
+      "expectedLemma": "under the weather",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "mal",
+        "pachucho",
+        "indispuesto",
+        "enfermo"
+      ],
+      "incompatibleTranslations": [
+        "clima"
+      ],
+      "expectedDefinitionConcepts": [
+        "ill",
+        "sick",
+        "unwell",
+        "slightly ill"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "weather",
+        "rain",
+        "cloud",
+        "forecast"
+      ],
+      "nativeHint": "Hoy me siento un poco mal.",
+      "expectedCloze": "I&#39;m feeling <b>under the weather</b> today.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-07",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "That watch cost an arm and a leg.",
+      "nextCue": "",
+      "token": "cost an arm and a leg",
+      "surface": "cost an arm and a leg",
+      "offsets": {
+        "start": 11,
+        "end": 32
+      },
+      "expectedLemma": "cost an arm and a leg",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "costar un ojo de la cara",
+        "muy caro",
+        "costar caro"
+      ],
+      "incompatibleTranslations": [
+        "brazo"
+      ],
+      "expectedDefinitionConcepts": [
+        "expensive",
+        "cost",
+        "very expensive",
+        "price"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "arm",
+        "leg",
+        "body",
+        "limb"
+      ],
+      "nativeHint": "Ese reloj costó un ojo de la cara.",
+      "expectedCloze": "That watch <b>cost an arm and a leg</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-08",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "They work two jobs to make ends meet.",
+      "nextCue": "",
+      "token": "make ends meet",
+      "surface": "make ends meet",
+      "offsets": {
+        "start": 22,
+        "end": 36
+      },
+      "expectedLemma": "make ends meet",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "llegar a fin de mes",
+        "salir adelante"
+      ],
+      "incompatibleTranslations": [
+        "extremos"
+      ],
+      "expectedDefinitionConcepts": [
+        "money",
+        "financially",
+        "budget",
+        "get by",
+        "income"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "end",
+        "meet",
+        "join",
+        "final"
+      ],
+      "nativeHint": "Trabajan en dos empleos para llegar a fin de mes.",
+      "expectedCloze": "They work two jobs to <b>make ends meet</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-09",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Take it easy after the operation.",
+      "nextCue": "",
+      "token": "take it easy",
+      "surface": "Take it easy",
+      "offsets": {
+        "start": 0,
+        "end": 12
+      },
+      "expectedLemma": "take it easy",
+      "expressionType": "idiom",
+      "acceptableTranslations": [
+        "tomárselo con calma",
+        "descansar",
+        "relajarse"
+      ],
+      "incompatibleTranslations": [
+        "fácil"
+      ],
+      "expectedDefinitionConcepts": [
+        "relax",
+        "rest",
+        "calm",
+        "slow",
+        "not exert"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "easy",
+        "simple",
+        "difficulty"
+      ],
+      "nativeHint": "Tómatelo con calma después de la operación.",
+      "expectedCloze": "<b>Take it easy</b> after the operation.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-10",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Look up the word in a dictionary.",
+      "nextCue": "",
+      "token": "look up",
+      "surface": "Look up",
+      "offsets": {
+        "start": 0,
+        "end": 7
+      },
+      "expectedLemma": "look up",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "buscar",
+        "consultar"
+      ],
+      "incompatibleTranslations": [
+        "mirar hacia arriba"
+      ],
+      "expectedDefinitionConcepts": [
+        "search",
+        "information",
+        "dictionary",
+        "check",
+        "find"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "upward",
+        "ceiling",
+        "sky",
+        "raise eyes"
+      ],
+      "nativeHint": "Busca la palabra en el diccionario.",
+      "expectedCloze": "<b>Look up</b> the word in a dictionary.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-11",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He didn't give up despite the failure.",
+      "nextCue": "",
+      "token": "give up",
+      "surface": "give up",
+      "offsets": {
+        "start": 10,
+        "end": 17
+      },
+      "expectedLemma": "give up",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "rendirse",
+        "abandonar",
+        "darse por vencido"
+      ],
+      "incompatibleTranslations": [
+        "dar"
+      ],
+      "expectedDefinitionConcepts": [
+        "surrender",
+        "stop trying",
+        "quit",
+        "abandon"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "give",
+        "upward",
+        "hand"
+      ],
+      "nativeHint": "No se rindió a pesar del fracaso.",
+      "expectedCloze": "He didn&#39;t <b>give up</b> despite the failure.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-12",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "They put off the meeting until Friday.",
+      "nextCue": "",
+      "token": "put off",
+      "surface": "put off",
+      "offsets": {
+        "start": 5,
+        "end": 12
+      },
+      "expectedLemma": "put off",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "aplazar",
+        "posponer",
+        "retrasar"
+      ],
+      "incompatibleTranslations": [
+        "quitar"
+      ],
+      "expectedDefinitionConcepts": [
+        "delay",
+        "postpone",
+        "later",
+        "defer"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "remove",
+        "take off",
+        "place"
+      ],
+      "nativeHint": "Aplazaron la reunión hasta el viernes.",
+      "expectedCloze": "They <b>put off</b> the meeting until Friday.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-13",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Please carry on with your story.",
+      "nextCue": "",
+      "token": "carry on",
+      "surface": "carry on",
+      "offsets": {
+        "start": 7,
+        "end": 15
+      },
+      "expectedLemma": "carry on",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "continuar",
+        "seguir"
+      ],
+      "incompatibleTranslations": [
+        "llevar"
+      ],
+      "expectedDefinitionConcepts": [
+        "continue",
+        "proceed",
+        "keep going"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "carry",
+        "lift",
+        "transport"
+      ],
+      "nativeHint": "Por favor, continúa con tu historia.",
+      "expectedCloze": "Please <b>carry on</b> with your story.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-14",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Did you find out who called?",
+      "nextCue": "",
+      "token": "find out",
+      "surface": "find out",
+      "offsets": {
+        "start": 8,
+        "end": 16
+      },
+      "expectedLemma": "find out",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "averiguar",
+        "descubrir",
+        "enterarse"
+      ],
+      "incompatibleTranslations": [
+        "encontrar fuera"
+      ],
+      "expectedDefinitionConcepts": [
+        "discover",
+        "learn",
+        "information",
+        "determine"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "outside",
+        "locate",
+        "exit"
+      ],
+      "nativeHint": "¿Averiguaste quién llamó?",
+      "expectedCloze": "Did you <b>find out</b> who called?",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-15",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "I'll come back in an hour.",
+      "nextCue": "",
+      "token": "come back",
+      "surface": "come back",
+      "offsets": {
+        "start": 5,
+        "end": 14
+      },
+      "expectedLemma": "come back",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "volver",
+        "regresar"
+      ],
+      "incompatibleTranslations": [
+        "venir detrás"
+      ],
+      "expectedDefinitionConcepts": [
+        "return",
+        "come again",
+        "go back"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "arrive",
+        "forward",
+        "behind"
+      ],
+      "nativeHint": "Volveré en una hora.",
+      "expectedCloze": "I&#39;ll <b>come back</b> in an hour.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-16",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "It took months to get over the illness.",
+      "nextCue": "",
+      "token": "get over",
+      "surface": "get over",
+      "offsets": {
+        "start": 18,
+        "end": 26
+      },
+      "expectedLemma": "get over",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "recuperarse",
+        "superar"
+      ],
+      "incompatibleTranslations": [
+        "pasar por encima"
+      ],
+      "expectedDefinitionConcepts": [
+        "recover",
+        "illness",
+        "overcome",
+        "feel better"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "over",
+        "above",
+        "jump",
+        "cross"
+      ],
+      "nativeHint": "Tardó meses en recuperarse de la enfermedad.",
+      "expectedCloze": "It took months to <b>get over</b> the illness.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-17",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The police will look into the complaint.",
+      "nextCue": "",
+      "token": "look into",
+      "surface": "look into",
+      "offsets": {
+        "start": 16,
+        "end": 25
+      },
+      "expectedLemma": "look into",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "investigar",
+        "indagar"
+      ],
+      "incompatibleTranslations": [
+        "mirar dentro"
+      ],
+      "expectedDefinitionConcepts": [
+        "investigate",
+        "examine",
+        "research",
+        "inquiry"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "inside",
+        "into",
+        "look",
+        "see"
+      ],
+      "nativeHint": "La policía investigará la denuncia.",
+      "expectedCloze": "The police will <b>look into</b> the complaint.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-18",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "We run out of coffee every week.",
+      "nextCue": "",
+      "token": "run out",
+      "surface": "run out",
+      "offsets": {
+        "start": 3,
+        "end": 10
+      },
+      "expectedLemma": "run out",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "quedarse sin",
+        "acabarse",
+        "agotarse"
+      ],
+      "incompatibleTranslations": [
+        "correr"
+      ],
+      "expectedDefinitionConcepts": [
+        "use up",
+        "exhaust",
+        "no more",
+        "supply",
+        "finished"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "run",
+        "jog",
+        "move quickly",
+        "feet"
+      ],
+      "nativeHint": "Nos quedamos sin café todas las semanas.",
+      "expectedCloze": "We <b>run out</b> of coffee every week.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-19",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Please turn off the lights.",
+      "nextCue": "",
+      "token": "turn off",
+      "surface": "turn off",
+      "offsets": {
+        "start": 7,
+        "end": 15
+      },
+      "expectedLemma": "turn off",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [
+        "desagradar"
+      ],
+      "expectedDefinitionConcepts": [
+        "switch off",
+        "device",
+        "light",
+        "power",
+        "stop"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "disgust",
+        "repel",
+        "road",
+        "leave"
+      ],
+      "nativeHint": "Por favor, apaga las luces.",
+      "expectedCloze": "Please <b>turn off</b> the lights.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "idioms-phrasal-20",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "idioms-phrasal",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She turned on the radio.",
+      "nextCue": "",
+      "token": "turned on",
+      "surface": "turned on",
+      "offsets": {
+        "start": 4,
+        "end": 13
+      },
+      "expectedLemma": "turned on",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "encendió",
+        "encender"
+      ],
+      "incompatibleTranslations": [
+        "desagradar"
+      ],
+      "expectedDefinitionConcepts": [
+        "switch on",
+        "device",
+        "power",
+        "start",
+        "radio"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "disgust",
+        "repel",
+        "attack"
+      ],
+      "nativeHint": "Ella encendió la radio.",
+      "expectedCloze": "She <b>turned on</b> the radio.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-01",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "We're gonna watch a movie.",
+      "nextCue": "",
+      "token": "gonna",
+      "surface": "gonna",
+      "offsets": {
+        "start": 6,
+        "end": 11
+      },
+      "expectedLemma": "gonna",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "ir a",
+        "vamos a",
+        "va a"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "going to",
+        "future",
+        "informal",
+        "intention"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "movie",
+        "watch"
+      ],
+      "nativeHint": "Vamos a ver una película.",
+      "expectedCloze": "We&#39;re <b>gonna</b> watch a movie.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-02",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "I wanna go home.",
+      "nextCue": "",
+      "token": "wanna",
+      "surface": "wanna",
+      "offsets": {
+        "start": 2,
+        "end": 7
+      },
+      "expectedLemma": "wanna",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "quiero",
+        "querer"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "want to",
+        "wish",
+        "desire",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "go",
+        "home"
+      ],
+      "nativeHint": "Quiero ir a casa.",
+      "expectedCloze": "I <b>wanna</b> go home.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-03",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "We gotta leave now.",
+      "nextCue": "",
+      "token": "gotta",
+      "surface": "gotta",
+      "offsets": {
+        "start": 3,
+        "end": 8
+      },
+      "expectedLemma": "gotta",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "tener que",
+        "tenemos que",
+        "debemos"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "have to",
+        "got to",
+        "must",
+        "obligation"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "leave",
+        "go"
+      ],
+      "nativeHint": "Tenemos que irnos ya.",
+      "expectedCloze": "We <b>gotta</b> leave now.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-04",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "He's kinda tired.",
+      "nextCue": "",
+      "token": "kinda",
+      "surface": "kinda",
+      "offsets": {
+        "start": 5,
+        "end": 10
+      },
+      "expectedLemma": "kinda",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "algo",
+        "un poco",
+        "bastante"
+      ],
+      "incompatibleTranslations": [
+        "tipo"
+      ],
+      "expectedDefinitionConcepts": [
+        "kind of",
+        "somewhat",
+        "rather",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "kind",
+        "type",
+        "sort"
+      ],
+      "nativeHint": "Está un poco cansado.",
+      "expectedCloze": "He&#39;s <b>kinda</b> tired.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-05",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "I sorta liked the film.",
+      "nextCue": "",
+      "token": "sorta",
+      "surface": "sorta",
+      "offsets": {
+        "start": 2,
+        "end": 7
+      },
+      "expectedLemma": "sorta",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "algo",
+        "un poco"
+      ],
+      "incompatibleTranslations": [
+        "tipo"
+      ],
+      "expectedDefinitionConcepts": [
+        "sort of",
+        "somewhat",
+        "kind of",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "sort",
+        "type",
+        "kind"
+      ],
+      "nativeHint": "Me gustó un poco la película.",
+      "expectedCloze": "I <b>sorta</b> liked the film.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-06",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "We're outta time.",
+      "nextCue": "",
+      "token": "outta",
+      "surface": "outta",
+      "offsets": {
+        "start": 6,
+        "end": 11
+      },
+      "expectedLemma": "outta",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "sin",
+        "fuera de"
+      ],
+      "incompatibleTranslations": [
+        "dentro"
+      ],
+      "expectedDefinitionConcepts": [
+        "out of",
+        "no",
+        "informal",
+        "from"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "inside",
+        "into"
+      ],
+      "nativeHint": "Nos quedamos sin tiempo.",
+      "expectedCloze": "We&#39;re <b>outta</b> time.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-07",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "C'mon, we'll be late.",
+      "nextCue": "",
+      "token": "C'mon",
+      "surface": "C'mon",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "C'mon",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "vamos",
+        "venga",
+        "date prisa"
+      ],
+      "incompatibleTranslations": [
+        "venir"
+      ],
+      "expectedDefinitionConcepts": [
+        "come on",
+        "hurry",
+        "persuade",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "come",
+        "arrive"
+      ],
+      "nativeHint": "Vamos, llegaremos tarde.",
+      "expectedCloze": "<b>C&#39;mon</b>, we&#39;ll be late.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-08",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "I dunno where he went.",
+      "nextCue": "",
+      "token": "dunno",
+      "surface": "dunno",
+      "offsets": {
+        "start": 2,
+        "end": 7
+      },
+      "expectedLemma": "dunno",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "no sé",
+        "no lo sé"
+      ],
+      "incompatibleTranslations": [
+        "saber"
+      ],
+      "expectedDefinitionConcepts": [
+        "do not know",
+        "don't know",
+        "uncertain",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "know",
+        "go"
+      ],
+      "nativeHint": "No sé adónde fue.",
+      "expectedCloze": "I <b>dunno</b> where he went.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-09",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "That ain't fair.",
+      "nextCue": "",
+      "token": "ain't",
+      "surface": "ain't",
+      "offsets": {
+        "start": 5,
+        "end": 10
+      },
+      "expectedLemma": "ain't",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "no es",
+        "no"
+      ],
+      "incompatibleTranslations": [
+        "es"
+      ],
+      "expectedDefinitionConcepts": [
+        "is not",
+        "am not",
+        "are not",
+        "negation",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "fair",
+        "yes"
+      ],
+      "nativeHint": "Eso no es justo.",
+      "expectedCloze": "That <b>ain&#39;t</b> fair.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-10",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "Y'all are welcome.",
+      "nextCue": "",
+      "token": "Y'all",
+      "surface": "Y'all",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "Y'all",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "vosotros",
+        "ustedes",
+        "todos"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "you all",
+        "plural",
+        "southern",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "singular",
+        "one"
+      ],
+      "nativeHint": "Todos sois bienvenidos.",
+      "expectedCloze": "<b>Y&#39;all</b> are welcome.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-11",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "Lemme see that.",
+      "nextCue": "",
+      "token": "Lemme",
+      "surface": "Lemme",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "Lemme",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "déjame",
+        "permíteme"
+      ],
+      "incompatibleTranslations": [
+        "dame"
+      ],
+      "expectedDefinitionConcepts": [
+        "let me",
+        "allow",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "give",
+        "leave"
+      ],
+      "nativeHint": "Déjame ver eso.",
+      "expectedCloze": "<b>Lemme</b> see that.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-12",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "Gimme the ball.",
+      "nextCue": "",
+      "token": "Gimme",
+      "surface": "Gimme",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "Gimme",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "dame",
+        "déjame"
+      ],
+      "incompatibleTranslations": [
+        "dar"
+      ],
+      "expectedDefinitionConcepts": [
+        "give me",
+        "hand",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "take",
+        "throw"
+      ],
+      "nativeHint": "Dame la pelota.",
+      "expectedCloze": "<b>Gimme</b> the ball.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-13",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "I coulda told you.",
+      "nextCue": "",
+      "token": "coulda",
+      "surface": "coulda",
+      "offsets": {
+        "start": 2,
+        "end": 8
+      },
+      "expectedLemma": "coulda",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "podría haber",
+        "podría"
+      ],
+      "incompatibleTranslations": [
+        "podía"
+      ],
+      "expectedDefinitionConcepts": [
+        "could have",
+        "past",
+        "conditional",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "could",
+        "present"
+      ],
+      "nativeHint": "Podría habértelo dicho.",
+      "expectedCloze": "I <b>coulda</b> told you.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-14",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "You shoulda called me.",
+      "nextCue": "",
+      "token": "shoulda",
+      "surface": "shoulda",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "shoulda",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "deberías haber",
+        "debías"
+      ],
+      "incompatibleTranslations": [
+        "deber"
+      ],
+      "expectedDefinitionConcepts": [
+        "should have",
+        "past",
+        "regret",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "should",
+        "future"
+      ],
+      "nativeHint": "Deberías haberme llamado.",
+      "expectedCloze": "You <b>shoulda</b> called me.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-15",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "I woulda helped you.",
+      "nextCue": "",
+      "token": "woulda",
+      "surface": "woulda",
+      "offsets": {
+        "start": 2,
+        "end": 8
+      },
+      "expectedLemma": "woulda",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "habría",
+        "habría ayudado"
+      ],
+      "incompatibleTranslations": [
+        "ayudaría"
+      ],
+      "expectedDefinitionConcepts": [
+        "would have",
+        "conditional",
+        "past",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "would",
+        "present"
+      ],
+      "nativeHint": "Te habría ayudado.",
+      "expectedCloze": "I <b>woulda</b> helped you.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-16",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "Don't touch the stove.",
+      "nextCue": "",
+      "token": "Don't",
+      "surface": "Don't",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "do",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "no"
+      ],
+      "incompatibleTranslations": [
+        "sí"
+      ],
+      "expectedDefinitionConcepts": [
+        "do not",
+        "negative",
+        "imperative",
+        "negation"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "affirmative",
+        "yes"
+      ],
+      "nativeHint": "No toques la estufa.",
+      "expectedCloze": "<b>Don&#39;t</b> touch the stove.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-17",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "I can't hear you.",
+      "nextCue": "",
+      "token": "can't",
+      "surface": "can't",
+      "offsets": {
+        "start": 2,
+        "end": 7
+      },
+      "expectedLemma": "can't",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "no puedo",
+        "no"
+      ],
+      "incompatibleTranslations": [
+        "puedo"
+      ],
+      "expectedDefinitionConcepts": [
+        "cannot",
+        "can not",
+        "unable",
+        "negative"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "able",
+        "affirmative"
+      ],
+      "nativeHint": "No puedo oírte.",
+      "expectedCloze": "I <b>can&#39;t</b> hear you.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-18",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "He won't answer the phone.",
+      "nextCue": "",
+      "token": "won't",
+      "surface": "won't",
+      "offsets": {
+        "start": 3,
+        "end": 8
+      },
+      "expectedLemma": "won't",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "no",
+        "no va a",
+        "no quiere"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "will not",
+        "refuse",
+        "negative",
+        "future"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "want",
+        "past"
+      ],
+      "nativeHint": "No responderá al teléfono.",
+      "expectedCloze": "He <b>won&#39;t</b> answer the phone.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-19",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "Let's go now.",
+      "nextCue": "",
+      "token": "Let's",
+      "surface": "Let's",
+      "offsets": {
+        "start": 0,
+        "end": 5
+      },
+      "expectedLemma": "Let's",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "vamos",
+        "vayamos"
+      ],
+      "incompatibleTranslations": [
+        "dejar"
+      ],
+      "expectedDefinitionConcepts": [
+        "let us",
+        "suggestion",
+        "imperative",
+        "us"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "leave",
+        "allow"
+      ],
+      "nativeHint": "Vámonos ya.",
+      "expectedCloze": "<b>Let&#39;s</b> go now.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "informal-contractions-20",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "informal-contractions",
+      "register": "informal",
+      "prevCue": "",
+      "currentCue": "Tell 'em the truth.",
+      "nextCue": "",
+      "token": "'em",
+      "surface": "'em",
+      "offsets": {
+        "start": 5,
+        "end": 8
+      },
+      "expectedLemma": "them",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "les",
+        "ellos"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "them",
+        "plural",
+        "informal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "him",
+        "her"
+      ],
+      "nativeHint": "Diles la verdad.",
+      "expectedCloze": "Tell <b>&#39;em</b> the truth.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-01",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She wore a ring while making a phone call.",
+      "nextCue": "",
+      "token": "ring",
+      "surface": "ring",
+      "offsets": {
+        "start": 11,
+        "end": 15
+      },
+      "expectedLemma": "ring",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "anillo",
+        "sortija"
+      ],
+      "incompatibleTranslations": [
+        "llamada",
+        "sonar"
+      ],
+      "expectedDefinitionConcepts": [
+        "band",
+        "finger",
+        "circular",
+        "ring"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "phone call",
+        "telephone"
+      ],
+      "nativeHint": "Llevaba un anillo mientras hacía una llamada.",
+      "expectedCloze": "She wore a <b>ring</b> while making a phone call.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-02",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The bank manager walked along the river.",
+      "nextCue": "",
+      "token": "bank",
+      "surface": "bank",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "bank",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "banco",
+        "banca"
+      ],
+      "incompatibleTranslations": [
+        "orilla",
+        "ribera"
+      ],
+      "expectedDefinitionConcepts": [
+        "financial",
+        "institution",
+        "money",
+        "bank"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "river",
+        "shore",
+        "land"
+      ],
+      "nativeHint": "El gerente del banco caminó junto al río.",
+      "expectedCloze": "The <b>bank</b> manager walked along the river.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-03",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He runs a company that makes running shoes.",
+      "nextCue": "",
+      "token": "runs",
+      "surface": "runs",
+      "offsets": {
+        "start": 3,
+        "end": 7
+      },
+      "expectedLemma": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "dirige",
+        "dirigir",
+        "gestiona",
+        "administra"
+      ],
+      "incompatibleTranslations": [
+        "corre",
+        "correr"
+      ],
+      "expectedDefinitionConcepts": [
+        "manage",
+        "control",
+        "charge",
+        "business",
+        "company"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "move quickly",
+        "feet",
+        "run"
+      ],
+      "nativeHint": "Dirige una empresa que fabrica zapatillas para correr.",
+      "expectedCloze": "He <b>runs</b> a company that makes running shoes.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-04",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The light in this room is too bright.",
+      "nextCue": "",
+      "token": "light",
+      "surface": "light",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "light",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "luz",
+        "iluminación"
+      ],
+      "incompatibleTranslations": [
+        "ligero",
+        "peso"
+      ],
+      "expectedDefinitionConcepts": [
+        "illumination",
+        "brightness",
+        "shine",
+        "lamp",
+        "light"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "weight",
+        "heavy",
+        "lightweight"
+      ],
+      "nativeHint": "La luz de esta habitación es demasiado brillante.",
+      "expectedCloze": "The <b>light</b> in this room is too bright.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-05",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "This suitcase is surprisingly light.",
+      "nextCue": "",
+      "token": "light",
+      "surface": "light",
+      "offsets": {
+        "start": 30,
+        "end": 35
+      },
+      "expectedLemma": "light",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "ligero",
+        "ligera",
+        "peso ligero"
+      ],
+      "incompatibleTranslations": [
+        "luz"
+      ],
+      "expectedDefinitionConcepts": [
+        "weight",
+        "lightweight",
+        "not heavy",
+        "carry"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "light",
+        "bright",
+        "lamp",
+        "illumination"
+      ],
+      "nativeHint": "Esta maleta es sorprendentemente ligera.",
+      "expectedCloze": "This suitcase is surprisingly <b>light</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-06",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He turned off the TV because the show turned him off.",
+      "nextCue": "",
+      "token": "turned off",
+      "surface": "turned off",
+      "offsets": {
+        "start": 3,
+        "end": 13
+      },
+      "expectedLemma": "turn off",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "apagó",
+        "apagar"
+      ],
+      "incompatibleTranslations": [
+        "desagradar",
+        "repeler"
+      ],
+      "expectedDefinitionConcepts": [
+        "switch off",
+        "device",
+        "television",
+        "power"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "disgust",
+        "repel",
+        "attitude"
+      ],
+      "nativeHint": "Apagó la televisión porque el programa le desagradó.",
+      "expectedCloze": "He <b>turned off</b> the TV because the show turned him off.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-07",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "I saw a saw in the workshop.",
+      "nextCue": "",
+      "token": "saw",
+      "surface": "saw",
+      "offsets": {
+        "start": 2,
+        "end": 5
+      },
+      "expectedLemma": "saw",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "vi",
+        "ver"
+      ],
+      "incompatibleTranslations": [
+        "sierra"
+      ],
+      "expectedDefinitionConcepts": [
+        "see",
+        "eyes",
+        "perceive",
+        "look"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "tool",
+        "blade",
+        "cut",
+        "workshop"
+      ],
+      "nativeHint": "Vi una sierra en el taller.",
+      "expectedCloze": "I <b>saw</b> a saw in the workshop.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-08",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She thought it was a strange thought.",
+      "nextCue": "",
+      "token": "thought",
+      "surface": "thought",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "thought",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "pensó",
+        "pensar",
+        "creyó"
+      ],
+      "incompatibleTranslations": [
+        "idea",
+        "pensamiento"
+      ],
+      "expectedDefinitionConcepts": [
+        "think",
+        "consider",
+        "believe",
+        "opinion"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "idea",
+        "concept",
+        "mental"
+      ],
+      "nativeHint": "Pensó que era una idea extraña.",
+      "expectedCloze": "She <b>thought</b> it was a strange thought.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-09",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The company is running out of money.",
+      "nextCue": "",
+      "token": "run out",
+      "surface": "running out",
+      "offsets": {
+        "start": 15,
+        "end": 26
+      },
+      "expectedLemma": "run out",
+      "expectedPos": "verb",
+      "expressionType": "phrasal",
+      "acceptableTranslations": [
+        "quedarse sin",
+        "acabarse",
+        "agotarse"
+      ],
+      "incompatibleTranslations": [
+        "correr",
+        "funcionar"
+      ],
+      "expectedDefinitionConcepts": [
+        "use up",
+        "exhaust",
+        "no more",
+        "money",
+        "supply"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "move quickly",
+        "feet",
+        "operate"
+      ],
+      "nativeHint": "La empresa se está quedando sin dinero.",
+      "expectedCloze": "The company is <b>running out</b> of money.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "conflicting-signals-10",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "conflicting-signals",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He was running when his phone started to ring.",
+      "nextCue": "",
+      "token": "running",
+      "surface": "running",
+      "offsets": {
+        "start": 7,
+        "end": 14
+      },
+      "expectedLemma": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "corriendo",
+        "correr"
+      ],
+      "incompatibleTranslations": [
+        "funcionando",
+        "sonando"
+      ],
+      "expectedDefinitionConcepts": [
+        "move quickly",
+        "feet",
+        "run",
+        "legs"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "operate",
+        "machine",
+        "function",
+        "phone"
+      ],
+      "nativeHint": "Estaba corriendo cuando su teléfono empezó a sonar.",
+      "expectedCloze": "He was <b>running</b> when his phone started to ring.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-01",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She runs every morning and her brother runs every evening.",
+      "nextCue": "",
+      "token": "runs",
+      "surface": "runs",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "corre",
+        "correr"
+      ],
+      "incompatibleTranslations": [
+        "dirige"
+      ],
+      "expectedDefinitionConcepts": [
+        "move quickly",
+        "feet",
+        "jog",
+        "run"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "manage",
+        "company",
+        "control"
+      ],
+      "nativeHint": "Ella corre todas las mañanas y su hermano corre todas las tardes.",
+      "expectedCloze": "She <b>runs</b> every morning and her brother runs every evening.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-02",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Please close the door; I will close the window too.",
+      "nextCue": "",
+      "token": "close",
+      "surface": "close",
+      "offsets": {
+        "start": 7,
+        "end": 12
+      },
+      "expectedLemma": "close",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "cierra",
+        "cerrar"
+      ],
+      "incompatibleTranslations": [
+        "cerca"
+      ],
+      "expectedDefinitionConcepts": [
+        "shut",
+        "close",
+        "block",
+        "opening"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "near",
+        "distance"
+      ],
+      "nativeHint": "Por favor, cierra la puerta; yo cerraré la ventana también.",
+      "expectedCloze": "Please <b>close</b> the door; I will close the window too.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-03",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "Can you hand me the hand towel?",
+      "nextCue": "",
+      "token": "hand",
+      "surface": "hand",
+      "offsets": {
+        "start": 8,
+        "end": 12
+      },
+      "expectedLemma": "hand",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "pasar",
+        "alcanzar",
+        "dar"
+      ],
+      "incompatibleTranslations": [
+        "mano"
+      ],
+      "expectedDefinitionConcepts": [
+        "give",
+        "pass",
+        "transfer",
+        "reach"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "body",
+        "finger",
+        "arm"
+      ],
+      "nativeHint": "¿Puedes pasarme la toalla de mano?",
+      "expectedCloze": "Can you <b>hand</b> me the hand towel?",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-04",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He saw the sawdust on the floor.",
+      "nextCue": "",
+      "token": "saw",
+      "surface": "saw",
+      "offsets": {
+        "start": 3,
+        "end": 6
+      },
+      "expectedLemma": "saw",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "vi",
+        "vio",
+        "ver"
+      ],
+      "incompatibleTranslations": [
+        "sierra"
+      ],
+      "expectedDefinitionConcepts": [
+        "see",
+        "eyes",
+        "perceive",
+        "look"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "tool",
+        "blade",
+        "cut",
+        "wood"
+      ],
+      "nativeHint": "Vio el aserrín en el suelo.",
+      "expectedCloze": "He <b>saw</b> the sawdust on the floor.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-05",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She made a cake and then made tea.",
+      "nextCue": "",
+      "token": "made",
+      "surface": "made",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "make",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "hizo",
+        "preparó",
+        "hacer"
+      ],
+      "incompatibleTranslations": [
+        "forzó"
+      ],
+      "expectedDefinitionConcepts": [
+        "create",
+        "prepare",
+        "produce",
+        "cook"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "force",
+        "cause",
+        "arrive"
+      ],
+      "nativeHint": "Hizo un pastel y luego preparó té.",
+      "expectedCloze": "She <b>made</b> a cake and then made tea.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-06",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The book on the table is a good book.",
+      "nextCue": "",
+      "token": "book",
+      "surface": "book",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "book",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "libro"
+      ],
+      "incompatibleTranslations": [
+        "reservar"
+      ],
+      "expectedDefinitionConcepts": [
+        "written",
+        "pages",
+        "read",
+        "volume"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "reserve",
+        "ticket",
+        "arrange"
+      ],
+      "nativeHint": "El libro sobre la mesa es un buen libro.",
+      "expectedCloze": "The <b>book</b> on the table is a good book.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-07",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "I love the smell of coffee; coffee wakes me up.",
+      "nextCue": "",
+      "token": "coffee",
+      "surface": "coffee",
+      "offsets": {
+        "start": 20,
+        "end": 26
+      },
+      "expectedLemma": "coffee",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "café"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "drink",
+        "beans",
+        "hot",
+        "brown"
+      ],
+      "incompatibleDefinitionConcepts": [],
+      "nativeHint": "Me encanta el olor del café; el café me despierta.",
+      "expectedCloze": "I love the smell of <b>coffee</b>; coffee wakes me up.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-08",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "She left early and left her keys on the table.",
+      "nextCue": "",
+      "token": "left",
+      "surface": "left",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "left",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "se fue",
+        "salió",
+        "marchó"
+      ],
+      "incompatibleTranslations": [
+        "dejó"
+      ],
+      "expectedDefinitionConcepts": [
+        "depart",
+        "go away",
+        "leave",
+        "early"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "remain",
+        "put",
+        "keys"
+      ],
+      "nativeHint": "Se fue temprano y dejó sus llaves sobre la mesa.",
+      "expectedCloze": "She <b>left</b> early and left her keys on the table.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-09",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "He watches birds; the watches in the shop are expensive.",
+      "nextCue": "",
+      "token": "watches",
+      "surface": "watches",
+      "offsets": {
+        "start": 3,
+        "end": 10
+      },
+      "expectedLemma": "watch",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "observa",
+        "mira"
+      ],
+      "incompatibleTranslations": [
+        "relojes"
+      ],
+      "expectedDefinitionConcepts": [
+        "observe",
+        "look",
+        "birds",
+        "see"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "timepiece",
+        "wrist",
+        "shop"
+      ],
+      "nativeHint": "Observa pájaros; los relojes de la tienda son caros.",
+      "expectedCloze": "He <b>watches</b> birds; the watches in the shop are expensive.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "repeated-lemma-10",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "repeated-lemma",
+      "register": "neutral",
+      "prevCue": "",
+      "currentCue": "The right answer is on the right side of the page.",
+      "nextCue": "",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 4,
+        "end": 9
+      },
+      "expectedLemma": "right",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "correcta",
+        "correcto"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "correct",
+        "true",
+        "proper",
+        "answer"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "side",
+        "direction",
+        "page"
+      ],
+      "nativeHint": "La respuesta correcta está en el lado derecho de la página.",
+      "expectedCloze": "The <b>right</b> answer is on the right side of the page.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-01",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "The committee will convene at noon to review the proposal.",
+      "nextCue": "",
+      "token": "convene",
+      "surface": "convene",
+      "offsets": {
+        "start": 19,
+        "end": 26
+      },
+      "expectedLemma": "convene",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "reunirse",
+        "convocar",
+        "reunir"
+      ],
+      "incompatibleTranslations": [
+        "cancelar"
+      ],
+      "expectedDefinitionConcepts": [
+        "meet",
+        "gather",
+        "assemble",
+        "meeting"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "end",
+        "cancel",
+        "separate"
+      ],
+      "nativeHint": "El comité se reunirá al mediodía para revisar la propuesta.",
+      "expectedCloze": "The committee will <b>convene</b> at noon to review the proposal.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-02",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "We regret to inform you that your application was declined.",
+      "nextCue": "",
+      "token": "declined",
+      "surface": "declined",
+      "offsets": {
+        "start": 50,
+        "end": 58
+      },
+      "expectedLemma": "decline",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "rechazada",
+        "denegada",
+        "rechazó"
+      ],
+      "incompatibleTranslations": [
+        "aceptada"
+      ],
+      "expectedDefinitionConcepts": [
+        "refuse",
+        "reject",
+        "say no",
+        "not accept"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "accept",
+        "approve",
+        "agree"
+      ],
+      "nativeHint": "Lamentamos informarle de que su solicitud fue rechazada.",
+      "expectedCloze": "We regret to inform you that your application was <b>declined</b>.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-03",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "The findings were corroborated by two independent studies.",
+      "nextCue": "",
+      "token": "corroborated",
+      "surface": "corroborated",
+      "offsets": {
+        "start": 18,
+        "end": 30
+      },
+      "expectedLemma": "corroborate",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "corroborados",
+        "confirmados",
+        "respaldados"
+      ],
+      "incompatibleTranslations": [
+        "contradichos"
+      ],
+      "expectedDefinitionConcepts": [
+        "confirm",
+        "support",
+        "verify",
+        "evidence"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "deny",
+        "contradict",
+        "refute"
+      ],
+      "nativeHint": "Los hallazgos fueron corroborados por dos estudios independientes.",
+      "expectedCloze": "The findings were <b>corroborated</b> by two independent studies.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-04",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "The hypothesis was refuted by the experiment.",
+      "nextCue": "",
+      "token": "refuted",
+      "surface": "refuted",
+      "offsets": {
+        "start": 19,
+        "end": 26
+      },
+      "expectedLemma": "refute",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "refutada",
+        "desmentida"
+      ],
+      "incompatibleTranslations": [
+        "confirmada"
+      ],
+      "expectedDefinitionConcepts": [
+        "disprove",
+        "deny",
+        "show false",
+        "contradict"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "prove",
+        "confirm",
+        "support"
+      ],
+      "nativeHint": "La hipótesis fue refutada por el experimento.",
+      "expectedCloze": "The hypothesis was <b>refuted</b> by the experiment.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-05",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "The mayor announced a new housing plan.",
+      "nextCue": "",
+      "token": "housing",
+      "surface": "housing",
+      "offsets": {
+        "start": 26,
+        "end": 33
+      },
+      "expectedLemma": "housing",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "vivienda",
+        "casas"
+      ],
+      "incompatibleTranslations": [],
+      "expectedDefinitionConcepts": [
+        "homes",
+        "houses",
+        "accommodation",
+        "building",
+        "residence"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "mayor",
+        "plan",
+        "announce"
+      ],
+      "nativeHint": "El alcalde anunció un nuevo plan de vivienda.",
+      "expectedCloze": "The mayor announced a new <b>housing</b> plan.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-06",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "The old lighthouse stood at the edge of the cliff.",
+      "nextCue": "",
+      "token": "lighthouse",
+      "surface": "lighthouse",
+      "offsets": {
+        "start": 8,
+        "end": 18
+      },
+      "expectedLemma": "lighthouse",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "faro"
+      ],
+      "incompatibleTranslations": [
+        "luz"
+      ],
+      "expectedDefinitionConcepts": [
+        "tower",
+        "light",
+        "beacon",
+        "coast",
+        "warning"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "house",
+        "home",
+        "cabin"
+      ],
+      "nativeHint": "El viejo faro se alzaba al borde del acantilado.",
+      "expectedCloze": "The old <b>lighthouse</b> stood at the edge of the cliff.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-07",
+      "split": "eval",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "The ship vanished into the thick fog.",
+      "nextCue": "",
+      "token": "vanished",
+      "surface": "vanished",
+      "offsets": {
+        "start": 9,
+        "end": 17
+      },
+      "expectedLemma": "vanish",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "desapareció",
+        "se esfumó"
+      ],
+      "incompatibleTranslations": [
+        "apareció"
+      ],
+      "expectedDefinitionConcepts": [
+        "disappear",
+        "sight",
+        "gone",
+        "fog"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "appear",
+        "arrive",
+        "float"
+      ],
+      "nativeHint": "El barco desapareció en la densa niebla.",
+      "expectedCloze": "The ship <b>vanished</b> into the thick fog.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-08",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "Both parties signed the contract.",
+      "nextCue": "",
+      "token": "parties",
+      "surface": "parties",
+      "offsets": {
+        "start": 5,
+        "end": 12
+      },
+      "expectedLemma": "party",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "partes",
+        "firmantes"
+      ],
+      "incompatibleTranslations": [
+        "fiestas"
+      ],
+      "expectedDefinitionConcepts": [
+        "person",
+        "group",
+        "side",
+        "contract",
+        "legal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "celebration",
+        "music",
+        "dance"
+      ],
+      "nativeHint": "Ambas partes firmaron el contrato.",
+      "expectedCloze": "Both <b>parties</b> signed the contract.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-09",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "The doctor prescribed a course of antibiotics.",
+      "nextCue": "",
+      "token": "prescribed",
+      "surface": "prescribed",
+      "offsets": {
+        "start": 11,
+        "end": 21
+      },
+      "expectedLemma": "prescribe",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "recetó",
+        "prescribió"
+      ],
+      "incompatibleTranslations": [
+        "describió"
+      ],
+      "expectedDefinitionConcepts": [
+        "medicine",
+        "drug",
+        "doctor",
+        "order",
+        "treat"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "write",
+        "describe",
+        "inscribe"
+      ],
+      "nativeHint": "El médico recetó un ciclo de antibióticos.",
+      "expectedCloze": "The doctor <b>prescribed</b> a course of antibiotics.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    },
+    {
+      "id": "register-variation-10",
+      "split": "dev",
+      "provenance": "synthetic-constructed-r3",
+      "license": "CC0-1.0",
+      "reviewStatus": "same-agent-annotated (pending independent human review)",
+      "type": "register-variation",
+      "register": "formal",
+      "prevCue": "",
+      "currentCue": "The striker scored twice before half-time.",
+      "nextCue": "",
+      "token": "striker",
+      "surface": "striker",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "striker",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "delantero",
+        "atacante"
+      ],
+      "incompatibleTranslations": [
+        "huelga"
+      ],
+      "expectedDefinitionConcepts": [
+        "player",
+        "forward",
+        "attack",
+        "football",
+        "goal"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "strike",
+        "worker",
+        "protest"
+      ],
+      "nativeHint": "El delantero marcó dos goles antes del descanso.",
+      "expectedCloze": "The <b>striker</b> scored twice before half-time.",
+      "ambiguity": "medium",
+      "missingEvidenceBehavior": "keep-neutral"
+    }
+  ]
+}

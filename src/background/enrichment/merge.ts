@@ -28,6 +28,8 @@ import type {
 } from './types';
 import { sourceTierRank } from './source-tiers';
 import { normalizeDefinition } from './normalize-definition';
+import { lookupDictionary } from '../../content/nlp/dictionary';
+import { IRREGULAR_LEMMAS } from '../../content/nlp/lemma';
 import { dbg } from '../../shared/logger';
 
 /* ─── Merge logic ─────────────────────────────────────────────────────── */
@@ -45,6 +47,7 @@ export interface MergedFields {
 const MAX_BILINGUAL_GLOSSES = 8;
 
 const TRANSLATION_SOURCE_PRIORITY = [
+  'surface-form',
   'bundled',
   // The user's own installed pack: high trust, but the contextual score
   // still outranks source priority in the sort — a pack gloss that does
@@ -400,10 +403,17 @@ function cleanLexicalTranslation(raw: string, token: string, allowCognate = fals
     .replace(/\s+/g, ' ')
     .trim();
   if (!original || original === '—') return [];
-  if (/[.!?¿¡]/.test(original)) return [];
-  if (/^(otra palabra|another word)\b/i.test(original)) return [];
+  // Parenthetical register/grammar notes after the gloss ("hasta (coloq. de
+  // until)") are metadata, not part of the translation; their dots must not
+  // fail the sentence-punctuation guard below (which used to blank every
+  // colloquial contraction entry). Leading tags like "(verbo) correr" are
+  // kept for the normal label-collapse path.
+  const base = original.replace(/\s+\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!base || base === '—') return [];
+  if (/[.!?¿¡]/.test(base)) return [];
+  if (/^(otra palabra|another word)\b/i.test(base)) return [];
 
-  return original
+  return base
     .split(/\s*,\s*|\s*;\s*|\s*·\s*/)
     .map((part) => part
       .replace(/\s*⇒\s*.*$/g, '')
@@ -445,30 +455,19 @@ import {
   buildResolvedSense,
   collectContextDomains,
   conflictsWithContext,
+  detectDomains,
   domainCompatibilityScore,
   exampleBelongsToContext,
+  glossPosShape,
   splitSenseClauses,
 } from './sense';
 
-/** Classify a Spanish gloss by shape: VERB (infinitive -ar/-er/-ir or
- * periphrastic "poner peros a"-style), NOUN-ADJ (anything else). Used by
- * the POS gate to align the primary gloss with the sentence's usage.
- * Exported for the ranking tests. */
-export function glossPosShape(gloss: string): 'verb' | 'noun-adj' {
-  const g = gloss.trim().toLowerCase();
-  // Periphrastic verb: [verb-phrase] + preposition — "poner peros a",
-  // "andar con sutilezas", "buscar evasivas".
-  if (/^[a-záéíóúñü\s]+\s+(?:a|con|de|en|por|para|sobre)$/.test(g)) return 'verb';
-  // Bare infinitive or infinitive-led phrase (allowing pronoun clitics
-  // inside: "discutir por pequeñeces").
-  if (/^(?:[a-záéíóúñü]+(?:se)?)(?:\s+[a-záéíóúñü]+){0,3}$/.test(g) &&
-      /^(?:[a-záéíóúñü]+(?:ar|er|ir)(?:se)?)\b/.test(g)) return 'verb';
-  return 'noun-adj';
-}
+export { glossPosShape };
 
 
 export type TranslationTraceHint = {
   nativeHint?: string;
+  nativeHintKind?: 'native-track' | 'machine-translation';
   definition?: string;
   targetLang?: string;
   contextDomains?: Set<string>;
@@ -598,12 +597,19 @@ function contextTranslationTrace(
   const s = sentence?.toLowerCase() ?? '';
   let score = 0;
   const reasons: string[] = [];
+  // A finite past-tense gloss ("hizo") is more useful than a participle
+  // ("hecho") for a past-tense sentence; surface-form entries carry this.
+  if (/\b(?:hizo|fue|vio|tomó|tomaron|compró|trajo|enseñó|encontró|guardó|contó|pensó|sintió|sentí)\b/.test(c)) {
+    score -= 2;
+    reasons.push('ok-finite-past-gloss');
+  }
 
   // Native subtitle bridge: the human translation of THIS scene is the
   // strongest sense signal there is. A candidate whose content stem appears
   // in the native line gets a strong contextual bonus (llámame ↔ llamar,
   // orilla ↔ orilla). No AI, no per-word rules.
-  if (hint?.nativeHint) {
+  const hintIsHuman = Boolean(hint?.nativeHint) && hint?.nativeHintKind !== 'machine-translation';
+  if (hintIsHuman && hint?.nativeHint) {
     const hintStems = contentStems(hint.nativeHint);
     if (hintStems.size > 0) {
       const candidateStems = contentStems(c);
@@ -619,7 +625,7 @@ function contextTranslationTrace(
   // for an attitude sentence whose native hint says "desagrada").
   const glossLang = (hint?.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
   const glossDomains = hint?.contextDomains
-    ?? collectContextDomains({ sentence, nativeHint: hint?.nativeHint, targetLang: hint?.targetLang });
+    ?? collectContextDomains({ sentence, token, nativeHint: hint?.nativeHint, nativeHintKind: hint?.nativeHintKind, targetLang: hint?.targetLang });
   {
     const [domainScore, domainReasons] = domainCompatibilityScore(c, glossLang, glossDomains);
     if (domainScore !== 0) { score += domainScore; reasons.push(...domainReasons); }
@@ -1034,6 +1040,10 @@ function isExplanatoryPhrase(low: string): boolean {
   if (/\b(?:no|not|n't|never)\b/.test(low) || /(?:do|does|did|can|could|will|would|is|are)n['’]t/.test(low)) return true;
   if (/\brecollection\b/.test(low)) return true;
   if (low.includes('/')) return true;
+  // Reduced relative clauses / measure paraphrases are definitions of a noun
+  // ("time wasted", "waste of time"), not synonyms of a verb or noun head.
+  if (/^[a-z]+\s+(?:wasted|spent|lost|passed)\b/.test(low)) return true;
+  if (/^(?:a\s+)?waste of\b/.test(low)) return true;
   return false;
 }
 
@@ -1556,6 +1566,15 @@ function scoreImageCandidate(
     /** Dominant POS of the token, when a source tagged it. Drives the
      * strict-depiction gate for relational verbs. */
     pos?: string;
+    /** Concept domains of the current scene (human evidence). A candidate
+     * naming a DIFFERENT domain is the wrong sense (diamond ring on a phone
+     * call card, money bag on a river bank card). */
+    contextDomains?: Set<string>;
+    /** English content stems of the scene/definition. When strictSense is on,
+     * a candidate with no domain overlap must positively match one of these
+     * instead of being published merely because it is neutral. */
+    senseAnchor?: Set<string>;
+    strictSense?: boolean;
   },
 ): ImageScore {
   const { normalizedToken, tokenWords, isMultiword, treatAsIdiom, pos } = ctx;
@@ -1613,6 +1632,27 @@ function scoreImageCandidate(
   if (strictDepiction && !isConceptAnchored && !hasDepictionTags) {
     return dq('penalty-abstract-verb-caption-only');
   }
+  // Semantic-sense gate: metadata must not name a concept domain that
+  // contradicts the scene. For potentially polysemous scenes (strictSense),
+  // neutral metadata is not enough either: it must share a context domain or
+  // a content term from the sentence/definition; an empty image beats a
+  // plausible-looking picture of a different sense.
+  if (ctx.contextDomains && ctx.contextDomains.size > 0) {
+    const metadataForDomains = metadata.replace(/[-_/]+/g, ' ');
+    const candidateDomains = detectDomains(metadataForDomains, 'en');
+    if (candidateDomains.size > 0) {
+      const shared = [...candidateDomains].some((id) => ctx.contextDomains!.has(id));
+      if (!shared) return dq('penalty-sense-domain-conflict');
+      reasons.push('ok-sense-domain-match');
+    } else if (ctx.strictSense) {
+      const metadataWords = new Set(metadataForDomains.match(/[a-z]{3,}/g) ?? []);
+      const anchorHit = ctx.senseAnchor
+        ? [...ctx.senseAnchor].some((term) => term.length >= 3 && metadataWords.has(term))
+        : false;
+      if (!anchorHit) return dq('penalty-sense-no-positive-evidence');
+      reasons.push('ok-sense-anchor-match');
+    }
+  }
 
   const sourceRank = sourcePriority(candidate.source, IMAGE_SOURCE_PRIORITY);
   let score = sourceRank * 3;
@@ -1642,7 +1682,15 @@ export interface ImageRankingResult {
 export function rankImageCandidates(
   token: string,
   candidates: AttributedImageCandidate[],
-  opts?: { isIdiom?: boolean; pos?: string; slangSense?: boolean },
+  opts?: {
+    isIdiom?: boolean;
+    pos?: string;
+    slangSense?: boolean;
+    contextDomains?: Set<string>;
+    senseAnchor?: Set<string>;
+    strictSense?: boolean;
+    phraseKind?: 'idiom' | 'phrasal';
+  },
 ): ImageRankingResult {
   const normalizedToken = stripDiacritics(token.toLowerCase().trim());
   if (!normalizedToken) return { scored: [], emptyReason: 'empty-token' };
@@ -1662,11 +1710,17 @@ export function rankImageCandidates(
 
   const tokenWords = normalizedToken.split(/\s+/).filter((word) => word.length > 2);
   const isMultiword = tokenWords.length > 1;
-  const treatAsIdiom = Boolean(opts?.isIdiom) || isMultiword;
+  // A multiword PHRASAL VERB ("turn off", "look into") is compositional and
+  // imageable; an idiom (flagged by the merger or tagged `phraseKind: idiom`
+  // in the bundle) still needs figurative evidence.
+  const treatAsIdiom = Boolean(opts?.isIdiom) || (isMultiword && opts?.phraseKind !== 'phrasal');
 
   const scored = candidates
     .map((candidate) => scoreImageCandidate(candidate, {
       normalizedToken, tokenWords, isMultiword, treatAsIdiom, pos: opts?.pos,
+      contextDomains: opts?.contextDomains,
+      senseAnchor: opts?.senseAnchor,
+      strictSense: opts?.strictSense,
     }))
     .sort((a, b) => a.score - b.score);
 
@@ -1842,7 +1896,7 @@ function lexicalShapePenalty(value: string): number {
 export function pickLexicalTranslations(
   token: string,
   translations: Array<{ source: string; text: string }>,
-  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint'> & {
+  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint' | 'nativeHintKind'> & {
     targetLang?: string;
     definition?: string;
     contextDomains?: Set<string>;
@@ -1885,6 +1939,12 @@ function contextAwareBundleGlosses(
   if (t === 'bank' && /\b(?:river|water|shore|stream|lake|riverside)\b/.test(s)) {
     extra.push('orilla');
   }
+  if (t === 'hold' && /\b(?:meeting|event|party|election|conference|ceremony)\b/.test(s)) {
+    extra.push('celebrar', 'organizar');
+  }
+  if (t === 'match' && /\b(?:dress|shirt|shoes|colour|color|outfit|suit)\b/.test(s)) {
+    extra.push('combinar', 'hacer juego');
+  }
   if (t === 'right' && /\b(?:correct|true|agree|wrong|exactly|answer|you're right|that's right)\b/.test(s)) {
     extra.push('correcto', 'bien');
   }
@@ -1912,7 +1972,7 @@ export interface GlossWithSources {
 function pickLexicalTranslationsWithSources(
   token: string,
   translations: Array<{ source: string; text: string }>,
-  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint'> & {
+  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint' | 'nativeHintKind'> & {
     targetLang?: string;
     definition?: string;
     contextDomains?: Set<string>;
@@ -1923,9 +1983,10 @@ function pickLexicalTranslationsWithSources(
   const normalizedToken = token.trim().toLowerCase();
   const sentence = ctx.sentence ?? '';
   const contextDomains = ctx.contextDomains
-    ?? collectContextDomains({ sentence: ctx.sentence, nativeHint: ctx.nativeHint, targetLang: ctx.targetLang });
+    ?? collectContextDomains({ sentence: ctx.sentence, token, nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, targetLang: ctx.targetLang });
   const hint: TranslationTraceHint = {
     nativeHint: ctx.nativeHint,
+    nativeHintKind: ctx.nativeHintKind,
     definition: ctx.definition,
     targetLang: ctx.targetLang,
     contextDomains,
@@ -1940,6 +2001,29 @@ function pickLexicalTranslationsWithSources(
   if (bundledTexts.length) {
     for (const gloss of contextAwareBundleGlosses(normalizedToken, bundledTexts, sentence, ctx.definition)) {
       contextualTranslations.push({ source: 'bundled', text: gloss });
+    }
+  }
+  // Inflected form whose own bundled entry carries the exact finite/participial
+  // translation: "She made a cake" → surface "made" → "hizo" (the lemma entry
+  // of `make` only offers "hecho"). Only added when the surface is an actual
+  // word in the sentence and differs from the lemma.
+  if (sentence) {
+    const tokensInSentence = sentence.match(/[\p{L}\p{N}'’]+/gu) ?? [];
+    const forms = new Set<string>();
+    for (const [surface, lemma] of Object.entries(IRREGULAR_LEMMAS)) {
+      if (lemma.toLowerCase() === normalizedToken) forms.add(surface.toLowerCase());
+    }
+    for (const suffix of ['s', 'es', 'ed', 'd', 'ing', "in'", 'in’']) {
+      forms.add(`${normalizedToken}${suffix}`);
+    }
+    for (const form of forms) {
+      if (form === normalizedToken) continue;
+      if (!tokensInSentence.some((w) => w.toLowerCase() === form)) continue;
+      const surfaceEntry = lookupDictionary(form, 'en');
+      if (surfaceEntry?.translation && surfaceEntry.translation !== '—') {
+        contextualTranslations.push({ source: 'surface-form', text: surfaceEntry.translation });
+      }
+      break;
     }
   }
   if ((ctx.targetLang ?? 'es').slice(0, 2) === 'es' && sentence) {
@@ -1959,7 +2043,7 @@ function pickLexicalTranslationsWithSources(
     for (const candidate of cleanLexicalTranslation(item.text, token, item.source === 'bundled')) {
       const key = glossVariantKey(candidate) || candidate.toLowerCase();
       const contextualScore = contextTranslationScore(candidate, token, ctx.sentence, hint);
-      const trustBonus = item.source === 'bundled' ? -6 : 0;
+      const trustBonus = item.source === 'bundled' || item.source === 'surface-form' ? -6 : 0;
       const rank = sourcePriority(item.source, TRANSLATION_SOURCE_PRIORITY);
       const existing = candidates.get(key);
       if (existing) {
@@ -2100,7 +2184,7 @@ function definitionContextTrace(
   const t = token.toLowerCase();
   let score = 0;
   const reasons: string[] = [];
-  if (/^(?:→|another word for\b)/i.test(definition.trim())) { score += 18; reasons.push('penalty-cross-reference'); }
+  if (/^(?:→|another word for\b|see (?:also )?\b)/i.test(definition.trim())) { score += 18; reasons.push('penalty-cross-reference'); }
   // Form-of glosses ("Ellipsis of wait state.", "plural of box", "past tense
   // of go") are pointers to a lemma, not meanings: they carry no sense for a
   // learner and must never win a definition slot. Verified live 2026-12-17:
@@ -2125,6 +2209,24 @@ function definitionContextTrace(
     if (domainScore !== 0) { score += domainScore; reasons.push(...domainReasons); }
   }
   if (/\b(?:dialect|obsolete|archaic|dated|placeholder verb)\b/.test(d)) { score += 14; reasons.push('penalty-dialect-or-obsolete'); }
+  // About-frame: "talk/think/ask ... about X" selects the sense whose
+  // definition takes an ABOUT complement ("to discuss", "to speak about").
+  // A definition that restricts the verb to an object like "a (certain)
+  // language" is a different valency when the sentence has no language noun.
+  const aboutFrame = /\b(?:about|regarding|concerning)\b/.test(s) &&
+    new RegExp(`\\b${t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es|ed|d|ing|in['’])?(?![a-z])[^.!?]{0,30}\\b(?:about|regarding|concerning)\\b`, 'i').test(s);
+  if (aboutFrame) {
+    if (/\b(?:about|discuss(?:es|ed|ing)?|regarding|concerning|on the subject of)\b/.test(d)) { score -= 14; reasons.push('ok-about-frame'); }
+    if (/\b(?:a certain language|a language|the language|foreign language|speak (?:a|the) language)\b/.test(d)) { score += 10; reasons.push('penalty-language-object-without-language'); }
+    if (/\b(?:give a speech|speech|lecture|address an audience|public speaking)\b/.test(d)) { score += 10; reasons.push('penalty-speech-event-without-speech'); }
+  }
+  // Learner-friendly conciseness: long lexicographic paraphrases with
+  // hedging ("by extension", "or other activity...") lose to a concise
+  // definition that says the same thing plainly.
+  if (definition.length > 120) { score += 4; reasons.push('penalty-long-definition'); }
+  if (/\b(?:by extension|or other activity that is|usually in|especially in|chiefly in)\b/i.test(definition)) {
+    score += 6; reasons.push('penalty-lexicographic-hedge');
+  }
   if (/^\(?\s*as (?:a )?(?:pronoun|verb|noun|adjective)\s*\)?$/i.test(definition.trim())) { score += 20; reasons.push('penalty-pos-label-only'); }
   // General POS gate: when the sentence tells us the headword's part of
   // speech AND the source tagged this definition's POS (WordNet synsets),
@@ -2300,8 +2402,11 @@ export function pickExamples(
 ): Array<{ source: string; text: string; translation?: string }> {
   const seen = new Set<string>();
   const perSource = new Map<string, number>();
+  const fragmentHead = token.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const infinitiveFragment = new RegExp('^\\s*to\\s+' + fragmentHead + '\\b', 'i');
   return examples
     .filter((example) => example.text.trim().length >= 4 && example.text.trim().length <= 240)
+    .filter((example) => !infinitiveFragment.test(example.text))
     .map((example) => {
       const containsToken = exampleContainsToken(example.text, token);
       const overlap = sentenceOverlap(example.text, sentence);
@@ -2376,7 +2481,9 @@ export function mergeFields(
   // each picking its own.
   const contextDomains = collectContextDomains({
     sentence: ctx.sentence,
+    token,
     nativeHint: ctx.nativeHint,
+    nativeHintKind: ctx.nativeHintKind,
     targetLang: ctx.targetLang,
   });
   const entry: DictionaryEntry = {
@@ -2534,9 +2641,13 @@ export function mergeFields(
   // not a `lit` rule: any token whose top definition carries a slang-sense
   // reason forces figurative-mode ranking, the same mode idioms already
   // use. When no slang sense won, behaviour is unchanged.
+  const tokenPhraseKind = token.trim().includes(' ')
+    ? lookupDictionary(token, 'en')?.phraseKind
+    : undefined;
   let imageRanking = rankImageCandidates(token, imageCandidates, {
     isIdiom: isIdiomToken,
     pos: dominantPos,
+    phraseKind: tokenPhraseKind,
   });
   let selectedImage = imageRanking.winner;
   // NOTE: `vip.imageUrl`, the `[kivara:enrichment:image]` trace and the
@@ -2640,36 +2751,6 @@ export function mergeFields(
     contextDomains,
   });
   const lexicalTranslations = rankedGlosses.map((g) => g.text);
-  if (lexicalTranslations.length) {
-    // `translation` remains the best/current-context primary gloss, while
-    // `bilingual` intentionally keeps a wider learner-facing list. Subtitle
-    // context can disambiguate the first item, but learners benefit from
-    // seeing the main alternate senses too.
-    entry.translation = lexicalTranslations[0];
-    // No second cap here: pickLexicalTranslations already returns at most
-    // MAX_BILINGUAL_GLOSSES ranked, deduplicated glosses.
-    entry.bilingual = lexicalTranslations.join(' · ');
-    // Provenance: the primary gloss, ranked contextually. The winner's
-    // score encodes the context rule that picked it (negative = contextual
-    // bonus from the translation ranking).
-    const winnerSources = new Set(
-      allTrans.filter((t) => t.text.trim().toLowerCase() === lexicalTranslations[0].toLowerCase()).map((t) => t.source),
-    );
-    const definitionHint = rankedDefinitions[0]?.text;
-    pushProvenance({
-      field: 'translation',
-      winner: lexicalTranslations[0],
-      source: winnerSources.size ? [...winnerSources].join('+') : null,
-      score: contextTranslationScore(lexicalTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
-      reasons: contextTranslationReasons(lexicalTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
-      candidates: allTrans.length,
-      runnerUps: lexicalTranslations.slice(1, 4).map((text) => ({
-        source: allTrans.find((t) => t.text.trim().toLowerCase() === text.toLowerCase())?.source ?? null,
-        text,
-        score: contextTranslationScore(text, token, ctx.sentence, { nativeHint: ctx.nativeHint, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
-      })),
-    });
-  }
 
   // The shared contextual sense: one decision consumed by the card builder,
   // the popover and the audit. A definition that contradicts the human
@@ -2688,6 +2769,7 @@ export function mergeFields(
     token,
     sentence: ctx.sentence,
     nativeHint: ctx.nativeHint,
+    nativeHintKind: ctx.nativeHintKind,
     targetLang: ctx.targetLang,
     glosses: lexicalTranslations,
     definitions: rankedDefinitions.map((definition) => definition.text),
@@ -2696,6 +2778,69 @@ export function mergeFields(
     glossCompatible,
   });
   vip.sense = resolvedSense;
+
+  // Context-aware image pass: reject pictures that reinforce another sense
+  // (diamond ring on a phone-call card, money bag on a river-bank card,
+  // runner on a "runs the company" card, lingerie/off-topic on "turn off").
+  // strictSense applies when the sense layer found conflicting alternatives
+  // or the target is a multiword expression: neutral metadata needs positive
+  // overlap with the scene's domains/anchor words.
+  if (contextDomains.size > 0) {
+    const anchorText = `${ctx.sentence ?? ''} ${rankedDefinitions[0]?.text ?? ''} ${resolvedSense.contextualDefinition ?? ''}`;
+    const stop = new Set([
+      'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'onto', 'about',
+      'over', 'under', 'your', 'have', 'are', 'was', 'were', 'she', 'they', 'her',
+      'his', 'their', 'our', 'you', 'its', 'but', 'not', 'can', 'something', 'someone',
+      'usually', 'means', 'used', 'use', 'make', 'makes', 'made', 'very',
+    ]);
+    const tokenTerms = new Set(token.toLowerCase().split(/\s+/));
+    const senseAnchor = new Set<string>();
+    for (const word of stripDiacritics(anchorText.toLowerCase()).match(/[a-z]{3,}/g) ?? []) {
+      if (!stop.has(word) && !tokenTerms.has(word)) senseAnchor.add(word);
+    }
+    const strictSense = resolvedSense.alternativeTranslations.length > 0 || token.trim().includes(' ');
+    imageRanking = rankImageCandidates(token, imageCandidates, {
+      isIdiom: isIdiomToken,
+      pos: dominantPos,
+      contextDomains,
+      senseAnchor,
+      strictSense,
+      phraseKind: tokenPhraseKind,
+    });
+    selectedImage = imageRanking.winner;
+  }
+
+  // Main contextual meaning = ONLY the glosses compatible with the resolved
+  // sense when there is evidence to separate them. Conflicting meanings stay
+  // in `resolvedSense.alternativeTranslations` (secondary info) instead of
+  // being mixed into the learner's main field (`llamada · anillo`). When no
+  // compatible gloss survives, fall back to the ranked list so a lexicon gap
+  // never blanks the card; with no evidence at all (monosemous/no sentence)
+  // behaviour stays as before.
+  const senseLedMain = resolvedSense.compatibleTranslations.length > 0 &&
+    (contextDomains.size > 0 || resolvedSense.confidence !== 'low');
+  const mainTranslations = senseLedMain ? resolvedSense.compatibleTranslations : lexicalTranslations;
+  if (mainTranslations.length) {
+    entry.translation = mainTranslations[0];
+    entry.bilingual = mainTranslations.slice(0, MAX_BILINGUAL_GLOSSES).join(' · ');
+    const winnerSources = new Set(
+      allTrans.filter((t) => t.text.trim().toLowerCase() === mainTranslations[0].toLowerCase()).map((t) => t.source),
+    );
+    const definitionHint = rankedDefinitions[0]?.text;
+    pushProvenance({
+      field: 'translation',
+      winner: mainTranslations[0],
+      source: winnerSources.size ? [...winnerSources].join('+') : null,
+      score: contextTranslationScore(mainTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
+      reasons: contextTranslationReasons(mainTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
+      candidates: allTrans.length,
+      runnerUps: mainTranslations.slice(1, 4).map((text) => ({
+        source: allTrans.find((t) => t.text.trim().toLowerCase() === text.toLowerCase())?.source ?? null,
+        text,
+        score: contextTranslationScore(text, token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
+      })),
+    });
+  }
 
   // Re-scope the etymology pick with the winning definition's domain: a
   // domain-labeled paragraph from another field ("in anatomy, one of
@@ -2724,6 +2869,28 @@ export function mergeFields(
       });
     }
   }
+  // Context-aware etymology gate: if the selected etymology paragraph names
+  // a concept domain that contradicts the scene (bank river → moneychanger
+  // etymology), try a compatible etymology candidate, else publish nothing
+  // rather than a history of a different word-sense.
+  if (vip.etymology && contextDomains.size > 0) {
+    const etyDomains = detectDomains(vip.etymology, 'en');
+    if (etyDomains.size > 0) {
+      const shared = [...etyDomains].some((id) => contextDomains.has(id));
+      if (!shared) {
+        const compatible = pickEtymology(
+          etymologyCandidates.filter((candidate) => {
+            const d = detectDomains(candidate.text, 'en');
+            return d.size === 0 || [...d].some((id) => contextDomains.has(id));
+          }),
+          rankedDefinitions[0]?.text,
+        );
+        if (compatible) vip.etymology = compatible;
+        else delete vip.etymology;
+      }
+    }
+  }
+
   // Slang-sense binding, second pass: when the winning definition proves a
   // slang sense, the literal depiction the first image pass picked is the
   // wrong sense by construction — re-rank in figurative mode (the mode
@@ -2749,6 +2916,7 @@ export function mergeFields(
   // the trace and provenance reflect the re-ranked winner — never the
   // first-pass literal the second pass already discarded.
   if (selectedImage) vip.imageUrl = selectedImage.url;
+  else delete vip.imageUrl;
   writeImageTrace();
   const selectedRelationGroups = pickSenseRelationGroups(token, relationGroups, ctx.sentence, rankedDefinitions);
 

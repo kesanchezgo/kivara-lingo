@@ -108,6 +108,8 @@ export interface WordPopoverProps {
   /** Native-language subtitle running in parallel (altCue): the human
    *  translation of this scene, fed to the merge layer's sense ranking. */
   nativeHint?: string;
+  /** Where nativeHint came from: only a human platform track is evidence. */
+  nativeHintKind?: 'native-track' | 'machine-translation';
 }
 
 /* ── Resolve state (repo engine, unchanged) ─────────────────────────────── */
@@ -164,6 +166,7 @@ function useResolveWord(
   /** Point 4: never resolve when the track's language is not the learned one. */
   disabled = false,
   nativeHint = '',
+  nativeHintKind: 'native-track' | 'machine-translation' = 'native-track',
 ): ResolveState {
   const [state, setState] = useState<ResolveState>(INITIAL_STATE);
 
@@ -256,7 +259,7 @@ function useResolveWord(
         sentence,
         sourceLang,
         includeAi,
-        ...(nativeHint.trim() ? { nativeHint: nativeHint.trim() } : {}),
+        ...(nativeHint.trim() ? { nativeHint: nativeHint.trim(), nativeHintKind } : {}),
       } satisfies ResolveWordStreamRequest,
       {
         onMessage: (msg) => {
@@ -341,7 +344,7 @@ function useResolveWord(
             sentence,
             sourceLang,
             includeAi,
-            ...(nativeHint.trim() ? { nativeHint: nativeHint.trim() } : {}),
+            ...(nativeHint.trim() ? { nativeHint: nativeHint.trim(), nativeHintKind } : {}),
           },
           'background',
         )) as ResolveWordResponse;
@@ -382,7 +385,7 @@ function useResolveWord(
       stream.close();
       stopPronunciation();
     };
-  }, [token, sentence, sourceLang, includeAi, disabled, nativeHint]);
+  }, [token, sentence, sourceLang, includeAi, disabled, nativeHint, nativeHintKind]);
 
   return state;
 }
@@ -688,9 +691,10 @@ export function WordPopover({
   portalContainer = null,
   anchorIndex,
   nativeHint = '',
+  nativeHintKind = 'native-track',
 }: WordPopoverProps) {
   const canonicalToken = lookupToken ?? token;
-  const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch, nativeHint);
+  const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch, nativeHint, nativeHintKind);
   const rank = useWordRank(canonicalToken, sourceLang);
   // The card's height is capped, but the header GROWS when the badges and the
   // phonetic arrive — the body's scroll area absorbs that growth so the
@@ -1193,6 +1197,14 @@ export function WordPopover({
                 )}
                 {meta.monolingual && (
                   <div className="text-[12px] leading-[17px] text-zinc-500 dark:text-zinc-400 italic">{meta.monolingual}</div>
+                )}
+                {(meta.vip?.sense?.alternativeTranslations?.length ?? 0) > 0 && (
+                  <div className="text-[11.5px] leading-4 text-zinc-500 dark:text-zinc-400">
+                    <span className="text-[10px] font-semibold uppercase tracking-[0.07em] text-zinc-400 dark:text-zinc-500">
+                      {t('popover.otherMeanings')}:
+                    </span>{' '}
+                    {meta.vip!.sense!.alternativeTranslations.slice(0, 4).join(' · ')}
+                  </div>
                 )}
               </div>
 

@@ -775,6 +775,13 @@ export interface ResolveWordRequest {
   includeAi?: boolean;
   /** Native-language subtitle running in parallel (altCue). */
   nativeHint?: string;
+  /**
+   * Provenance of `nativeHint`. `native-track` is a human-authored platform
+   * subtitle; `machine-translation` is a system translation fallback (the
+   * same MT pipeline the resolver uses) and must NOT be fed back as sense
+   * evidence — that would confirm the resolver's own guess.
+   */
+  nativeHintKind?: 'native-track' | 'machine-translation';
 }
 
 export interface ResolveWordLocalWave {
@@ -870,6 +877,8 @@ export interface ResolveWordStreamRequest {
    * translation of this scene. Feeds the merge layer's sense disambiguation
    * (ring → llamar when the native line says «Llámame»). */
   nativeHint?: string;
+  /** Provenance of `nativeHint`: only a human platform track is evidence. */
+  nativeHintKind?: 'native-track' | 'machine-translation';
 }
 
 export interface OnboardingState {
@@ -993,6 +1002,9 @@ export interface SenseEvidence {
  * possibly incompatible one per field.
  */
 export interface ResolvedSense {
+  /** Lema / unidad léxica canónica resuelta por el tokenizador (en frases,
+   * la expresión completa: "turn off", "piece of cake"). */
+  lexicalUnit?: string;
   /** Dictionary lemma (the hovered token, citation form). */
   lemma: string;
   /** Surface form found in the sentence ("runs", "talkin'", "ring"). */
