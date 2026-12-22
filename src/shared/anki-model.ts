@@ -10,6 +10,7 @@
 
 import type { AnkiMapping } from './types';
 import { autoMapFields, migrateFieldSources } from './anki-field-detect';
+import { KNOWN_OFFICIAL_KIVARA_VERSIONS, type KnownKivaraModelVersion } from './anki-model-versions';
 
 export const KIVARA_MODEL_NAME = 'KivaraLingo';
 
@@ -332,9 +333,6 @@ export function buildKivaraModel(): AnkiModelDefinition {
   };
 }
 
-/** The nested-`<img>` bug signature in an installed model's Back template. */
-const BROKEN_PICTURE_TEMPLATE = 'src="{{picture}}"';
-
 /**
  * Does this installed model need repair? Known-bad shapes:
  *   - the nested-`<img src="{{picture}}">` bug,
@@ -344,13 +342,34 @@ const BROKEN_PICTURE_TEMPLATE = 'src="{{picture}}"';
  * canonical template.
  */
 export function needsKivaraTemplateRepair(backTemplate: string, frontTemplate?: string): boolean {
-  if (!backTemplate.includes('kvl-shell')) return true;
-  if (backTemplate.includes(BROKEN_PICTURE_TEMPLATE)
-    || backTemplate.includes('{{FrontSide}}<hr id="answer">{{word}}')) {
-    return true;
-  }
-  if (frontTemplate !== undefined && !frontTemplate.includes('kvl-shell')) return true;
-  return false;
+  const current = buildKivaraModel().cardTemplates[0]!;
+  const back = String(backTemplate ?? '').trim();
+  if (frontTemplate === undefined) return back !== current.Back.trim();
+  const front = String(frontTemplate ?? '').trim();
+  return !(front === current.Front.trim() && back === current.Back.trim());
+}
+
+/** ¿Coincide exactamente (trim) con una versión oficial conocida de plantilla? */
+export function findKnownOfficialTemplate(front: string, back: string): KnownKivaraModelVersion | null {
+  const f = String(front ?? '').trim();
+  const b = String(back ?? '').trim();
+  return KNOWN_OFFICIAL_KIVARA_VERSIONS.find((v) => v.front.trim() === f && v.back.trim() === b) ?? null;
+}
+
+/** ¿Coincide exactamente (trim) con una versión oficial conocida de CSS? */
+export function findKnownOfficialCss(css: string | undefined): KnownKivaraModelVersion | null {
+  if (css === undefined) return null;
+  const c = css.trim();
+  return KNOWN_OFFICIAL_KIVARA_VERSIONS.find((v) => v.css.trim() === c) ?? null;
+}
+
+export function isCurrentCanonicalTemplate(front: string, back: string): boolean {
+  const current = buildKivaraModel().cardTemplates[0]!;
+  return front.trim() === current.Front.trim() && back.trim() === current.Back.trim();
+}
+
+export function isCurrentCanonicalCss(css: string | undefined): boolean {
+  return css !== undefined && css.trim() === buildKivaraModel().css.trim();
 }
 
 /**
@@ -362,7 +381,7 @@ export function needsKivaraTemplateRepair(backTemplate: string, frontTemplate?: 
  * An unreadable or empty stylesheet counts as broken.
  */
 export function needsKivaraStylingRepair(css?: string): boolean {
-  return !(css ?? '').includes('.kvl-shell');
+  return !isCurrentCanonicalCss(css);
 }
 
 /**

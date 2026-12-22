@@ -8,9 +8,9 @@
  * Customization protection (Fase 8, audit 2026-12-18): an existing model is
  * only rewritten when it is recognisably an official Kivara build:
  *  - the canonical current templates/CSS (nothing to do), or
- *  - a known legacy official shape (`.kvl-card`, nested `<img src="{{picture}}">`,
- *    double-header `{{FrontSide}}<hr id="answer">{{word}}`, legacy `.kvl-card`
- *    stylesheet) — migrated in place, notes untouched.
+ *  - an exact known official legacy fingerprint from Git history (including
+ *    the double-header build and the `.kvl-card` alignment) — migrated in
+ *    place, notes untouched; unknown shapes are preserved.
  * A stylesheet or template the user customized is PRESERVED; a model with an
  * unrelated field set that merely shares the name is never touched. Missing
  * canonical fields are appended non-destructively (extra user fields and
@@ -20,6 +20,10 @@
 import { ankiConnect } from './anki-connect';
 import {
   buildKivaraModel,
+  findKnownOfficialCss,
+  findKnownOfficialTemplate,
+  isCurrentCanonicalCss,
+  isCurrentCanonicalTemplate,
   KIVARA_MODEL_FIELDS,
   KIVARA_MODEL_NAME,
 } from '../shared/anki-model';
@@ -29,38 +33,6 @@ export interface EnsureModelResponse {
   /** True when this call actually installed the model. */
   created?: boolean;
   error?: string;
-}
-
-/** Known legacy official template shapes (pre-`.kvl-shell` builds and the two
- * bugs fixed in the previous rounds). */
-function isLegacyOfficialTemplate(tpl: { Front?: string; Back?: string } | undefined): boolean {
-  const back = tpl?.Back ?? '';
-  const front = tpl?.Front ?? '';
-  if (!back) return false;
-  if (back.includes('kvl-card') || front.includes('kvl-card')) return true;
-  if (back.includes('src="{{picture}}"')) return true;
-  if (back.includes('{{FrontSide}}<hr id="answer">{{word}}')) return true;
-  return false;
-}
-
-function isCanonicalTemplate(
-  templates: Record<string, { Front: string; Back: string }> | undefined,
-  canonical: ReturnType<typeof buildKivaraModel>,
-): boolean {
-  const entries = Object.values(templates ?? {});
-  if (entries.length === 0) return false;
-  return entries.every((tpl) => {
-    const expected = canonical.cardTemplates.find((c) => c.Front === tpl.Front && c.Back === tpl.Back);
-    return Boolean(expected);
-  });
-}
-
-function isLegacyOfficialCss(css: string | undefined): boolean {
-  return Boolean(css && css.includes('kvl-card'));
-}
-
-function sameCss(a: string | undefined, b: string): boolean {
-  return (a ?? '').trim() === b.trim();
 }
 
 async function migrateExistingModel(
@@ -80,8 +52,13 @@ async function migrateExistingModel(
       const installed = await ankiConnect.modelFieldNames(KIVARA_MODEL_NAME, url, apiKey);
       const installedList = installed ?? [];
       const canonicalSet: Set<string> = new Set(KIVARA_MODEL_FIELDS);
-      const hasCanonical = installedList.some((field) => canonicalSet.has(field));
-      if (!hasCanonical) {
+      const genericFields = new Set(['word', 'sentence', 'translation', 'source']);
+      const canonicalPresent = installedList.filter((field) => canonicalSet.has(field));
+      const distinctivePresent = canonicalPresent.filter((field) => !genericFields.has(field));
+      // R4A Bloque 8: no basta con compartir un campo genérico (`word`/
+      // `sentence`): el modelo debe mostrar la huella de campos de Kivara
+      // (varios canónicos + al menos dos distintivos) para considerarlo propio.
+      if (canonicalPresent.length < 4 || distinctivePresent.length < 2) {
         isOurs = false;
       } else if (typeof ankiConnect.modelFieldAdd === 'function') {
         const have = new Set(installedList);
@@ -105,10 +82,19 @@ async function migrateExistingModel(
       : null;
     const css = styling?.css;
 
-    const templateCanonical = isCanonicalTemplate(templates, canonical);
-    const templateLegacy = Object.values(templates ?? {}).some((tpl) => isLegacyOfficialTemplate(tpl));
-    const cssCanonical = sameCss(css, canonical.css);
-    const cssLegacy = isLegacyOfficialCss(css);
+    const entries = Object.entries(templates ?? {});
+    const singleTemplate = entries.length === 1 && entries[0]![0] === 'Card 1' ? entries[0]![1] : null;
+    const knownTemplate = singleTemplate
+      ? findKnownOfficialTemplate(singleTemplate.Front ?? '', singleTemplate.Back ?? '')
+      : null;
+    const templateCurrent = Boolean(
+      singleTemplate
+      && isCurrentCanonicalTemplate(singleTemplate.Front ?? '', singleTemplate.Back ?? ''),
+    );
+    const templateLegacyOfficial = Boolean(knownTemplate && !templateCurrent);
+    const cssCurrent = isCurrentCanonicalCss(css);
+    const knownCss = findKnownOfficialCss(css);
+    const cssLegacyOfficial = Boolean(knownCss && !cssCurrent);
 
     if (forceRestore) {
       const byName: Record<string, { Front: string; Back: string }> = {};
@@ -118,25 +104,26 @@ async function migrateExistingModel(
       return { ok: true, created: false };
     }
 
-    if (templateLegacy && !templateCanonical) {
+    if (templateLegacyOfficial && singleTemplate) {
+      // Versión oficial conocida (firma exacta): migrar plantilla en sitio.
       const byName: Record<string, { Front: string; Back: string }> = {};
       for (const tpl of canonical.cardTemplates) byName[tpl.Name] = { Front: tpl.Front, Back: tpl.Back };
       await ankiConnect.updateModelTemplates(KIVARA_MODEL_NAME, byName, url, apiKey);
-      // The stylesheet follows the template migration ONLY when it is the
-      // matching legacy official stylesheet, already canonical, or unreadable
-      // (an older client without modelStyling). A user's custom CSS is
-      // preserved.
-      if (cssLegacy || cssCanonical || css === undefined) {
+      // El CSS solo sigue si es una versión oficial conocida (o ilegible). Un
+      // CSS personalizado se preserva.
+      if (css === undefined || knownCss) {
         await ankiConnect.updateModelStyling(KIVARA_MODEL_NAME, canonical.css, url, apiKey);
       }
       return { ok: true, created: false };
     }
 
-    // Canonical template + legacy official CSS → migrate CSS only.
-    if (templateCanonical && cssLegacy) {
+    // Plantilla canónica actual + CSS oficial antiguo conocido → solo CSS.
+    if (templateCurrent && cssLegacyOfficial && knownCss) {
       await ankiConnect.updateModelStyling(KIVARA_MODEL_NAME, canonical.css, url, apiKey);
     }
-    // Canonical template + custom CSS → preserve. Custom template → preserve.
+    // Plantilla personalizada/desconocida → se preserva TODO (y se ofrece
+    // actualización explícita con restoreKivaraModel). CSS personalizado con
+    // plantilla canónica → se preserva.
   } catch {
     // Best-effort: a template read failure must not turn a working save path
     // into an error.

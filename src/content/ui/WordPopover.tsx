@@ -27,6 +27,9 @@ import type {
   DictionaryEntry,
   ResolveWordResponse,
   ResolveWordStreamRequest,
+  ContextDecision,
+  LexicalTarget,
+  NativeHintKind,
 } from '../../shared/types';
 import type { StatusDetail, WordStatus } from '../../shared/study/wordStatus';
 import { WordStatusSelector } from './WordStatusSelector';
@@ -35,6 +38,7 @@ import { computePopoverPlacement } from './popover-geometry';
 import { lookupDictionary } from '../nlp/dictionary';
 import type { TokenKind } from '../nlp/tokenize';
 import { openResolveWordStream } from '../resolve-word-stream';
+import { buildContextDecision } from '../../shared/context-decision';
 import { FrequencyBadge, useWordRank } from './FrequencyBadge';
 import { LanguageMismatchNotice } from './language-mismatch';
 import { eventPathIsEditable } from '../utils/keyboard';
@@ -82,7 +86,7 @@ export interface WordPopoverProps {
   onClose?: () => void;
   onToggleExpand: () => void;
   onRejoinParent: (parent: string) => void;
-  onSave: (e: React.MouseEvent, token: string, contextGloss?: string, glossSource?: 'contextual' | 'local-default') => void;
+  onSave: (e: React.MouseEvent, token: string, contextGloss?: string, glossSource?: 'contextual' | 'local-default', decision?: ContextDecision) => void;
   /** Saved token: open the Anki browser on its note (F4). */
   onSeeInAnki?: (e: React.MouseEvent) => void;
   /** Saved token: attach this scene to the existing note (F4). */
@@ -109,7 +113,9 @@ export interface WordPopoverProps {
    *  translation of this scene, fed to the merge layer's sense ranking. */
   nativeHint?: string;
   /** Where nativeHint came from: only a human platform track is evidence. */
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  nativeHintKind?: NativeHintKind;
+  /** R4A: identidad exacta de la ocurrencia seleccionada (offsets sobre `sentence`). */
+  target?: LexicalTarget;
 }
 
 /* ── Resolve state (repo engine, unchanged) ─────────────────────────────── */
@@ -166,7 +172,8 @@ function useResolveWord(
   /** Point 4: never resolve when the track's language is not the learned one. */
   disabled = false,
   nativeHint = '',
-  nativeHintKind: 'native-track' | 'machine-translation' = 'native-track',
+  nativeHintKind: NativeHintKind = 'unknown',
+  target?: LexicalTarget,
 ): ResolveState {
   const [state, setState] = useState<ResolveState>(INITIAL_STATE);
 
@@ -260,6 +267,7 @@ function useResolveWord(
         sourceLang,
         includeAi,
         ...(nativeHint.trim() ? { nativeHint: nativeHint.trim(), nativeHintKind } : {}),
+        ...(target ? { target } : {}),
       } satisfies ResolveWordStreamRequest,
       {
         onMessage: (msg) => {
@@ -345,6 +353,7 @@ function useResolveWord(
             sourceLang,
             includeAi,
             ...(nativeHint.trim() ? { nativeHint: nativeHint.trim(), nativeHintKind } : {}),
+            ...(target ? { target } : {}),
           },
           'background',
         )) as ResolveWordResponse;
@@ -385,7 +394,7 @@ function useResolveWord(
       stream.close();
       stopPronunciation();
     };
-  }, [token, sentence, sourceLang, includeAi, disabled, nativeHint, nativeHintKind]);
+  }, [token, sentence, sourceLang, includeAi, disabled, nativeHint, nativeHintKind, target]);
 
   return state;
 }
@@ -691,10 +700,11 @@ export function WordPopover({
   portalContainer = null,
   anchorIndex,
   nativeHint = '',
-  nativeHintKind = 'native-track',
+  nativeHintKind = 'unknown',
+  target,
 }: WordPopoverProps) {
   const canonicalToken = lookupToken ?? token;
-  const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch, nativeHint, nativeHintKind);
+  const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch, nativeHint, nativeHintKind, target);
   const rank = useWordRank(canonicalToken, sourceLang);
   // The card's height is capped, but the header GROWS when the badges and the
   // phonetic arrive — the body's scroll area absorbs that growth so the
@@ -1498,7 +1508,20 @@ export function WordPopover({
               <button
                 type="button"
                 aria-label={t('wp.save')}
-                onClick={(e) => onSave(e, canonicalToken, saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation), saveGlossSource(resolved.localEntry, meta.translation, ai?.nuancedTranslation, resolved.hasContextualEntry))}
+                onClick={(e) => {
+                  const gloss = saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation);
+                  const glossSource = saveGlossSource(resolved.localEntry, meta.translation, ai?.nuancedTranslation, resolved.hasContextualEntry);
+                  const sense = resolved.entry?.vip?.sense ?? null;
+                  const decision = buildContextDecision({
+                    target,
+                    sense,
+                    pos: sense?.pos,
+                    mainGloss: gloss,
+                    nativeHint,
+                    nativeHintKind,
+                  });
+                  onSave(e, canonicalToken, gloss, glossSource, decision);
+                }}
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
                 <Plus size={13} className="shrink-0" /> {t('wp.save')}

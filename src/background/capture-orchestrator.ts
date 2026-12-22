@@ -18,6 +18,7 @@ import { isClozeModelName } from '../shared/anki-field-detect';
 import { lemmaTag, senseTag, classifySense, isPhraseLevelSave, normalizeContextGloss } from '../shared/word-identity';
 import { htmlToPlain } from '../shared/anki-text';
 import { buildClozeHtml } from '../shared/cloze';
+import type { TokenSpan } from '../shared/types';
 import {
   buildCardTags,
   cardSourceFromMedia,
@@ -201,11 +202,22 @@ function requestKind(request: CreateCardRequest): CreateCardKind {
  * syntax `{{c1::…}}`; anywhere else `cloze` is just highlighting, so `<b>`
  * stays. Shared implementation in `shared/cloze.ts` (benchmarkable).
  */
+function targetClozeSpans(request: CreateCardRequest): TokenSpan[] | undefined {
+  const t = request.target;
+  if (!t) return undefined;
+  // Un target de otra oración no cae silenciosamente en la primera
+  // aparición: spans vacíos → buildClozeHtml devuelve la oración sin resaltar.
+  if (t.sentence !== undefined && t.sentence !== request.sentence) return [];
+  if (t.spans && t.spans.length > 0) return t.spans;
+  return [{ start: t.startOffset, end: t.endOffset }];
+}
+
 function clozeHtml(request: CreateCardRequest, modelName?: string): string {
   return buildClozeHtml({
     token: request.token,
     sentence: request.sentence,
     surface: request.surface,
+    ...(request.target ? { spans: targetClozeSpans(request) ?? [] } : {}),
     cloze: request.cloze,
     clozeSyntax: isClozeModelName(modelName),
   });
@@ -1080,15 +1092,19 @@ export async function createCardFromRequest(
       sourceLang: lang,
       targetLang,
       sentence: request.sentence,
-      // `request.sentenceTranslation` is (or may be) the system translation
-      // produced above, and its provenance is not distinguishable here. The
-      // sense layer rejects machine translations as evidence, so it is not
-      // forwarded as a human native subtitle: the save uses the English
-      // sentence + dictionary sources only.
+      // R4A Bloque 2/5: identidad de ocurrencia y decisión contextual del
+      // hover viajan al guardado. `nativeHint` solo es evidencia si su
+      // procedencia explícita es `native-track` (nunca MT ni desconocida).
+      target: request.target,
+      decision: request.decision,
+      nativeHint: request.nativeHint,
+      nativeHintKind: request.nativeHintKind,
       vip: vipSettings,
       purpose: 'card',
     });
     const e = enriched.entry;
+    const states = enriched.fieldStates;
+    const closedField = (state?: string) => state === 'rejected' || state === 'pending';
     if (e) {
       // Patch ctx fields with the richer Standard/VIP chain. The bundled
       // dictionary paints fast but can be lexically weak, so enrichment / MT
@@ -1105,14 +1121,23 @@ export async function createCardFromRequest(
       // enrichment list rather than the raw bundled examples.
       const resolvedSense = enriched.vip?.sense;
       if (resolvedSense) {
-        ctx.monolingual = usable(resolvedSense.contextualDefinition ?? '');
-        ctx.examples = (e.examples ?? [])
-          .map((example) => usable(example))
-          .filter(Boolean)
-          .slice(0, 8);
+        // Un campo rechazado por incompatibilidad no recupera el prefill
+        // local; un campo missing (sin datos) puede conservar un fallback
+        // compatible ya resuelto por el diccionario local.
+        ctx.monolingual = closedField(states?.monolingual)
+          ? ''
+          : usable(resolvedSense.contextualDefinition ?? (states?.monolingual === 'missing' ? ctx.monolingual : ''));
+        ctx.examples = closedField(states?.examples)
+          ? []
+          : (e.examples ?? [])
+            .map((example) => usable(example))
+            .filter(Boolean)
+            .slice(0, 8);
       } else {
-        if (!ctx.monolingual && usable(e.monolingual)) ctx.monolingual = usable(e.monolingual);
-        if (e.examples && e.examples.length > 0) {
+        if (closedField(states?.monolingual)) ctx.monolingual = '';
+        else if (!ctx.monolingual && usable(e.monolingual)) ctx.monolingual = usable(e.monolingual);
+        if (closedField(states?.examples)) ctx.examples = [];
+        else if (e.examples && e.examples.length > 0) {
           const seen = new Set<string>();
           ctx.examples = [...ctx.examples, ...e.examples]
             .filter((ex) => {
@@ -1125,9 +1150,12 @@ export async function createCardFromRequest(
         }
       }
       if (!ctx.phonetic && usable(e.phonetic)) ctx.phonetic = usable(e.phonetic);
-      if (e.synonyms) ctx.synonyms = e.synonyms;
-      if (e.antonyms) ctx.antonyms = e.antonyms;
-      if (e.collocations) ctx.collocations = e.collocations;
+      if (closedField(states?.synonyms)) ctx.synonyms = [];
+      else if (e.synonyms) ctx.synonyms = e.synonyms;
+      if (closedField(states?.antonyms)) ctx.antonyms = [];
+      else if (e.antonyms) ctx.antonyms = e.antonyms;
+      if (closedField(states?.collocations)) ctx.collocations = [];
+      else if (e.collocations) ctx.collocations = e.collocations;
       // Audio: prefer human recordings (everything but Google TTS), and keep
       // EVERY candidate so a dead host falls through to the next one at
       // download time instead of emptying the field.
@@ -1148,7 +1176,8 @@ export async function createCardFromRequest(
       // `sense.contextualDefinition` (or deliberately left empty on honest
       // degradation). Re-filling it from the raw ranked list would resurrect a
       // definition the sense layer rejected.
-      if (!enriched.vip.sense && !ctx.monolingual && sourceDefinitions.length > 0) {
+      if (!enriched.vip.sense && !closedField(states?.monolingual)
+        && !ctx.monolingual && sourceDefinitions.length > 0) {
         ctx.monolingual = usable(sourceDefinitions[0].text);
       }
       // Dedup defensively: vip.translations publishes one row per GLOSS and
@@ -1156,10 +1185,13 @@ export async function createCardFromRequest(
       // before that fix (or by any other writer) can repeat a gloss — and the
       // join below has no way to tell a duplicate apart (`correr - correr -
       // ...` on the Anki card was a real reported artifact).
+      const senseCompat = enriched.vip.sense?.compatibleTranslations ?? [];
       const lexicalTranslations = Array.from(
         new Map(
-          sourceTranslations
-            .map((t) => usable(t.text))
+          (sourceTranslations.length > 0
+            ? sourceTranslations.map((t) => t.text)
+            : senseCompat)
+            .map((text) => usable(text))
             .filter((text) => isLexicalGloss(text))
             .map((text) => [text.toLowerCase(), text] as const),
         ).values(),
@@ -1200,7 +1232,13 @@ export async function createCardFromRequest(
           ? ctxGlossPartsAll.filter((g) => !altKeys.has(g.toLowerCase()))
           : ctxGlossPartsAll;
         const winner = senseOrderedTranslations[0]!;
-        const primary = localDefault ? winner : (ctxGlossParts[0] ?? ctxGlossParts[0] ?? ctxGloss ?? winner);
+        // R4A Bloque 6: si TODAS las partes del gloss inicial fueron rechazadas
+        // como alternativas (`ctxGlossParts` vacío), NO se cae al `ctxGloss`
+        // original (reintroduciría la acepción rechazada). Solo callers
+        // legados sin ResolvedSense pueden usar el fallback de ctxGloss.
+        const primary = localDefault
+          ? winner
+          : (ctxGlossParts[0] ?? (sense ? winner : (ctxGloss ?? winner)));
         // One row per target-language meaning, primary first: the key folds
         // case, accents and parenthetical labels, so "(verbo) correr" and
         // "correr" — the same sense listed twice — collapse into one row.

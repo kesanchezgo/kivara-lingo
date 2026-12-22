@@ -1,0 +1,1578 @@
+{
+  "version": "r4a-v4-comparison-v1",
+  "generatedAt": "2026-12-22T02:27:41.680Z",
+  "generator": "scripts/build-r4a-comparison.ts",
+  "evaluatorVersion": "v4.0-r4a",
+  "corpusIntegrity": {
+    "v1": {
+      "total": 200,
+      "invalidOffsets": 0,
+      "duplicateIds": 0,
+      "translationOverlap": 2,
+      "definitionConceptOverlap": 0,
+      "nonEnglishDefinitionConceptRows": 135,
+      "repeatedSurfaceCases": 1,
+      "firstMatchOffsetCases": 200
+    },
+    "r3": {
+      "total": 119,
+      "invalidOffsets": 0,
+      "duplicateIds": 0,
+      "translationOverlap": 2,
+      "definitionConceptOverlap": 10,
+      "nonEnglishDefinitionConceptRows": 7,
+      "repeatedSurfaceCases": 11,
+      "firstMatchOffsetCases": 119
+    }
+  },
+  "historicalEvaluatorVsV4": {
+    "v1-bundled": {
+      "outputSource": "docs/reports/r3-mode-bundled-all.json",
+      "sameRecordedOutputs": true,
+      "historicalEvaluator": {
+        "version": "r3-original+revised",
+        "originalMethodology": {
+          "tokenization": {
+            "passed": 200,
+            "evaluable": 200,
+            "percent": 100
+          },
+          "offsets": {
+            "passed": 200,
+            "evaluable": 200,
+            "percent": 100
+          },
+          "lemmatization": {
+            "passed": 199,
+            "evaluable": 200,
+            "percent": 99.5
+          },
+          "pos": {
+            "passed": 95,
+            "evaluable": 95,
+            "percent": 100
+          },
+          "cloze": {
+            "passed": 200,
+            "evaluable": 200,
+            "percent": 100
+          },
+          "hoverConsistency": {
+            "passed": 200,
+            "evaluable": 200,
+            "percent": 100
+          },
+          "translationCoverage": {
+            "passed": 170,
+            "evaluable": 200,
+            "percent": 85
+          },
+          "translationTop1": {
+            "passed": 132,
+            "evaluable": 200,
+            "percent": 66
+          },
+          "definitionCoherence": {
+            "passed": 59,
+            "evaluable": 200,
+            "percent": 29.5
+          },
+          "falsePositives": {
+            "passed": 83,
+            "evaluable": 84,
+            "percent": 98.8
+          },
+          "mwe": {
+            "passed": 68,
+            "evaluable": 68,
+            "percent": 100
+          },
+          "separablePhrasal": {
+            "passed": 22,
+            "evaluable": 22,
+            "percent": 100
+          }
+        },
+        "revisedMethodology": {
+          "tokenization": {
+            "passed": 200,
+            "evaluable": 200,
+            "percent": 100
+          },
+          "offsets": {
+            "passed": 200,
+            "evaluable": 200,
+            "percent": 100
+          },
+          "lemmatization": {
+            "passed": 199,
+            "evaluable": 200,
+            "percent": 99.5
+          },
+          "pos": {
+            "passed": 95,
+            "evaluable": 95,
+            "percent": 100
+          },
+          "cloze": {
+            "passed": 200,
+            "evaluable": 200,
+            "percent": 100
+          },
+          "hoverConsistency": {
+            "passed": 200,
+            "evaluable": 200,
+            "percent": 100
+          },
+          "translationCoverage": {
+            "passed": 170,
+            "evaluable": 200,
+            "percent": 85
+          },
+          "translationTop1": {
+            "passed": 128,
+            "evaluable": 200,
+            "percent": 64
+          },
+          "definitionCoherence": {
+            "passed": 57,
+            "evaluable": 80,
+            "percent": 71.3
+          },
+          "mwe": {
+            "passed": 68,
+            "evaluable": 68,
+            "percent": 100
+          },
+          "separablePhrasal": {
+            "passed": 22,
+            "evaluable": 22,
+            "percent": 100
+          }
+        },
+        "classification": {
+          "accepted": 128,
+          "missing": 30,
+          "other_translation": 41,
+          "wrong_sense": 1
+        },
+        "offsetsNote": "El evaluador histórico declaraba offsets 200/200 usando la anotación/atajo de superficie, sin comparar offsets reales del motor.",
+        "mweNote": "El evaluador histórico solo medía aciertos sobre positivos esperados (68/68, 21/21), sin negativos ni FP/FN.",
+        "definitionNote": "El evaluador histórico usaba conceptos por palabras clave y denominadores distintos (v1 200; v4 65 evaluables en inglés)."
+      },
+      "v4OnSameRecordedOutputs": {
+        "version": "v4.0-r4a",
+        "translation": {
+          "evaluable": 200,
+          "available": 170,
+          "correct": 128,
+          "missing": 30,
+          "wrongSense": 1,
+          "mixedIncompatible": 0,
+          "otherTranslation": 41
+        },
+        "definition": {
+          "evaluable": 65,
+          "compatible": 54,
+          "contradicted": 4,
+          "insufficient": 4,
+          "paraphrasePendingReview": 3,
+          "nonEvaluable": 135
+        },
+        "jointCorrect": "54/65",
+        "mwe": {
+          "evaluated": 200,
+          "tp": 68,
+          "fp": 9,
+          "fn": 0,
+          "tn": 123,
+          "precision": 0.883,
+          "recall": 1,
+          "f1": 0.938
+        },
+        "structural": {
+          "offsetsEvaluable": 0,
+          "offsetsPass": 0,
+          "occurrenceEvaluable": 0,
+          "occurrencePass": 0,
+          "lemmaEvaluable": 200,
+          "lemmaPass": 181,
+          "lookupKeyEvaluable": 200,
+          "lookupKeyPass": 181,
+          "lexicalUnitEvaluable": 200,
+          "lexicalUnitPass": 181,
+          "posEvaluable": 95,
+          "posPass": 95,
+          "polarityEvaluable": 0,
+          "polarityPass": 0,
+          "clozeEvaluable": 0,
+          "clozePass": 0
+        },
+        "note": "offsets/occurrence/polarity/cloze son not_evaluable en el baseline porque el JSON R3 no los registró; no se inventan."
+      },
+      "v4FinalCurrentEngine": {
+        "translation": {
+          "evaluable": 200,
+          "available": 171,
+          "correct": 128,
+          "missing": 29,
+          "wrongSense": 1,
+          "mixedIncompatible": 0,
+          "otherTranslation": 42
+        },
+        "definition": {
+          "evaluable": 65,
+          "compatible": 53,
+          "contradicted": 4,
+          "insufficient": 4,
+          "paraphrasePendingReview": 4,
+          "nonEvaluable": 135
+        },
+        "jointCorrect": "53/65",
+        "mwe": {
+          "evaluated": 200,
+          "tp": 65,
+          "fp": 9,
+          "fn": 3,
+          "tn": 123,
+          "precision": 0.878,
+          "recall": 0.956,
+          "f1": 0.915
+        },
+        "structural": {
+          "offsetsEvaluable": 200,
+          "offsetsPass": 191,
+          "occurrenceEvaluable": 200,
+          "occurrencePass": 191,
+          "lemmaEvaluable": 200,
+          "lemmaPass": 179,
+          "lookupKeyEvaluable": 200,
+          "lookupKeyPass": 173,
+          "lexicalUnitEvaluable": 200,
+          "lexicalUnitPass": 173,
+          "posEvaluable": 95,
+          "posPass": 95,
+          "polarityEvaluable": 19,
+          "polarityPass": 19,
+          "clozeEvaluable": 200,
+          "clozePass": 195
+        },
+        "clozeExact": {
+          "evaluated": 200,
+          "exact": 171
+        }
+      }
+    },
+    "r3-bundled": {
+      "outputSource": "docs/reports/r3-corpus-r3-bundled.json",
+      "sameRecordedOutputs": true,
+      "historicalEvaluator": {
+        "version": "r3-original+revised",
+        "originalMethodology": {
+          "tokenization": {
+            "passed": 119,
+            "evaluable": 119,
+            "percent": 100
+          },
+          "offsets": {
+            "passed": 119,
+            "evaluable": 119,
+            "percent": 100
+          },
+          "lemmatization": {
+            "passed": 117,
+            "evaluable": 119,
+            "percent": 98.3
+          },
+          "pos": {
+            "passed": 68,
+            "evaluable": 79,
+            "percent": 86.1
+          },
+          "cloze": {
+            "passed": 119,
+            "evaluable": 119,
+            "percent": 100
+          },
+          "hoverConsistency": {
+            "passed": 112,
+            "evaluable": 119,
+            "percent": 94.1
+          },
+          "translationCoverage": {
+            "passed": 99,
+            "evaluable": 119,
+            "percent": 83.2
+          },
+          "translationTop1": {
+            "passed": 59,
+            "evaluable": 119,
+            "percent": 49.6
+          },
+          "definitionCoherence": {
+            "passed": 50,
+            "evaluable": 119,
+            "percent": 42
+          },
+          "falsePositives": {
+            "passed": 98,
+            "evaluable": 109,
+            "percent": 89.9
+          },
+          "mwe": {
+            "passed": 21,
+            "evaluable": 21,
+            "percent": 100
+          }
+        },
+        "revisedMethodology": {
+          "tokenization": {
+            "passed": 119,
+            "evaluable": 119,
+            "percent": 100
+          },
+          "offsets": {
+            "passed": 119,
+            "evaluable": 119,
+            "percent": 100
+          },
+          "lemmatization": {
+            "passed": 117,
+            "evaluable": 119,
+            "percent": 98.3
+          },
+          "pos": {
+            "passed": 68,
+            "evaluable": 79,
+            "percent": 86.1
+          },
+          "cloze": {
+            "passed": 119,
+            "evaluable": 119,
+            "percent": 100
+          },
+          "hoverConsistency": {
+            "passed": 112,
+            "evaluable": 119,
+            "percent": 94.1
+          },
+          "translationCoverage": {
+            "passed": 99,
+            "evaluable": 119,
+            "percent": 83.2
+          },
+          "translationTop1": {
+            "passed": 58,
+            "evaluable": 119,
+            "percent": 48.7
+          },
+          "definitionCoherence": {
+            "passed": 52,
+            "evaluable": 119,
+            "percent": 43.7
+          },
+          "mwe": {
+            "passed": 21,
+            "evaluable": 21,
+            "percent": 100
+          }
+        },
+        "classification": {
+          "other_translation": 31,
+          "accepted": 58,
+          "missing": 20,
+          "wrong_sense": 10
+        },
+        "offsetsNote": "El evaluador histórico declaraba offsets 200/200 usando la anotación/atajo de superficie, sin comparar offsets reales del motor.",
+        "mweNote": "El evaluador histórico solo medía aciertos sobre positivos esperados (68/68, 21/21), sin negativos ni FP/FN.",
+        "definitionNote": "El evaluador histórico usaba conceptos por palabras clave y denominadores distintos (v1 200; v4 65 evaluables en inglés)."
+      },
+      "v4OnSameRecordedOutputs": {
+        "version": "v4.0-r4a",
+        "translation": {
+          "evaluable": 119,
+          "available": 99,
+          "correct": 58,
+          "missing": 20,
+          "wrongSense": 11,
+          "mixedIncompatible": 0,
+          "otherTranslation": 30
+        },
+        "definition": {
+          "evaluable": 112,
+          "compatible": 53,
+          "contradicted": 9,
+          "insufficient": 22,
+          "paraphrasePendingReview": 28,
+          "nonEvaluable": 7
+        },
+        "jointCorrect": "39/112",
+        "mwe": {
+          "evaluated": 119,
+          "tp": 21,
+          "fp": 3,
+          "fn": 0,
+          "tn": 95,
+          "precision": 0.875,
+          "recall": 1,
+          "f1": 0.933
+        },
+        "structural": {
+          "offsetsEvaluable": 0,
+          "offsetsPass": 0,
+          "occurrenceEvaluable": 0,
+          "occurrencePass": 0,
+          "lemmaEvaluable": 119,
+          "lemmaPass": 108,
+          "lookupKeyEvaluable": 119,
+          "lookupKeyPass": 108,
+          "lexicalUnitEvaluable": 119,
+          "lexicalUnitPass": 108,
+          "posEvaluable": 72,
+          "posPass": 68,
+          "polarityEvaluable": 0,
+          "polarityPass": 0,
+          "clozeEvaluable": 0,
+          "clozePass": 0
+        },
+        "note": "offsets/occurrence/polarity/cloze son not_evaluable en el baseline porque el JSON R3 no los registró; no se inventan."
+      },
+      "v4FinalCurrentEngine": {
+        "translation": {
+          "evaluable": 119,
+          "available": 103,
+          "correct": 63,
+          "missing": 16,
+          "wrongSense": 11,
+          "mixedIncompatible": 0,
+          "otherTranslation": 29
+        },
+        "definition": {
+          "evaluable": 112,
+          "compatible": 63,
+          "contradicted": 9,
+          "insufficient": 17,
+          "paraphrasePendingReview": 23,
+          "nonEvaluable": 7
+        },
+        "jointCorrect": "45/112",
+        "mwe": {
+          "evaluated": 119,
+          "tp": 21,
+          "fp": 1,
+          "fn": 0,
+          "tn": 97,
+          "precision": 0.955,
+          "recall": 1,
+          "f1": 0.977
+        },
+        "structural": {
+          "offsetsEvaluable": 119,
+          "offsetsPass": 119,
+          "occurrenceEvaluable": 119,
+          "occurrencePass": 119,
+          "lemmaEvaluable": 119,
+          "lemmaPass": 104,
+          "lookupKeyEvaluable": 119,
+          "lookupKeyPass": 110,
+          "lexicalUnitEvaluable": 119,
+          "lexicalUnitPass": 110,
+          "posEvaluable": 75,
+          "posPass": 68,
+          "polarityEvaluable": 20,
+          "polarityPass": 20,
+          "clozeEvaluable": 119,
+          "clozePass": 119
+        },
+        "clozeExact": {
+          "evaluated": 119,
+          "exact": 119
+        }
+      }
+    }
+  },
+  "baselineVsFinal": {
+    "v1-bundled": {
+      "baselineSource": "docs/reports/r3-mode-bundled-all.json",
+      "finalSource": "docs/reports/r4a-v4-final-v1-bundled.json",
+      "equivalentConfig": {
+        "corpus": "tests/golden/subtitles-corpus.json",
+        "mode": "bundled",
+        "evaluatorVersion": "v4.0-r4a",
+        "overlay": "tests/golden/r4a-v4-annotations.json",
+        "online": false,
+        "note": "Mismo corpus, mismo modo offline bundled/local, mismo evaluador v4 y overlay. El baseline solo tenía las salidas grabadas de R3; el final registra offsets/occurrence/polarity/cloze reales."
+      },
+      "metrics": {
+        "translation": {
+          "baseline": {
+            "evaluable": 200,
+            "available": 170,
+            "correct": 128,
+            "missing": 30,
+            "wrongSense": 1,
+            "mixedIncompatible": 0,
+            "otherTranslation": 41
+          },
+          "final": {
+            "evaluable": 200,
+            "available": 171,
+            "correct": 128,
+            "missing": 29,
+            "wrongSense": 1,
+            "mixedIncompatible": 0,
+            "otherTranslation": 42
+          }
+        },
+        "definition": {
+          "baseline": {
+            "evaluable": 65,
+            "compatible": 54,
+            "contradicted": 4,
+            "insufficient": 4,
+            "paraphrasePendingReview": 3,
+            "nonEvaluable": 135
+          },
+          "final": {
+            "evaluable": 65,
+            "compatible": 53,
+            "contradicted": 4,
+            "insufficient": 4,
+            "paraphrasePendingReview": 4,
+            "nonEvaluable": 135
+          }
+        },
+        "jointCorrect": {
+          "baseline": "54/65",
+          "final": "53/65"
+        },
+        "mwe": {
+          "baseline": {
+            "evaluated": 200,
+            "tp": 68,
+            "fp": 9,
+            "fn": 0,
+            "tn": 123,
+            "precision": 0.883,
+            "recall": 1,
+            "f1": 0.938
+          },
+          "final": {
+            "evaluated": 200,
+            "tp": 65,
+            "fp": 9,
+            "fn": 3,
+            "tn": 123,
+            "precision": 0.878,
+            "recall": 0.956,
+            "f1": 0.915
+          }
+        },
+        "structural": {
+          "baseline": {
+            "offsetsEvaluable": 0,
+            "offsetsPass": 0,
+            "occurrenceEvaluable": 0,
+            "occurrencePass": 0,
+            "lemmaEvaluable": 200,
+            "lemmaPass": 181,
+            "lookupKeyEvaluable": 200,
+            "lookupKeyPass": 181,
+            "lexicalUnitEvaluable": 200,
+            "lexicalUnitPass": 181,
+            "posEvaluable": 95,
+            "posPass": 95,
+            "polarityEvaluable": 0,
+            "polarityPass": 0,
+            "clozeEvaluable": 0,
+            "clozePass": 0
+          },
+          "final": {
+            "offsetsEvaluable": 200,
+            "offsetsPass": 191,
+            "occurrenceEvaluable": 200,
+            "occurrencePass": 191,
+            "lemmaEvaluable": 200,
+            "lemmaPass": 179,
+            "lookupKeyEvaluable": 200,
+            "lookupKeyPass": 173,
+            "lexicalUnitEvaluable": 200,
+            "lexicalUnitPass": 173,
+            "posEvaluable": 95,
+            "posPass": 95,
+            "polarityEvaluable": 19,
+            "polarityPass": 19,
+            "clozeEvaluable": 200,
+            "clozePass": 195
+          }
+        }
+      },
+      "delta": {
+        "available": 1,
+        "correct": 0,
+        "missing": -1,
+        "wrongSense": 0,
+        "mixedIncompatible": 0,
+        "otherTranslation": 1,
+        "definitionCompatible": -1,
+        "definitionContradicted": 0,
+        "jointCorrect": -1,
+        "lookupKeyPass": -8,
+        "posPass": 0,
+        "mweTp": -3,
+        "mweFp": 0,
+        "mweFn": 3
+      },
+      "finalDetails": {
+        "offsetsFail": [
+          "polysemy-06-bank",
+          "polysemy-15-turn-off",
+          "polysemy-16-turn-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "function-05-in",
+          "abbrev-08-ok",
+          "split-cue-03-piece",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "occurrenceFail": [
+          "polysemy-06-bank",
+          "polysemy-15-turn-off",
+          "polysemy-16-turn-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "function-05-in",
+          "abbrev-08-ok",
+          "split-cue-03-piece",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "lemmaFail": [
+          "polysemy-06-bank",
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "elision-07-dunno",
+          "elision-08-lemme",
+          "elision-09-gimme",
+          "elision-10-kinda",
+          "elision-11-sorta",
+          "elision-12-outta",
+          "elision-13-gonna",
+          "elision-14-wanna",
+          "elision-15-gotta",
+          "elision-16-aint",
+          "elision-17-yall",
+          "elision-18-dont",
+          "function-05-in",
+          "abbrev-08-ok",
+          "negation-07",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "lookupKeyFail": [
+          "polysemy-06-bank",
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "elision-01-til",
+          "elision-02-cause",
+          "elision-03-em",
+          "elision-04-bout",
+          "elision-05-round",
+          "elision-06-cmon",
+          "elision-07-dunno",
+          "elision-08-lemme",
+          "elision-09-gimme",
+          "elision-10-kinda",
+          "elision-11-sorta",
+          "elision-12-outta",
+          "elision-13-gonna",
+          "elision-14-wanna",
+          "elision-15-gotta",
+          "elision-16-aint",
+          "elision-17-yall",
+          "elision-18-dont",
+          "function-05-in",
+          "abbrev-08-ok",
+          "negation-07",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "lexicalUnitFail": [
+          "polysemy-06-bank",
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "elision-01-til",
+          "elision-02-cause",
+          "elision-03-em",
+          "elision-04-bout",
+          "elision-05-round",
+          "elision-06-cmon",
+          "elision-07-dunno",
+          "elision-08-lemme",
+          "elision-09-gimme",
+          "elision-10-kinda",
+          "elision-11-sorta",
+          "elision-12-outta",
+          "elision-13-gonna",
+          "elision-14-wanna",
+          "elision-15-gotta",
+          "elision-16-aint",
+          "elision-17-yall",
+          "elision-18-dont",
+          "function-05-in",
+          "abbrev-08-ok",
+          "negation-07",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "posFail": [],
+        "polarityFail": [],
+        "clozeSpanFail": [
+          "polysemy-15-turn-off",
+          "polysemy-16-turn-off",
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head"
+        ],
+        "mweFp": [
+          "polysemy-06-bank",
+          "polysemy-10-run-out",
+          "polysemy-15-turn-off",
+          "polysemy-16-turn-off",
+          "polysemy-17-turn-off",
+          "function-05-in",
+          "abbrev-08-ok",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "mweFn": [
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head"
+        ],
+        "legacyClozeMismatches": [
+          {
+            "id": "polysemy-06-bank",
+            "expectedCloze": "You can <b>bank</b> on me.",
+            "clozeHtml": "You can <b>bank on</b> me.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "polysemy-15-turn-off",
+            "expectedCloze": "Can you <b>turn it off</b>?",
+            "clozeHtml": "Can you <b>turn</b> it <b>off</b>?",
+            "separableDiscontinuous": false
+          },
+          {
+            "id": "polysemy-16-turn-off",
+            "expectedCloze": "His attitude really <b>turns me off</b>.",
+            "clozeHtml": "His attitude really <b>turns</b> me <b>off</b>.",
+            "separableDiscontinuous": false
+          },
+          {
+            "id": "separable-01-turn-off",
+            "expectedCloze": "Can you <b>turn</b> it off?",
+            "clozeHtml": "Can you <b>turn</b> it <b>off</b>?",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-02-pick-up",
+            "expectedCloze": "<b>Pick</b> him up at eight.",
+            "clozeHtml": "<b>Pick</b> him <b>up</b> at eight.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-03-let-down",
+            "expectedCloze": "Don&#39;t <b>let</b> me down.",
+            "clozeHtml": "Don&#39;t <b>let</b> me <b>down</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-04-figure-out",
+            "expectedCloze": "<b>Figure</b> this out before noon.",
+            "clozeHtml": "<b>Figure</b> this <b>out</b> before noon.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-05-turn-off",
+            "expectedCloze": "She <b>turned</b> it off quickly.",
+            "clozeHtml": "She <b>turned</b> it <b>off</b> quickly.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-08-give-back",
+            "expectedCloze": "<b>Give</b> it back to me.",
+            "clozeHtml": "<b>Give</b> it <b>back</b> to me.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-09-wake-up",
+            "expectedCloze": "<b>Wake</b> me up at seven.",
+            "clozeHtml": "<b>Wake</b> me <b>up</b> at seven.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-10-calm-down",
+            "expectedCloze": "<b>Calm</b> her down right now.",
+            "clozeHtml": "<b>Calm</b> her <b>down</b> right now.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-11-write-down",
+            "expectedCloze": "<b>Write</b> it down before you forget.",
+            "clozeHtml": "<b>Write</b> it <b>down</b> before you forget.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-12-look-up",
+            "expectedCloze": "<b>Look</b> it up in the book.",
+            "clozeHtml": "<b>Look</b> it <b>up</b> in the book.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-13-clean-up",
+            "expectedCloze": "<b>Clean</b> it up before dinner.",
+            "clozeHtml": "<b>Clean</b> it <b>up</b> before dinner.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-14-hand-in",
+            "expectedCloze": "<b>Hand</b> it in to the teacher.",
+            "clozeHtml": "<b>Hand</b> it <b>in</b> to the teacher.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-15-throw-away",
+            "expectedCloze": "<b>Throw</b> it away, it is broken.",
+            "clozeHtml": "<b>Throw</b> it <b>away</b>, it is broken.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-16-fill-out",
+            "expectedCloze": "<b>Fill</b> it out and sign here.",
+            "clozeHtml": "<b>Fill</b> it <b>out</b> and sign here.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-17-shut-down",
+            "expectedCloze": "<b>Shut</b> it down for the night.",
+            "clozeHtml": "<b>Shut</b> it <b>down</b> for the night.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-18-call-back",
+            "expectedCloze": "<b>Call</b> them back tomorrow.",
+            "clozeHtml": "<b>Call</b> them <b>back</b> tomorrow.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-19-bring-up",
+            "expectedCloze": "<b>Bring</b> it up at the meeting.",
+            "clozeHtml": "<b>Bring</b> it <b>up</b> at the meeting.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-20-switch-off",
+            "expectedCloze": "<b>Switch</b> the light off, please.",
+            "clozeHtml": "<b>Switch</b> the light <b>off</b>, please.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "idiom-11-hit-the-nail-on-the-head",
+            "expectedCloze": "You <b>hit the nail on the head</b>.",
+            "clozeHtml": "You <b>hit</b> the nail on the head.",
+            "separableDiscontinuous": false
+          },
+          {
+            "id": "function-05-in",
+            "expectedCloze": "The keys are <b>in</b> the bag.",
+            "clozeHtml": "The keys are <b>in the bag</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "abbrev-08-ok",
+            "expectedCloze": "Everything is <b>OK</b> now.",
+            "clozeHtml": "Everything is <b>OK now</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "split-cue-02-turn",
+            "expectedCloze": "<b>turn</b> it off?",
+            "clozeHtml": "<b>turn</b> it <b>off</b>?",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "split-cue-03-piece",
+            "expectedCloze": "<b>piece</b> of cake.",
+            "clozeHtml": "<b>piece of cake</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "split-cue-07-look",
+            "expectedCloze": "<b>looked</b> at the letter.",
+            "clozeHtml": "<b>looked at</b> the letter.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "sdh-08-look",
+            "expectedCloze": "(sighs) <b>Look</b> at this.",
+            "clozeHtml": "(sighs) <b>Look at this</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "sdh-09-turn",
+            "expectedCloze": "[APPLAUSE] <b>Turn</b> it off now.",
+            "clozeHtml": "[APPLAUSE] <b>Turn</b> it <b>off</b> now.",
+            "separableDiscontinuous": true
+          }
+        ],
+        "legacyClozeMismatchCount": 29,
+        "legacyClozeMismatchesExplainedByDiscontinuousSpans": 26,
+        "timedOut": 0,
+        "errors": [],
+        "targets": []
+      },
+      "latencyMs": {
+        "samples": 200,
+        "p50": 3,
+        "p95": 6,
+        "mean": 3.46
+      }
+    },
+    "r3-bundled": {
+      "baselineSource": "docs/reports/r3-corpus-r3-bundled.json",
+      "finalSource": "docs/reports/r4a-v4-final-r3-bundled.json",
+      "equivalentConfig": {
+        "corpus": "tests/golden/independent-corpus-r3.json",
+        "mode": "bundled",
+        "evaluatorVersion": "v4.0-r4a",
+        "overlay": "tests/golden/r4a-v4-annotations.json",
+        "online": false,
+        "note": "Mismo corpus, mismo modo offline bundled/local, mismo evaluador v4 y overlay. El baseline solo tenía las salidas grabadas de R3; el final registra offsets/occurrence/polarity/cloze reales."
+      },
+      "metrics": {
+        "translation": {
+          "baseline": {
+            "evaluable": 119,
+            "available": 99,
+            "correct": 58,
+            "missing": 20,
+            "wrongSense": 11,
+            "mixedIncompatible": 0,
+            "otherTranslation": 30
+          },
+          "final": {
+            "evaluable": 119,
+            "available": 103,
+            "correct": 63,
+            "missing": 16,
+            "wrongSense": 11,
+            "mixedIncompatible": 0,
+            "otherTranslation": 29
+          }
+        },
+        "definition": {
+          "baseline": {
+            "evaluable": 112,
+            "compatible": 53,
+            "contradicted": 9,
+            "insufficient": 22,
+            "paraphrasePendingReview": 28,
+            "nonEvaluable": 7
+          },
+          "final": {
+            "evaluable": 112,
+            "compatible": 63,
+            "contradicted": 9,
+            "insufficient": 17,
+            "paraphrasePendingReview": 23,
+            "nonEvaluable": 7
+          }
+        },
+        "jointCorrect": {
+          "baseline": "39/112",
+          "final": "45/112"
+        },
+        "mwe": {
+          "baseline": {
+            "evaluated": 119,
+            "tp": 21,
+            "fp": 3,
+            "fn": 0,
+            "tn": 95,
+            "precision": 0.875,
+            "recall": 1,
+            "f1": 0.933
+          },
+          "final": {
+            "evaluated": 119,
+            "tp": 21,
+            "fp": 1,
+            "fn": 0,
+            "tn": 97,
+            "precision": 0.955,
+            "recall": 1,
+            "f1": 0.977
+          }
+        },
+        "structural": {
+          "baseline": {
+            "offsetsEvaluable": 0,
+            "offsetsPass": 0,
+            "occurrenceEvaluable": 0,
+            "occurrencePass": 0,
+            "lemmaEvaluable": 119,
+            "lemmaPass": 108,
+            "lookupKeyEvaluable": 119,
+            "lookupKeyPass": 108,
+            "lexicalUnitEvaluable": 119,
+            "lexicalUnitPass": 108,
+            "posEvaluable": 72,
+            "posPass": 68,
+            "polarityEvaluable": 0,
+            "polarityPass": 0,
+            "clozeEvaluable": 0,
+            "clozePass": 0
+          },
+          "final": {
+            "offsetsEvaluable": 119,
+            "offsetsPass": 119,
+            "occurrenceEvaluable": 119,
+            "occurrencePass": 119,
+            "lemmaEvaluable": 119,
+            "lemmaPass": 104,
+            "lookupKeyEvaluable": 119,
+            "lookupKeyPass": 110,
+            "lexicalUnitEvaluable": 119,
+            "lexicalUnitPass": 110,
+            "posEvaluable": 75,
+            "posPass": 68,
+            "polarityEvaluable": 20,
+            "polarityPass": 20,
+            "clozeEvaluable": 119,
+            "clozePass": 119
+          }
+        }
+      },
+      "delta": {
+        "available": 4,
+        "correct": 5,
+        "missing": -4,
+        "wrongSense": 0,
+        "mixedIncompatible": 0,
+        "otherTranslation": -1,
+        "definitionCompatible": 10,
+        "definitionContradicted": 0,
+        "jointCorrect": 6,
+        "lookupKeyPass": 2,
+        "posPass": 0,
+        "mweTp": 0,
+        "mweFp": -2,
+        "mweFn": 0
+      },
+      "finalDetails": {
+        "offsetsFail": [],
+        "occurrenceFail": [],
+        "lemmaFail": [
+          "idioms-phrasal-20",
+          "informal-contractions-07",
+          "informal-contractions-08",
+          "informal-contractions-13",
+          "informal-contractions-14",
+          "informal-contractions-15",
+          "informal-contractions-17",
+          "informal-contractions-18",
+          "informal-contractions-19",
+          "conflicting-signals-07",
+          "conflicting-signals-08",
+          "repeated-lemma-04",
+          "repeated-lemma-08",
+          "register-variation-03",
+          "register-variation-08"
+        ],
+        "lookupKeyFail": [
+          "idioms-phrasal-20",
+          "informal-contractions-16",
+          "informal-contractions-20",
+          "conflicting-signals-07",
+          "conflicting-signals-08",
+          "repeated-lemma-04",
+          "repeated-lemma-08",
+          "register-variation-03",
+          "register-variation-08"
+        ],
+        "lexicalUnitFail": [
+          "idioms-phrasal-20",
+          "informal-contractions-16",
+          "informal-contractions-20",
+          "conflicting-signals-07",
+          "conflicting-signals-08",
+          "repeated-lemma-04",
+          "repeated-lemma-08",
+          "register-variation-03",
+          "register-variation-08"
+        ],
+        "posFail": [
+          "everyday-dialogue-11",
+          "everyday-dialogue-22",
+          "conflicting-signals-09",
+          "register-variation-02",
+          "register-variation-03",
+          "register-variation-04",
+          "register-variation-07"
+        ],
+        "polarityFail": [],
+        "clozeSpanFail": [],
+        "mweFp": [
+          "conflicting-signals-06"
+        ],
+        "mweFn": [],
+        "legacyClozeMismatches": [],
+        "legacyClozeMismatchCount": 0,
+        "legacyClozeMismatchesExplainedByDiscontinuousSpans": 0,
+        "timedOut": 0,
+        "errors": [],
+        "targets": []
+      },
+      "latencyMs": {
+        "samples": 119,
+        "p50": 3,
+        "p95": 5,
+        "mean": 3.29
+      }
+    },
+    "v1-local": {
+      "baselineSource": "docs/reports/r3-mode-local-all.json",
+      "finalSource": "docs/reports/r4a-v4-final-v1-local.json",
+      "equivalentConfig": {
+        "corpus": "tests/golden/subtitles-corpus.json",
+        "mode": "local",
+        "evaluatorVersion": "v4.0-r4a",
+        "overlay": "tests/golden/r4a-v4-annotations.json",
+        "online": false,
+        "note": "Mismo corpus, mismo modo offline bundled/local, mismo evaluador v4 y overlay. El baseline solo tenía las salidas grabadas de R3; el final registra offsets/occurrence/polarity/cloze reales."
+      },
+      "metrics": {
+        "translation": {
+          "baseline": {
+            "evaluable": 200,
+            "available": 177,
+            "correct": 109,
+            "missing": 23,
+            "wrongSense": 1,
+            "mixedIncompatible": 29,
+            "otherTranslation": 38
+          },
+          "final": {
+            "evaluable": 200,
+            "available": 178,
+            "correct": 110,
+            "missing": 22,
+            "wrongSense": 1,
+            "mixedIncompatible": 28,
+            "otherTranslation": 39
+          }
+        },
+        "definition": {
+          "baseline": {
+            "evaluable": 65,
+            "compatible": 31,
+            "contradicted": 30,
+            "insufficient": 2,
+            "paraphrasePendingReview": 2,
+            "nonEvaluable": 135
+          },
+          "final": {
+            "evaluable": 65,
+            "compatible": 30,
+            "contradicted": 30,
+            "insufficient": 2,
+            "paraphrasePendingReview": 3,
+            "nonEvaluable": 135
+          }
+        },
+        "jointCorrect": {
+          "baseline": "29/65",
+          "final": "28/65"
+        },
+        "mwe": {
+          "baseline": {
+            "evaluated": 200,
+            "tp": 68,
+            "fp": 9,
+            "fn": 0,
+            "tn": 123,
+            "precision": 0.883,
+            "recall": 1,
+            "f1": 0.938
+          },
+          "final": {
+            "evaluated": 200,
+            "tp": 65,
+            "fp": 9,
+            "fn": 3,
+            "tn": 123,
+            "precision": 0.878,
+            "recall": 0.956,
+            "f1": 0.915
+          }
+        },
+        "structural": {
+          "baseline": {
+            "offsetsEvaluable": 0,
+            "offsetsPass": 0,
+            "occurrenceEvaluable": 0,
+            "occurrencePass": 0,
+            "lemmaEvaluable": 0,
+            "lemmaPass": 0,
+            "lookupKeyEvaluable": 200,
+            "lookupKeyPass": 181,
+            "lexicalUnitEvaluable": 200,
+            "lexicalUnitPass": 181,
+            "posEvaluable": 95,
+            "posPass": 95,
+            "polarityEvaluable": 0,
+            "polarityPass": 0,
+            "clozeEvaluable": 0,
+            "clozePass": 0
+          },
+          "final": {
+            "offsetsEvaluable": 200,
+            "offsetsPass": 191,
+            "occurrenceEvaluable": 200,
+            "occurrencePass": 191,
+            "lemmaEvaluable": 66,
+            "lemmaPass": 63,
+            "lookupKeyEvaluable": 200,
+            "lookupKeyPass": 173,
+            "lexicalUnitEvaluable": 200,
+            "lexicalUnitPass": 173,
+            "posEvaluable": 95,
+            "posPass": 95,
+            "polarityEvaluable": 19,
+            "polarityPass": 19,
+            "clozeEvaluable": 200,
+            "clozePass": 195
+          }
+        }
+      },
+      "delta": {
+        "available": 1,
+        "correct": 1,
+        "missing": -1,
+        "wrongSense": 0,
+        "mixedIncompatible": -1,
+        "otherTranslation": 1,
+        "definitionCompatible": -1,
+        "definitionContradicted": 0,
+        "jointCorrect": -1,
+        "lookupKeyPass": -8,
+        "posPass": 0,
+        "mweTp": -3,
+        "mweFp": 0,
+        "mweFn": 3
+      },
+      "finalDetails": {
+        "offsetsFail": [
+          "polysemy-06-bank",
+          "polysemy-15-turn-off",
+          "polysemy-16-turn-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "function-05-in",
+          "abbrev-08-ok",
+          "split-cue-03-piece",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "occurrenceFail": [
+          "polysemy-06-bank",
+          "polysemy-15-turn-off",
+          "polysemy-16-turn-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "function-05-in",
+          "abbrev-08-ok",
+          "split-cue-03-piece",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "lemmaFail": [
+          "elision-07-dunno",
+          "elision-18-dont",
+          "split-cue-07-look"
+        ],
+        "lookupKeyFail": [
+          "polysemy-06-bank",
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "elision-01-til",
+          "elision-02-cause",
+          "elision-03-em",
+          "elision-04-bout",
+          "elision-05-round",
+          "elision-06-cmon",
+          "elision-07-dunno",
+          "elision-08-lemme",
+          "elision-09-gimme",
+          "elision-10-kinda",
+          "elision-11-sorta",
+          "elision-12-outta",
+          "elision-13-gonna",
+          "elision-14-wanna",
+          "elision-15-gotta",
+          "elision-16-aint",
+          "elision-17-yall",
+          "elision-18-dont",
+          "function-05-in",
+          "abbrev-08-ok",
+          "negation-07",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "lexicalUnitFail": [
+          "polysemy-06-bank",
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head",
+          "elision-01-til",
+          "elision-02-cause",
+          "elision-03-em",
+          "elision-04-bout",
+          "elision-05-round",
+          "elision-06-cmon",
+          "elision-07-dunno",
+          "elision-08-lemme",
+          "elision-09-gimme",
+          "elision-10-kinda",
+          "elision-11-sorta",
+          "elision-12-outta",
+          "elision-13-gonna",
+          "elision-14-wanna",
+          "elision-15-gotta",
+          "elision-16-aint",
+          "elision-17-yall",
+          "elision-18-dont",
+          "function-05-in",
+          "abbrev-08-ok",
+          "negation-07",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "posFail": [],
+        "polarityFail": [],
+        "clozeSpanFail": [
+          "polysemy-15-turn-off",
+          "polysemy-16-turn-off",
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head"
+        ],
+        "mweFp": [
+          "polysemy-06-bank",
+          "polysemy-10-run-out",
+          "polysemy-15-turn-off",
+          "polysemy-16-turn-off",
+          "polysemy-17-turn-off",
+          "function-05-in",
+          "abbrev-08-ok",
+          "split-cue-07-look",
+          "sdh-08-look"
+        ],
+        "mweFn": [
+          "separable-06-put-on",
+          "separable-07-take-off",
+          "idiom-11-hit-the-nail-on-the-head"
+        ],
+        "legacyClozeMismatches": [
+          {
+            "id": "polysemy-06-bank",
+            "expectedCloze": "You can <b>bank</b> on me.",
+            "clozeHtml": "You can <b>bank on</b> me.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "polysemy-15-turn-off",
+            "expectedCloze": "Can you <b>turn it off</b>?",
+            "clozeHtml": "Can you <b>turn</b> it <b>off</b>?",
+            "separableDiscontinuous": false
+          },
+          {
+            "id": "polysemy-16-turn-off",
+            "expectedCloze": "His attitude really <b>turns me off</b>.",
+            "clozeHtml": "His attitude really <b>turns</b> me <b>off</b>.",
+            "separableDiscontinuous": false
+          },
+          {
+            "id": "separable-01-turn-off",
+            "expectedCloze": "Can you <b>turn</b> it off?",
+            "clozeHtml": "Can you <b>turn</b> it <b>off</b>?",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-02-pick-up",
+            "expectedCloze": "<b>Pick</b> him up at eight.",
+            "clozeHtml": "<b>Pick</b> him <b>up</b> at eight.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-03-let-down",
+            "expectedCloze": "Don&#39;t <b>let</b> me down.",
+            "clozeHtml": "Don&#39;t <b>let</b> me <b>down</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-04-figure-out",
+            "expectedCloze": "<b>Figure</b> this out before noon.",
+            "clozeHtml": "<b>Figure</b> this <b>out</b> before noon.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-05-turn-off",
+            "expectedCloze": "She <b>turned</b> it off quickly.",
+            "clozeHtml": "She <b>turned</b> it <b>off</b> quickly.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-08-give-back",
+            "expectedCloze": "<b>Give</b> it back to me.",
+            "clozeHtml": "<b>Give</b> it <b>back</b> to me.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-09-wake-up",
+            "expectedCloze": "<b>Wake</b> me up at seven.",
+            "clozeHtml": "<b>Wake</b> me <b>up</b> at seven.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-10-calm-down",
+            "expectedCloze": "<b>Calm</b> her down right now.",
+            "clozeHtml": "<b>Calm</b> her <b>down</b> right now.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-11-write-down",
+            "expectedCloze": "<b>Write</b> it down before you forget.",
+            "clozeHtml": "<b>Write</b> it <b>down</b> before you forget.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-12-look-up",
+            "expectedCloze": "<b>Look</b> it up in the book.",
+            "clozeHtml": "<b>Look</b> it <b>up</b> in the book.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-13-clean-up",
+            "expectedCloze": "<b>Clean</b> it up before dinner.",
+            "clozeHtml": "<b>Clean</b> it <b>up</b> before dinner.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-14-hand-in",
+            "expectedCloze": "<b>Hand</b> it in to the teacher.",
+            "clozeHtml": "<b>Hand</b> it <b>in</b> to the teacher.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-15-throw-away",
+            "expectedCloze": "<b>Throw</b> it away, it is broken.",
+            "clozeHtml": "<b>Throw</b> it <b>away</b>, it is broken.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-16-fill-out",
+            "expectedCloze": "<b>Fill</b> it out and sign here.",
+            "clozeHtml": "<b>Fill</b> it <b>out</b> and sign here.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-17-shut-down",
+            "expectedCloze": "<b>Shut</b> it down for the night.",
+            "clozeHtml": "<b>Shut</b> it <b>down</b> for the night.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-18-call-back",
+            "expectedCloze": "<b>Call</b> them back tomorrow.",
+            "clozeHtml": "<b>Call</b> them <b>back</b> tomorrow.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-19-bring-up",
+            "expectedCloze": "<b>Bring</b> it up at the meeting.",
+            "clozeHtml": "<b>Bring</b> it <b>up</b> at the meeting.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "separable-20-switch-off",
+            "expectedCloze": "<b>Switch</b> the light off, please.",
+            "clozeHtml": "<b>Switch</b> the light <b>off</b>, please.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "idiom-11-hit-the-nail-on-the-head",
+            "expectedCloze": "You <b>hit the nail on the head</b>.",
+            "clozeHtml": "You <b>hit</b> the nail on the head.",
+            "separableDiscontinuous": false
+          },
+          {
+            "id": "function-05-in",
+            "expectedCloze": "The keys are <b>in</b> the bag.",
+            "clozeHtml": "The keys are <b>in the bag</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "abbrev-08-ok",
+            "expectedCloze": "Everything is <b>OK</b> now.",
+            "clozeHtml": "Everything is <b>OK now</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "split-cue-02-turn",
+            "expectedCloze": "<b>turn</b> it off?",
+            "clozeHtml": "<b>turn</b> it <b>off</b>?",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "split-cue-03-piece",
+            "expectedCloze": "<b>piece</b> of cake.",
+            "clozeHtml": "<b>piece of cake</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "split-cue-07-look",
+            "expectedCloze": "<b>looked</b> at the letter.",
+            "clozeHtml": "<b>looked at</b> the letter.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "sdh-08-look",
+            "expectedCloze": "(sighs) <b>Look</b> at this.",
+            "clozeHtml": "(sighs) <b>Look at this</b>.",
+            "separableDiscontinuous": true
+          },
+          {
+            "id": "sdh-09-turn",
+            "expectedCloze": "[APPLAUSE] <b>Turn</b> it off now.",
+            "clozeHtml": "[APPLAUSE] <b>Turn</b> it <b>off</b> now.",
+            "separableDiscontinuous": true
+          }
+        ],
+        "legacyClozeMismatchCount": 29,
+        "legacyClozeMismatchesExplainedByDiscontinuousSpans": 26,
+        "timedOut": 0,
+        "errors": [],
+        "targets": []
+      },
+      "latencyMs": {
+        "samples": 200,
+        "p50": 0,
+        "p95": 2,
+        "mean": 0.39
+      }
+    }
+  }
+}

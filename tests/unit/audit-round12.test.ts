@@ -83,10 +83,10 @@ describe('P1b — template aligned with CardPreview (bloque 2)', () => {
 describe('ensureKivaraModel repair (bloque 2 §3)', () => {
   beforeEach(() => vi.resetModules());
 
-  function modelMocks(existingBack: string | null) {
+  function modelMocks(existingBack: string | null, existingFront = '<div class="kvl-shell"><div class="kvl-word">{{word}}</div></div>') {
     const modelNames = vi.fn(async () => (existingBack == null ? [] : ['KivaraLingo']));
     // Real AnkiConnect v6 shape: an OBJECT keyed by template name.
-    const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: '<div class="kvl-shell"><div class="kvl-word">{{word}}</div></div>', Back: existingBack } }));
+    const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: existingFront, Back: existingBack } }));
     const updateModelTemplates = vi.fn(async () => null);
     const updateModelStyling = vi.fn(async () => null);
     const createModel = vi.fn(async () => null);
@@ -96,22 +96,22 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
     return { modelNames, modelTemplates, updateModelTemplates, updateModelStyling, createModel };
   }
 
-  it('repairs an installed model whose Back carries the nested-img bug', async () => {
+  it('preserves an unknown template carrying an img shape (not an exact official version)', async () => {
+    // R4A Bloque 8: ya no se repara por patrón. Esta plantilla sintética no
+    // coincide exactamente con ninguna versión oficial conocida, así que se
+    // preserva como personalizada; restoreKivaraModel sigue siendo explícito.
     const m = modelMocks('{{FrontSide}}<hr><img src="{{picture}}">');
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });
-    expect(m.updateModelTemplates).toHaveBeenCalledTimes(1);
-    expect(m.updateModelStyling).toHaveBeenCalledTimes(1);
-    // v6 write shape: templates as an OBJECT keyed by template name.
-    const written = (m.updateModelTemplates.mock.calls[0] as unknown as [
-      string, Record<string, { Front: string; Back: string }>,
-    ])[1];
-    expect(written['Card 1']?.Back).not.toContain('src="{{picture}}"');
+    expect(m.updateModelTemplates).not.toHaveBeenCalled();
+    expect(m.updateModelStyling).not.toHaveBeenCalled();
   });
 
-  it('repairs a model installed by the double-header build (a8b24eb)', async () => {
-    const m = modelMocks('{{FrontSide}}<hr id="answer">{{word}}{{#phonetic}}x{{/phonetic}}');
+  it('repairs a model installed by the exact double-header build (a8b24eb)', async () => {
+    const legacy = (await import('../../src/shared/anki-model-versions'))
+      .KNOWN_OFFICIAL_KIVARA_VERSIONS.find((v) => v.id === 'legacy-a8b24eb-double-header')!;
+    const m = modelMocks(legacy.back, legacy.front);
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });

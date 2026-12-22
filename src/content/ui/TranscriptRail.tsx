@@ -50,6 +50,8 @@ import { tokenizeSentence, type Token } from '../nlp/tokenize';
 import { findRanges, foldForSearch, splitByRanges, type TextRange } from '../../shared/study/textSearch';
 import { contextSentence } from '../../shared/study/sentence';
 import { normalizeIdentityKey } from '../../shared/word-identity';
+import { remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
+import type { ContextDecision, LexicalTarget, NativeHintKind } from '../../shared/types';
 import { resolveCardTheme } from '../../shared/card-theme';
 import { markContainerAttrs, markOf, markAttrs, MARK_INK, StatusGlyph, isLearnableToken } from './wordMarks';
 import { oneNewLineIndices } from './line-marks';
@@ -106,6 +108,9 @@ interface RailWordLookup {
   lemma?: string;
   /** Character offset of the token inside its line: picks the right sentence. */
   offset: number;
+  /** R4A: oración original de la línea y target con offsets exactos. */
+  cueText: string;
+  rawTarget?: LexicalTarget;
 }
 
 /**
@@ -178,7 +183,7 @@ export interface TranscriptRailProps {
   /** Save a word through the overlay's capture flow, WITH its episode cue
    * index, the gloss shown, and the visible native line — every surface
    * in the rail has these; dropping them saved cards from the wrong line. */
-  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string, glossSource?: 'contextual' | 'local-default', identityKey?: string): void;
+  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string, glossSource?: 'contextual' | 'local-default', identityKey?: string, target?: LexicalTarget, decision?: ContextDecision, nativeHintKind?: NativeHintKind): void;
   /** Panel is docked: move focus to its first control instead of closing it. */
   media: MediaInfo | null;
   view: RailView;
@@ -771,22 +776,26 @@ export function TranscriptRail(props: TranscriptRailProps) {
    */
   const toggleWord = useCallback(
     (index: number, tokenIndex: number, token: Token, offset: number) => {
+      const cueText = cues[index]?.text ?? '';
+      const rawTarget = targetFromToken(token, cueText) ?? undefined;
       setOpenWord((current) =>
         current && current.line === index && current.tokIdx === tokenIndex
           ? null
           : {
             line: index,
             tokIdx: tokenIndex,
-            key: token.key,
+            key: token.lookupKey ?? token.key,
             text: token.text,
             kind: token.kind,
             mweKind: token.mweKind,
             lemma: token.lemma,
             offset,
+            cueText,
+            rawTarget,
           },
       );
     },
-    [],
+    [cues],
   );
   const contextCues = useMemo(
     () => cues.map((cue) => ({ start: cue.start, end: cue.end, target: cue.text })),
@@ -797,6 +806,13 @@ export function TranscriptRail(props: TranscriptRailProps) {
       contextSentence(contextCues, req.line, req.offset, lang).text || cues[req.line]?.text || '',
     [contextCues, cues, lang],
   );
+  const openSentence = openWord ? sentenceFor(openWord) : '';
+  const openTarget = useMemo(() => {
+    if (!openWord?.rawTarget) return undefined;
+    if (openSentence === openWord.cueText) return openWord.rawTarget;
+    return remapTargetToSentence(openWord.rawTarget, openWord.cueText, openSentence)
+      ?? { ...openWord.rawTarget, sentence: openWord.cueText };
+  }, [openWord, openSentence]);
   const isWordSaved = useCallback(
     (key: string) => savedWords.has(key)
       || savedWords.has(key.toLowerCase())
@@ -934,7 +950,8 @@ export function TranscriptRail(props: TranscriptRailProps) {
           onClose={() => setOpenWord(null)}
           token={openWord.text}
           lookupToken={openWord.key}
-          sentence={sentenceFor(openWord)}
+          target={openTarget}
+          sentence={openSentence}
           sourceLang={lang}
           nativeHint={glossLines[openWord.line] ?? undefined}
           nativeHintKind={platformNative[openWord.line] ? 'native-track' : 'machine-translation'}
@@ -970,11 +987,14 @@ export function TranscriptRail(props: TranscriptRailProps) {
           parentMWE={null}
           onToggleExpand={() => {}}
           onRejoinParent={() => {}}
-          onSave={(event, value, gloss) => {
+          onSave={(event, value, gloss, _glossSource, decision) => {
             event.stopPropagation();
             const req = openWord;
+            const sentence = sentenceFor(req);
+            const target = openTarget;
+            const nativeHintKind: NativeHintKind = platformNative[req.line] ? 'native-track' : 'machine-translation';
             setOpenWord(null);
-            onSaveWord?.(value, sentenceFor(req), req.line, gloss, glossLines[req.line] ?? undefined, gloss ? 'contextual' : undefined, req.lemma ?? req.key);
+            onSaveWord?.(value, sentence, req.line, gloss, glossLines[req.line] ?? undefined, gloss ? 'contextual' : undefined, req.lemma ?? req.key, target, decision, nativeHintKind);
           }}
           status={study.statusOf(openWord.lemma ?? openWord.key)}
           statusDetail={study.detailOf(openWord.lemma ?? openWord.key)}
@@ -1453,7 +1473,7 @@ interface CueRowProps {
   peekActive: boolean;
   /** The only new word of this line, when there is exactly one. */
   saveWord: string | undefined;
-  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string, glossSource?: 'contextual' | 'local-default', identityKey?: string): void;
+  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string, glossSource?: 'contextual' | 'local-default', identityKey?: string, target?: LexicalTarget, decision?: ContextDecision, nativeHintKind?: NativeHintKind): void;
   /** Save one expression the explanation detected, through the rail's save path. */
   onSaveExpr?(index: number, text: string, gloss?: string): void;
   /** Whether an expression already has a card (deck set + F5 cache). */

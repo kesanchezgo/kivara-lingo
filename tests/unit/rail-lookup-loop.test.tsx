@@ -132,6 +132,17 @@ describe('rail word lookup', () => {
       undefined,
       undefined,
       'gnawed',
+      expect.objectContaining({
+        surface: 'gnawed',
+        lookupKey: 'gnawed',
+        lemma: 'gnawed',
+        startOffset: 17,
+        endOffset: 23,
+        occurrenceIndex: 1,
+        sentence: 'Every crumb gets gnawed.',
+      }),
+      undefined,
+      'machine-translation',
     );
     expect(screen.queryByRole('dialog')).toBeNull();
   });

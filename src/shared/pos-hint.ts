@@ -195,12 +195,50 @@ const IRREGULAR_VERB_FORMS: Record<string, string[]> = {
  * auxiliary directly before the token marks a verb; a determiner/adjective
  * before it or "+s" agreement marks a noun. Returns undefined when the
  * sentence carries no usable signal or the token is a function word. */
-export function sentencePosHint(token: string, sentence?: string): 'verb' | 'noun' | 'adjective' | 'adverb' | undefined {
+export function maskOtherOccurrences(
+  sentence: string,
+  surface: string,
+  startOffset: number,
+  endOffset: number,
+): string {
+  if (!surface) return sentence;
+  const re = new RegExp(
+    `(?<![\\p{L}\\p{N}])${surface.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+    'giu',
+  );
+  return sentence.replace(re, (m, offset: number) => (
+    offset < endOffset && offset + m.length > startOffset ? m : '_'.repeat(m.length)
+  ));
+}
+
+export function sentencePosHint(
+  token: string,
+  sentence?: string,
+  target?: { surface?: string; startOffset: number; endOffset: number; spans?: Array<{ start: number; end: number }> },
+): 'verb' | 'noun' | 'adjective' | 'adverb' | undefined {
   if (!sentence) return undefined;
   const bare = token.trim().toLowerCase();
   if (POS_GATE_EXEMPT.has(bare)) return undefined;
   const t = bare.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const s = sentence.toLowerCase();
+  // R4A: con identidad de ocurrencia, las demás apariciones de la misma
+  // superficie se enmascaran para que su contexto no contamine el POS.
+  const sourceSentence = target?.surface
+    ? maskOtherOccurrences(sentence, target.surface, target.startOffset, target.endOffset)
+    : sentence;
+  // La superficie objetivo se normaliza a la clave/lema para las reglas POS
+  // (I.D. → id, talkin' → talk, runs → run, turned → turn off): así las
+  // reglas ven la forma canónica sin alterar el resto de la oración.
+  // Una elisión oral -in' conserva su superficie: es la señal de verbo que
+  // las reglas POS ya reconocen ("He was talkin' about it." → verb).
+  const keepOralElision = Boolean(target?.surface && /in['’]$/i.test(target.surface));
+  const posSentence = target?.surface && !keepOralElision
+    ? `${sourceSentence.slice(0, target.startOffset)}${bare}${sourceSentence.slice(target.endOffset)}`
+    : sourceSentence;
+  const s = posSentence.toLowerCase();
+  // R4A Bloque 3: un phrasal separable con spans discontinuos es verbal
+  // ("turns me off" con target spans [turns, off]), aunque la oración no
+  // repita la forma contigua canónica y "really" lo parezca adjetivo.
+  if (target?.spans && target.spans.length > 1 && /\s/.test(bare)) return 'verb';
   // Adverb ONLY with real positional signal ("he quickly finished",
   // "finished quickly") — never by -ly shape alone. Frequent -ly words
   // that are nouns, verbs or adjectives (family/fly/reply…, lonely/friendly…)
@@ -317,6 +355,13 @@ export function sentencePosHint(token: string, sentence?: string): 'verb' | 'nou
   if (afterMotionVerb && (bare === 'right' || bare === 'left' || bare === 'straight')) return 'adverb';
   // Immediacy adverb: "be right back", "right away", "right now".
   if (bare === 'right' && new RegExp(`\\b${t}\\s+(?:back|away|now|here|there|after|before)\\b`).test(s)) return 'adverb';
+  // R4A Bloque 9: "the right to remain silent" es el sustantivo derecho;
+  // "the right answer"/"the right side" sí es adjetivo.
+  if (bare === 'right' && new RegExp(`\\b(?:the|a|an|this|that|my|your|his|her|their|our)\\s+right\\s+(?:to|of)\\b`).test(s)) return 'noun';
+  // "the right answer", "the right side" — right modifies a noun
+  // (adjetivo), no es el sustantivo de la regla nominal final.
+  if (bare === 'right'
+    && new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+right\\s+[a-z]+`).test(s)) return 'adjective';
   if (!determinerBefore && !afterMotionVerb && new RegExp(`\\b${t}(?:s|es|ed|d|ing)?\\s+(?:over|about|with|for|to|at)\\b`).test(s)) return 'verb';
   if (new RegExp(`\\b${t.replace(/e$/, '')}(?:ing|ed)\\b`).test(s)) return 'verb';
   // Oral elision of the gerund: subtitles spell it `-in'` ("What are you
@@ -352,6 +397,12 @@ export function sentencePosHint(token: string, sentence?: string): 'verb' | 'nou
     if (new RegExp(`\\b(?:${formsRe})\\b`).test(s)
       && !new RegExp(`\\b(?:a|an|the|this|that|my|your|his|her|their|our|its)\\s+${head}\\b`).test(s)) return 'verb';
   }
+  // R4A Bloque 9: verbo flexionado sin determinante delante seguido de
+  // complemento/adverbio temporal ("runs every morning", "runs a company").
+  // El determinante delante ("the watches in the shop") lo excluye.
+  const determinerBeforeNow = new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+${t}\\b`).test(s);
+  if (!determinerBeforeNow
+    && new RegExp(`\\b(?:${stems})\\s+(?:a|an|the|every|each|daily|often|always|usually|sometimes|never|hardly|his|her|their|my|your|this|that|these|those|birds?|company|morning|evening|day|home|away)\\b`).test(s)) return 'verb';
   // Noun: determiner/adjective before the token, "of/for/a token",
   // plural agreement.
   if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|last|next|every|some|any|no|pure|rare|public|strong|broad|full|moral|great|little|big|small)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';

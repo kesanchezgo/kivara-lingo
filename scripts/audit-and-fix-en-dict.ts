@@ -48,6 +48,62 @@ interface Entry {
 
 /** Correcciones exactas de entradas existentes (translation + bilingual). */
 const CORRECTIONS: Record<string, { translation: string; bilingual?: string; monolingual?: string; examples?: string[]; phonetic?: string }> = {
+  do: {
+    translation: 'hacer',
+    bilingual: '(verbo) hacer; auxiliar para preguntas/negaciones',
+    monolingual: 'To perform or carry out an action; used as an auxiliary verb.',
+  },
+  them: {
+    translation: 'los, las, les, ellos, ellas',
+    bilingual: '(pron.) los, las, les, ellos, ellas',
+    monolingual: 'Used as the object form of they.',
+  },
+  "let's": {
+    translation: 'vamos, vayamos',
+    bilingual: '(contracción de let us) vamos, vayamos',
+    monolingual: 'Contraction of let us, used to make a suggestion.',
+  },
+  leave: {
+    translation: 'salir, irse, dejar',
+    bilingual: '(verbo) salir, irse; dejar (algo/alguien)',
+    monolingual: 'To go away from a place; to let something or someone remain behind.',
+    examples: ['She left early.', 'She left her keys on the table.'],
+  },
+  leaving: {
+    translation: 'saliendo, yéndose, dejando',
+    bilingual: '(verbo) saliendo, yéndose; dejando',
+    monolingual: 'Present participle and gerund of leave.',
+  },
+  thought: {
+    translation: 'pensamiento, idea',
+    bilingual: '(sust.) pensamiento, idea; pasado de think',
+    monolingual: 'An idea or opinion produced by thinking.',
+    examples: ['She thought it was a strange thought.'],
+  },
+  striker: {
+    translation: 'delantero, atacante',
+    bilingual: '(sust.) delantero, atacante (fútbol)',
+    monolingual: 'An attacking player in football who tries to score goals.',
+    examples: ['The striker scored twice before half-time.'],
+  },
+  coulda: {
+    translation: 'podría haber, podría',
+    bilingual: '(coloq.) podría haber (could have)',
+    monolingual: 'Informal contraction of "could have".',
+    examples: ['I coulda told you.'],
+  },
+  shoulda: {
+    translation: 'deberías haber, debería haber',
+    bilingual: '(coloq.) deberías haber (should have)',
+    monolingual: 'Informal contraction of "should have".',
+    examples: ['You shoulda called me.'],
+  },
+  woulda: {
+    translation: 'habría, habría ayudado',
+    bilingual: '(coloq.) habría (would have)',
+    monolingual: 'Informal contraction of "would have".',
+    examples: ['I woulda helped you.'],
+  },
   look: {
     translation: 'mirar, parecer',
     bilingual: '(verbo) mirar, parecer',

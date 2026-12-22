@@ -1,49 +1,72 @@
 /**
- * Ronda 3 — Fase 11: creación del mazo aislado `Kivara QA R3` por la RUTA REAL
- * de guardado (interacción UI completa: tokenizer → hover → WordPopover →
- * clic Guardar → SW CREATE_CARD → createCardFromRequest → AnkiConnect real).
+ * R4A Bloque 0 — prueba E2E real de Anki REESCRITA sin borrado destructivo.
  *
- * No toca `Kivara QA` ni `Kivara QA R2`. El mazo se crea antes con
- * AnkiConnect (`createDeck`) y las 15 notas se añaden por `addNote` real.
- * El test se ejecuta solo con `KIVARA_R3_REAL_ANKI=1` y exige AnkiConnect en
- * 127.0.0.1:8765 (se salta si no está disponible).
+ * Cambios respecto a R3:
+ *  - Nunca borra notas por nombre de mazo. Cada corrida usa un runId y un mazo
+ *    únicos (`Kivara QA R4A <runId>`); si el mazo ya tuviera notas, aborta.
+ *  - Registra EXCLUSIVAMENTE los noteIds creados por esta corrida (diff de
+ *    findNotes antes/después de cada guardado) en un manifiesto fuera de Anki.
+ *  - No limpia automáticamente al terminar: los artefactos QA quedan; la
+ *    limpieza opcional es `tests/e2e/anki-qa-cleanup.ts` (preview por defecto).
+ *  - Verifica cada tarjeta con notesInfo (palabra, oración, cloze, glosa,
+ *    definición, etiqueta de sentido), no solo el toast.
+ *  - Una reutilización/`same-sense` sin creación nueva es un FALLO, nunca PASS.
+ *
+ * Opt-in: KIVARA_R3_REAL_ANKI=1 (nombre histórico) + build KIVARA_E2E=1 +
+ * AnkiConnect en 127.0.0.1:8765. No se ejecutó contra la colección real en
+ * esta ronda sin autorización explícita.
  */
 import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
 import { test, expect } from './fixtures';
 import {
   LABEL, PANEL_HOST, VIDEO_HOST, boxesOf, hitsOf, humanClick, humanMove,
   openPlayer, parkAt, readFixture, stateOf,
 } from './helpers';
+import {
+  createQaRunManifest, deckNameForRun, diffCreatedNoteIds, fetchDeckNoteIds,
+  makeRunId, type AnkiTransport, type QaRunManifest,
+} from '../helpers/anki-qa-safety';
 
 const FIXTURE = readFixture('player-dual.html');
-const hasE2EBridge = fs.existsSync(
-  `${process.cwd()}/dist/src/e2e/index.html`,
-);
+const hasE2EBridge = fs.existsSync(`${process.cwd()}/dist/src/e2e/index.html`);
+const ANKI_URL = process.env.KIVARA_ANKI_URL || 'http://127.0.0.1:8765';
 
 interface Target {
+  /** Cómo se localiza el token en la UI. */
   word: string;
   sentence: string;
   es: string;
   kind?: 'word' | 'expression';
+  /** Campo `word` esperado en la nota (unidad léxica canónica). */
+  expectedWord: string;
+  /** Glosa principal esperada (subcadena en bilingual). */
+  meaning: string;
+  /** Definición esperada (regex sobre monolingual). */
+  definition: RegExp;
+  /** Subcadena esperada del campo cloze (HTML tal como lo guarda AnkiConnect). */
+  cloze: string;
+  /** Etiqueta de sentido exacta (`kivara::sense::<x>`). */
+  senseTag: string;
 }
 
 const TARGETS: Target[] = [
-  { word: 'ring', sentence: 'Give me a ring tonight.', es: 'Llámame esta noche.' },
-  { word: 'ring', sentence: 'She wore a gold ring.', es: 'Llevaba un anillo de oro.' },
-  { word: 'bank', sentence: 'Meet me by the river bank.', es: 'Nos vemos en la orilla del río.' },
-  { word: 'bank', sentence: 'She works at a bank.', es: 'Ella trabaja en un banco.' },
-  { word: 'run', sentence: 'She runs the company.', es: 'Ella dirige la empresa.' },
-  { word: 'run', sentence: 'He runs every morning.', es: 'Él corre todas las mañanas.' },
-  { word: 'talkin', sentence: "What are you talkin' about?", es: '¿De qué estás hablando?' },
-  { word: 'wait', sentence: "Wait 'til tomorrow.", es: 'Espera hasta mañana.' },
-  { word: 'turn off', sentence: 'Can you turn it off?', es: '¿Puedes apagarlo?', kind: 'expression' },
-  { word: 'turn off', sentence: 'His attitude really turns me off.', es: 'Su actitud realmente me desagrada.', kind: 'expression' },
-  { word: 'piece of cake', sentence: 'The exam was a piece of cake.', es: 'El examen fue pan comido.', kind: 'expression' },
-  { word: 'looking into', sentence: 'We are looking into it now.', es: 'Lo estamos investigando ahora.', kind: 'expression' },
-  { word: 'light', sentence: 'This suitcase is surprisingly light.', es: 'Esta maleta es sorprendentemente ligera.' },
-  { word: 'right', sentence: 'That is the right answer.', es: 'Esa es la respuesta correcta.' },
-  { word: 'get over', sentence: 'It took months to get over the illness.', es: 'Tardó meses en recuperarse de la enfermedad.', kind: 'expression' },
+  { word: 'ring', sentence: 'Give me a ring tonight.', es: 'Llámame esta noche.', expectedWord: 'ring', meaning: 'llamada', definition: /phone call/i, cloze: 'Give me a <b>ring</b> tonight.', senseTag: 'llamada' },
+  { word: 'ring', sentence: 'She wore a gold ring.', es: 'Llevaba un anillo de oro.', expectedWord: 'ring', meaning: 'anillo', definition: /circlet|jewel|ring|band/i, cloze: 'She wore a gold <b>ring</b>.', senseTag: 'anillo' },
+  { word: 'bank', sentence: 'Meet me by the river bank.', es: 'Nos vemos en la orilla del río.', expectedWord: 'bank', meaning: 'orilla', definition: /river|lake|land alongside/i, cloze: 'Meet me by the river <b>bank</b>.', senseTag: 'orilla' },
+  { word: 'bank', sentence: 'She works at a bank.', es: 'Ella trabaja en un banco.', expectedWord: 'bank', meaning: 'banco', definition: /financial institution|bank/i, cloze: 'She works at a <b>bank</b>.', senseTag: 'banco' },
+  { word: 'run', sentence: 'She runs the company.', es: 'Ella dirige la empresa.', expectedWord: 'run', meaning: 'dirigir', definition: /manage|control|direct/i, cloze: 'She <b>runs</b> the company.', senseTag: 'dirigir' },
+  { word: 'run', sentence: 'He runs every morning.', es: 'Él corre todas las mañanas.', expectedWord: 'run', meaning: 'correr', definition: /move quickly|run/i, cloze: 'He <b>runs</b> every morning.', senseTag: 'correr' },
+  { word: 'talkin', sentence: "What are you talkin' about?", es: '¿De qué estás hablando?', expectedWord: 'talk', meaning: 'hablar', definition: /speak|conversation|talk/i, cloze: 'What are you <b>talkin&#39;</b> about?', senseTag: 'hablar' },
+  { word: 'wait', sentence: "Wait 'til tomorrow.", es: 'Espera hasta mañana.', expectedWord: 'wait', meaning: 'esperar', definition: /delay|wait/i, cloze: '<b>Wait</b> &#39;til tomorrow.', senseTag: 'esperar' },
+  { word: 'turn off', sentence: 'Can you turn it off?', es: '¿Puedes apagarlo?', kind: 'expression', expectedWord: 'turn off', meaning: 'apagar', definition: /switch off|turn off|device/i, cloze: 'Can you <b>turn</b> it <b>off</b>?', senseTag: 'apagar' },
+  { word: 'turn off', sentence: 'His attitude really turns me off.', es: 'Su actitud realmente me desagrada.', kind: 'expression', expectedWord: 'turn off', meaning: 'desagradar', definition: /repel|disgust|annoy/i, cloze: 'His attitude really <b>turns</b> me <b>off</b>.', senseTag: 'desagradar' },
+  { word: 'piece of cake', sentence: 'The exam was a piece of cake.', es: 'El examen fue pan comido.', kind: 'expression', expectedWord: 'piece of cake', meaning: 'pan comido', definition: /easy/i, cloze: 'The exam was a <b>piece of cake</b>.', senseTag: 'pan-comido' },
+  { word: 'looking into', sentence: 'We are looking into it now.', es: 'Lo estamos investigando ahora.', kind: 'expression', expectedWord: 'look into', meaning: 'investigar', definition: /investigat/i, cloze: 'We are <b>looking into</b> it now.', senseTag: 'investigar' },
+  { word: 'light', sentence: 'This suitcase is surprisingly light.', es: 'Esta maleta es sorprendentemente ligera.', expectedWord: 'light', meaning: 'ligero', definition: /not heavy|light|weigh/i, cloze: 'This suitcase is surprisingly <b>light</b>.', senseTag: 'ligero' },
+  { word: 'right', sentence: 'That is the right answer.', es: 'Esa es la respuesta correcta.', expectedWord: 'right', meaning: 'correcto', definition: /correct|true|right/i, cloze: 'That is the <b>right</b> answer.', senseTag: 'bien' },
+  { word: 'get over', sentence: 'It took months to get over the illness.', es: 'Tardó meses en recuperarse de la enfermedad.', kind: 'expression', expectedWord: 'get over', meaning: 'superar', definition: /recover|overcome|get over/i, cloze: 'It took months to <b>get over</b> the illness.', senseTag: 'superar' },
 ];
 
 const json3 = (lines: readonly string[]) => JSON.stringify({
@@ -54,83 +77,106 @@ const json3 = (lines: readonly string[]) => JSON.stringify({
   })),
 });
 
-async function ankiAvailable(): Promise<boolean> {
-  return new Promise((resolve) => {
-    const req = http.request(
-      { host: '127.0.0.1', port: 8765, method: 'POST', headers: { 'Content-Type': 'application/json' }, timeout: 1500 },
-      (res) => {
-        let body = '';
-        res.on('data', (c) => { body += c; });
-        res.on('end', () => resolve(body.includes('"result"') && !body.includes('"error": "') || body.includes('"error": null')));
-      },
-    );
-    req.on('error', () => resolve(false));
-    req.on('timeout', () => { req.destroy(); resolve(false); });
-    req.end(JSON.stringify({ action: 'version', version: 6 }));
-  });
+function ankiTransport(): AnkiTransport {
+  const u = new URL(ANKI_URL);
+  return {
+    request(action, params) {
+      return new Promise((resolve, reject) => {
+        const body = JSON.stringify({ action, version: 6, params });
+        const req = http.request({
+          hostname: u.hostname,
+          port: Number(u.port || 80),
+          path: u.pathname || '/',
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          timeout: 15_000,
+        }, (res) => {
+          let text = '';
+          res.on('data', (c) => { text += c; });
+          res.on('end', () => {
+            try {
+              const env = JSON.parse(text) as { result?: unknown; error?: unknown };
+              if (env.error) reject(new Error(String(env.error)));
+              else resolve(env.result);
+            } catch (err) {
+              reject(new Error(`AnkiConnect inválido: ${err instanceof Error ? err.message : String(err)}`));
+            }
+          });
+        });
+        req.on('error', reject);
+        req.on('timeout', () => { req.destroy(new Error('timeout AnkiConnect')); });
+        req.end(body);
+      });
+    },
+  };
 }
 
-test('R3: 15 tarjetas reales en Kivara QA R3 por la ruta completa de guardado', async ({ context, serviceWorker }) => {
+async function ankiAvailable(): Promise<boolean> {
+  try {
+    const tr = ankiTransport();
+    return Number(await tr.request('version', {})) > 0;
+  } catch {
+    return false;
+  }
+}
+
+function persistManifest(manifest: QaRunManifest): string {
+  const dir = process.env.KIVARA_QA_MANIFEST_DIR
+    || path.resolve(process.cwd(), 'test-results', 'anki-qa-runs');
+  fs.mkdirSync(dir, { recursive: true });
+  const out = path.join(dir, `${manifest.runId}.json`);
+  fs.writeFileSync(out, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+  return out;
+}
+
+/** Guard estático: el spec nunca debe contener una llamada destructiva. */
+function assertNoDeleteInSpec(): void {
+  const source = fs.readFileSync(new URL(import.meta.url), 'utf8');
+  if (/\bdeleteNotes\b|\bdeleteDecks\b/.test(source)) {
+    throw new Error('r3-deck.spec.ts no puede contener deleteNotes/deleteDecks');
+  }
+}
+
+test('R4A: 15 tarjetas reales en mazo QA único, sin borrado y verificadas por notesInfo', async ({ context, serviceWorker }) => {
   test.setTimeout(900_000);
   test.skip(process.env.KIVARA_R3_REAL_ANKI !== '1', 'set KIVARA_R3_REAL_ANKI=1 with real AnkiConnect');
   test.skip(!hasE2EBridge, 'skipped: needs a KIVARA_E2E=1 build');
   test.skip(!(await ankiAvailable()), 'AnkiConnect not available on 127.0.0.1:8765');
   void serviceWorker;
-  const DECK = 'Kivara QA R3';
 
-  // R3 is an isolated QA deck created for this run: reset only R3 notes so
-  // the 15-card run starts clean (never touches Kivara QA or Kivara QA R2).
-  const existing = await (await fetch('http://127.0.0.1:8765', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'findNotes', version: 6, params: { query: `deck:"${DECK}"` } }),
-  })).json() as { result?: number[] };
-  if (existing.result?.length) {
-    await fetch('http://127.0.0.1:8765', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'deleteNotes', version: 6, params: { notes: existing.result } }),
-    });
-  }
+  const runId = makeRunId();
+  const DECK = deckNameForRun(runId);
+  const transport = ankiTransport();
+  assertNoDeleteInSpec();
+  await transport.request('createDeck', { deck: DECK });
+  const initial = await fetchDeckNoteIds(transport, DECK);
+  expect(initial, `el mazo único ${DECK} debe nacer vacío; nunca se borra nada`).toEqual([]);
+  const created: number[] = [];
+  const writeManifest = () => persistManifest(createQaRunManifest(runId, created));
 
-  // Seed the mapping to the isolated R3 deck + real AnkiConnect.
   const sw = (await context.serviceWorkers())[0];
   if (!sw) throw new Error('no service worker');
-  await sw.evaluate(async (deckName) => {
-    const KEY = 'kivara-lingo-state';
-    const raw = await chrome.storage.sync.get(KEY);
-    const parsed = raw[KEY] ? JSON.parse(String(raw[KEY])) : { state: {}, version: 0 };
-    parsed.state = parsed.state ?? {};
-    parsed.state.ankiMapping = {
-      ankiUrl: 'http://127.0.0.1:8765',
-      deckName,
-      modelName: 'KivaraLingo',
-      fieldSources: {},
-    };
-    // Keep enrichment network-free for deterministic fields? No: R3 uses the
-    // real production defaults; only the deck is isolated.
-    await chrome.storage.sync.set({ [KEY]: JSON.stringify(parsed) });
-  }, DECK);
-
-  for (const target of TARGETS) {
-    // Re-seed before each page: the content script rehydrates the persisted
-    // store on mount and the first page's writes could otherwise leave the
-    // default mapping (deckName empty → "No hay mazo de Anki configurado").
-    await sw.evaluate(async (deckName) => {
+  const seedMapping = async (deckName: string) => {
+    await sw.evaluate(async (name) => {
       const KEY = 'kivara-lingo-state';
       const raw = await chrome.storage.sync.get(KEY);
       const parsed = raw[KEY] ? JSON.parse(String(raw[KEY])) : { state: {}, version: 0 };
       parsed.state = parsed.state ?? {};
       parsed.state.ankiMapping = {
         ankiUrl: 'http://127.0.0.1:8765',
-        deckName,
+        deckName: name,
         modelName: 'KivaraLingo',
         fieldSources: {},
       };
       parsed.state.shortcuts = { ...(parsed.state.shortcuts ?? {}), save: 'Alt+Shift+S' };
       await chrome.storage.sync.set({ [KEY]: JSON.stringify(parsed) });
-    }, DECK);
-    // One fresh page per target: the timedtext track answers with THIS
-    // sentence (and its Spanish line), so the overlay paints exactly the cue
-    // under test without relying on fixture caption overrides.
+    }, deckName);
+  };
+  await seedMapping(DECK);
+
+  for (const target of TARGETS) {
+    await seedMapping(DECK);
+    const before = await fetchDeckNoteIds(transport, DECK);
     const page = await openPlayer(context, {
       fixture: FIXTURE,
       timedtext: (url) => json3(url.searchParams.get('tlang') === 'es' ? [target.es] : [target.sentence]),
@@ -147,12 +193,8 @@ test('R3: 15 tarjetas reales en Kivara QA R3 por la ruta completa de guardado', 
       const lowerWord = target.word.toLowerCase();
       const token = tokens.find((t) => t.text.toLowerCase().replace(/[’']/g, "'").includes(lowerWord))
         ?? tokens.find((t) => lowerWord.split(' ').some((part) => t.text.toLowerCase().includes(part)));
-      expect(token, `${target.word} in ${target.sentence}; tokens=${tokens.map((t) => t.text).join('|')}`).toBeTruthy();
+      expect(token, `${target.word} in ${target.sentence}`).toBeTruthy();
       await humanMove(page, token!.x + token!.width / 2, token!.y + token!.height / 2);
-      // A word already present in the deck shows the "already in deck" state
-      // instead of "Guardar"; the R3 corpus intentionally repeats lemmas
-      // (ring/anillo, bank/banco, run/dirigir…). Both states mean the popover
-      // resolved; the duplicate-sense save action is "Crear" / add-scene.
       await page.waitForTimeout(1500);
       await expect.poll(async () => {
         const labels = (await hitsOf(page, VIDEO_HOST)).map((hit) => hit.label);
@@ -161,46 +203,58 @@ test('R3: 15 tarjetas reales en Kivara QA R3 por la ruta completa de guardado', 
       const hitsNow = await hitsOf(page, VIDEO_HOST);
       const saveHit = hitsNow.find((hit) => hit.label === LABEL.save);
       if (!saveHit) {
-        const relevant = hitsNow.map((h) => h.label).filter((l) => /guardar|escena|crear|mazo|añad/i.test(l));
-        console.log('R3SKIP', target.word, '|', target.sentence, '|', JSON.stringify(relevant));
-        // Already-in-deck: the REAL second-sense route is the save shortcut
-        // (the popover hides Guardar for a saved lemma). It reaches CREATE_CARD
-        // and, when the meaning differs, the reused toast offers
-        // "Crear tarjeta para este significado" — click it to create the note.
+        // Segunda acepción del mismo lema: ruta real de guardado + "Crear
+        // tarjeta para este significado". Debe CREAR una nota nueva; una
+        // reutilización/same-sense se considera fallo, no PASS silencioso.
         await page.keyboard.press('Alt+Shift+S');
         await expect.poll(async () => (await stateOf(page, PANEL_HOST)).toasts?.join(' | ') ?? '', {
           timeout: 30_000, message: `no reused toast for ${target.word}`,
         }).toMatch(/ya está en tu mazo/i);
         const toastHits = await hitsOf(page, PANEL_HOST);
         const createHit = toastHits.find((h) => /crear tarjeta para este significado/i.test(h.label));
-        if (createHit) {
-          await page.mouse.click(createHit.cx, createHit.cy);
-          await expect.poll(async () => (await stateOf(page, PANEL_HOST)).toasts?.join(' | ') ?? '', {
-            timeout: 90_000, message: `no create-sense result toast for ${target.word}`,
-          }).toMatch(/Tarjeta guardada/i);
-          console.log('R3CREATED', target.word, '|', target.sentence);
-        } else {
-          console.log('R3SAME-SENSE', target.word, '|', target.sentence, '|', (await stateOf(page, PANEL_HOST)).toasts?.join(' | ').slice(0, 120));
-        }
-        await page.waitForTimeout(1200);
-        await page.close();
-        continue;
+        expect(createHit, `se esperaba crear una acepción nueva para ${target.word} (${target.sentence})`).toBeTruthy();
+        await page.mouse.click(createHit!.cx, createHit!.cy);
+        await expect.poll(async () => (await stateOf(page, PANEL_HOST)).toasts?.join(' | ') ?? '', {
+          timeout: 90_000, message: `no create-sense result for ${target.word}`,
+        }).toMatch(/Tarjeta guardada/i);
+      } else {
+        await page.waitForTimeout(5_000);
+        await humanClick(page, saveHit.cx, saveHit.cy, 8, 16);
+        await expect.poll(async () => {
+          const state = await stateOf(page, PANEL_HOST);
+          const text = state.toasts?.join(' | ') ?? '';
+          if (/Guardando tarjeta/.test(text) && !/Tarjeta guardada|ya está en tu mazo|Error guardando/i.test(text)) return '';
+          return text;
+        }, { timeout: 90_000, message: `no final save toast for ${target.word}` }).toMatch(/Tarjeta guardada/i);
       }
-      // Let the progressive enrichment settle (bounded; the save path also
-      // runs enrichment itself).
-      await page.waitForTimeout(5_000);
-      await humanClick(page, saveHit.cx, saveHit.cy, 8, 16);
-      await expect.poll(async () => {
-        const state = await stateOf(page, PANEL_HOST);
-        const text = state.toasts?.join(' | ') ?? '';
-        if (/Guardando tarjeta/.test(text) && !/Tarjeta guardada|ya está en tu mazo|Error guardando/i.test(text)) return '';
-        return text;
-      }, { timeout: 90_000, message: `no final save toast for ${target.word}` }).toMatch(/Tarjeta guardada|ya está en tu mazo|creada|añadida/i);
-      const toastText = (await stateOf(page, PANEL_HOST)).toasts?.join(' | ') ?? '';
-      console.log('R3SAVED', target.word, '|', target.sentence, '|', toastText.slice(0, 100));
-      await page.waitForTimeout(1200);
+
+      // Verificación real en Anki: exactamente una nota nueva de ESTA corrida.
+      const after = await fetchDeckNoteIds(transport, DECK);
+      const newIds = diffCreatedNoteIds(before, after);
+      expect(newIds, `debía crearse exactamente 1 nota nueva para ${target.word} / ${target.sentence}; antes=${before.length} después=${after.length}`).toHaveLength(1);
+      const noteId = newIds[0]!;
+      const infos = await transport.request('notesInfo', { notes: [noteId] }) as any[];
+      const info = infos?.[0];
+      expect(info, `notesInfo vacío para ${noteId}`).toBeTruthy();
+      const f = info.fields ?? {};
+      const field = (name: string) => String(f[name]?.value ?? '');
+      expect(field('word')).toBe(target.expectedWord);
+      expect(field('sentence')).toBe(target.sentence.replace(/'/g, '&#39;'));
+      expect(field('cloze')).toBe(target.cloze);
+      expect(field('bilingual')).toMatch(new RegExp(target.meaning, 'i'));
+      expect(field('monolingual')).toMatch(target.definition);
+      expect(field('monolingual').trim().length).toBeGreaterThan(0);
+      expect(info.tags).toContain(`kivara::sense::${target.senseTag}`);
+      created.push(noteId);
+      writeManifest();
+      console.log('R4ACREATED', runId, noteId, target.expectedWord, '|', target.sentence);
+      await page.waitForTimeout(500);
     } finally {
       await page.close();
     }
   }
+  expect(created).toHaveLength(TARGETS.length);
+  writeManifest();
+  const finalNotes = await fetchDeckNoteIds(transport, DECK);
+  expect(finalNotes.length, 'las notas preexistentes/artefactos no se borran').toBe(created.length);
 });

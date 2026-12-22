@@ -18,6 +18,8 @@
 import type {
   DictionaryEntry,
   VipEnrichment,
+  LexicalTarget,
+  NativeHintKind,
 } from '../../shared/types';
 import type {
   EnrichmentContext,
@@ -25,6 +27,7 @@ import type {
   ImageCandidate,
   SenseRelationGroup,
   SourcePartial,
+  EnrichmentFieldStates,
 } from './types';
 import { sourceTierRank } from './source-tiers';
 import { normalizeDefinition } from './normalize-definition';
@@ -37,6 +40,7 @@ import { dbg } from '../../shared/logger';
 export interface MergedFields {
   entry: DictionaryEntry | null;
   vip: VipEnrichment;
+  fieldStates: EnrichmentFieldStates;
 }
 
 // Gloss cap for the learner lists (`bilingual`) AND the VIP block's
@@ -450,6 +454,7 @@ function hasNegativePolarity(sentence: string): boolean {
 // content script's save path). Imported for local use + re-exported for
 // this module's existing external callers.
 import { sentencePosHint } from '../../shared/pos-hint';
+import { applyDecisionToSense, decisionMatchesTarget } from '../../shared/context-decision';
 export { sentencePosHint };
 import {
   buildResolvedSense,
@@ -467,7 +472,8 @@ export { glossPosShape };
 
 export type TranslationTraceHint = {
   nativeHint?: string;
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  nativeHintKind?: NativeHintKind;
+  target?: LexicalTarget;
   definition?: string;
   targetLang?: string;
   contextDomains?: Set<string>;
@@ -608,7 +614,7 @@ function contextTranslationTrace(
   // strongest sense signal there is. A candidate whose content stem appears
   // in the native line gets a strong contextual bonus (llámame ↔ llamar,
   // orilla ↔ orilla). No AI, no per-word rules.
-  const hintIsHuman = Boolean(hint?.nativeHint) && hint?.nativeHintKind !== 'machine-translation';
+  const hintIsHuman = Boolean(hint?.nativeHint) && hint?.nativeHintKind === 'native-track';
   if (hintIsHuman && hint?.nativeHint) {
     const hintStems = contentStems(hint.nativeHint);
     if (hintStems.size > 0) {
@@ -625,7 +631,7 @@ function contextTranslationTrace(
   // for an attitude sentence whose native hint says "desagrada").
   const glossLang = (hint?.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
   const glossDomains = hint?.contextDomains
-    ?? collectContextDomains({ sentence, token, nativeHint: hint?.nativeHint, nativeHintKind: hint?.nativeHintKind, targetLang: hint?.targetLang });
+    ?? collectContextDomains({ sentence, token, nativeHint: hint?.nativeHint, nativeHintKind: hint?.nativeHintKind, targetLang: hint?.targetLang, target: hint?.target });
   {
     const [domainScore, domainReasons] = domainCompatibilityScore(c, glossLang, glossDomains);
     if (domainScore !== 0) { score += domainScore; reasons.push(...domainReasons); }
@@ -1200,6 +1206,10 @@ const RELATION_STOP_WORDS = new Set([
 ]);
 
 function relationStem(word: string): string {
+  // R4A Bloque 6: plurales irregulares (feet→foot) comparten tallo con su
+  // singular para que el ancla de sentido (foot) reconozca el grupo correcto
+  // de WordNet ("move fast by using one's feet") frente a otro synset.
+  if (IRREGULAR_LEMMAS[word]) return IRREGULAR_LEMMAS[word]!;
   if (word.length > 5 && word.endsWith('ing')) return word.slice(0, -3);
   if (word.length > 4 && word.endsWith('ied')) return `${word.slice(0, -3)}y`;
   // Plural in -ies meets the -y singular (company/companies,
@@ -1295,6 +1305,9 @@ const GENERIC_SENSE_OVERLAP_WORDS = new Set(
     // `dark` for the slang sense. Stored raw: `used` passes the stemmer
     // untouched, so both sides meet literally.
     'used',
+    // Light motion verb that frames many glosses ('move along', 'move fast');
+    // only substantive overlap (foot/quick/etc.) must select a sense group.
+    'move',
   ].flatMap(relationStemVariants),
 );
 
@@ -1327,6 +1340,7 @@ export function pickSenseRelationGroups(
   groups: AttributedRelationGroup[],
   sentence: string | undefined,
   definitions: Array<{ source: string; text: string }>,
+  target?: LexicalTarget,
 ): AttributedRelationGroup[] {
   const contextTerms = relationTerms(
     `${sentence ?? ''} ${definitions.slice(0, 1).map((definition) => definition.text).join(' ')}`,
@@ -1337,7 +1351,7 @@ export function pickSenseRelationGroups(
   // ("felicitous") or the tree synset of `apple` ("malus pumila") must not
   // win for the predicative-adjective / fruit-noun usage. General rule, not
   // token-specific: only applied when both POS signals exist.
-  const sentencePos = sentencePosHint(token, sentence);
+  const sentencePos = sentencePosHint(token, sentence, target);
   const bySource = new Map<string, AttributedRelationGroup[]>();
   for (const group of groups) {
     if (group.synonyms?.length || group.antonyms?.length || group.collocations?.length) {
@@ -1348,7 +1362,7 @@ export function pickSenseRelationGroups(
   }
 
   const selected: AttributedRelationGroup[] = [];
-  for (const sourceGroups of bySource.values()) {
+  for (const [sourceId, sourceGroups] of bySource.entries()) {
     const posMatchExists = sentencePos
       ? sourceGroups.some((group) => group.partOfSpeech === sentencePos)
       : false;
@@ -1394,7 +1408,12 @@ export function pickSenseRelationGroups(
     // default (Longman give__3 "to put something in someone's hand" for
     // "Give me the keys" — verified live 2026-09-09). A generic-only win
     // on a NON-default sense still skips (MW experience-sense of `know`).
-    if (!best.hasSubstantive && contextTerms.size > 0 && best.index !== 0) continue;
+    // R4A Bloque 6: un grupo que solo coincide en palabras genéricas
+    // ("move along, of liquids" vs "move quickly on foot") no gana aunque
+    // sea el índice 0 de su fuente; WordNet exige solapamiento sustantivo
+    // (foot/quick/...) cuando hay contexto, para que flow/feed/course no
+    // reaparezcan en run-correr.
+    if (!best.hasSubstantive && contextTerms.size > 0 && (best.index !== 0 || sourceId === 'wordnet')) continue;
     selected.push(best.group);
   }
   return selected;
@@ -1896,7 +1915,7 @@ function lexicalShapePenalty(value: string): number {
 export function pickLexicalTranslations(
   token: string,
   translations: Array<{ source: string; text: string }>,
-  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint' | 'nativeHintKind'> & {
+  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint' | 'nativeHintKind' | 'target'> & {
     targetLang?: string;
     definition?: string;
     contextDomains?: Set<string>;
@@ -1972,7 +1991,7 @@ export interface GlossWithSources {
 function pickLexicalTranslationsWithSources(
   token: string,
   translations: Array<{ source: string; text: string }>,
-  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint' | 'nativeHintKind'> & {
+  ctx: Pick<EnrichmentContext, 'sentence' | 'nativeHint' | 'nativeHintKind' | 'target'> & {
     targetLang?: string;
     definition?: string;
     contextDomains?: Set<string>;
@@ -1983,10 +2002,11 @@ function pickLexicalTranslationsWithSources(
   const normalizedToken = token.trim().toLowerCase();
   const sentence = ctx.sentence ?? '';
   const contextDomains = ctx.contextDomains
-    ?? collectContextDomains({ sentence: ctx.sentence, token, nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, targetLang: ctx.targetLang });
+    ?? collectContextDomains({ sentence: ctx.sentence, token, nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, targetLang: ctx.targetLang, target: ctx.target });
   const hint: TranslationTraceHint = {
     nativeHint: ctx.nativeHint,
     nativeHintKind: ctx.nativeHintKind,
+    target: ctx.target,
     definition: ctx.definition,
     targetLang: ctx.targetLang,
     contextDomains,
@@ -2067,7 +2087,7 @@ function pickLexicalTranslationsWithSources(
   // through the `score < 0` single-source filter with the POS bonus).
   // The gate reorders glosses to match the sentence's usage without
   // changing which glosses are eligible.
-  const posHint = sentencePosHint(token, sentence);
+  const posHint = sentencePosHint(token, sentence, ctx.target);
   const posAdjustment = (value: string): number => {
     if (!posHint) return 0;
     const shape = glossPosShape(value);
@@ -2149,8 +2169,9 @@ function definitionContextScore(
   sentence?: string,
   defPos?: Map<string, 'noun' | 'verb' | 'adjective' | 'adverb'>,
   contextDomains?: Set<string>,
+  target?: LexicalTarget,
 ): number {
-  const [score] = definitionContextTrace(definition, token, sentence, defPos, contextDomains);
+  const [score] = definitionContextTrace(definition, token, sentence, defPos, contextDomains, target);
   return score;
 }
 
@@ -2165,8 +2186,9 @@ export function definitionContextReasons(
   sentence?: string,
   defPos?: Map<string, 'noun' | 'verb' | 'adjective' | 'adverb'>,
   contextDomains?: Set<string>,
+  target?: LexicalTarget,
 ): string[] {
-  const [, reasons] = definitionContextTrace(definition, token, sentence, defPos, contextDomains);
+  const [, reasons] = definitionContextTrace(definition, token, sentence, defPos, contextDomains, target);
   return reasons;
 }
 
@@ -2178,6 +2200,7 @@ function definitionContextTrace(
   sentence?: string,
   defPos?: Map<string, 'noun' | 'verb' | 'adjective' | 'adverb'>,
   contextDomains?: Set<string>,
+  target?: LexicalTarget,
 ): [number, string[]] {
   const d = definition.toLowerCase();
   const s = sentence?.toLowerCase() ?? '';
@@ -2235,7 +2258,7 @@ function definitionContextTrace(
   // gloss), `interest` (noun usage, verb gloss), `support` (verb usage,
   // belief-noun gloss) without any token-specific code. A matching POS
   // gets a mild bonus so the aligned sense wins ties.
-  const sentencePos = sentencePosHint(token, sentence);
+  const sentencePos = sentencePosHint(token, sentence, target);
   const definitionPos = defPos?.get(definition.trim().toLowerCase()) ?? inferGlossPos(definition);
   if (sentencePos && definitionPos) {
     if (sentencePos === definitionPos) { score -= 6; reasons.push('ok-pos-match'); }
@@ -2362,6 +2385,7 @@ export function pickDefinitions(
   sentence?: string,
   defPos?: Map<string, 'noun' | 'verb' | 'adjective' | 'adverb'>,
   contextDomains?: Set<string>,
+  target?: LexicalTarget,
 ): Array<{ source: string; text: string }> {
   // The curated bundle sits above the scraped Standard dictionaries: its
   // entries are authored and audited, and their multi-sense clauses now
@@ -2378,8 +2402,8 @@ export function pickDefinitions(
       return true;
     })
     .sort((a, b) =>
-      definitionContextScore(a.text, token, sentence, defPos, contextDomains)
-        - definitionContextScore(b.text, token, sentence, defPos, contextDomains) ||
+      definitionContextScore(a.text, token, sentence, defPos, contextDomains, target)
+        - definitionContextScore(b.text, token, sentence, defPos, contextDomains, target) ||
       sourcePriority(a.source, priority) - sourcePriority(b.source, priority) ||
       a.text.length - b.text.length,
     );
@@ -2485,6 +2509,7 @@ export function mergeFields(
     nativeHint: ctx.nativeHint,
     nativeHintKind: ctx.nativeHintKind,
     targetLang: ctx.targetLang,
+    target: ctx.target,
   });
   const entry: DictionaryEntry = {
     token,
@@ -2742,7 +2767,7 @@ export function mergeFields(
   // the winning English definition ("to make a telephone call") is a sense
   // signal for the translation ranking even when the sentence alone is
   // ambiguous or no native subtitle exists.
-  const rankedDefinitions = pickDefinitions(allDefs, token, ctx.sentence, definitionPos, contextDomains);
+  const rankedDefinitions = pickDefinitions(allDefs, token, ctx.sentence, definitionPos, contextDomains, ctx.target);
 
   // Pick clean lexical translations from all source-attributed candidates.
   const rankedGlosses = pickLexicalTranslationsWithSources(token, allTrans, {
@@ -2765,11 +2790,12 @@ export function mergeFields(
   const glossCompatible = glossWinner
     ? !conflictsWithContext(glossWinner, (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en', contextDomains)
     : false;
-  const resolvedSense = buildResolvedSense({
+  let resolvedSense = buildResolvedSense({
     token,
     sentence: ctx.sentence,
     nativeHint: ctx.nativeHint,
     nativeHintKind: ctx.nativeHintKind,
+    target: ctx.target,
     targetLang: ctx.targetLang,
     glosses: lexicalTranslations,
     definitions: rankedDefinitions.map((definition) => definition.text),
@@ -2777,6 +2803,12 @@ export function mergeFields(
     definitionCompatible,
     glossCompatible,
   });
+  // R4A Bloque 5: continuidad hover → guardado. Una decisión fuerte (alta
+  // confianza o elección explícita) no se sustituye silenciosamente por otra
+  // acepción incompatible; el guardado puede enriquecer con fuentes nuevas.
+  if (ctx.decision && decisionMatchesTarget(ctx.decision, ctx.target, ctx.sentence)) {
+    resolvedSense = applyDecisionToSense(resolvedSense, ctx.decision);
+  }
   vip.sense = resolvedSense;
 
   // Context-aware image pass: reject pictures that reinforce another sense
@@ -2831,13 +2863,13 @@ export function mergeFields(
       field: 'translation',
       winner: mainTranslations[0],
       source: winnerSources.size ? [...winnerSources].join('+') : null,
-      score: contextTranslationScore(mainTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
-      reasons: contextTranslationReasons(mainTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
+      score: contextTranslationScore(mainTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, target: ctx.target, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
+      reasons: contextTranslationReasons(mainTranslations[0], token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, target: ctx.target, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
       candidates: allTrans.length,
       runnerUps: mainTranslations.slice(1, 4).map((text) => ({
         source: allTrans.find((t) => t.text.trim().toLowerCase() === text.toLowerCase())?.source ?? null,
         text,
-        score: contextTranslationScore(text, token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
+        score: contextTranslationScore(text, token, ctx.sentence, { nativeHint: ctx.nativeHint, nativeHintKind: ctx.nativeHintKind, target: ctx.target, definition: definitionHint, targetLang: ctx.targetLang, contextDomains }),
       })),
     });
   }
@@ -2918,7 +2950,7 @@ export function mergeFields(
   if (selectedImage) vip.imageUrl = selectedImage.url;
   else delete vip.imageUrl;
   writeImageTrace();
-  const selectedRelationGroups = pickSenseRelationGroups(token, relationGroups, ctx.sentence, rankedDefinitions);
+  const selectedRelationGroups = pickSenseRelationGroups(token, relationGroups, ctx.sentence, rankedDefinitions, ctx.target);
 
   // Sense anchor for the sense-blind flat fields (thesaurus synonyms/antonyms
   // and flat editorial collocations). Built from the sentence plus the winning
@@ -2939,13 +2971,13 @@ export function mergeFields(
       field: 'definition',
       winner: winner.text.slice(0, 120),
       source: winner.source,
-      score: definitionContextScore(winner.text, token, ctx.sentence, definitionPos, contextDomains),
-      reasons: definitionContextReasons(winner.text, token, ctx.sentence, definitionPos, contextDomains),
+      score: definitionContextScore(winner.text, token, ctx.sentence, definitionPos, contextDomains, ctx.target),
+      reasons: definitionContextReasons(winner.text, token, ctx.sentence, definitionPos, contextDomains, ctx.target),
       candidates: allDefs.length,
       runnerUps: rankedDefinitions.slice(1, 4).map((definition) => ({
         source: definition.source,
         text: definition.text.slice(0, 80),
-        score: definitionContextScore(definition.text, token, ctx.sentence, definitionPos, contextDomains),
+        score: definitionContextScore(definition.text, token, ctx.sentence, definitionPos, contextDomains, ctx.target),
       })),
     });
   }
@@ -3174,7 +3206,7 @@ export function mergeFields(
   // stay; pickExamples still ranks them by contextual overlap.
   const targetLangForExample = (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
   const domainSafeExamples = allExamples.filter((example) =>
-    exampleBelongsToContext(example, token, ctx.sentence, contextDomains, targetLangForExample));
+    exampleBelongsToContext(example, token, ctx.sentence, contextDomains, targetLangForExample, ctx.target));
   const rankedExamples = pickExamples(token, domainSafeExamples, ctx.sentence);
 
   // VIP block surfaces full source-attributed lists.
@@ -3236,7 +3268,53 @@ export function mergeFields(
   }
 
   entry.vip = vip;
-  return { entry, vip };
+
+  // R4A Bloque 6 — estado explícito por campo. `rejected` marca campos cuyos
+  // candidatos fueron descartados por incompatibilidad de sentido/contexto;
+  // el fallback local NO puede resucitarlos.
+  const fieldState = (total: number, safe: number, published: number): 'available' | 'missing' | 'rejected' => {
+    if (published > 0) return 'available';
+    if (total === 0) return 'missing';
+    if (safe === 0) return 'rejected';
+    return 'missing';
+  };
+  const rejectedExamples = allExamples
+    .filter((ex) => !exampleBelongsToContext(ex, token, ctx.sentence, contextDomains, targetLangForExample, ctx.target))
+    .map((ex) => ex.text);
+  const rejectedSynonyms = synonymPool
+    .filter((c) => conflictsWithContext(c.text, 'en', contextDomains))
+    .map((c) => c.text);
+  const rejectedAntonyms = antonymPool
+    .filter((c) => conflictsWithContext(c.text, 'en', contextDomains))
+    .map((c) => c.text);
+  const rejectedCollocations = collocationPool
+    .filter((c) => conflictsWithContext(c.text, 'en', contextDomains))
+    .map((c) => c.text);
+  const rejectedTranslations = [...new Set([
+    ...resolvedSense.alternativeTranslations,
+    ...allTrans
+      .filter((t) => conflictsWithContext(t.text, (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en', contextDomains))
+      .map((t) => t.text),
+  ])];
+  const fieldStates: EnrichmentFieldStates = {
+    monolingual: rankedDefinitions.length === 0
+      ? 'missing'
+      : (definitionCompatible ? 'available' : 'rejected'),
+    translation: entry.translation && entry.translation !== '—' ? 'available'
+      : (allTrans.length > 0 ? 'rejected' : 'missing'),
+    bilingual: entry.bilingual ? 'available'
+      : (contextDomains.size > 0 && lexicalTranslations.length === 0 ? 'rejected' : 'missing'),
+    examples: fieldState(allExamples.length, domainSafeExamples.length, rankedExamples.length),
+    synonyms: fieldState(synonymPool.length, domainSafeSynonyms.length, rankedSynonyms.length),
+    antonyms: fieldState(antonymPool.length, domainSafeAntonyms.length, rankedAntonyms.length),
+    collocations: fieldState(collocationPool.length, domainSafeCollocations.length, rankedCollocations.length),
+    ...(rejectedExamples.length ? { rejectedExamples } : {}),
+    ...(rejectedSynonyms.length ? { rejectedSynonyms } : {}),
+    ...(rejectedAntonyms.length ? { rejectedAntonyms } : {}),
+    ...(rejectedCollocations.length ? { rejectedCollocations } : {}),
+    ...(rejectedTranslations.length ? { rejectedTranslations } : {}),
+  };
+  return { entry, vip, fieldStates };
 }
 
 

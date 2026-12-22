@@ -1,0 +1,660 @@
+{
+  "version": "r4a-occurrence-matrix-v1",
+  "generatedAt": "2026-12-22T02:27:40.456Z",
+  "generator": "tests/probes/r4a-occurrence-matrix.probe.ts",
+  "contract": {
+    "target": "surface + lookupKey + lemma + lexicalUnit + startOffset/endOffset UTF-16 + occurrenceIndex + optional discontinuous spans + polarity",
+    "contextIdentity": "cache key includes occurrence target (11 parts); offsets not in persistent vocabulary identity",
+    "persistentIdentity": "wordIdentity(key/kind/lang) + senseTag(gloss) for duplicate/sense separation",
+    "cloze": "exact shared spans writer; invalid spans fall back to escaped sentence"
+  },
+  "cases": [
+    {
+      "id": "1-saw-saw",
+      "sentence": "I saw a saw in the workshop.",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "saw",
+          "occurrenceIndex": 1,
+          "startOffset": 2,
+          "endOffset": 5,
+          "spans": null,
+          "slice": "saw",
+          "lookupKey": "see",
+          "lemma": "see",
+          "lexicalUnit": "see",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "I <b>saw</b> a saw in the workshop.",
+          "expectedCloze": "I <b>saw</b> a saw in the workshop.",
+          "clozeMatchesExpected": true,
+          "gloss": "ver",
+          "bilingual": "ver",
+          "definition": null,
+          "expectedGloss": "/ver/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "contradictory"
+          },
+          "domains": [
+            "sight"
+          ],
+          "persistentIdentityKey": "see",
+          "senseTag": "kivara::sense::ver"
+        },
+        {
+          "surface": "saw",
+          "occurrenceIndex": 2,
+          "startOffset": 8,
+          "endOffset": 11,
+          "spans": null,
+          "slice": "saw",
+          "lookupKey": "saw",
+          "lemma": "saw",
+          "lexicalUnit": "saw",
+          "polarity": "affirmative",
+          "pos": "noun",
+          "clozeHtml": "I saw a <b>saw</b> in the workshop.",
+          "expectedCloze": "I saw a <b>saw</b> in the workshop.",
+          "clozeMatchesExpected": true,
+          "gloss": "sierra",
+          "bilingual": "sierra",
+          "definition": null,
+          "expectedGloss": "/sierra/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "neutral",
+            "definition": "contradictory"
+          },
+          "domains": [],
+          "persistentIdentityKey": "saw",
+          "senseTag": "kivara::sense::sierra"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": false
+    },
+    {
+      "id": "2-thought-thought",
+      "sentence": "She thought it was a strange thought.",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "thought",
+          "occurrenceIndex": 1,
+          "startOffset": 4,
+          "endOffset": 11,
+          "spans": null,
+          "slice": "thought",
+          "lookupKey": "think",
+          "lemma": "think",
+          "lexicalUnit": "think",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "She <b>thought</b> it was a strange thought.",
+          "expectedCloze": "She <b>thought</b> it was a strange thought.",
+          "clozeMatchesExpected": true,
+          "gloss": "creer",
+          "bilingual": "creer · pensar · idea · pensamiento",
+          "definition": "Have a particular opinion, belief, or idea about someone or something.",
+          "expectedGloss": "/pens|creer/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "neutral",
+            "definition": "neutral"
+          },
+          "domains": [],
+          "persistentIdentityKey": "think",
+          "senseTag": "kivara::sense::pensar"
+        },
+        {
+          "surface": "thought",
+          "occurrenceIndex": 2,
+          "startOffset": 29,
+          "endOffset": 36,
+          "spans": null,
+          "slice": "thought",
+          "lookupKey": "thought",
+          "lemma": "thought",
+          "lexicalUnit": "thought",
+          "polarity": "affirmative",
+          "pos": "noun",
+          "clozeHtml": "She thought it was a strange <b>thought</b>.",
+          "expectedCloze": "She thought it was a strange <b>thought</b>.",
+          "clozeMatchesExpected": true,
+          "gloss": "idea",
+          "bilingual": "idea · pensamiento",
+          "definition": "An idea or opinion produced by thinking.",
+          "expectedGloss": "/pensamiento|idea/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "neutral",
+            "definition": "neutral"
+          },
+          "domains": [],
+          "persistentIdentityKey": "thought",
+          "senseTag": "kivara::sense::pensamiento"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": false
+    },
+    {
+      "id": "3-right-right",
+      "sentence": "The right answer is on the right side of the page.",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "right",
+          "occurrenceIndex": 1,
+          "startOffset": 4,
+          "endOffset": 9,
+          "spans": null,
+          "slice": "right",
+          "lookupKey": "right",
+          "lemma": "right",
+          "lexicalUnit": "right",
+          "polarity": "affirmative",
+          "pos": "adjective",
+          "clozeHtml": "The <b>right</b> answer is on the right side of the page.",
+          "expectedCloze": "The <b>right</b> answer is on the right side of the page.",
+          "clozeMatchesExpected": true,
+          "gloss": "bien",
+          "bilingual": "bien · correcto",
+          "definition": "Correct or true.",
+          "expectedGloss": "/correcto|bien/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "high",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "positive"
+          },
+          "domains": [
+            "correct"
+          ],
+          "persistentIdentityKey": "right",
+          "senseTag": "kivara::sense::correcto"
+        },
+        {
+          "surface": "right",
+          "occurrenceIndex": 2,
+          "startOffset": 27,
+          "endOffset": 32,
+          "spans": null,
+          "slice": "right",
+          "lookupKey": "right",
+          "lemma": "right",
+          "lexicalUnit": "right",
+          "polarity": "affirmative",
+          "pos": "adjective",
+          "clozeHtml": "The right answer is on the <b>right</b> side of the page.",
+          "expectedCloze": "The right answer is on the <b>right</b> side of the page.",
+          "clozeMatchesExpected": true,
+          "gloss": "derecha",
+          "bilingual": "derecha",
+          "definition": null,
+          "expectedGloss": "/derech/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "contradictory"
+          },
+          "domains": [
+            "direction"
+          ],
+          "persistentIdentityKey": "right",
+          "senseTag": "kivara::sense::derecha"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": true
+    },
+    {
+      "id": "4-turn-off-turned-him-off",
+      "sentence": "He turned off the TV because the show turned him off.",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "turned off",
+          "occurrenceIndex": 1,
+          "startOffset": 3,
+          "endOffset": 13,
+          "spans": null,
+          "slice": "turned off",
+          "lookupKey": "turn off",
+          "lemma": "turn off",
+          "lexicalUnit": "turn off",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "He <b>turned off</b> the TV because the show turned him off.",
+          "expectedCloze": "He <b>turned off</b> the TV because the show turned him off.",
+          "clozeMatchesExpected": true,
+          "gloss": "apagar",
+          "bilingual": "apagar",
+          "definition": "To switch off a device.",
+          "expectedGloss": "/apag/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "high",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "positive"
+          },
+          "domains": [
+            "device_switch"
+          ],
+          "persistentIdentityKey": "turn off",
+          "senseTag": "kivara::sense::apagar"
+        },
+        {
+          "surface": "turned",
+          "occurrenceIndex": 2,
+          "startOffset": 38,
+          "endOffset": 44,
+          "spans": [
+            {
+              "start": 38,
+              "end": 44
+            },
+            {
+              "start": 49,
+              "end": 52
+            }
+          ],
+          "slice": "turned",
+          "lookupKey": "turn off",
+          "lemma": "turn off",
+          "lexicalUnit": "turn off",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "He turned off the TV because the show <b>turned</b> him <b>off</b>.",
+          "expectedCloze": "He turned off the TV because the show <b>turned</b> him <b>off</b>.",
+          "clozeMatchesExpected": true,
+          "gloss": "desagradar",
+          "bilingual": "desagradar",
+          "definition": null,
+          "expectedGloss": "/desagrad|repel|disgust/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "contradictory"
+          },
+          "domains": [
+            "disgust"
+          ],
+          "persistentIdentityKey": "turn off",
+          "senseTag": "kivara::sense::desagradar"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": true
+    },
+    {
+      "id": "5-runs-company-runs-morning",
+      "sentence": "He runs a company and runs every morning.",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "runs",
+          "occurrenceIndex": 1,
+          "startOffset": 3,
+          "endOffset": 7,
+          "spans": null,
+          "slice": "runs",
+          "lookupKey": "run",
+          "lemma": "run",
+          "lexicalUnit": "run",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "He <b>runs</b> a company and runs every morning.",
+          "expectedCloze": "He <b>runs</b> a company and runs every morning.",
+          "clozeMatchesExpected": true,
+          "gloss": "dirigir",
+          "bilingual": "dirigir · gestionar · administrar",
+          "definition": "To manage or control.",
+          "expectedGloss": "/dirig|gestion|administr/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "high",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "positive"
+          },
+          "domains": [
+            "manage"
+          ],
+          "persistentIdentityKey": "run",
+          "senseTag": "kivara::sense::dirigir"
+        },
+        {
+          "surface": "runs",
+          "occurrenceIndex": 2,
+          "startOffset": 22,
+          "endOffset": 26,
+          "spans": null,
+          "slice": "runs",
+          "lookupKey": "run",
+          "lemma": "run",
+          "lexicalUnit": "run",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "He runs a company and <b>runs</b> every morning.",
+          "expectedCloze": "He runs a company and <b>runs</b> every morning.",
+          "clozeMatchesExpected": true,
+          "gloss": "correr",
+          "bilingual": "correr",
+          "definition": null,
+          "expectedGloss": "/corre|correr/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "contradictory"
+          },
+          "domains": [
+            "motion"
+          ],
+          "persistentIdentityKey": "run",
+          "senseTag": "kivara::sense::correr"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": true
+    },
+    {
+      "id": "6-watches-birds-watches-shop",
+      "sentence": "He watches birds; the watches in the shop are expensive.",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "watches",
+          "occurrenceIndex": 1,
+          "startOffset": 3,
+          "endOffset": 10,
+          "spans": null,
+          "slice": "watches",
+          "lookupKey": "watch",
+          "lemma": "watch",
+          "lexicalUnit": "watch",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "He <b>watches</b> birds; the watches in the shop are expensive.",
+          "expectedCloze": "He <b>watches</b> birds; the watches in the shop are expensive.",
+          "clozeMatchesExpected": true,
+          "gloss": "ver",
+          "bilingual": "ver · mirar",
+          "definition": "To look at attentively.",
+          "expectedGloss": "/mirar|ver|observ/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "high",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "positive"
+          },
+          "domains": [
+            "sight"
+          ],
+          "persistentIdentityKey": "watch",
+          "senseTag": "kivara::sense::mirar"
+        },
+        {
+          "surface": "watches",
+          "occurrenceIndex": 2,
+          "startOffset": 22,
+          "endOffset": 29,
+          "spans": null,
+          "slice": "watches",
+          "lookupKey": "watch",
+          "lemma": "watch",
+          "lexicalUnit": "watch",
+          "polarity": "affirmative",
+          "pos": "noun",
+          "clozeHtml": "He watches birds; the <b>watches</b> in the shop are expensive.",
+          "expectedCloze": "He watches birds; the <b>watches</b> in the shop are expensive.",
+          "clozeMatchesExpected": true,
+          "gloss": "reloj",
+          "bilingual": "reloj",
+          "definition": "A portable or wearable timepiece.",
+          "expectedGloss": "/reloj/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "high",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "positive"
+          },
+          "domains": [
+            "timepiece"
+          ],
+          "persistentIdentityKey": "watch",
+          "senseTag": "kivara::sense::reloj"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": true
+    },
+    {
+      "id": "7-left-left",
+      "sentence": "She left early and left her keys on the table.",
+      "note": "Limitación semántica declarada: leave+early vs leave+object no se desambigua automáticamente; la identidad de ocurrencia, offsets, POS, lema, MWE y cloze sí.",
+      "occurrences": [
+        {
+          "surface": "left",
+          "occurrenceIndex": 1,
+          "startOffset": 4,
+          "endOffset": 8,
+          "spans": null,
+          "slice": "left",
+          "lookupKey": "leave",
+          "lemma": "leave",
+          "lexicalUnit": "leave",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "She <b>left</b> early and left her keys on the table.",
+          "expectedCloze": "She <b>left</b> early and left her keys on the table.",
+          "clozeMatchesExpected": true,
+          "gloss": "salir",
+          "bilingual": "salir · dejar · dejado · irse",
+          "definition": "To go away from a place.",
+          "expectedGloss": null,
+          "glossMatches": null,
+          "semanticLimited": true,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "neutral",
+            "definition": "neutral"
+          },
+          "domains": [],
+          "persistentIdentityKey": "leave",
+          "senseTag": "kivara::sense::salir"
+        },
+        {
+          "surface": "left",
+          "occurrenceIndex": 2,
+          "startOffset": 19,
+          "endOffset": 23,
+          "spans": null,
+          "slice": "left",
+          "lookupKey": "leave",
+          "lemma": "leave",
+          "lexicalUnit": "leave",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "She left early and <b>left</b> her keys on the table.",
+          "expectedCloze": "She left early and <b>left</b> her keys on the table.",
+          "clozeMatchesExpected": true,
+          "gloss": "salir",
+          "bilingual": "salir · dejar · dejado · irse",
+          "definition": "To go away from a place.",
+          "expectedGloss": null,
+          "glossMatches": null,
+          "semanticLimited": true,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "neutral",
+            "definition": "neutral"
+          },
+          "domains": [],
+          "persistentIdentityKey": "leave",
+          "senseTag": "kivara::sense::dejar"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": true
+    },
+    {
+      "id": "8-id-dots",
+      "sentence": "Show your I.D. please.",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "I.D.",
+          "occurrenceIndex": 1,
+          "startOffset": 10,
+          "endOffset": 14,
+          "spans": null,
+          "slice": "I.D.",
+          "lookupKey": "id",
+          "lemma": "id",
+          "lexicalUnit": "id",
+          "polarity": "affirmative",
+          "pos": "noun",
+          "clozeHtml": "Show your <b>I.D.</b> please.",
+          "expectedCloze": "Show your <b>I.D.</b> please.",
+          "clozeMatchesExpected": true,
+          "gloss": "identificación",
+          "bilingual": "identificación",
+          "definition": "An identification card or document.",
+          "expectedGloss": "/identificaci/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "high",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "positive"
+          },
+          "domains": [
+            "identity_document"
+          ],
+          "persistentIdentityKey": "id",
+          "senseTag": "kivara::sense::identificación"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": true
+    },
+    {
+      "id": "9-talkin",
+      "sentence": "He was talkin' about it.",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "talkin'",
+          "occurrenceIndex": 1,
+          "startOffset": 7,
+          "endOffset": 14,
+          "spans": null,
+          "slice": "talkin'",
+          "lookupKey": "talk",
+          "lemma": "talk",
+          "lexicalUnit": "talk",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "He was <b>talkin&#39;</b> about it.",
+          "expectedCloze": "He was <b>talkin&#39;</b> about it.",
+          "clozeMatchesExpected": true,
+          "gloss": "hablar",
+          "bilingual": "hablar · conversar · charla",
+          "definition": "To speak about something or have a conversation.",
+          "expectedGloss": "/habl/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "low",
+          "evidenceClasses": {
+            "gloss": "neutral",
+            "definition": "neutral"
+          },
+          "domains": [],
+          "persistentIdentityKey": "talk",
+          "senseTag": "kivara::sense::hablar"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": true
+    },
+    {
+      "id": "10-turn-television-off",
+      "sentence": "Can you turn the television off?",
+      "note": null,
+      "occurrences": [
+        {
+          "surface": "turn",
+          "occurrenceIndex": 1,
+          "startOffset": 8,
+          "endOffset": 12,
+          "spans": [
+            {
+              "start": 8,
+              "end": 12
+            },
+            {
+              "start": 28,
+              "end": 31
+            }
+          ],
+          "slice": "turn",
+          "lookupKey": "turn off",
+          "lemma": "turn off",
+          "lexicalUnit": "turn off",
+          "polarity": "affirmative",
+          "pos": "verb",
+          "clozeHtml": "Can you <b>turn</b> the television <b>off</b>?",
+          "expectedCloze": "Can you <b>turn</b> the television <b>off</b>?",
+          "clozeMatchesExpected": true,
+          "gloss": "apagar",
+          "bilingual": "apagar",
+          "definition": "To switch off a device.",
+          "expectedGloss": "/apag/i",
+          "glossMatches": true,
+          "semanticLimited": false,
+          "senseConfidence": "high",
+          "evidenceClasses": {
+            "gloss": "positive",
+            "definition": "positive"
+          },
+          "domains": [
+            "device_switch"
+          ],
+          "persistentIdentityKey": "turn off",
+          "senseTag": "kivara::sense::apagar"
+        }
+      ],
+      "cacheKeysDistinct": true,
+      "persistentIdentitySameKey": true
+    }
+  ],
+  "totals": {
+    "cases": 10,
+    "occurrences": 17,
+    "exactCloze": 17,
+    "glossMatched": 15,
+    "glossEvaluated": 15
+  }
+}

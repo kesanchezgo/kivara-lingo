@@ -756,6 +756,57 @@ export type AiExplainResponse =
   | { ok: true; data: SentenceExplanation; cached?: boolean }
   | { ok: false; error: string; cached?: boolean };
 
+/**
+ * R4A — contrato compartido de identidad de ocurrencia.
+ *
+ * Los offsets son índices de código JavaScript (UTF-16) sobre la oración
+ * EXACTA entregada al resolver (`sentence`). `surface` es el texto exacto de
+ * la aparición seleccionada; `lookupKey` es la clave de diccionario/búsqueda;
+ * `lexicalUnit` es la unidad léxica canónica (palabra, phrasal, expresión);
+ * `lemma` es el lema morfológico. En phrasal verbs separables `spans` lleva
+ * los rangos discontinuos verbo + partícula (y `startOffset/endOffset` el
+ * rango primario del verbo), preservando las palabras intermedias.
+ */
+export interface TokenSpan {
+  start: number;
+  end: number;
+}
+
+export interface LexicalTarget {
+  surface: string;
+  lemma: string;
+  lookupKey: string;
+  lexicalUnit: string;
+  startOffset: number;
+  endOffset: number;
+  occurrenceIndex?: number;
+  spans?: TokenSpan[];
+  /** Oración exacta sobre la que se calcularon los offsets (si se conoce). */
+  sentence?: string;
+  polarity?: 'affirmative' | 'negative' | 'unknown';
+  /** Expansión inequívoca de una contracción (p. ej. do not); ausente si es ambigua. */
+  expansion?: string;
+  pos?: string;
+}
+
+export type NativeHintKind = 'native-track' | 'machine-translation' | 'unknown';
+
+/** Decisión contextual mínima compartida hover → guardado (Bloque 5). */
+export interface ContextDecision {
+  version: 1;
+  target: LexicalTarget;
+  senseId?: string | null;
+  pos?: string;
+  mainGloss?: string;
+  compatibleTranslations?: string[];
+  alternativeTranslations?: string[];
+  confidence?: 'high' | 'medium' | 'low';
+  provenance?: Array<{ source: string; detail?: string }>;
+  nativeHint?: { text: string; kind: NativeHintKind };
+  provisional?: boolean;
+  userSelected?: boolean;
+}
+
 /** Light local-only resolution: packs + bundled dictionary, nothing remote. */
 export interface ResolveWordLocalRequest {
   token: string;
@@ -781,7 +832,11 @@ export interface ResolveWordRequest {
    * same MT pipeline the resolver uses) and must NOT be fed back as sense
    * evidence — that would confirm the resolver's own guess.
    */
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  nativeHintKind?: NativeHintKind;
+  /** Identidad de la ocurrencia seleccionada (offsets sobre `sentence`). */
+  target?: LexicalTarget;
+  /** Decisión contextual compartida (hover → resolución/guardado). */
+  decision?: ContextDecision;
 }
 
 export interface ResolveWordLocalWave {
@@ -878,7 +933,11 @@ export interface ResolveWordStreamRequest {
    * (ring → llamar when the native line says «Llámame»). */
   nativeHint?: string;
   /** Provenance of `nativeHint`: only a human platform track is evidence. */
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  nativeHintKind?: NativeHintKind;
+  /** Identidad de la ocurrencia seleccionada (offsets sobre `sentence`). */
+  target?: LexicalTarget;
+  /** Decisión contextual compartida (hover → guardado). */
+  decision?: ContextDecision;
 }
 
 export interface OnboardingState {
@@ -1021,6 +1080,17 @@ export interface ResolvedSense {
   /** Glosses that belong to a conflicting sense (kept, never promoted). */
   alternativeTranslations: string[];
   confidence: 'high' | 'medium' | 'low';
+  /** R4A Bloque 7 — confianza separada por campo (sentido/glosa/definición). */
+  fieldConfidence?: {
+    sense: 'high' | 'medium' | 'low';
+    gloss: 'high' | 'medium' | 'low';
+    definition: 'high' | 'medium' | 'low';
+  };
+  /** R4A Bloque 7 — clase de evidencia: positiva, neutral, contradictoria o ausente. */
+  evidenceClasses?: {
+    gloss: 'positive' | 'neutral' | 'contradictory' | 'absent';
+    definition: 'positive' | 'neutral' | 'contradictory' | 'absent';
+  };
   evidence: SenseEvidence[];
 }
 
@@ -1188,6 +1258,14 @@ export interface CreateCardRequest {
   /** The native-language translation of the full sentence (from dual subtitle
    *  or MT provider). Filled by the content script when available. */
   sentenceTranslation?: string;
+  /** Human platform subtitle (altCue) when available; only `native-track`
+   *  is independent evidence (Bloque 5). */
+  nativeHint?: string;
+  nativeHintKind?: NativeHintKind;
+  /** Identidad de la ocurrencia seleccionada (offsets sobre `sentence`). */
+  target?: LexicalTarget;
+  /** Decisión contextual compartida del hover para continuidad semántica. */
+  decision?: ContextDecision;
   /** Optional: ISO-encoded frame as data URL (jpeg) */
   frame?: string;
   /** Optional: audio data URL (webm or mp3) */

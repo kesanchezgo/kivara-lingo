@@ -24,6 +24,9 @@ import type {
   VipSettings,
   EnrichSourceHealth,
   EnrichSourceHealthMap,
+  LexicalTarget,
+  NativeHintKind,
+  ContextDecision,
 } from '../../shared/types';
 import type {
   EnrichmentContext,
@@ -232,8 +235,12 @@ interface RunOptions {
   sentence?: string;
   /** Optional native-language subtitle running in parallel (altCue). */
   nativeHint?: string;
-  /** Provenance of nativeHint; a machine translation is never sense evidence. */
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  /** Provenance of nativeHint; only `native-track` is independent evidence. */
+  nativeHintKind?: NativeHintKind;
+  /** R4A: identidad exacta de la ocurrencia seleccionada. */
+  target?: LexicalTarget;
+  /** R4A Bloque 5: decisión contextual compartida del hover. */
+  decision?: ContextDecision;
   /** VIP settings to honor. */
   vip: VipSettings;
   /** AbortSignal so the caller can cancel. */
@@ -281,7 +288,7 @@ const IMAGE_SOURCE_KEYS = new Set<keyof VipSettings>([
  * the old rules' output (rankings, caps, dedup), and would be served until
  * the TTL expired. The version, not time, is what invalidates it.
  */
-export const ENRICHMENT_CACHE_VERSION = 6;
+export const ENRICHMENT_CACHE_VERSION = 7;
 
 export function makeCacheKey(
   token: string,
@@ -301,8 +308,15 @@ export function makeCacheKey(
   // of the cache identity: the same word + sentence with a different native
   // line can legitimately pick a different sense.
   const native = (ctx.nativeHint ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const nativeKind = ctx.nativeHintKind ?? 'native-track';
-  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}`;
+  const nativeKind = ctx.nativeHintKind ?? 'unknown';
+  // R4A: la identidad de ocurrencia (offsets + spans) forma parte de la clave:
+  // dos apariciones de la misma palabra en la misma oración no comparten
+  // entrada. Callers legados sin target usan el fallback explícito `legacy`.
+  const t = ctx.target;
+  const targetKey = t
+    ? `${t.startOffset}:${t.endOffset}:${t.occurrenceIndex ?? ''}:${(t.spans ?? []).map((x) => `${x.start}-${x.end}`).join(',')}`
+    : 'legacy';
+  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}|${targetKey}`;
 }
 
 /**
@@ -453,6 +467,8 @@ export async function runEnrichment(
     sentence: opts.sentence,
     nativeHint: opts.nativeHint,
     nativeHintKind: opts.nativeHintKind,
+    target: opts.target,
+    decision: opts.decision,
     // The popover uses a tighter per-source timeout so one slow scrape
     // can't hold the whole card hostage; the card flow keeps the full
     // budget since the user has committed and wants the richest result.
@@ -643,6 +659,7 @@ export async function runEnrichment(
   const result: EnrichmentResult = {
     entry: merged.entry,
     vip: merged.vip,
+    fieldStates: merged.fieldStates,
     successfulSources,
     failedSources,
     timings: {

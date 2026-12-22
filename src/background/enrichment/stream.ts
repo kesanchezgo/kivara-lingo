@@ -18,7 +18,7 @@
  * function as an argument (wired at install time by the service worker),
  * so this module holds no dependency back into the enrichment chain.
  */
-import type { ResolveWordStreamMsg, ResolveWordStreamRequest } from '../../shared/types';
+import type { ContextDecision, LexicalTarget, NativeHintKind, ResolveWordStreamMsg, ResolveWordStreamRequest } from '../../shared/types';
 
 /**
  * Attach the resolve-word port to the worker. `produce` maps a request
@@ -38,7 +38,9 @@ export type ResolveWordStreamFn = (
     includeAi: boolean;
     purpose: 'popover' | 'card';
     nativeHint?: string;
-    nativeHintKind?: 'native-track' | 'machine-translation';
+    nativeHintKind?: NativeHintKind;
+    target?: LexicalTarget;
+    decision?: ContextDecision;
   },
   onEmit: (msg: ResolveWordStreamMsg) => void,
 ) => Promise<void>;
@@ -64,6 +66,8 @@ export function installResolveWordPort(
           purpose: msg.purpose ?? 'popover',
           nativeHint: msg.nativeHint,
           nativeHintKind: msg.nativeHintKind,
+          target: msg.target,
+          decision: msg.decision,
         },
         (out: ResolveWordStreamMsg) => {
           if (cancelled) return;

@@ -17,7 +17,7 @@
  *     "Cambridge", "Longman" badges next to definitions.
  */
 
-import type { DictionaryEntry, VipEnrichment } from '../../shared/types';
+import type { ContextDecision, DictionaryEntry, LexicalTarget, NativeHintKind, VipEnrichment } from '../../shared/types';
 
 export interface EnrichmentContext {
   /** Source language (BCP-47 primary subtag — `en`, `es`, …). */
@@ -31,8 +31,12 @@ export interface EnrichmentContext {
    *  human translation of this scene. Used by the merge layer to pick the
    *  sense whose gloss actually appears in the native line. */
   nativeHint?: string;
-  /** Provenance of nativeHint. A machine translation is never sense evidence. */
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  /** Provenance of nativeHint. Only `native-track` is independent evidence. */
+  nativeHintKind?: NativeHintKind;
+  /** R4A: identidad exacta de la ocurrencia seleccionada (offsets sobre `sentence`). */
+  target?: LexicalTarget;
+  /** R4A Bloque 5: decisión contextual compartida del hover. */
+  decision?: ContextDecision;
   /** Per-source timeout in ms (passed to fetchWithTimeout). */
   timeoutMs: number;
   /**
@@ -157,6 +161,25 @@ export interface EnrichmentTimings {
   cached?: boolean;
 }
 
+export type FieldResolutionStatus = 'available' | 'missing' | 'rejected' | 'pending';
+
+/** R4A Bloque 6 — estado explícito por campo: un campo `rejected` por
+ * incompatibilidad NO puede recuperarse mediante un fallback local. */
+export interface EnrichmentFieldStates {
+  monolingual: FieldResolutionStatus;
+  translation: FieldResolutionStatus;
+  bilingual: FieldResolutionStatus;
+  examples: FieldResolutionStatus;
+  synonyms: FieldResolutionStatus;
+  antonyms: FieldResolutionStatus;
+  collocations: FieldResolutionStatus;
+  rejectedExamples?: string[];
+  rejectedSynonyms?: string[];
+  rejectedAntonyms?: string[];
+  rejectedCollocations?: string[];
+  rejectedTranslations?: string[];
+}
+
 export interface EnrichmentResult {
   /** Local dictionary entry — always populated by the local layer. */
   entry: DictionaryEntry | null;
@@ -174,6 +197,8 @@ export interface EnrichmentResult {
    * actionable thing the user can do.
    */
   needsAccess?: Array<{ source: string; group: string }>;
+  /** R4A Bloque 6 — estados available/missing/rejected/pending por campo. */
+  fieldStates?: EnrichmentFieldStates;
   /** Ronda 3 — stage timings for the performance audit (not cached). */
   timings?: EnrichmentTimings;
 }

@@ -1,3 +1,5 @@
+import type { TokenSpan } from './types';
+
 /**
  * Cloze construction shared by the card builder and the golden benchmark.
  * Pure (no DOM, no storage): markup is ours, every piece of source text is
@@ -97,27 +99,55 @@ export interface ClozeInput {
   sentence?: string;
   /** Exact surface form the user hovered ("ran", "talkin'"), when known. */
   surface?: string;
+  /**
+   * R4A: rangos exactos sobre `sentence` (contrato compartido con preview y
+   * nota). Si están presentes se usan TAL CUAL; si son inválidos no se cae a
+   * la primera aparición: la oración se devuelve sin resaltar.
+   */
+  spans?: TokenSpan[];
   /** Caller-provided cloze text (already authored); escaped and returned. */
   cloze?: string;
   /** Real Cloze model → `{{c1::…}}` deletion syntax instead of `<b>`. */
   clozeSyntax?: boolean;
 }
 
+/** Rangos legados (primer match) — exportado para que la preview use el mismo
+ * contrato en vez de su propio regex de split. */
+export function findClozeSpans(input: Pick<ClozeInput, 'token' | 'sentence' | 'surface' | 'spans'>): TokenSpan[] | null {
+  const sentence = input.sentence ?? '';
+  if (input.spans !== undefined) {
+    if (!Array.isArray(input.spans) || input.spans.length === 0) return null;
+    const sorted = [...input.spans].sort((a, b) => a.start - b.start);
+    let prevEnd = 0;
+    for (const s of sorted) {
+      if (!Number.isInteger(s.start) || !Number.isInteger(s.end)) return null;
+      if (s.start < prevEnd || s.end <= s.start || s.end > sentence.length) return null;
+      prevEnd = s.end;
+    }
+    return sorted;
+  }
+  const token = input.token ?? '';
+  if (!token) return null;
+  const found = findTokenSurface(sentence, token, input.surface);
+  return found ? [{ start: found.idx, end: found.idx + found.length }] : null;
+}
+
 export function buildClozeHtml(input: ClozeInput): string {
   if (input.cloze?.trim()) return escapeHtml(input.cloze);
   const sentence = input.sentence ?? '';
   const token = input.token ?? '';
-  if (!token) return escapeHtml(sentence);
-  const surface = findTokenSurface(sentence, token, input.surface);
-  if (!surface) return escapeHtml(sentence);
+  if (!input.spans && !token) return escapeHtml(sentence);
+  const spans = findClozeSpans(input);
+  if (!spans || spans.length === 0) return escapeHtml(sentence);
   const open = input.clozeSyntax ? '{{c1::' : '<b>';
   const close = input.clozeSyntax ? '}}' : '</b>';
-  const end = surface.idx + surface.length;
-  return [
-    escapeHtml(sentence.slice(0, surface.idx)),
-    open,
-    escapeHtml(sentence.slice(surface.idx, end)),
-    close,
-    escapeHtml(sentence.slice(end)),
-  ].join('');
+  let out = '';
+  let cursor = 0;
+  for (const span of spans) {
+    out += escapeHtml(sentence.slice(cursor, span.start));
+    out += open + escapeHtml(sentence.slice(span.start, span.end)) + close;
+    cursor = span.end;
+  }
+  out += escapeHtml(sentence.slice(cursor));
+  return out;
 }

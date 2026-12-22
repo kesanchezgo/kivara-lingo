@@ -144,13 +144,12 @@ describe('Bloque 1 — modelFieldAdd y migración en ensureKivaraModel', () => {
     expect(m.modelFieldNames).toHaveBeenCalledTimes(1);
   });
 
-  it('repara plantilla y CSS antiguos (.kvl-card sin .kvl-shell) en sitio', async () => {
+  it('repara plantilla y CSS antiguos (firma exacta v1-9fc2077) en sitio', async () => {
+    const { KNOWN_OFFICIAL_KIVARA_VERSIONS } = await import('../../src/shared/anki-model-versions');
+    const legacy = KNOWN_OFFICIAL_KIVARA_VERSIONS.find((v) => v.id === 'v1-9fc2077')!;
     const m = modelMocks(CANONICAL_18, {
-      'Card 1': {
-        Front: '<div class="kvl-card"><div class="kvl-word">{{word}}</div></div>',
-        Back: '{{FrontSide}}<hr id="answer">{{#bilingual}}<div class="kvl-meaning">{{bilingual}}</div>{{/bilingual}}',
-      },
-    }, '.kvl-card { text-align: center; }');
+      'Card 1': { Front: legacy.front, Back: legacy.back },
+    }, legacy.css);
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });

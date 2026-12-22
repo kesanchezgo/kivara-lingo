@@ -9,8 +9,12 @@
  * The live cue, when present, drives `targetSentence` so the preview shows
  * the line the user is watching; the rest stays a deterministic sample.
  */
+import type { LexicalTarget } from './types';
+
 export interface PreviewData {
   targetSentence: string;
+  /** R4A: identidad de la ocurrencia (mismo contrato de rangos que la nota). */
+  target?: LexicalTarget;
   nativeSentence: string;
   word: string;
   translation: string;

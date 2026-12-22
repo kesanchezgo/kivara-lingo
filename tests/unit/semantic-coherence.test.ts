@@ -101,6 +101,7 @@ describe('sense.ts — conceptos y compatibilidad', () => {
       token: 'ring',
       sentence: 'Give me a ring tonight.',
       nativeHint: 'Llámame esta noche.',
+      nativeHintKind: 'native-track',
       targetLang: 'es',
       glosses: ['anillo', 'llamar', 'llamada'],
       definitions: ['A phone call.'],

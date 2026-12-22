@@ -219,8 +219,8 @@ export const IRREGULAR_LEMMAS: Record<string, string> = {
   "doesn't": 'do', "don't": 'do', "didn't": 'do',
   "isn't": 'be', "aren't": 'be', "wasn't": 'be', "weren't": 'be',
   "hasn't": 'have', "haven't": 'have', "hadn't": 'have',
-  "won't": 'will', "wouldn't": 'will',
-  "can't": 'can', "couldn't": 'can',
+  "won't": 'will', "wouldn't": 'would',
+  "can't": 'can', "couldn't": 'could',
   "shouldn't": 'should',
   "mustn't": 'must',
 };

@@ -2,6 +2,9 @@ import { noteRanges } from '../../shared/study/subtitleText';
 import { getDictionary } from './dictionary';
 import { IRREGULAR_LEMMAS, isLikelyProperNoun, lemmaCandidates } from './lemma';
 import { mweLemmaCandidates } from './mwe-lemma';
+import type { TokenSpan } from '../../shared/types';
+import { contractionInfo, isContractionSurface, tokenPolarity, type LexicalPolarity } from './contractions';
+import { sentencePosHint } from '../../shared/pos-hint';
 import { hasYomitanHeadword } from './yomitan-headwords';
 
 /**
@@ -47,6 +50,21 @@ export interface Token {
   /** Lowercased canonical key. For MWE = the phrase. */
   key: string;
   kind: TokenKind;
+  /** R4A: offsets exactos (UTF-16 JS) sobre la oración tokenizada. */
+  start?: number;
+  end?: number;
+  /** R4A: rangos discontinuos (verbo + partícula) para phrasal separable. */
+  spans?: TokenSpan[];
+  /** Clave curada de diccionario/resolución cuando difiere de `key` (contracciones). */
+  lookupKey?: string;
+  /** Unidad léxica contextual (contracción canónica, frase, palabra). */
+  lexicalUnit?: string;
+  /** Polaridad de la unidad objetivo (don't → negative; do → affirmative). */
+  polarity?: LexicalPolarity;
+  /** Expansión inequívoca de una contracción; ausente si es ambigua. */
+  expansion?: string;
+  /** True cuando la contracción es ambigua ('s, 'd, ain't). */
+  ambiguous?: boolean;
   /** When kind === 'mwe', whether it's an idiom or a phrasal verb. */
   mweKind?: TokenMweKind;
   /**
@@ -118,6 +136,21 @@ const PHRASAL_PARTICLES = new Set([
   'through', 'apart', 'aside',
 ]);
 
+const PHRASAL_TRAILING_ADVERBS = new Set([
+  'now', 'please', 'quickly', 'immediately', 'later', 'today', 'tomorrow',
+  'soon', 'already', 'too', 'again', 'first', 'carefully', 'properly',
+  'completely', 'right', 'away', 'together', 'back',
+]);
+const PHRASAL_PREPOSITIONS = new Set([
+  'at', 'in', 'on', 'to', 'for', 'with', 'before', 'after', 'until', 'by',
+  'from', 'about', 'of', 'into', 'over', 'under', 'near', 'during',
+]);
+const PHRASAL_CONJUNCTIONS = new Set(['because', 'when', 'if', 'while', 'and', 'but', 'so', 'though', 'although', 'that']);
+const MWE_PREV_DETERMINERS = new Set([
+  'the', 'a', 'an', 'this', 'that', 'these', 'those', 'my', 'your', 'his',
+  'her', 'its', 'our', 'their', 'some', 'any', 'no',
+]);
+
 export function tokenizeSentence(
   sentence: string,
   expanded: Set<string> = new Set(),
@@ -173,6 +206,12 @@ export function tokenizeSentence(
     }
     pieces.push(piece);
   }
+  const pieceStarts: number[] = [];
+  let pieceCursor = 0;
+  for (const piece of pieces) {
+    pieceStarts.push(pieceCursor);
+    pieceCursor += piece.length;
+  }
 
   // Notes (descriptions, speaker tags, music) are marked over the CUE's own
   // offsets, so a raw piece belongs to one when it sits entirely inside a
@@ -182,17 +221,16 @@ export function tokenizeSentence(
   // so a cue like «JOHN: give it up» does not read «JOHN give» as a phrase.
   const ranges = noteRanges(sentence);
   const noteIdx = new Set<number>();
-  const words: { text: string; idx: number; blocked?: true }[] = [];
-  let at = 0;
+  const words: { text: string; idx: number; start: number; end: number; blocked?: true }[] = [];
   let afterNote = false;
   pieces.forEach((t, idx) => {
-    const start = at;
-    at += t.length;
-    if (ranges.length && ranges.some((r) => start >= r.start && at <= r.end)) {
+    const start = pieceStarts[idx]!;
+    const end = start + t.length;
+    if (ranges.length && ranges.some((r) => start >= r.start && end <= r.end)) {
       noteIdx.add(idx);
       afterNote = true;
     } else if (/[\p{L}\p{N}\p{M}'\u2019]/u.test(t)) {
-      words.push(afterNote ? { text: t, idx, blocked: true } : { text: t, idx });
+      words.push(afterNote ? { text: t, idx, start, end, blocked: true } : { text: t, idx, start, end });
       afterNote = false;
     }
   });
@@ -204,6 +242,23 @@ export function tokenizeSentence(
       if (!/^\s+$/u.test(pieces[k])) return false;
     }
     return true;
+  };
+
+  const NON_MODIFIER_WORDS = new Set([
+    'and', 'or', 'but', 'so', 'because', 'while', 'when', 'if', 'that', 'to',
+    'of', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'as', 'than', 'then',
+    'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+    'do', 'does', 'did', 'will', 'would', 'can', 'could', 'should', 'may',
+    'might', 'must', 'not', 'never', 'no', 'a', 'an', 'the', 'this', 'that',
+  ]);
+  const hasDeterminerFrameAt = (start: number): boolean => {
+    const before = sentence.slice(0, start);
+    const m = /(?:^|[^\p{L}\p{N}])(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|some|any|no)\s+((?:[\p{L}'’-]+\s+){0,2})$/iu.exec(before);
+    if (!m) return false;
+    const mods = m[1]!.trim().split(/\s+/).filter(Boolean).map((w) => w.toLowerCase());
+    // R4A: "a company and runs" no es marco nominal de `runs`: una
+    // conjunción/preposición/auxiliar entre determinante y token lo rompe.
+    return mods.every((w) => !NON_MODIFIER_WORDS.has(w));
   };
 
   const wordKey = new Map<number, Token>();
@@ -218,6 +273,16 @@ export function tokenizeSentence(
       // "talkin' about" must resolve `talkin'` → talk (the elided surface is
       // not a reliable citation form for phrase matching).
       if (/^[\p{L}]{3,}in['\u2019]$/u.test(group[0].text)) continue;
+      // R4A: una contracción nunca se lematiza dentro de una MWE: "Let's go"
+      // no es el phrasal "let go".
+      if (isContractionSurface(group[0]!.text)) continue;
+      // R4A: las palabras de una MWE deben ser contiguas (solo espacios entre
+      // piezas), nunca a través de comas u otra puntuación.
+      let adjacent = true;
+      for (let k = 0; k < group.length - 1; k += 1) {
+        if (!wordsAdjacent(group[k]!.idx, group[k + 1]!.idx)) { adjacent = false; break; }
+      }
+      if (!adjacent) continue;
       const phrase = group.map((w) => w.text).join(' ').toLowerCase();
       // Probe the literal phrase first, then lemmatized candidates so an
       // inflected MWE in speech ("big girls", "kicked the bucket",
@@ -235,8 +300,24 @@ export function tokenizeSentence(
           }
         }
       }
+      if (entry?.type === 'phrase' && entry.phraseKind === 'phrasal') {
+        // R4A: un phrasal que empieza tras un determinante/posesivo
+        // ("the book on the shelf", "a saw in the workshop") es un
+        // sustantivo + preposición, no una MWE verbal.
+        const prevWord = words[i - 1];
+        if (prevWord && MWE_PREV_DETERMINERS.has(prevWord.text.toLowerCase())) continue;
+        // R4A: verb + pronombre + partícula ("give it up") es separable con
+        // spans discontinuos, no una MWE contigua que se trague el pronombre.
+        if (group.length >= 3) {
+          const middle = group.slice(1, -1).map((w) => w.text.toLowerCase());
+          if (middle.some((w) => PHRASAL_PRONOUN_OBJECTS.has(w))
+            && PHRASAL_PARTICLES.has(group[group.length - 1]!.text.toLowerCase())) continue;
+        }
+      }
       if (entry?.type === 'phrase' && !expanded.has(phrase) && !expanded.has(matchedKey)) {
-        const text = words.slice(i, i + len).map((w) => w.text).join(' ');
+        const start = group[0]!.start;
+        const end = group[group.length - 1]!.end;
+        const text = sentence.slice(start, end);
         let kind: TokenKind = 'mwe';
         if (ignored.has(matchedKey) || ignored.has(phrase)) kind = 'ignored';
         else if (mastered.has(matchedKey) || mastered.has(phrase)) kind = 'mastered';
@@ -244,13 +325,18 @@ export function tokenizeSentence(
           text,
           key: matchedKey,
           kind,
+          start,
+          end,
+          lookupKey: matchedKey,
+          lexicalUnit: matchedKey,
+          polarity: 'affirmative',
           mweKind: entry.phraseKind ?? 'idiom',
           // Record the inflected→citation mapping so the popover can show
           // "big girls → big girl" the same way it does for single words.
           lemma: matchedKey !== phrase ? matchedKey : undefined,
         });
         for (let k = 1; k < len; k++) {
-          wordKey.set(words[i + k].idx, { text: '', key: '', kind: 'mwe' });
+          wordKey.set(words[i + k].idx, { text: '', key: '', kind: 'mwe', start: group[k]!.start, end: group[k]!.end });
         }
         i += len;
         matched = true;
@@ -264,6 +350,7 @@ export function tokenizeSentence(
     //    EN→ES / EN→EN pack still classify as `known`).
     const w = words[i];
     const surface = w.text;
+    const contraction = contractionInfo(surface);
     const hasDots = surface.includes('.');
     // Dotted surfaces with their OWN entry ("a.m.", "p.m.") keep the dotted
     // key — `lookupDictionary(tok.key)` must reach the clock sense, not the
@@ -274,7 +361,7 @@ export function tokenizeSentence(
     const literal = hasDottedEntry ? dottedKey! : surface.toLowerCase().replace(/\./g, '');
     let resolvedKey = literal;
     let resolvedLemma: string | undefined;
-    let isKnown = !!dict[literal];
+    let isKnown = !!dict[literal] || Boolean(contraction && dict[contraction.lookupKey]);
     // Inflected surfaces that ALSO exist as an unrelated dictionary headword
     // (`runs` = carreras, `saw` = sierra, `thought` = líder, `took` = se ha
     // vuelto, `looks` = apariencia, `went` = fui) used to win as `known` with
@@ -288,9 +375,10 @@ export function tokenizeSentence(
     if (isKnown && IRREGULAR_LEMMAS[literal]) {
       const lemma = IRREGULAR_LEMMAS[literal]!;
       if (dict[lemma] && lemma !== literal) {
-        // English determiner frame (grammar pattern, not UI copy).
-        const detFrame = '\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|some|any|no)\\s+';
-        const nounFrame = new RegExp(detFrame + literal + '\\b').test(sentence.toLowerCase());
+        // English determiner frame LOCAL a esta aparición (no a cualquier
+        // repetición de la palabra en la oración): "I saw a saw..." → la
+        // primera es verbo (see) y la segunda, tras "a", sustantivo (saw).
+        const nounFrame = hasDeterminerFrameAt(w.start);
         if (!nounFrame) {
           resolvedKey = lemma;
           resolvedLemma = lemma;
@@ -313,7 +401,11 @@ export function tokenizeSentence(
         ).test(sentence.toLowerCase())
           || new RegExp(
             `\\b${literal}\\s+(?:it|me|him|her|us|them|that|this|the|a|an|to|about|over|with|for|at|in|on|off|out|up|down)\\b`,
-          ).test(sentence.toLowerCase());
+          ).test(sentence.toLowerCase())
+          // R4A: POS con la ocurrencia exacta (otras apariciones enmascaradas)
+          || sentencePosHint(cand, sentence, {
+            surface: w.text, startOffset: w.start, endOffset: w.end,
+          }) === 'verb';
         if (!verbal) break;
         isKnown = true;
         resolvedKey = cand;
@@ -354,11 +446,17 @@ export function tokenizeSentence(
       // always includes the literal first; skip index 0 since we already
       // tested it.
       const candidates = lemmaCandidates(w.text);
+      const agentFrame = literal.endsWith('er') && hasDeterminerFrameAt(w.start);
       for (let c = 1; c < candidates.length; c++) {
-        if (dict[candidates[c]]) {
+        const cand = candidates[c]!;
+        // R4A: "the striker/driver/..." es un sustantivo de agente, no un
+        // comparativo derivado del verbo; no degradar por sufijo -er cuando
+        // hay marco de determinante ("The striker scored twice.").
+        if (agentFrame && (cand === literal.slice(0, -2) || cand === `${literal.slice(0, -2)}e`)) continue;
+        if (dict[cand]) {
           isKnown = true;
-          resolvedKey = candidates[c];
-          resolvedLemma = candidates[c];
+          resolvedKey = cand;
+          resolvedLemma = cand;
           break;
         }
       }
@@ -390,8 +488,26 @@ export function tokenizeSentence(
     // A note BEFORE the verb ("[APPLAUSE] Turn it off") does not break the
     // expression: `wordsAdjacent` rejects a note BETWEEN the words, which is
     // the only case that must never assemble a phrase across a note.
+    // R4A: spans discontinuos verbo + partícula; una preposición con su propio
+    // complemento nominal ("put the book on the shelf", "found a coin in my
+    // pocket") NO se enlaza como phrasal separable.
+    let phrasalSpans: TokenSpan[] | undefined;
     {
-      const tryLink = (particleIdx: number): string | null => {
+      type PhrasalLink = { key: string; particle: { start: number; end: number } };
+      const particleAllowedAfter = (particleIdx: number, pronounWindow: boolean): boolean => {
+        const after = words[particleIdx + 1];
+        if (!after) return true;
+        // R4A Bloque 3: la coma/punto que cierra la cláusula tras la partícula
+        // ("Throw it away, it is broken.") no es un complemento nominal; el
+        // phrasal separable se enlaza igualmente.
+        const particleWord = words[particleIdx]!;
+        if (/^\s*[,.;:!?…—–-]/.test(sentence.slice(particleWord.end))) return true;
+        const aw = after.text.toLowerCase();
+        if (PHRASAL_TRAILING_ADVERBS.has(aw)) return true;
+        if (pronounWindow && (PHRASAL_PREPOSITIONS.has(aw) || PHRASAL_CONJUNCTIONS.has(aw))) return true;
+        return false;
+      };
+      const tryLink = (particleIdx: number, pronounWindow: boolean): PhrasalLink | null => {
         const particle = words[particleIdx];
         if (!particle || particle.blocked) return null;
         if (!wordsAdjacent(w.idx, words[i + 1].idx)) return null;
@@ -400,24 +516,27 @@ export function tokenizeSentence(
         }
         const p = particle.text.toLowerCase();
         if (!PHRASAL_PARTICLES.has(p)) return null;
+        if (!particleAllowedAfter(particleIdx, pronounWindow)) return null;
         const verbCandidates = lemmaCandidates(surface);
         for (const candidate of verbCandidates) {
           const phrase = `${candidate} ${p}`;
           const hit = dict[phrase];
           if (hit?.type === 'phrase' && hit.phraseKind === 'phrasal' && !expanded.has(phrase)) {
-            return phrase;
+            return { key: phrase, particle };
           }
         }
         return null;
       };
       // Window 1: verb + pronoun object + particle ("turn it off").
-      let phrasalKey: string | null = null;
+      let phrasalLink: PhrasalLink | null = null;
+      let pronounWindow = false;
       const next = words[i + 1];
       if (next && !next.blocked && PHRASAL_PRONOUN_OBJECTS.has(next.text.toLowerCase())) {
-        phrasalKey = tryLink(i + 2);
+        pronounWindow = true;
+        phrasalLink = tryLink(i + 2, true);
       }
       // Window 2: verb + det + simple noun + particle ("turn the light off").
-      if (!phrasalKey) {
+      if (!phrasalLink) {
         const det = words[i + 1];
         const noun = words[i + 2];
         if (
@@ -425,13 +544,39 @@ export function tokenizeSentence(
           && PHRASAL_DETERMINERS.has(det.text.toLowerCase())
           && /^[\p{L}]+$/u.test(noun.text)
         ) {
-          phrasalKey = tryLink(i + 3);
+          phrasalLink = tryLink(i + 3, false);
         }
       }
-      if (phrasalKey) {
+      if (phrasalLink) {
         isKnown = true;
-        resolvedKey = phrasalKey;
-        resolvedLemma = phrasalKey;
+        resolvedKey = phrasalLink.key;
+        resolvedLemma = phrasalLink.key;
+        phrasalSpans = [
+          { start: w.start, end: w.end },
+          { start: phrasalLink.particle.start, end: phrasalLink.particle.end },
+        ];
+        void pronounWindow;
+      }
+    }
+
+    // R4A: contracciones curadas. La clave de resolución (`lookupKey`) es la
+    // contracción (don't/can't/'em/let's...) y la polaridad se conserva; las
+    // ambiguas ('s/'d/ain't) no imponen una expansión única.
+    if (contraction) {
+      if (dict[contraction.lookupKey]) isKnown = true;
+      // Las formas con apóstrofe tipográfico no encuentran la entrada ASCII:
+      // su key canónica debe ser la lookupKey curada (salvo apheresis, que
+      // conserva su key de lema por compatibilidad: 'em→them, 'til→until).
+      const apheresis = APHERESIS[literal] ?? APHERESIS[literal.replace(/[’]/g, "'")];
+      if (!apheresis && !dict[literal] && dict[contraction.lookupKey]) {
+        resolvedKey = contraction.lookupKey;
+      }
+      if (contraction.lemma && contraction.lemma !== resolvedLemma) {
+        // Para contracciones negativas conservamos la raíz verbal (do, can,
+        // could...) como lema morfológico, pero la resolución usa lookupKey.
+        if (resolvedLemma === undefined || resolvedLemma === resolvedKey || !dict[resolvedLemma]) {
+          resolvedLemma = contraction.lemma;
+        }
       }
     }
 
@@ -481,7 +626,17 @@ export function tokenizeSentence(
       text: w.text,
       key: resolvedKey,
       kind,
-      lemma: resolvedLemma,
+      lemma: contraction?.lemma ?? resolvedLemma,
+      start: w.start,
+      end: w.end,
+      ...(phrasalSpans ? { spans: phrasalSpans } : {}),
+      lookupKey: contraction?.lookupKey ?? resolvedKey,
+      lexicalUnit: contraction?.lexicalUnit ?? resolvedKey,
+      ...(contraction ? {
+        polarity: contraction.polarity,
+        ...(contraction.expansion ? { expansion: contraction.expansion } : {}),
+        ...(contraction.ambiguous ? { ambiguous: true } : {}),
+      } : { polarity: tokenPolarity(w.text) }),
       ...(phrasalEntry?.type === 'phrase' && phrasalEntry.phraseKind === 'phrasal'
         ? { mweKind: 'phrasal' as const }
         : {}),
@@ -491,9 +646,11 @@ export function tokenizeSentence(
 
   const tokens: Token[] = [];
   pieces.forEach((t, idx) => {
-    if (noteIdx.has(idx)) tokens.push({ text: t, key: `_n${idx}`, kind: 'punct', note: true });
-    else if (/^\s+$/u.test(t)) tokens.push({ text: t, key: `_sp${idx}`, kind: 'punct' });
-    else if (/^[^\p{L}\p{N}\p{M}\s]+$/u.test(t)) tokens.push({ text: t, key: `_p${idx}`, kind: 'punct' });
+    const start = pieceStarts[idx]!;
+    const end = start + t.length;
+    if (noteIdx.has(idx)) tokens.push({ text: t, key: `_n${idx}`, kind: 'punct', note: true, start, end });
+    else if (/^\s+$/u.test(t)) tokens.push({ text: t, key: `_sp${idx}`, kind: 'punct', start, end });
+    else if (/^[^\p{L}\p{N}\p{M}\s]+$/u.test(t)) tokens.push({ text: t, key: `_p${idx}`, kind: 'punct', start, end });
     else {
       const tok = wordKey.get(idx);
       if (tok && tok.text) tokens.push(tok);

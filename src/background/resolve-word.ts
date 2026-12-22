@@ -26,6 +26,9 @@
 import type {
   DictionaryEntry,
   ResolveWordStreamMsg,
+  NativeHintKind,
+  LexicalTarget,
+  ContextDecision,
 } from '../shared/types';
 import { translateText } from './translate';
 import { enrichWithAi, getAiSettings, getResolvedNativeLang } from './ai-enrich';
@@ -74,8 +77,12 @@ export interface ResolveWordParams {
   /** Native-language subtitle running in parallel (altCue): the human
    * translation of this scene, used to disambiguate polysemous senses. */
   nativeHint?: string;
-  /** Provenance of nativeHint; machine translations are never evidence. */
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  /** Provenance of nativeHint; only `native-track` is independent evidence. */
+  nativeHintKind?: NativeHintKind;
+  /** R4A: identidad exacta de la ocurrencia seleccionada. */
+  target?: LexicalTarget;
+  /** R4A: decisión contextual compartida del hover (Bloque 5). */
+  decision?: ContextDecision;
 }
 
 type Emit = (msg: ResolveWordStreamMsg) => void;
@@ -262,6 +269,8 @@ export async function resolveWordStreaming(
         sentence,
         nativeHint: params.nativeHint,
         nativeHintKind: params.nativeHintKind,
+        target: params.target,
+        decision: params.decision,
         vip: vipSettings,
         purpose: params.purpose ?? 'popover',
       });
@@ -281,7 +290,15 @@ export async function resolveWordStreaming(
         // translation phase already set — the chain only wins when it
         // produced a ranked gloss at all.
         const isYomitanPack = !!(resolvedPackId && resolvedPackId !== BUNDLE_PACK_ID);
-        const bestTranslation = pickPackAwareGloss({
+        // R4A Bloque 6: un campo `rejected` por incompatibilidad NUNCA recupera
+        // el valor local; uno `missing` (sin datos) sí puede usar un fallback
+        // compatible documentado. El resultado del chain (sentido contextual)
+        // tampoco se sobrescribe con un vip local rancio.
+        const states = result.fieldStates;
+        const isClosed = (state?: string) => state === 'rejected' || state === 'pending';
+        const translationClosed = isClosed(states?.translation);
+        const bilingualClosed = isClosed(states?.bilingual);
+        const bestTranslation = translationClosed ? '' : pickPackAwareGloss({
           localTranslation: local!.translation,
           isYomitanPack,
           chainTranslation: result.entry.translation,
@@ -292,34 +309,45 @@ export async function resolveWordStreaming(
         // is context-ranked (its pool includes the bundled gloss), so it wins
         // over the bundle's sense-default list unless a Yomitan pack authored
         // the local one.
-        const bestBilingual = pickPackAwareGloss({
+        const bestBilingual = bilingualClosed ? '' : pickPackAwareGloss({
           localTranslation: local!.bilingual ?? local!.translation,
           isYomitanPack,
           chainTranslation: chainBilingualReal ? result.entry.bilingual ?? '' : '',
         });
+        const localSyn = isClosed(states?.synonyms) ? undefined : local?.synonyms;
+        const localAnt = isClosed(states?.antonyms) ? undefined : local?.antonyms;
+        const localColl = isClosed(states?.collocations) ? undefined : local?.collocations;
+        const localExamples = isClosed(states?.examples) ? undefined : local?.examples;
+        const localDefinition = isClosed(states?.monolingual) ? undefined : local?.monolingual;
         const merged: DictionaryEntry = {
           ...(local ?? result.entry),
           translation: bestTranslation,
           bilingual: bestBilingual,
-          synonyms: result.entry.synonyms ?? local?.synonyms,
-          antonyms: result.entry.antonyms ?? local?.antonyms,
-          collocations: result.entry.collocations ?? local?.collocations,
+          synonyms: states?.synonyms === 'available'
+            ? (result.entry.synonyms ?? localSyn)
+            : (result.entry.synonyms ?? localSyn),
+          antonyms: result.entry.antonyms ?? localAnt,
+          collocations: result.entry.collocations ?? localColl,
           audio: result.entry.audio ?? local?.audio,
-          // Merge vip blocks rather than overwrite, so a concurrent AI
-          // phase's mnemonic/etymology survives regardless of order.
-          vip: { ...(result.entry.vip ?? {}), ...(local?.vip ?? {}) },
+          // Merge vip blocks: the contextual chain wins over a stale local
+          // vip; a concurrent AI phase's fields survive via the local merge.
+          vip: { ...(local?.vip ?? {}), ...(result.entry.vip ?? {}) },
           phonetic: local?.phonetic ?? result.entry.phonetic,
           // Contextual sense selection: when the enrichment chain ranked a
           // definition that matches the sentence better than the offline
           // bundle's default sense, that definition wins. The bundle gloss
           // for "run" is always the motion sense — for "She runs the
           // company" the WordNet manage/operate sense must surface.
-          monolingual: result.entry.monolingual ?? local?.monolingual,
+          monolingual: isClosed(states?.monolingual)
+            ? undefined
+            : (result.entry.monolingual ?? localDefinition),
           // Same contract as translation: the chain's examples are ranked
           // against the sentence (pickExamples), so when it produced any,
           // they replace the bundle's sense-default example list — otherwise
           // "She runs the company" keeps showing "She ran home."
-          examples: result.entry.examples?.length ? result.entry.examples : (local?.examples ?? []),
+          examples: isClosed(states?.examples)
+            ? []
+            : (result.entry.examples?.length ? result.entry.examples : (localExamples ?? [])),
         };
         local = merged;
         emit({ phase: 'enrichment', entry: merged });

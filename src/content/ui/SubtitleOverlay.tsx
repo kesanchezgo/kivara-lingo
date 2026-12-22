@@ -61,6 +61,8 @@ import { cueTranslationText, normalizeCaptionText } from './caption-text';
 import { markOf, markAttrs, markContainerAttrs } from './wordMarks';
 import type { StudyBinding } from './study';
 import type { TokenKind } from '../nlp/tokenize';
+import { remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
+import type { ContextDecision, LexicalTarget, NativeHintKind } from '../../shared/types';
 
 /**
  * Kinds that never carry vocabulary interaction: punctuation, ignored
@@ -152,6 +154,10 @@ export interface SubtitleOverlayProps {
     phraseLevel?: boolean,
     pos?: string,
     contextGlossSource?: 'contextual' | 'local-default',
+    target?: LexicalTarget,
+    decision?: ContextDecision,
+    nativeHint?: string,
+    nativeHintKind?: NativeHintKind,
   ) => Promise<CreateCardResponse>;
   /** Replay the current cue at the slow rate (App owns the controller). */
   onReplaySlow?: () => void;
@@ -704,6 +710,17 @@ export function SubtitleOverlay({
     () => tokenizeSentence(sourceText, effectiveExpanded, cueLanguage),
     [sourceText, effectiveExpanded, cueLanguage],
   );
+  // R4A: identidad de ocurrencia por token, con offsets sobre la oración que
+  // recibe el resolver. Si la oración de guardado es targetSentence y hubo
+  // normalización (sourceText → targetSentence), se remapea explícitamente;
+  // si no se puede remapear se conserva el target con su oración original
+  // para que el resolver se abstenga (nunca cae a la primera aparición).
+  const tokenTargets = useMemo(() => tokens.map((tok) => {
+    const t = targetFromToken(tok, sourceText);
+    if (!t) return undefined;
+    if (sourceText === targetSentence) return t;
+    return remapTargetToSentence(t, sourceText, targetSentence) ?? t;
+  }), [tokens, sourceText, targetSentence]);
 
   // i+1 focus marks the line at full strength only when it carries EXACTLY one
   // distinct new word; dense lines dim their new marks (theme.css).
@@ -1116,6 +1133,8 @@ export function SubtitleOverlay({
     contextGloss?: string,
     savePath: PhraseSavePath = 'word',
     glossSource?: 'contextual' | 'local-default',
+    target?: LexicalTarget,
+    decision?: ContextDecision,
   ) => {
     if (capturing) return; // one card at a time
     // The frame must contain the video + its subtitle only: close the card
@@ -1141,7 +1160,13 @@ export function SubtitleOverlay({
     const visibleSentenceTranslation = nativeLine.trim() && nativeLine.trim() !== targetSentence.trim()
       ? nativeLine.trim()
       : undefined;
-    void onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase, pos, contextGlossSource).then((result) => {
+    // R4A Bloque 5: la pista nativa humana viaja al guardado con su procedencia
+    // explícita; una traducción automática nunca se presenta como humana.
+    const saveNativeHint = visibleSentenceTranslation;
+    const saveNativeHintKind: NativeHintKind | undefined = saveNativeHint
+      ? (nativeAltText ? 'native-track' : 'machine-translation')
+      : undefined;
+    void onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase, pos, contextGlossSource, target, decision, saveNativeHint, saveNativeHintKind).then((result) => {
       // A phrase-level save is a SCENE: it owns no vocabulary, so no token
       // gets the green saved mark from it.
       if (result?.ok && !phrase) {
@@ -1801,7 +1826,8 @@ export function SubtitleOverlay({
                         onMouseEnter={() => handleTokenEnter(tok.key, i)}
                         onMouseLeave={handleTokenLeave}
                         token={tok.text}
-                        lookupToken={tok.key}
+                        lookupToken={tok.lookupKey ?? tok.key}
+                        target={tokenTargets[i]}
                         sentence={targetSentence}
                         sourceLang={cueLanguage}
                         nativeHint={nativeLine.trim() && nativeLine.trim() !== targetSentence.trim() ? nativeLine.trim() : undefined}
@@ -1828,9 +1854,9 @@ export function SubtitleOverlay({
                           });
                           setHoveredKey(null);
                         }}
-                        onSave={(e, value, gloss, glossSource) => {
+                        onSave={(e, value, gloss, glossSource, decision) => {
                           e.stopPropagation();
-                          void handleSaveToken(value, lineForToken(i), gloss, 'word', glossSource);
+                          void handleSaveToken(value, lineForToken(i), gloss, 'word', glossSource, tokenTargets[i], decision);
                         }}
                         onSeeInAnki={onSeeInAnki
                           ? (e) => { e.stopPropagation(); onSeeInAnki(tok.key); }

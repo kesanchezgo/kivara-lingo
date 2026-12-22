@@ -7,6 +7,7 @@ import type { PreviewData } from '../../../shared/preview-data';
 import { detectFieldSource } from '../../../shared/anki-field-detect';
 import { MODEL_TEMPLATES } from '../../../shared/anki-model';
 import { extensionAssetUrl } from '../../../ui/asset-url';
+import { findClozeSpans } from '../../../shared/cloze';
 import cinemaScene from '../../../assets/player-scene-cinema.png';
 
 /**
@@ -147,24 +148,44 @@ function SceneImage() {
 
 /** The sentence with the word hidden (front) or highlighted (back). */
 function ClozeSentence({ card, reveal }: { card: CardPreviewData; reveal: boolean }) {
-  const esc = card.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const parts = card.targetSentence.split(new RegExp(`(${esc})`, 'i'));
-  return (
-    <>
-      {parts.map((p, i) => (i % 2
-        ? (
-          <span
-            key={i}
-            className={`rounded-md px-1 py-px font-semibold ${reveal
-              ? 'bg-indigo-500/12 dark:bg-indigo-400/18 text-indigo-700 dark:text-indigo-300'
-              : 'bg-indigo-500/12 dark:bg-indigo-400/18 tracking-[0.05em] text-indigo-700 dark:text-indigo-300'}`}
-          >
-            {reveal ? p : '[ … ]'}
-          </span>
-        )
-        : <React.Fragment key={i}>{p}</React.Fragment>))}
-    </>
-  );
+  // R4A: mismo contrato de rangos que la nota (`shared/cloze`), no un regex
+  // split propio. Con target se usan sus spans (incluidos los discontinuos de
+  // un phrasal separable); sin target se usa el fallback legado compartido.
+  const targetSpans = card.target
+    ? (card.target.sentence !== undefined && card.target.sentence !== card.targetSentence)
+      ? []
+      : (card.target.spans?.length
+        ? card.target.spans
+        : [{ start: card.target.startOffset, end: card.target.endOffset }])
+    : undefined;
+  const spans = findClozeSpans({
+    sentence: card.targetSentence,
+    token: card.word,
+    ...(targetSpans !== undefined ? { spans: targetSpans } : {}),
+  });
+  if (!spans || spans.length === 0) return <>{card.targetSentence}</>;
+  const nodes: React.ReactNode[] = [];
+  let cursor = 0;
+  spans.forEach((span, i) => {
+    if (span.start > cursor) {
+      nodes.push(<React.Fragment key={`t${i}`}>{card.targetSentence.slice(cursor, span.start)}</React.Fragment>);
+    }
+    nodes.push(
+      <span
+        key={`h${i}`}
+        className={`rounded-md px-1 py-px font-semibold ${reveal
+          ? 'bg-indigo-500/12 dark:bg-indigo-400/18 text-indigo-700 dark:text-indigo-300'
+          : 'bg-indigo-500/12 dark:bg-indigo-400/18 tracking-[0.05em] text-indigo-700 dark:text-indigo-300'}`}
+      >
+        {reveal ? card.targetSentence.slice(span.start, span.end) : '[ … ]'}
+      </span>,
+    );
+    cursor = span.end;
+  });
+  if (cursor < card.targetSentence.length) {
+    nodes.push(<React.Fragment key="tail">{card.targetSentence.slice(cursor)}</React.Fragment>);
+  }
+  return <>{nodes}</>;
 }
 
 function FieldNode({ value, card, side }: { value: FieldValue; card: CardPreviewData; side: 'front' | 'back' }) {

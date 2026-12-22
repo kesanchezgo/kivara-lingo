@@ -8720,6 +8720,16 @@
       "Before I was blind, I could see very well."
     ]
   },
+  "coulda": {
+    "token": "coulda",
+    "type": "word",
+    "translation": "podría haber, podría",
+    "bilingual": "(coloq.) podría haber (could have)",
+    "monolingual": "Informal contraction of \"could have\".",
+    "examples": [
+      "I coulda told you."
+    ]
+  },
   "couldn't": {
     "token": "couldn't",
     "type": "word",
@@ -11523,10 +11533,10 @@
     "token": "do",
     "type": "word",
     "level": "A1",
-    "translation": "sí",
+    "translation": "hacer",
     "phonetic": "/də/",
-    "bilingual": "(verbo) sí",
-    "monolingual": "A syntactic marker. A syntactic marker in a question whose main verb is not another auxiliary verb or be.",
+    "bilingual": "(verbo) hacer; auxiliar para preguntas/negaciones",
+    "monolingual": "To perform or carry out an action; used as an auxiliary verb.",
     "examples": [
       "Do you go there often?"
     ]
@@ -21766,22 +21776,23 @@
     "token": "leave",
     "type": "word",
     "level": "A1",
-    "translation": "ausencia",
+    "translation": "salir, irse, dejar",
     "phonetic": "/ˈliːv/",
-    "bilingual": "(verbo) ausencia",
-    "monolingual": "To have a consequence or remnant. To cause or allow (something) to remain as available; to refrain from taking (something) away; to stop short of consuming or otherwise depleting (something) entirely.",
+    "bilingual": "(verbo) salir, irse; dejar (algo/alguien)",
+    "monolingual": "To go away from a place; to let something or someone remain behind.",
     "examples": [
-      "I left my car at home and took a bus to work."
+      "She left early.",
+      "She left her keys on the table."
     ]
   },
   "leaving": {
     "token": "leaving",
     "type": "word",
     "level": "A2",
-    "translation": "vaya",
+    "translation": "saliendo, yéndose, dejando",
     "phonetic": "/ˈliːvɪŋ/",
-    "bilingual": "(verbo) vaya",
-    "monolingual": "present participle and gerund of leave"
+    "bilingual": "(verbo) saliendo, yéndose; dejando",
+    "monolingual": "Present participle and gerund of leave."
   },
   "led": {
     "token": "led",
@@ -21945,10 +21956,10 @@
     "token": "let's",
     "type": "word",
     "level": "A2",
-    "translation": "Digamos que",
+    "translation": "vamos, vayamos",
     "phonetic": "/lɛts/",
-    "bilingual": "(verbo) Digamos que",
-    "monolingual": "Used to form the cohortative of verbs, equivalent of the first-person plural imperative in some other languages.",
+    "bilingual": "(contracción de let us) vamos, vayamos",
+    "monolingual": "Contraction of let us, used to make a suggestion.",
     "examples": [
       "Let’s eat lunch sometime, shall we?"
     ]
@@ -35258,6 +35269,16 @@
       "I told him that I should be busy tomorrow."
     ]
   },
+  "shoulda": {
+    "token": "shoulda",
+    "type": "word",
+    "translation": "deberías haber, debería haber",
+    "bilingual": "(coloq.) deberías haber (should have)",
+    "monolingual": "Informal contraction of \"should have\".",
+    "examples": [
+      "You shoulda called me."
+    ]
+  },
   "shout": {
     "token": "shout",
     "type": "word",
@@ -37835,6 +37856,16 @@
       "She has a strict teacher."
     ]
   },
+  "striker": {
+    "token": "striker",
+    "type": "word",
+    "translation": "delantero, atacante",
+    "bilingual": "(sust.) delantero, atacante (fútbol)",
+    "monolingual": "An attacking player in football who tries to score goals.",
+    "examples": [
+      "The striker scored twice before half-time."
+    ]
+  },
   "strip": {
     "token": "strip",
     "type": "word",
@@ -39649,10 +39680,10 @@
     "token": "them",
     "type": "word",
     "level": "A1",
-    "translation": "utiliza",
+    "translation": "los, las, les, ellos, ellas",
     "phonetic": "/ˈðɛm/",
-    "bilingual": "(pron.) utiliza",
-    "monolingual": "Those ones. Used as the direct object of a verb.",
+    "bilingual": "(pron.) los, las, les, ellos, ellas",
+    "monolingual": "Used as the object form of they.",
     "examples": [
       "She treated them for a cold."
     ]
@@ -39994,12 +40025,12 @@
     "token": "thought",
     "type": "word",
     "level": "A1",
-    "translation": "líder",
+    "translation": "pensamiento, idea",
     "phonetic": "/θɔt/",
-    "bilingual": "(sust.) líder",
-    "monolingual": "A representation created in the mind without the use of one's faculties of vision, sound, smell, touch, or taste; an instance of thinking.",
+    "bilingual": "(sust.) pensamiento, idea; pasado de think",
+    "monolingual": "An idea or opinion produced by thinking.",
     "examples": [
-      "The greatest weapon against stress is our ability to choose one thought over another."
+      "She thought it was a strange thought."
     ]
   },
   "thoughts": {
@@ -44149,6 +44180,16 @@
     "monolingual": "Past tense of will; usually followed by a bare infinitive. Used to form the \"anterior future\", or \"future in the past\", indicating a futurity relative to a past time.",
     "examples": [
       "On my first day at University, I met the woman who would become my wife."
+    ]
+  },
+  "woulda": {
+    "token": "woulda",
+    "type": "word",
+    "translation": "habría, habría ayudado",
+    "bilingual": "(coloq.) habría (would have)",
+    "monolingual": "Informal contraction of \"would have\".",
+    "examples": [
+      "I woulda helped you."
     ]
   },
   "wouldn't": {

@@ -20,6 +20,9 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildKivaraModel, KIVARA_MODEL_FIELDS, KIVARA_MODEL_NAME } from '../../src/shared/anki-model';
+import { KNOWN_OFFICIAL_KIVARA_VERSIONS } from '../../src/shared/anki-model-versions';
+
+const LEGACY_CARD = KNOWN_OFFICIAL_KIVARA_VERSIONS.find((v) => v.id === 'v1-9fc2077')!;
 
 const CANONICAL_18 = [...KIVARA_MODEL_FIELDS];
 
@@ -74,7 +77,21 @@ describe('Fase 8 — protección de personalizaciones', () => {
     expect(m.updateModelStyling).not.toHaveBeenCalled();
   });
 
-  it('modelo oficial antiguo sin personalizar (.kvl-card) → se migra en sitio', async () => {
+  it('modelo oficial antiguo sin personalizar (firma exacta v1-9fc2077) → se migra en sitio', async () => {
+    const m = modelMocks({
+      templates: { 'Card 1': { Front: LEGACY_CARD.front, Back: LEGACY_CARD.back } },
+      css: LEGACY_CARD.css,
+    });
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    const res = await ensureKivaraModel('http://127.0.0.1:8765');
+    expect(res).toEqual({ ok: true, created: false });
+    expect(m.updateModelTemplates).toHaveBeenCalledTimes(1);
+    expect(m.updateModelStyling).toHaveBeenCalledTimes(1);
+    const css = (m.updateModelStyling.mock.calls[0] as unknown as [string, string])[1];
+    expect(css).toContain('.kvl-shell');
+  });
+
+  it('una plantilla .kvl-card arbitraria (no firma exacta) se PRESERVA', async () => {
     const m = modelMocks({
       templates: {
         'Card 1': {
@@ -87,10 +104,8 @@ describe('Fase 8 — protección de personalizaciones', () => {
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     const res = await ensureKivaraModel('http://127.0.0.1:8765');
     expect(res).toEqual({ ok: true, created: false });
-    expect(m.updateModelTemplates).toHaveBeenCalledTimes(1);
-    expect(m.updateModelStyling).toHaveBeenCalledTimes(1);
-    const css = (m.updateModelStyling.mock.calls[0] as unknown as [string, string])[1];
-    expect(css).toContain('.kvl-shell');
+    expect(m.updateModelTemplates).not.toHaveBeenCalled();
+    expect(m.updateModelStyling).not.toHaveBeenCalled();
   });
 
   it('modelo con CSS personalizado → se preserva el CSS del usuario', async () => {
@@ -164,13 +179,8 @@ describe('Fase 8 — protección de personalizaciones', () => {
 
   it('idempotente: tras migrar, una segunda pasada no vuelve a escribir', async () => {
     const m = modelMocks({
-      templates: {
-        'Card 1': {
-          Front: '<div class="kvl-card">{{word}}</div>',
-          Back: '{{FrontSide}}<hr id="answer">{{word}}<div class="kvl-card"></div>',
-        },
-      },
-      css: '.kvl-card { color: black; }',
+      templates: { 'Card 1': { Front: LEGACY_CARD.front, Back: LEGACY_CARD.back } },
+      css: LEGACY_CARD.css,
     });
     const { ensureKivaraModel } = await import('../../src/background/anki-model');
     await ensureKivaraModel('http://127.0.0.1:8765');

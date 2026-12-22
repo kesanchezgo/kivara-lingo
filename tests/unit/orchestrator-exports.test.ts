@@ -56,7 +56,7 @@ describe('orchestrator exports', () => {
     expect(key.startsWith(`v${mod.ENRICHMENT_CACHE_VERSION}|`)).toBe(true);
     // The unpinned parts stay in the key after the prefix (tier, signature,
     // langs, token, sentence, nativeHint, nativeHintKind).
-    expect(key.split('|')).toHaveLength(10);
+    expect(key.split('|')).toHaveLength(11);
   });
 
   it('clears the cache and reports how many rows went', async () => {

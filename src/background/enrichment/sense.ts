@@ -20,9 +20,9 @@
  * NOT a per-word exception table: one entry covers any word whose sense
  * touches that concept, in English and Spanish alike.
  */
-import { sentencePosHint } from '../../shared/pos-hint';
+import { maskOtherOccurrences, sentencePosHint } from '../../shared/pos-hint';
 import { lemmaCandidates } from '../../content/nlp/lemma';
-import type { ResolvedSense, SenseEvidence } from '../../shared/types';
+import type { LexicalTarget, NativeHintKind, ResolvedSense, SenseEvidence } from '../../shared/types';
 
 export type { ResolvedSense, SenseEvidence };
 
@@ -159,7 +159,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'timepiece',
-    en: /\b(?:wristwatch|pocket watch|timepiece|clock|looked at (?:his|her|my|the) watch|(?:his|her|my|your|the) watch|check (?:the )?time)\b/i,
+    en: /\b(?:wristwatch|pocket watch|timepiece|clock|looked at (?:his|her|my|the) watch|(?:his|her|my|your|the|these|those)\s+watch(?:es)?|check (?:the )?time)\b/i,
     es: /\b(?:reloj|guanche|hora)\b/i,
   },
   {
@@ -204,7 +204,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'sight',
-    en: /\b(?:look(?:s|ed|ing)? (?:closely |carefully |around |back |up |down )?at|look for|looking for|stare|staring|glance|glancing|gaze|gazing|watch(?:ing|ed)?|see|seeing|saw|eyes?|notice)\b/i,
+    en: /\b(?:look(?:s|ed|ing)? (?:closely |carefully |around |back |up |down )?at|look for|looking for|stare|staring|glance|glancing|gaze|gazing|watch(?:ing|ed)?|watch(?:es)?\s+(?:a|an|the|him|her|it|them|me|you|us|something|someone|birds?|tv|television|movie|film|show|game)|see(?:s|ing)?|saw\s+(?:a|an|the|him|her|it|them|me|you|us|something|someone|nothing|what|that)|eyes?|notice)\b/i,
     es: /\b(?:mirar|mira|mirada|mirando|mirándome|mirandome|ver|viendo|observar|observando|fijamente|ojos?)\b/i,
   },
   {
@@ -304,9 +304,28 @@ function findTargetRange(text: string, token: string): { start: number; end: num
   return null;
 }
 
-function clauseAroundTarget(text: string, token: string): { scope: string; targetStart: number } | null {
-  const range = findTargetRange(text, token);
-  if (!range) return null;
+/**
+ * R4A: si el llamante aporta un `LexicalTarget`, el rango es SUYO (incluido
+ * el primer span del phrasal separable). Un target inválido o de otra oración
+ * devuelve `range: null` con `provided: true` para que WSD se abstenga en vez
+ * de caer silenciosamente en la primera aparición. Sin target se conserva el
+ * fallback legado documentado (primera coincidencia).
+ */
+function resolveTargetRange(
+  text: string,
+  token: string,
+  target?: LexicalTarget,
+): { provided: boolean; range: { start: number; end: number } | null } {
+  if (!target) return { provided: false, range: findTargetRange(text, token) };
+  if (target.sentence !== undefined && target.sentence !== text) return { provided: true, range: null };
+  const span = target.spans?.[0] ?? { start: target.startOffset, end: target.endOffset };
+  if (!Number.isInteger(span.start) || !Number.isInteger(span.end)) return { provided: true, range: null };
+  if (span.start < 0 || span.end <= span.start || span.end > text.length) return { provided: true, range: null };
+  if (text.slice(span.start, span.end) !== target.surface) return { provided: true, range: null };
+  return { provided: true, range: { start: span.start, end: span.end } };
+}
+
+function clauseAroundRange(text: string, range: { start: number; end: number }): { scope: string; targetStart: number } {
   let start = 0;
   let end = text.length;
   CLAUSE_BREAK_RE.lastIndex = 0;
@@ -322,6 +341,7 @@ function clauseAroundTarget(text: string, token: string): { scope: string; targe
   const scope = text.slice(start, end);
   return { scope, targetStart: range.start - start };
 }
+
 
 function wordIndexAt(text: string, charIndex: number): number {
   return (text.slice(0, Math.max(0, charIndex)).match(/[A-Za-zÀ-ÿ0-9']+/g) ?? []).length;
@@ -340,11 +360,21 @@ function wordIndexOfMatchEnd(text: string, charEnd: number): number {
  * supplies a domain: cues matching only the headword are excluded by keeping
  * domain regexes dependent on their disambiguating companions.
  */
-function domainsNearTarget(text: string, token: string, lang: 'en' | 'es'): Set<string> {
-  const clause = clauseAroundTarget(text, token);
+function domainsNearTarget(text: string, token: string, lang: 'en' | 'es', target?: LexicalTarget): Set<string> {
+  const resolved = resolveTargetRange(text, token, target);
+  if (resolved.provided && !resolved.range) return new Set<string>();
+  const clause = resolved.range ? clauseAroundRange(text, resolved.range) : null;
   if (!clause) return detectDomains(text, lang);
-  const scope = clause.scope;
-  const targetWord = wordIndexAt(scope, clause.targetStart);
+  // R4A Bloque 2/9: las otras apariciones de la MISMA superficie no deben
+  // aportar dominios a esta ocurrencia ("I saw a saw" 2ª saw no hereda el
+  // dominio sight de la 1ª). Se enmascaran fuera del rango objetivo.
+  let scope = clause.scope;
+  if (target?.surface && resolved.range) {
+    const scopeStart = resolved.range.start - clause.targetStart;
+    const maskedFull = maskOtherOccurrences(text, target.surface, resolved.range.start, resolved.range.end);
+    scope = maskedFull.slice(scopeStart, scopeStart + clause.scope.length);
+  }
+  const targetWord = wordIndexAt(clause.scope, clause.targetStart);
   const distances = new Map<string, number>();
   for (const domain of CONCEPT_DOMAINS) {
     const base = lang === 'es' ? domain.es : domain.en;
@@ -401,16 +431,19 @@ export function collectContextDomains(ctx: {
   nativeHint?: string;
   targetLang?: string;
   token?: string;
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  nativeHintKind?: NativeHintKind;
+  target?: LexicalTarget;
 }): Set<string> {
   const domains = new Set<string>();
   if (ctx.sentence) {
     const read = ctx.token
-      ? domainsNearTarget(ctx.sentence, ctx.token, 'en')
+      ? domainsNearTarget(ctx.sentence, ctx.token, 'en', ctx.target)
       : detectDomains(ctx.sentence, 'en');
     for (const id of read) domains.add(id);
   }
-  if (ctx.nativeHint && ctx.nativeHintKind !== 'machine-translation') {
+  // R4A Bloque 5: solo una pista nativa humana (`native-track`) es evidencia;
+  // `machine-translation` y procedencia desconocida NO lo son.
+  if (ctx.nativeHint && ctx.nativeHintKind === 'native-track') {
     const lang = (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
     for (const id of detectDomains(ctx.nativeHint, lang)) domains.add(id);
   }
@@ -436,6 +469,25 @@ function glossMatchesPos(gloss: string, pos: 'noun' | 'verb' | 'adjective' | 'ad
   if (pos === 'verb') return glossPosShape(gloss) === 'verb';
   if (pos === 'noun' || pos === 'adjective') return glossPosShape(gloss) === 'noun-adj';
   return true;
+}
+
+type EvidenceClass = 'positive' | 'neutral' | 'contradictory' | 'absent';
+
+/** Coarse shape of an ENGLISH definition: article-led = nominal; "to ..." = verb. */
+function englishDefinitionShape(definition: string): 'verb' | 'nominal' | 'unknown' {
+  const t = definition.trim().replace(/^\([^)]*\)\s*/, '').toLowerCase();
+  if (/^(?:to\s+[a-z]|(?:verb|v)\b)/.test(t)) return 'verb';
+  if (/^(?:(?:a|an|the|this|that|these|those|my|your|his|her|its|our|their)\b|(?:noun|n)\b)/.test(t)) return 'nominal';
+  return 'unknown';
+}
+function evidenceClassOf(text: string | undefined, lang: 'en' | 'es', domains: Set<string>): EvidenceClass {
+  if (!text || !text.trim()) return 'absent';
+  if (!domains || domains.size === 0) return 'neutral';
+  const detected = detectDomains(text, lang);
+  if (detected.size === 0) return 'neutral';
+  if (conflictsWithContext(text, lang, domains)) return 'contradictory';
+  for (const id of detected) if (domains.has(id)) return 'positive';
+  return 'neutral';
 }
 
 /**
@@ -525,7 +577,8 @@ export interface SenseBuildInput {
   token: string;
   sentence?: string;
   nativeHint?: string;
-  nativeHintKind?: 'native-track' | 'machine-translation';
+  nativeHintKind?: NativeHintKind;
+  target?: LexicalTarget;
   targetLang?: string;
   /** Ranked target-language glosses (primary first). */
   glosses: string[];
@@ -551,22 +604,23 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
     nativeHintKind: input.nativeHintKind,
     targetLang: input.targetLang,
     token: input.token,
+    target: input.target,
   });
   const evidence: SenseEvidence[] = [];
   if (input.sentence) {
-    const read = domainsNearTarget(input.sentence, input.token, 'en');
+    const read = domainsNearTarget(input.sentence, input.token, 'en', input.target);
     for (const id of read) {
       evidence.push({ source: 'sentence', signal: `domain:${id}` });
     }
   }
-  const hintIsHuman = Boolean(input.nativeHint) && input.nativeHintKind !== 'machine-translation';
+  const hintIsHuman = Boolean(input.nativeHint) && input.nativeHintKind === 'native-track';
   if (hintIsHuman) {
     const hintLang = (input.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
     for (const id of detectDomains(input.nativeHint!, hintLang)) {
       evidence.push({ source: 'nativeHint', signal: `domain:${id}` });
     }
   }
-  const pos = sentencePosHint(input.token, input.sentence);
+  const pos = sentencePosHint(input.token, input.sentence, input.target);
   if (pos) evidence.push({ source: 'pos', signal: `pos:${pos}` });
 
   const compatibleTranslations: string[] = [];
@@ -593,25 +647,47 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
   const ranked = [...compatibleTranslations, ...alternativeTranslations];
   const primaryGloss = ranked[0];
   const primaryDefinition = input.definitionCompatible === false ? undefined : input.definitions[0];
-  const hasHumanHint = Boolean(input.sentence || hintIsHuman);
-  const matchedGloss = primaryGloss ? compatibleTranslations.includes(primaryGloss) : false;
-  const matchedDefinition = Boolean(primaryDefinition) && contextDomains.size > 0 && input.definitionCompatible !== false;
+  // R4A Bloque 7 — la ausencia de contradicción NO es evidencia positiva:
+  // high exige coincidencia positiva en glosa Y definición; medium, al menos
+  // una positiva y ninguna contradictoria; low en caso neutral/ausente/
+  // contradictorio. Una definición nominal incompatible con un verbo (POS
+  // suficiente) es contradictoria, no high. Una glosa ausente no es fiable.
+  const definitionPosShape = primaryDefinition ? englishDefinitionShape(primaryDefinition) : 'unknown';
+  const posMismatchDefinition = Boolean(primaryDefinition) && (
+    (pos === 'verb' && definitionPosShape === 'nominal')
+    || (pos === 'noun' && definitionPosShape === 'verb')
+  );
+  const glossClass: EvidenceClass = primaryGloss
+    ? evidenceClassOf(primaryGloss, lang, contextDomains)
+    : 'absent';
+  const definitionClass: EvidenceClass = posMismatchDefinition || input.definitionCompatible === false
+    ? 'contradictory'
+    : primaryDefinition
+      ? evidenceClassOf(primaryDefinition, 'en', contextDomains)
+      : 'absent';
+  const contradicted = glossClass === 'contradictory' || definitionClass === 'contradictory';
   let confidence: ResolvedSense['confidence'] = 'low';
-  if (matchedGloss && matchedDefinition) {
-    // Both the gloss and the definition agree with the human evidence.
+  if (!contradicted && glossClass === 'positive' && definitionClass === 'positive') {
     confidence = 'high';
-  } else if (contextDomains.size > 0 && (matchedGloss || matchedDefinition)) {
-    // One field matched; the other is neutral or degraded (no compatible
-    // definition published) — still a usable sense, never "high".
-    confidence = 'medium';
-  } else if (hasHumanHint && (input.glosses.length > 0 || input.definitions.length > 0)) {
+  } else if (!contradicted && Boolean(primaryGloss)
+    && (glossClass === 'positive' || definitionClass === 'positive')) {
+    // Sin glosa (traducción ausente) NO se considera fiable ni medium.
     confidence = 'medium';
   }
+  const fieldConfidence = {
+    sense: confidence,
+    gloss: glossClass === 'positive' ? 'high' as const : glossClass === 'neutral' ? 'medium' as const : 'low' as const,
+    definition: definitionClass === 'positive' ? 'high' as const : definitionClass === 'neutral' ? 'medium' as const : 'low' as const,
+  };
+  const evidenceClasses = { gloss: glossClass, definition: definitionClass };
   const domainList = [...contextDomains].sort();
   return {
-    lexicalUnit: input.token,
-    lemma: input.token,
-    surface: findSurfaceForm(input.sentence ?? '', input.token),
+    // R4A: el sentido conserva la identidad léxica de la ocurrencia
+    // (target): lookupKey/lexicalUnit y lemma no se confunden con el texto
+    // de búsqueda de una contracción o de un MWE.
+    lexicalUnit: input.target?.lexicalUnit ?? input.token,
+    lemma: input.target?.lemma ?? input.token,
+    surface: input.target?.surface ?? findSurfaceForm(input.sentence ?? '', input.token),
     pos,
     ...(domainList.length ? { senseId: `${input.token.toLowerCase()}::${domainList.join('+')}` } : {}),
     ...(primaryGloss ? { contextualGloss: primaryGloss } : {}),
@@ -619,6 +695,8 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
     compatibleTranslations,
     alternativeTranslations,
     confidence,
+    fieldConfidence,
+    evidenceClasses,
     evidence,
   };
 }
@@ -666,12 +744,13 @@ export function exampleBelongsToContext(
   sentence: string | undefined,
   contextDomains: Set<string> | undefined,
   targetLang: 'en' | 'es',
+  target?: LexicalTarget,
 ): boolean {
   if (!contextDomains || contextDomains.size === 0) return true;
   // POS coherence: a noun use of the headword cannot illustrate a verb scene
   // ("we're in for a long wait" on "Wait 'til tomorrow.") and vice versa.
   // Only fires when BOTH sides have a confident POS hint.
-  const sentencePos = sentencePosHint(token, sentence);
+  const sentencePos = sentencePosHint(token, sentence, target);
   const examplePos = sentencePosHint(token, example.text);
   if (sentencePos && examplePos && sentencePos !== examplePos) return false;
   // Scope the domain read to the clause around THIS occurrence of the

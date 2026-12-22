@@ -16,6 +16,7 @@ import { captureBestFrame, captureFrame, hasEncryptedMediaKeys } from '../captur
 import { comboFromEvent, normalizeCombo, readManifestCombos } from '../../shared/shortcuts';
 import { resolveCardTheme } from '../../shared/card-theme';
 import { tokenizeSentence } from '../nlp/tokenize';
+import { remapTargetToSentence } from '../nlp/lexical-target';
 import { isSavedToken, oneNewLineIndices } from './line-marks';
 import { isPending, useRecentCards } from '../../app/components/tabs/recent-cards-store';
 import { dbgOnce } from '../../shared/logger';
@@ -30,7 +31,10 @@ import type {
   CreateCardRequest,
   CreateCardResponse,
   CueAlign,
+  ContextDecision,
   FieldSource,
+  LexicalTarget,
+  NativeHintKind,
   TranslateResponse,
 } from '../../shared/types';
 import type { SubtitleSource } from '../platform-adapters/types';
@@ -2356,6 +2360,13 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         contextGlossSource?: 'contextual' | 'local-default',
         /** Canonical lemma key from the rail surfaces (EpisodeWords/popover). */
         explicitIdentityKey?: string,
+        /** R4A: identidad de la ocurrencia seleccionada (offsets sobre `sentence`). */
+        target?: LexicalTarget,
+        /** R4A Bloque 5: decisión contextual compartida del hover. */
+        decision?: ContextDecision,
+        /** R4A Bloque 5: pista nativa humana y su procedencia explícita. */
+        nativeHint?: string,
+        nativeHintKind?: NativeHintKind,
       ): Promise<CreateCardResponse> => {
       if (!enabled) return { ok: false, error: 'disabled' };
       const tokenValue = token?.trim() || sentence.trim();
@@ -2474,6 +2485,15 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         // dictionary, lemmatizer and MWE data. The background only consumes
         // identityKey/surface — one key per lemma across every layer.
         const identitySentence = scene.sentence ?? cueFields.sentence ?? sentence;
+        // R4A: si la oración guardada cambia (p. ej. se elige una línea de un
+        // plate combinado), los offsets del target se remapean explícitamente.
+        // Si no hay correspondencia, se conserva el target con la oración
+        // original para que el resolver se abstenga y no use la 1ª aparición.
+        let requestTarget = target;
+        if (requestTarget && sentence && identitySentence && sentence !== identitySentence) {
+          requestTarget = remapTargetToSentence(requestTarget, sentence, identitySentence)
+            ?? { ...requestTarget, sentence };
+        }
         const identity = identityFor(tokenValue, lang, kind);
         const request: CreateCardRequest = {
           token: tokenValue,
@@ -2487,8 +2507,13 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           // lemma, same dedupe; the surface travels for the OR query.
           identityKey: phraseLevel ? undefined : (explicitIdentityKey ?? identity.key),
           surface: phraseLevel ? undefined : identity.surface,
+          target: requestTarget,
           contextGloss: normalizeContextGloss(contextGloss),
           contextGlossSource,
+          ...(decision ? { decision } : {}),
+          ...(nativeHint?.trim()
+            ? { nativeHint: nativeHint.trim(), nativeHintKind: nativeHintKind ?? 'unknown' }
+            : {}),
           pos: phraseLevel ? undefined : pos,
           sentenceTranslation: (pre?.sentenceTranslation ?? sentenceTranslation)?.trim() || undefined,
           forceNewSense: forceNewSense || undefined,
@@ -2803,8 +2828,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             mode={mode}
             peek={peekActive}
             saveRequestKey={saveTick}
-            onSaveCard={(token, sentence, lineIndex, gloss, native, phrase, pos, glossSource) =>
-              handleSaveCard(token, sentence, lineIndex, gloss, native, undefined, phrase, undefined, undefined, pos, glossSource)}
+            onSaveCard={(token, sentence, lineIndex, gloss, native, phrase, pos, glossSource, target, decision, nativeHint, nativeHintKind) =>
+              handleSaveCard(token, sentence, lineIndex, gloss, native, undefined, phrase, undefined, undefined, pos, glossSource, undefined, target, decision, nativeHint, nativeHintKind)}
             onReplaySlow={studyPlayback.replaySlow}
             onSeeInAnki={handleSeeInAnki}
             hideCornerBadges={ownedBar}
@@ -3199,7 +3224,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onTranslationChange={(next) => setStudy((prev) => ({ ...prev, translation: next }))}
               listenFirst={study.listenFirst}
               peekActive={peekActive}
-              onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine, glossSource, railIdentityKey) => {
+              onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine, glossSource, railIdentityKey, target, decision, railNativeHintKind) => {
                 // Word path: phrase-level only above four words. Phrase-level
                 // saves carry no gloss — no sense identity. The rail passes
                 // the gloss its card showed, the episode index of the word's
@@ -3211,7 +3236,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                     ?? resolveContextGloss(word, sentence, cueLanguageRef.current)
                       .then(({ gloss: g }) => g);
                 void Promise.resolve(gloss).then((g) =>
-                  handleSaveCard(word, sentence, undefined, g, nativeLine, undefined, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence), glossSource ?? (shownGloss ? 'contextual' : 'local-default'), railIdentityKey));
+                  handleSaveCard(word, sentence, undefined, g, nativeLine, undefined, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence), glossSource ?? (shownGloss ? 'contextual' : 'local-default'), railIdentityKey, target, decision, nativeLine, railNativeHintKind));
               }}
               onSeeInAnki={handleSeeInAnki}
               onAddContext={handleAddContext}
