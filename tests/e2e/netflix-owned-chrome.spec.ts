@@ -10,7 +10,7 @@
  * that the caption keeps its 12 px of air above the floating tray.
  */
 import { expect, test } from './fixtures';
-import { boxesOf, hitsOf, LABEL, readFixture, VIDEO_HOST } from './helpers';
+import { VIDEO_REACT_ROOT_ID, boxesOf, hitsOf, inClosedRoot, LABEL, readFixture, VIDEO_HOST } from './helpers';
 
 const TTML = `<?xml version="1.0" encoding="utf-8"?>
 <tt xmlns="http://www.w3.org/ns/ttml" xml:lang="en"><body><div>
@@ -139,6 +139,19 @@ test('the caption lifts clear of the tray, and the hidden chrome takes no clicks
     });
     await page.mouse.move(5, 5);
     await expect.poll(async () => (await boxesOf(page, VIDEO_HOST)).bar, { timeout: 10_000 }).toBeNull();
+    // The machine-translation fallback reserves a blank second row until the
+    // provider answers or its hang guard releases it. That unrelated row
+    // changing the plate's height mid-sample is not the chrome moving the
+    // caption: wait until the row is settled (filled or released) before
+    // taking the rest/awake snapshots.
+    await expect
+      .poll(
+        () => inClosedRoot(page, VIDEO_REACT_ROOT_ID, function () {
+          return this.querySelector('[data-kivara-dual-pending]') === null;
+        }),
+        { timeout: 12_000, message: 'the reserved translation row settled' },
+      )
+      .toBe(true);
     const rest = await boxesOf(page, VIDEO_HOST);
     expect(rest.plate, 'the plate is published while the chrome rests').not.toBeNull();
 

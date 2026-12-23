@@ -709,47 +709,6 @@ export function WordPopover({
   const canonicalToken = lookupToken ?? token;
   const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch, nativeHint, nativeHintKind, target);
   const rank = useWordRank(canonicalToken, sourceLang);
-  // The card's height is capped, but the header GROWS when the badges and the
-  // phonetic arrive — the body's scroll area absorbs that growth so the
-  // action row stays inside the card, visible and clickable. Without this the
-  // enrichment pushed the actions below the card's clip and the save click
-  // landed on nothing (C2). Runs after every content batch too: the body's
-  // box does not change when only its content grows, so a box observer would
-  // never fire.
-  const fitBodyToCap = useCallback(() => {
-    const el = ref.current;
-    const body = bodyRef.current;
-    if (!el || !body) return;
-    const cap = parseFloat(el.style.maxHeight || '') || el.offsetHeight;
-    const inner = body.parentElement;
-    if (!inner) return;
-    // The card's scrollable bodyRef is only PART of the card's content: the
-    // VIP/AI sections render between it and the action row, and they grow
-    // with the enrichment too. The cap must be reduced by the CHROME — header
-    // plus action bar — measured live, or the action row ends up below the
-    // card's clip and the save click lands on nothing.
-    //
-    // The previous formula used `body.offsetTop + body.offsetHeight`, which
-    // includes the body's own height: each enrichment batch re-squeezed the
-    // box by another body-height and the card bounced (that bounce is why the
-    // E2E `dy` assertion was deleted). The measurement below is idempotent.
-    const header = inner.firstElementChild as HTMLElement | null;
-    const actions = inner.lastElementChild as HTMLElement | null;
-    const actionsH = actions && actions !== body ? actions.offsetHeight : 0;
-    const chromeNow = (header && header !== body ? header.offsetHeight : 0) + actionsH;
-    const wanted = Math.max(40, cap - chromeNow);
-    if (Math.abs((parseFloat(body.style.maxHeight || '0') || 0) - wanted) > 1) {
-      body.style.maxHeight = `${wanted}px`;
-    }
-  }, []);
-  useEffect(() => {
-    if (!visible) return;
-    fitBodyToCap();
-  }, [visible, resolved.entry, resolved.resolving, resolved.enriching, resolved.remoteLoading, resolved.aiLoading, fitBodyToCap]);
-
-
-
-
   const ref = useRef<HTMLDivElement>(null);
   const arrowRef = useRef<HTMLDivElement>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -758,15 +717,60 @@ export function WordPopover({
   // The reservation measured at open for the CARD (chrome + body). The chrome
   // is frozen so enrichment cannot move the header, but the action bar can
   // still grow after open (the status detail lands a beat later and adds its
-  // caption). `fitBody` keeps the reserved body height and grows the card by
-  // that delta; shrinking the body instead left the save row below the card's
-  // max-height, where the hover bridge covered the click.
+  // caption).
   const geometryRef = useRef<{ chrome: number } | null>(null);
   /** Body height reserved by the placement; the card grows around it. */
   const bodyCapRef = useRef(0);
   /** Total height reserved at open; chrome growth must never exceed it or a
    *  bottom-pinned (top-side) card would push its header out of the frame. */
   const placedCapRef = useRef(0);
+
+  /**
+   * Fit the scrollable body to the room left by the live chrome (header +
+   * action bar). Called at open, on every content batch and from the
+   * ResizeObserver: the body's own box does not change when only its content
+   * grows, so a box observer alone never fires.
+   *
+   * If the live chrome is taller than the reservation (a player too short for
+   * the full card), the cap grows to the chrome and the body collapses — the
+   * pinned action row must stay inside the card and clickable instead of
+   * overflowing under the clip.
+   */
+  const fitCard = useCallback(() => {
+    const el = ref.current;
+    const body = bodyRef.current;
+    const inner = body?.parentElement;
+    if (!el || !body || !inner) return;
+    let chromeNow = 0;
+    for (const child of Array.from(inner.children)) {
+      if (child !== body) chromeNow += (child as HTMLElement).offsetHeight;
+    }
+    const placedCap = placedCapRef.current > 0
+      ? placedCapRef.current
+      : (geometryRef.current?.chrome ?? 0) + Math.max(40, bodyCapRef.current);
+    const cap = Math.max(placedCap, chromeNow);
+    const wantedBody = Math.max(0, cap - chromeNow);
+    if (Math.abs((parseFloat(el.style.maxHeight || '0') || 0) - cap) > 1) {
+      el.style.maxHeight = `${cap}px`;
+    }
+    if (el.style.height !== 'auto') el.style.height = 'auto';
+    // The body has 12px top/bottom padding: with max-height below that its
+    // border box still occupies the padding and pushes the action row out.
+    // Collapse it completely when there is no content room.
+    if (wantedBody <= 24) {
+      if (body.style.display !== 'none') body.style.display = 'none';
+      if (body.style.maxHeight !== '0px') body.style.maxHeight = '0px';
+    } else {
+      if (body.style.display === 'none') body.style.display = '';
+      if (Math.abs((parseFloat(body.style.maxHeight || '0') || 0) - wantedBody) > 1) {
+        body.style.maxHeight = `${wantedBody}px`;
+      }
+    }
+  }, []);
+  useEffect(() => {
+    if (!visible) return;
+    fitCard();
+  }, [visible, resolved.entry, resolved.resolving, resolved.enriching, resolved.remoteLoading, resolved.aiLoading, fitCard]);
   // The hover bridge that spans the word↔card gap: hovering it counts as
   // being inside the card for the close timer.
   const bridgeRef = useRef<HTMLDivElement>(null);
@@ -922,40 +926,11 @@ export function WordPopover({
     };
 
     place();
+    fitCard();
     let ro: ResizeObserver | null = null;
-    // The card's height is capped, but the header GROWS when the badges and
-    // the phonetic arrive — the body's scroll area absorbs that growth so the
-    // action row stays inside the card, visible and clickable. Without this
-    // the enrichment pushed the actions below the card's clip and the save
-    // click landed on nothing (C2).
-    const fitBody = () => {
-      const body = bodyRef.current;
-      const inner = body?.parentElement;
-      if (!body || !inner) return;
-      const header = inner.firstElementChild as HTMLElement | null;
-      const actions = inner.lastElementChild as HTMLElement | null;
-      const actionsH = actions && actions !== body ? actions.offsetHeight : 0;
-      const chromeNow = (header?.offsetHeight ?? 0) + actionsH;
-      // The card's total height was reserved at open from the frame; chrome
-      // growth shrinks the scrollable body inside that cap instead of pushing
-      // the far edge out of the player (a bottom-pinned card would otherwise
-      // lift its header/pronunciation button off-screen on small players).
-      const placedCap = placedCapRef.current > 0
-        ? placedCapRef.current
-        : (geometryRef.current?.chrome ?? 0) + Math.max(40, bodyCapRef.current);
-      const total = Math.min(placedCap, chromeNow + Math.max(40, bodyCapRef.current));
-      const wantedBody = Math.max(0, total - chromeNow);
-      if (Math.abs((parseFloat(el.style.maxHeight || '0') || 0) - total) > 1) {
-        el.style.maxHeight = `${total}px`;
-      }
-      if (Math.abs((parseFloat(body.style.maxHeight || '0') || 0) - wantedBody) > 1) {
-        body.style.maxHeight = `${wantedBody}px`;
-      }
-    };
-    fitBody();
     let bodyRo: ResizeObserver | null = null;
     if (typeof ResizeObserver === 'function' && bodyRef.current) {
-      bodyRo = new ResizeObserver(fitBody);
+      bodyRo = new ResizeObserver(fitCard);
       const inner = bodyRef.current.parentElement;
       const header = inner?.firstElementChild;
       const actions = inner?.lastElementChild;
@@ -976,7 +951,7 @@ export function WordPopover({
       bodyRo?.disconnect();
       window.removeEventListener('resize', place);
     };
-  }, [visible, token, canonicalToken, anchorIndex, portalContainer]);
+  }, [visible, token, canonicalToken, anchorIndex, portalContainer, fitCard]);
 
   // Escape in the card closes it; the overlay returns focus to the token.
   useEffect(() => {
