@@ -21,7 +21,8 @@ import { SubtitleOverlay } from '../../src/content/ui/SubtitleOverlay';
 import { WordPopover, type WordPopoverProps } from '../../src/content/ui/WordPopover';
 import { applyOwnedBarCss } from '../../src/content/ui/cleanup-css';
 import {
-  CAPTION_BAR_CLEARANCE_PX, CAPTION_PROTOTYPE_LIFT_PX, captionLiftPx, combineControlsVisibility,
+  CAPTION_BAR_CLEARANCE_PX, OWNED_BAR_NOMINAL_HEIGHT_PX, NATIVE_CONTROLS_SAFE_BOTTOM_PX,
+  captionSafeBottomPx, combineControlsVisibility,
 } from '../../src/content/ui/overlay-geometry';
 import { t } from '../../src/shared/i18n';
 
@@ -239,30 +240,33 @@ class FakeResizeObserver {
 }
 
 describe('3 — the caption lifts above the visible PlayerBar', () => {
-  it('the pure lift keeps the plate bottom >= 12px above the bar', () => {
-    // Host 720, plate bottom at 636; bar 90 + clearance → limit 618 → lift 18.
+  it('the constant safe bottom clears owned/native chrome without visibility hops', () => {
+    // Owned bar: measured height + clearance, stable naming even before the
+    // bar measures (nominal fallback), and independent of visibility/capture.
     expect(CAPTION_BAR_CLEARANCE_PX).toBe(12);
-    expect(captionLiftPx({ plateBottomPx: 636, hostHeight: 720, barHeightPx: 90, capturing: false })).toBe(18);
-    // Nothing to lift when the caption is high up.
-    expect(captionLiftPx({ plateBottomPx: 300, hostHeight: 720, barHeightPx: 90, capturing: false })).toBe(0);
-    // No bar / clean capture → no displacement.
-    expect(captionLiftPx({ plateBottomPx: 636, hostHeight: 720, barHeightPx: 0, capturing: false })).toBe(0);
-    expect(captionLiftPx({ plateBottomPx: 636, hostHeight: 720, barHeightPx: 90, capturing: true })).toBe(0);
+    expect(OWNED_BAR_NOMINAL_HEIGHT_PX).toBe(98);
+    expect(captionSafeBottomPx({ platform: 'netflix', barHeightPx: 90 })).toBe(102);
+    expect(captionSafeBottomPx({ platform: 'netflix', barHeightPx: 0 })).toBe(110);
+    expect(captionSafeBottomPx({ platform: 'mapple', barHeightPx: 96 })).toBe(108);
+    // Native platforms have fixed safe reserves clearing their native chrome.
+    expect(captionSafeBottomPx({ platform: 'youtube', position: 'bottom' })).toBe(NATIVE_CONTROLS_SAFE_BOTTOM_PX.youtube);
+    expect(captionSafeBottomPx({ platform: 'disney', position: 'bottom' })).toBeGreaterThan(0);
+    expect(captionSafeBottomPx({ platform: 'hbo', position: 'bottom' })).toBeGreaterThan(0);
+    expect(captionSafeBottomPx({ platform: 'prime', position: 'bottom' })).toBeGreaterThan(0);
+    // Floating StudyBar/generic and top/middle/custom positions keep zero
+    // inset: the plate stays fixed and StudyBar avoids overlapping it.
+    expect(captionSafeBottomPx({ platform: 'generic', position: 'bottom' })).toBe(0);
+    expect(captionSafeBottomPx({ platform: 'netflix', position: 'middle', verticalOffset: 50 })).toBe(0);
+    expect(captionSafeBottomPx({ platform: 'netflix', position: 'top', verticalOffset: 15 })).toBe(0);
+    expect(captionSafeBottomPx({ platform: 'netflix', position: 'bottom', verticalOffset: 85 })).toBe(110);
   });
 
-  it('never lifts less than the prototype’s own 60 px in the lower band', () => {
-    // The prototype raises the layer a FIXED 60 px while the chrome is up
-    // (`liftForControls && vPos > 70`, SubtitleOverlay.tsx): that is the
-    // design, and on a normal player it is more than the clearance needs.
-    expect(CAPTION_PROTOTYPE_LIFT_PX).toBe(60);
-    // A 720-tall player, the plate parked at 85 % — clearance alone would be
-    // 18 px, so the prototype's 60 is the number that applies.
-    expect(captionLiftPx({ plateBottomPx: 636, hostHeight: 720, barHeightPx: 90, capturing: false, verticalPercent: 85 })).toBe(60);
-    // Parked in the middle or at the top there is nothing to clear.
-    expect(captionLiftPx({ plateBottomPx: 300, hostHeight: 720, barHeightPx: 90, capturing: false, verticalPercent: 50 })).toBe(0);
-    // …and a short frame still wins over the 60 px: a bar that already eats a
-    // third of the player would leave the plate ON it at 60.
-    expect(captionLiftPx({ plateBottomPx: 300, hostHeight: 300, barHeightPx: 100, capturing: false, verticalPercent: 85 })).toBe(112);
+  it('updates the old 60px jump contract: no reactive lift exists', () => {
+    // Kept as a deliberate regression pin: the previous prototype-like 60px
+    // hop depending on controlsVisibility.visible is gone; only the constant
+    // geometry above decides the position.
+    expect(captionSafeBottomPx({ platform: 'netflix', position: 'bottom', verticalOffset: 85, barHeightPx: 0 })).toBe(110);
+    expect(captionSafeBottomPx({ platform: 'netflix', position: 'bottom', verticalOffset: 85, barHeightPx: 0 })).toBe(110);
   });
 
   it('combines our bar with a future adapter signal (visible wins, tallest height)', () => {
@@ -301,70 +305,35 @@ describe('3 — the caption lifts above the visible PlayerBar', () => {
     vi.useRealTimers();
   });
 
-  it('lifts the plate transform by the measured amount, and not during capture', async () => {
-    // happy-dom does no layout: the plate needs an offsetHeight for the
-    // measurement to run (the real browser reports it from layout).
-    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
-      configurable: true,
-      get(this: HTMLElement) { return this.hasAttribute('data-kivara-caption-box') ? 48 : 0; },
-    });
+  it('anchors the plate bottom on a constant safe edge stable across visibility and capture', async () => {
     vi.useFakeTimers();
     vi.stubGlobal('ResizeObserver', FakeResizeObserver);
     FakeResizeObserver.instances = [];
-    // The plate's natural bottom is derived from the layer geometry
-    // (`top: pct%` + `translateY(-50%)`), never from the displaced rect: the
-    // rect carries whatever lift is applied, so measuring it made the NEXT
-    // pass cancel the lift back to 0 — the live oscillation this covers.
-    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      const rect = (top: number, height: number, width: number) => ({
-        x: 0, y: top, top, height, width, bottom: top + height, left: 0, right: width,
-        toJSON: () => ({}),
-      }) as DOMRect;
-      if (this.hasAttribute('data-kivara-caption-box')) {
-        // The real rect moves with the layer translate. A measurement-based
-        // implementation therefore reads a displaced box and self-cancels.
-        const layer = this.parentElement?.parentElement;
-        const applied = Number(/-\s*(\d+)px/.exec(layer?.style.transform ?? '')?.[1] ?? 0);
-        return rect(588 - applied, 48, 400);
-      }
-      if (this.hasAttribute('data-popover-boundary')) return rect(0, 720, 960);
-      return rect(0, 0, 0);
-    });
+    const layerNow = () => document.querySelector<HTMLElement>('[data-kvl-caption-layer]')!;
+    const { rerender } = renderOverlay({ platform: 'netflix', barHeightPx: 90 });
+    const expectedBottom = `${90 + CAPTION_BAR_CLEARANCE_PX}px`;
+    expect(layerNow().style.bottom).toBe(expectedBottom);
+    expect(layerNow().style.top).toBe('');
+    expect(layerNow().style.transform).toBe('');
+    expect(layerNow().getAttribute('data-kvl-caption-anchor')).toBe('bottom');
 
-    // Re-query after every render: a rerender mounts a NEW tree, and reading
-    // the previous node would assert on a detached element forever.
-    const layerNow = () => document.querySelector<HTMLElement>('[data-kivara-caption-box]')!
-      .parentElement!.parentElement!;
-
-    // The plate parks at the prototype's default 85 %, so the prototype's own
-    // 60 px is the lift here (the 18 px the clearance alone asks for is smaller).
-    const { rerender } = renderOverlay({ barHeightPx: 90 });
-    expect(layerNow().style.transform).toContain('- 60px');
-
-    // The live oscillation: the next measurement (a cue swap / player resize,
-    // both delivered through the overlay's ResizeObserver) must NOT cancel
-    // the lift. It re-measures the plate with the translate applied and adds
-    // it back, so the answer is stable.
-    const liftObserver = FakeResizeObserver.instances.at(-1)!;
-    await act(async () => { liftObserver.trigger(960, 720); });
-    expect(layerNow().style.transform).toContain('- 60px');
-
+    // Hidden controls report a transient 0 height: the plate must stay put.
     rerender(
       <div data-popover-boundary>
-        <SubtitleOverlay {...(overlayProps({ barHeightPx: 90 }) as unknown as Parameters<typeof SubtitleOverlay>[0])} />
+        <SubtitleOverlay {...(overlayProps({ platform: 'netflix', barHeightPx: 0 }) as unknown as Parameters<typeof SubtitleOverlay>[0])} />
       </div>,
     );
-    expect(layerNow().style.transform).toContain('- 60px');
+    expect(layerNow().style.bottom).toBe(expectedBottom);
 
+    // A clean capture keeps the same position (no jump to 0 / centre).
     rerender(
       <div data-popover-boundary>
-        <SubtitleOverlay {...(overlayProps({ barHeightPx: 90, capturing: true }) as unknown as Parameters<typeof SubtitleOverlay>[0])} />
+        <SubtitleOverlay {...(overlayProps({ platform: 'netflix', barHeightPx: 90, capturing: true }) as unknown as Parameters<typeof SubtitleOverlay>[0])} />
       </div>,
     );
-    expect(layerNow().style.transform).toBe('translateY(-50%)');
+    expect(layerNow().style.bottom).toBe(expectedBottom);
     vi.useRealTimers();
-  });
-});
+  });});
 
 /* ── 4. Native popups survive the owned-bar CSS ───────────────────────── */
 

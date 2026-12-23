@@ -26,7 +26,6 @@ import {
 } from './translation-cache';
 import { StudyBadges } from './StudyBadges';
 import { ShadowingBar } from './ShadowingBar';
-import { getShadowRoot } from '../shadow-host';
 import { toast } from 'sonner';
 import {
   Volume1, Mic, Copy, Check, Quote, MousePointerClick, Sparkles, ListChecks, Timer, X,
@@ -79,7 +78,7 @@ import {
   captionRect,
   hostOf,
   notifyCaptionGeometryChange,
-  captionLiftPx,
+  captionSafeBottomPx,
   oppositeSide,
   placeBadgeGroup,
   scopeOf,
@@ -175,6 +174,8 @@ export interface SubtitleOverlayProps {
   /** Point 2: explain a zero-cue playback after ~5 s. */
   noCuesNotice?: boolean;
   noticePlatform?: string;
+  /** Platform key for the constant bottom safe zone (never visibility-driven). */
+  platform?: string;
   /**
    * Point 4: the selected track is in another language than the one being
    * learned. The overlay says so, and the word card refuses to look up the
@@ -245,6 +246,7 @@ export function SubtitleOverlay({
   playing = false,
   noCuesNotice = false,
   noticePlatform,
+  platform,
   languageMismatch = null,
   expandedMWEs: controlledExpanded,
   hideCornerBadges = false,
@@ -499,140 +501,28 @@ export function SubtitleOverlay({
     return () => observer.disconnect();
   }, [placeBadges]);
 
-  /**
-   * LIFT ABOVE THE OWNED PLAYER BAR. The bar is bottom chrome the pointer
-   * summons; a caption parked at 85 % would end up under it, hiding the
-   * translation line exactly while the user is reading. The plate is measured
-   * (its bottom edge, from the host's top) and the layer is translated up by
-   * whatever keeps it 12 px clear. A capture is a clean frame: no bar, no
-   * lift, no transform.
-   */
-  // Where the layer parks, as a percentage of the player's height. Declared
-  // here because the lift below needs it before the render-time block.
+  // Where the layer parks as a percentage of the player height (top/middle/
+  // custom/bottom). Lower-zone platform anchors use the constant bottom edge;
+  // the other zones stay centered at this percentage without any mouse jump.
   const verticalPercent =
     subtitleStyles.verticalOffset ??
     (subtitleStyles.position === 'top' ? 15 : subtitleStyles.position === 'middle' ? 50 : 85);
-
-  const [liftPx, setLiftPx] = useState(0);
-  // Is there a caption to lift at all? With `cue === null` (or an empty line)
-  // the component returns null further down, so the layer does not exist yet —
-  // and the lift has to run AGAIN the moment it does.
-  const hasLayer = Boolean(cue && cue.text.trim());
-  const measureLift = useCallback(() => {
-    if (capturing || !(barHeightPx > 0)) {
-      setLiftPx((prev) => (prev === 0 ? prev : 0));
-      return;
-    }
-    // Resolve the layer and the plate from the LIVE tree. The overlay is
-    // memoized through a portal, so a callback captured before the first cue
-    // can hold `layerRef.current === null`. The VIDEO host is the one anchor
-    // that always exists: its closed root holds the portal boundary, and the
-    // plate is looked up inside it.
-    const root: ParentNode = hostOf(layerRef.current)
-      ? scopeOf(layerRef.current!)
-      // `?.shadowRoot` is ALWAYS null here: both hosts attach `mode: 'closed'`,
-      // so the page-side property reads null even for us. The registry the mount
-      // path writes is the only handle — and without it the host height came
-      // back 0, so every caption box was measured against nothing and the card
-      // never published a usable box.
-      : getShadowRoot(document.getElementById('kivara-lingo-video-host'))
-        ?? document;
-    const layer = layerRef.current
-      ?? root.querySelector<HTMLElement>('[data-kvl-caption-layer]');
-    const plateEl = root.querySelector<HTMLElement>(`[${CAPTION_BOX_ATTR}]`);
-    // `offsetHeight` is layout px and survives the layer's transform (the
-    // scaled plate reports a rect, not a usable size, during hover). A cue
-    // that grows (a second line, the translation) must be measured at its
-    // CURRENT size or the lift is computed against the previous cue and the
-    // plate ends up under the bar for a frame.
-    const plateHeight = plateEl?.offsetHeight ?? 0;
-    // The frame is whatever box the layer is positioned inside: its parent,
-    // else the shadow host, else the popover boundary, else the layer itself
-    // (its `inset-x-0` box spans the same width, and the height comes from
-    // the nearest ancestor that has one).
-    const frameEl = layer
-      ? layer.parentElement
-        ?? hostOf(layer)
-        ?? layer.closest<HTMLElement>('[data-popover-boundary]')
-        ?? layer
-      : null;
-    const host = frameEl?.getBoundingClientRect() ?? null;
-    if (host && host.height <= 0) {
-      // A zero-height containing block (the panel host pattern): fall back to
-      // the viewport height the overlay actually spans.
-      host.height = window.innerHeight;
-    }
-    if (!plateHeight || !host) {
-      setLiftPx((prev) => (prev === 0 ? prev : 0));
-      return;
-    }
-    // The plate's NATURAL bottom is derived from the layer's own geometry
-    // (`top: pct%` + `translateY(-50%)`), never from its measured rect: the
-    // rect already carries whatever lift is applied, so measuring it would
-    // make the next pass cancel the lift back to zero (the live oscillation
-    // this fixes). The translate does not change the plate's SIZE, so its
-    // height is a safe input.
-    const naturalBottom = (verticalPercent / 100) * host.height + plateHeight / 2;
-    const next = captionLiftPx({
-      plateBottomPx: naturalBottom,
-      hostHeight: host.height,
-      barHeightPx,
-      capturing,
-      // The prototype lifts a FIXED 60 px at the lower parking spot; the
-      // measured clearance is only the floor for short viewports.
-      verticalPercent,
-    });
-    setLiftPx((prev) => (prev === next ? prev : next));
-  }, [barHeightPx, capturing, verticalPercent]);
-
-  // Runs after every commit (the plate moves with the cue) AND on resize, so
-  // the clearance survives a cue swap, a bar resize and a caption re-wrap.
-  // The measurement is deferred one frame: the FIRST commit that brings a cue
-  // renders the layer in that same pass, and reading layout synchronously
-  // inside the effect sees the pre-layout box (offsetHeight 0 on a fresh
-  // node). A rAF reads the box the browser actually laid out.
-  useLayoutEffect(() => {
-    measureLift();
-    const raf = typeof requestAnimationFrame === 'function'
-      ? requestAnimationFrame(measureLift)
-      : null;
-    return () => { if (raf !== null) cancelAnimationFrame(raf); };
-    // `hasLayer`, the cue identity and the style inputs are dependencies on
-    // purpose: the FIRST cue (and any cue after a silence) MOUNTS the layer
-    // while `barHeightPx` has not changed, so without them the effect never
-    // re-ran and the plate stayed at lift 0 — buried under the tray — until
-    // something else happened to re-render it.
-  }, [measureLift, hasLayer, cue?.id, cue?.text, altCue?.text, subtitleStyles.fontSize]);
-  useEffect(() => {
-    // The observers connect whenever the layer goes from absent to mounted,
-    // which is exactly the `hasLayer` transition.
-    if (!hasLayer) {
-      setLiftPx((prev) => (prev === 0 ? prev : 0));
-      return;
-    }
-    if (typeof ResizeObserver === 'undefined') return;
-    const layer = layerRef.current;
-    if (!layer) return;
-    const root = scopeOf(layer);
-    const observer = new ResizeObserver(measureLift);
-    observer.observe(layer);
-    const plate = root.querySelector<HTMLElement>(`[${CAPTION_BOX_ATTR}]`);
-    if (plate) observer.observe(plate);
-    // The plate re-wraps when the cue text changes WITHOUT a resize event the
-    // layer can see (the layer spans the full width either way). Watching the
-    // caption text keeps the lift in step with the line it is lifting.
-    // PR #177: watch ONLY the plate. The whole-root observer with
-    // characterData fired on every SeekBar/TimeReadout text tick and forced
-    // synchronous offsetHeight + getBoundingClientRect ten times a second —
-    // layout reads on a DRM surface at playback rate.
-    const text = new MutationObserver(measureLift);
-    if (plate) text.observe(plate, { subtree: true, childList: true, characterData: true });
-    return () => {
-      observer.disconnect();
-      text.disconnect();
-    };
-  }, [measureLift, hasLayer]);
-
+  /** Stable bottom safe inset: independent of controlsVisibility and capture
+   *  (clean capture keeps the same plate position), computed from platform
+   *  geometry + stable measured bar height. */
+  // Remember the last measured owned-bar height: a transient 0 (bar hidden or
+  // capture transition) must never pull the caption back down.
+  const lastMeasuredBarRef = useRef(0);
+  if (barHeightPx > 0) lastMeasuredBarRef.current = barHeightPx;
+  const safeBottomPx = captionSafeBottomPx({
+    platform,
+    barHeightPx: lastMeasuredBarRef.current > 0 ? lastMeasuredBarRef.current : barHeightPx,
+    position: subtitleStyles.position,
+    verticalOffset: subtitleStyles.verticalOffset,
+  });
+  const anchorBottom = safeBottomPx > 0;
+  // The layer still fades in/out, but no layout measurement drives its
+  // position: bottom-anchored layers grow upward from a constant edge.
   useEffect(() => () => {
     if (hoverTimeout.current) clearTimeout(hoverTimeout.current);
     if (wordHoverTimeout.current) clearTimeout(wordHoverTimeout.current);
@@ -1391,7 +1281,8 @@ export function SubtitleOverlay({
       <div
         ref={layerRef}
         data-kvl-caption-layer=""
-      data-kvl-lift={liftPx}
+      data-kvl-lift={safeBottomPx}
+      data-kvl-caption-anchor={anchorBottom ? 'bottom' : 'center'}
       // With a card open the layer rises above the player controls (z-20/30).
       // An all-properties transition would animate the lift's transform too, and a lift
       // recomputed while the bar is on screen never settles: the plate kept
@@ -1405,10 +1296,9 @@ export function SubtitleOverlay({
       // The lift is a second translate: the base centring stays, the extra
       // -Npx clears the owned bar. The transition makes it smooth as the bar
       // fades in/out, and it is 0 during a capture.
-      style={{
-        top: `${verticalPercent}%`,
-        transform: liftPx > 0 ? `translateY(calc(-50% - ${liftPx}px))` : 'translateY(-50%)',
-      }}
+      style={anchorBottom
+        ? { bottom: `${safeBottomPx}px` }
+        : { top: `${verticalPercent}%`, transform: 'translateY(-50%)' }}
     >
       {/* Extension badge + study toggles. Placed OUTSIDE the caption plate:
           the sentence toolbar opens above it and, with a caption that reaches

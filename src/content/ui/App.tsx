@@ -48,10 +48,10 @@ import { applySavedScene, captureAnchor, episodeLineScene, sceneIdentity, sceneS
 import { normalizeAnkiMapping } from '../../shared/anki-model';
 import { resolvePlayerRoot, shouldRenderFloatingStudyBar, shouldUseOwnedPlayerBar, useNativeBarSlot } from './native-bar-slot';
 import { bridgeSelector } from './player-controls';
-import { OWNED_BAR_BOTTOM_OFFSET_PX, PlayerBar } from './PlayerBar';
+import { PlayerBar } from './PlayerBar';
 import { PlayerTopBar } from './PlayerTopBar';
 import { PlayerSkipPrompt } from './PlayerSkipPrompt';
-import { combineControlsVisibility, toBox, type OverlayBox } from './overlay-geometry';
+import { combineControlsVisibility, OWNED_BAR_NOMINAL_HEIGHT_PX, toBox, type OverlayBox } from './overlay-geometry';
 import { SlideColumn } from './SlideColumn';
 import { requestSwitchFocus } from './column-switch-focus';
 import { lemmaCandidates } from '../nlp/lemma';
@@ -1043,8 +1043,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       ].filter(Boolean).join(' · ') || null
     : null;
 
-  const captionBarHeight = controlsVisibility.visible
-    ? controlsVisibility.height + (ownedBar ? OWNED_BAR_BOTTOM_OFFSET_PX : 0)
+  // Stable reserved height for the owned bar: measured even while the bar's
+  // opacity is auto-hidden, nominal until measured. The caption must never
+  // jump 0↔N when controlsVisibility.visible toggles.
+  const reservedBarHeightPx = ownedBar
+    ? Math.max(ownedBarVisibility.height || 0, OWNED_BAR_NOMINAL_HEIGHT_PX)
     : 0;
 
   // Volume/mute go through the controller: on Netflix the Cadmium session
@@ -2887,6 +2890,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           <SubtitleOverlay
             noCuesNotice={noCuesNotice}
             noticePlatform={adapter?.platform}
+            platform={adapter?.platform ?? undefined}
             playback={adapter?.playback ?? null}
             languageMismatch={languageMismatch}
             subtitleStyles={subtitleStyles}
@@ -2909,7 +2913,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             setExpandedMWEs={setExpandedMWEs}
             // The owned bar hosts the badges on its top tray instead.
             capturing={captureView !== null}
-            barHeightPx={captionBarHeight}
+            barHeightPx={ownedBar ? ownedBarVisibility.height : 0}
             study={studyBinding}
             // The rail is the only place an explanation renders, and it now
             // lives beside the panel instead of being replaced by it (#38) —
@@ -2978,7 +2982,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     playing,
     expandedMWEs,
     captureView,
-    captionBarHeight,
+    ownedBarVisibility.height,
     studyBinding,
     aiOn,
     requestExplain,
@@ -3146,7 +3150,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               visible={controlsVisibility.visible}
               capturing={captureView !== null}
               popupOpen={nativePopupOpen}
-              barHeightPx={captionBarHeight}
+              barHeightPx={reservedBarHeightPx}
             />
           </>
         </PortalContainerProvider>,

@@ -142,20 +142,20 @@ test('the caption lifts clear of the tray, and the hidden chrome takes no clicks
     const rest = await boxesOf(page, VIDEO_HOST);
     expect(rest.plate, 'the plate is published while the chrome rests').not.toBeNull();
 
-    // Wake the tray: the plate must move up by the chrome it now has to clear.
+    // Wake the tray: the plate is anchored to a constant safe bottom zone,
+    // so showing the chrome must NOT move it (<= 1 px contract), while still
+    // ending clear above the tray.
     await page.mouse.move(400, 300);
     await page.mouse.move(420, 320);
     await expect.poll(async () => (await boxesOf(page, VIDEO_HOST)).bar, { timeout: 5_000 }).not.toBeNull();
     const awake = await boxesOf(page, VIDEO_HOST);
     const bar = awake.bar!;
+    const restTop = rest.plate!.y;
     const restBottom = rest.plate!.y + rest.plate!.height;
+    const awakeTop = awake.plate!.y;
     const awakeBottom = awake.plate!.y + awake.plate!.height;
-
-    // The tray floats 12px above the player's bottom: the plate's bottom edge
-    // must end ABOVE the tray's top edge, and it must have moved to get there.
-    const expectedLift = Math.max(0, restBottom - (bar.y - 12));
-    expect(expectedLift, 'the plate had something to clear').toBeGreaterThan(0);
-    expect(restBottom - awakeBottom, 'the plate lifted by the chrome height').toBeGreaterThan(0);
+    expect(Math.abs(awakeTop - restTop), 'plate top stable when controls appear').toBeLessThanOrEqual(1);
+    expect(Math.abs(awakeBottom - restBottom), 'plate bottom stable when controls appear').toBeLessThanOrEqual(1);
     expect(bar.y - awakeBottom, `the plate ends ${Math.round(bar.y - awakeBottom)} px above the tray`)
       .toBeGreaterThanOrEqual(10);
 

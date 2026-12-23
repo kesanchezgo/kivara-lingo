@@ -60,7 +60,7 @@ function closedHost() {
   return boundary;
 }
 
-const overlay = (cue: typeof CUE | null, barHeightPx: number) => (
+const overlay = (cue: typeof CUE | null, barHeightPx: number, platform?: string, capturing = false) => (
   <SubtitleOverlay
     subtitleStyles={{ keepNativeLineBreaks: false } as never}
     cue={cue}
@@ -73,6 +73,8 @@ const overlay = (cue: typeof CUE | null, barHeightPx: number) => (
     playing={false}
     study={study}
     barHeightPx={barHeightPx}
+    platform={platform}
+    capturing={capturing}
   />
 );
 
@@ -83,12 +85,12 @@ const liftOf = (el: HTMLElement | null) => Number(el?.getAttribute('data-kvl-lif
 describe('PR #171 · the caption lifts when the first cue arrives', () => {
   it('goes from no layer (lift 0) to a real lift once the cue mounts', async () => {
     const boundary = closedHost();
-    const { rerender } = render(overlay(null, 98), { container: boundary });
+    const { rerender } = render(overlay(null, 98, 'netflix'), { container: boundary });
     // No cue: the overlay renders nothing, so there is no layer to lift.
     expect(layerIn(boundary), 'and nothing to measure').toBeNull();
 
     await act(async () => {
-      rerender(overlay(CUE, 98));
+      rerender(overlay(CUE, 98, 'netflix'));
     });
     await act(async () => { await Promise.resolve(); });
 
@@ -97,18 +99,26 @@ describe('PR #171 · the caption lifts when the first cue arrives', () => {
     expect(liftOf(layer), 'and the plate is lifted clear of the chrome').toBeGreaterThan(0);
   });
 
-  it('re-measures with the plate already mounted, without a new cue', async () => {
-    // The plate's own re-wrap lands as a mutation, not as a new cue: the lift
-    // has to follow it.
+  it('keeps the plate anchored when transient controls visibility reports 0 height', async () => {
+    // The caption's vertical anchor is the constant safe zone, not the bar's
+    // transient visibility: a 98px measured bar keeps the same bottom edge
+    // when a hide/capture transition reports height 0.
     const boundary = closedHost();
-    const { rerender } = render(overlay(CUE, 98), { container: boundary });
+    const { rerender } = render(overlay(CUE, 98, 'netflix'), { container: boundary });
     await act(async () => { await Promise.resolve(); });
     const first = liftOf(layerIn(boundary));
-    expect(first).toBeGreaterThan(0);
+    expect(first).toBe(98 + 12);
+    const bottom = layerIn(boundary)?.style.bottom;
+    expect(bottom).toBe('110px');
 
-    // A hidden chrome height (the tray at rest) drops the lift back to zero.
-    await act(async () => { rerender(overlay(CUE, 0)); });
+    await act(async () => { rerender(overlay(CUE, 0, 'netflix')); });
     await act(async () => { await Promise.resolve(); });
-    expect(liftOf(layerIn(boundary)), 'no chrome, nothing to clear').toBe(0);
+    expect(liftOf(layerIn(boundary)), 'zero-height transient keeps the constant anchor').toBe(first);
+    expect(layerIn(boundary)?.style.bottom).toBe(bottom);
+
+    await act(async () => { rerender(overlay(CUE, 0, 'netflix', true)); });
+    await act(async () => { await Promise.resolve(); });
+    expect(liftOf(layerIn(boundary)), 'clean capture keeps the same position').toBe(first);
+    expect(layerIn(boundary)?.style.bottom).toBe(bottom);
   });
 });

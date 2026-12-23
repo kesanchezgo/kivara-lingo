@@ -152,44 +152,65 @@ export function placeBadgeGroup(
 /** Minimum clearance between the plate's bottom edge and the bar's top edge. */
 export const CAPTION_BAR_CLEARANCE_PX = 12;
 
-/**
- * The prototype's own lift: with the chrome up and the plate parked in the
- * lower band (`verticalOffset > 70`) it raises the layer a FIXED 60 px
- * (SubtitleOverlay.tsx, `liftPx = liftForControls && vPos > 70 ? 60 : 0`).
- * That is the design. The measured clearance above stays as a floor for short
- * viewports, where 60 px would not clear a bar that already eats a fifth of
- * the frame; on a normal player the prototype's number is the larger one.
- */
-export const CAPTION_PROTOTYPE_LIFT_PX = 60;
+/** Nominal height of the owned PlayerBar until its ResizeObserver reports a
+ *  real measurement. Kept constant so first paint and control auto-hide never
+ *  move the caption. */
+export const OWNED_BAR_NOMINAL_HEIGHT_PX = 98;
 
-export interface CaptionLiftInput {
-  /** The plate's bottom edge, measured from the host's top, px. */
-  plateBottomPx: number;
-  /** The player overlay host's height, px. */
-  hostHeight: number;
-  /** The visible bar's height, px; 0 while the bar is hidden. */
-  barHeightPx: number;
-  /** A clean capture is running: neither the bar nor the lift may dirty it. */
-  capturing: boolean;
-  /** Where the plate parks, as a percentage of the player's height. The
-   *  prototype's 60 px only applies to the lower band, so a caller that does
-   *  not say where the plate parks gets the clearance alone. */
-  verticalPercent?: number;
+/**
+ * Fixed bottom reserve for native player chrome (controls + fade), per
+ * platform. These are geometry constants, not transient visibility: showing
+ * or hiding the native bar must never move the subtitle plate.
+ */
+export const NATIVE_CONTROLS_SAFE_BOTTOM_PX: Record<'youtube' | 'disney' | 'hbo' | 'prime', number> = {
+  youtube: 72,
+  disney: 88,
+  hbo: 96,
+  prime: 88,
+};
+
+export interface CaptionSafeBottomInput {
+  platform?: string;
+  /** Stable measured height of the owned PlayerBar (or 0 before measuring). */
+  barHeightPx?: number;
+  position?: string;
+  verticalOffset?: number;
+}
+
+/** True for the lower caption zone (`position: bottom` or explicit > 65%). */
+export function isLowerCaptionZone(input: Pick<CaptionSafeBottomInput, 'position' | 'verticalOffset'>): boolean {
+  const position = input.position ?? 'bottom';
+  return position === 'bottom'
+    || (typeof input.verticalOffset === 'number' && input.verticalOffset > 65);
 }
 
 /**
- * How far UP the plate must move so its bottom edge stays at least
- * `CAPTION_BAR_CLEARANCE_PX` above the bar — and never less than the
- * prototype's own 60 px. 0 when the bar is hidden or a capture is running.
+ * Constant bottom inset for the caption layer in the lower zone.
+ *
+ * - Owned-bar platforms (`netflix`, `mapple`): measured bar height (falling
+ *   back to the nominal height) + clearance. Never 0 when the bar auto-hides.
+ * - Native-bar platforms (`youtube`, `disney`, `hbo`, `prime`): fixed reserve.
+ * - Floating StudyBar/generic/top/middle: 0; the layer keeps its fixed center
+ *   position and StudyBar avoids overlapping the plate without moving it.
  */
-export function captionLiftPx(input: CaptionLiftInput): number {
-  const { plateBottomPx, hostHeight, barHeightPx, capturing, verticalPercent = 0 } = input;
-  if (capturing) return 0;
-  if (!(barHeightPx > 0) || !(hostHeight > 0)) return 0;
-  const limit = hostHeight - barHeightPx - CAPTION_BAR_CLEARANCE_PX;
-  const clearance = Math.max(0, Math.ceil(plateBottomPx - limit));
-  const prototype = verticalPercent > 70 ? CAPTION_PROTOTYPE_LIFT_PX : 0;
-  return Math.max(clearance, prototype);
+export function captionSafeBottomPx(input: CaptionSafeBottomInput): number {
+  if (!isLowerCaptionZone(input)) return 0;
+  const platform = input.platform;
+  if (platform === 'netflix' || platform === 'mapple') {
+    const measured = input.barHeightPx && input.barHeightPx > 0
+      ? input.barHeightPx
+      : OWNED_BAR_NOMINAL_HEIGHT_PX;
+    return Math.round(measured + CAPTION_BAR_CLEARANCE_PX);
+  }
+  if (platform === 'youtube' || platform === 'disney' || platform === 'hbo' || platform === 'prime') {
+    return NATIVE_CONTROLS_SAFE_BOTTOM_PX[platform];
+  }
+  // Test/legacy callers with an explicit stable bar height and no platform:
+  // treat it like an owned measured bar, still without any visibility hop.
+  if (platform === undefined && input.barHeightPx && input.barHeightPx > 0) {
+    return Math.round(input.barHeightPx + CAPTION_BAR_CLEARANCE_PX);
+  }
+  return 0;
 }
 
 /** The two signals that can hide/show native player chrome. */
