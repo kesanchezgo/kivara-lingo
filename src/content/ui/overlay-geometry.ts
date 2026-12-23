@@ -177,11 +177,12 @@ export interface CaptionSafeBottomInput {
   verticalOffset?: number;
 }
 
-/** True for the lower caption zone (`position: bottom` or explicit > 65%). */
+/** True for the lower caption zone (`position: bottom` or explicit > 65%).
+ *  An explicit vertical offset wins over the stored position preset: a user
+ *  who set 15% is in the top zone even if the preset still says 'bottom'. */
 export function isLowerCaptionZone(input: Pick<CaptionSafeBottomInput, 'position' | 'verticalOffset'>): boolean {
-  const position = input.position ?? 'bottom';
-  return position === 'bottom'
-    || (typeof input.verticalOffset === 'number' && input.verticalOffset > 65);
+  if (typeof input.verticalOffset === 'number') return input.verticalOffset > 65;
+  return (input.position ?? 'bottom') === 'bottom';
 }
 
 /**

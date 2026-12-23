@@ -59,6 +59,8 @@ describe('R4A.1 Bloque C — geometría estable de subtítulos', () => {
     expect(isLowerCaptionZone({ position: 'bottom', verticalOffset: 85 })).toBe(true);
     expect(isLowerCaptionZone({ position: 'middle', verticalOffset: 50 })).toBe(false);
     expect(isLowerCaptionZone({ position: 'top', verticalOffset: 15 })).toBe(false);
+    expect(isLowerCaptionZone({ position: 'bottom', verticalOffset: 15 })).toBe(false);
+    expect(isLowerCaptionZone({})).toBe(true);
     expect(captionSafeBottomPx({ platform: 'netflix', barHeightPx: 90 })).toBe(90 + CAPTION_BAR_CLEARANCE_PX);
     expect(captionSafeBottomPx({ platform: 'netflix', barHeightPx: 0 })).toBe(OWNED_BAR_NOMINAL_HEIGHT_PX + CAPTION_BAR_CLEARANCE_PX);
     expect(captionSafeBottomPx({ platform: 'youtube' })).toBe(NATIVE_CONTROLS_SAFE_BOTTOM_PX.youtube);

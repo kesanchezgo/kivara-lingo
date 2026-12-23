@@ -764,6 +764,9 @@ export function WordPopover({
   const geometryRef = useRef<{ chrome: number } | null>(null);
   /** Body height reserved by the placement; the card grows around it. */
   const bodyCapRef = useRef(0);
+  /** Total height reserved at open; chrome growth must never exceed it or a
+   *  bottom-pinned (top-side) card would push its header out of the frame. */
+  const placedCapRef = useRef(0);
   // The hover bridge that spans the word↔card gap: hovering it counts as
   // being inside the card for the close timer.
   const bridgeRef = useRef<HTMLDivElement>(null);
@@ -781,6 +784,7 @@ export function WordPopover({
   useLayoutEffect(() => {
     if (!visible) {
       geometryRef.current = null;
+      placedCapRef.current = 0;
       return;
     }
     const el = ref.current;
@@ -877,7 +881,8 @@ export function WordPopover({
       // the action row on that edge never moves — only the far edge does.
       el.style.height = 'auto';
       bodyCapRef.current = placement.bodyMaxHeight;
-      el.style.maxHeight = `${geometryRef.current.chrome + placement.bodyMaxHeight}px`;
+      placedCapRef.current = geometryRef.current.chrome + placement.bodyMaxHeight;
+      el.style.maxHeight = `${placedCapRef.current}px`;
       body.style.maxHeight = `${placement.bodyMaxHeight}px`;
       // The arrow has to keep pointing at the word after the clamp: `left-1/2`
       // only works while the card is centred on it.
@@ -931,17 +936,20 @@ export function WordPopover({
       const actions = inner.lastElementChild as HTMLElement | null;
       const actionsH = actions && actions !== body ? actions.offsetHeight : 0;
       const chromeNow = (header?.offsetHeight ?? 0) + actionsH;
-      // The body keeps the height reserved at open; the card max-height grows
-      // by the chrome's growth. If the footer is taller than when the card was
-      // measured, shrinking the body (the old rule) cannot go below its 40px
-      // floor and the save row ends up clipped under the hover bridge.
-      const reserved = Math.max(40, bodyCapRef.current);
-      const total = chromeNow + reserved;
+      // The card's total height was reserved at open from the frame; chrome
+      // growth shrinks the scrollable body inside that cap instead of pushing
+      // the far edge out of the player (a bottom-pinned card would otherwise
+      // lift its header/pronunciation button off-screen on small players).
+      const placedCap = placedCapRef.current > 0
+        ? placedCapRef.current
+        : (geometryRef.current?.chrome ?? 0) + Math.max(40, bodyCapRef.current);
+      const total = Math.min(placedCap, chromeNow + Math.max(40, bodyCapRef.current));
+      const wantedBody = Math.max(0, total - chromeNow);
       if (Math.abs((parseFloat(el.style.maxHeight || '0') || 0) - total) > 1) {
         el.style.maxHeight = `${total}px`;
       }
-      if (Math.abs((parseFloat(body.style.maxHeight || '0') || 0) - reserved) > 1) {
-        body.style.maxHeight = `${reserved}px`;
+      if (Math.abs((parseFloat(body.style.maxHeight || '0') || 0) - wantedBody) > 1) {
+        body.style.maxHeight = `${wantedBody}px`;
       }
     };
     fitBody();
