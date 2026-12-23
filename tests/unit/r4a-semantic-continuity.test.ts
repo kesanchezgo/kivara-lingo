@@ -169,7 +169,7 @@ describe('R4A Bloque 5 — contrato de decisión contextual hover → guardado',
     expect(k1).not.toBe(k2);
     expect(k1).not.toContain('|legacy');
     expect(legacy.endsWith('|legacy')).toBe(true);
-    expect(k1.split('|')).toHaveLength(11);
+    expect(k1.split('|')).toHaveLength(12);
   });
 });
 

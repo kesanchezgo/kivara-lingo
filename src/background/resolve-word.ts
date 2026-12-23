@@ -304,9 +304,8 @@ export async function resolveWordStreaming(
         // tampoco se sobrescribe con un vip local rancio.
         const states = result.fieldStates;
         const isClosed = (state?: string) => state === 'rejected' || state === 'pending';
-        const translationClosed = isClosed(states?.translation);
-        const bilingualClosed = isClosed(states?.bilingual);
-        const bestTranslation = translationClosed ? '' : pickPackAwareGloss({
+        const meaningClosed = isClosed(states?.translation) || isClosed(states?.bilingual);
+        const bestTranslation = meaningClosed ? '' : pickPackAwareGloss({
           localTranslation: local!.translation,
           isYomitanPack,
           chainTranslation: result.entry.translation,
@@ -317,7 +316,7 @@ export async function resolveWordStreaming(
         // is context-ranked (its pool includes the bundled gloss), so it wins
         // over the bundle's sense-default list unless a Yomitan pack authored
         // the local one.
-        const bestBilingual = bilingualClosed ? '' : pickPackAwareGloss({
+        const bestBilingual = meaningClosed ? '' : pickPackAwareGloss({
           localTranslation: local!.bilingual ?? local!.translation,
           isYomitanPack,
           chainTranslation: chainBilingualReal ? result.entry.bilingual ?? '' : '',

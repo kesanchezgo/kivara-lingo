@@ -6,6 +6,7 @@
  * confianza, procedencia relevante y pista nativa humana (con su procedencia).
  * Distingue preservar la decisión semántica de reutilizar toda la caché.
  */
+import { conflictsWithContext, detectDomains } from '../background/enrichment/sense';
 import type {
   ContextDecision, LexicalTarget, NativeHintKind, ResolvedSense,
 } from './types';
@@ -100,6 +101,36 @@ export function isStrongDecision(decision: ContextDecision | undefined): boolean
 }
 
 /**
+ * Semantic domains a decision commits to: senseId suffix, provenance domain
+ * signals, native-track hint and the decision glosses themselves. Used to
+ * re-evaluate definitions/bilingual candidates when a strong decision wins.
+ */
+export function decisionDomains(decision: ContextDecision): Set<string> {
+  const domains = new Set<string>();
+  if (decision.senseId) {
+    const suffix = decision.senseId.split('::')[1] ?? '';
+    for (const id of suffix.split('+')) if (id) domains.add(id);
+  }
+  for (const item of decision.provenance ?? []) {
+    if (item.detail?.startsWith('domain:')) domains.add(item.detail.slice('domain:'.length));
+  }
+  if (decision.nativeHint?.kind === 'native-track') {
+    for (const id of detectDomains(decision.nativeHint.text, 'es')) domains.add(id);
+    for (const id of detectDomains(decision.nativeHint.text, 'en')) domains.add(id);
+  }
+  for (const gloss of [decision.mainGloss, ...(decision.compatibleTranslations ?? [])]) {
+    if (!gloss) continue;
+    for (const id of detectDomains(gloss, 'es')) domains.add(id);
+    for (const id of detectDomains(gloss, 'en')) domains.add(id);
+  }
+  return domains;
+}
+
+function conflictsWithDecisionDomains(text: string, lang: 'en' | 'es', domains: Set<string>): boolean {
+  return domains.size > 0 && conflictsWithContext(text, lang, domains);
+}
+
+/**
  * El guardado puede enriquecer con fuentes nuevas, pero si la decisión del
  * hover es fuerte (alta confianza o elección explícita del usuario) no puede
  * sustituir silenciosamente la acepción por otra incompatible. Las glosas
@@ -107,16 +138,23 @@ export function isStrongDecision(decision: ContextDecision | undefined): boolean
  */
 export function applyDecisionToSense(sense: ResolvedSense, decision: ContextDecision): ResolvedSense {
   if (!isStrongDecision(decision)) return sense;
+  const domains = decisionDomains(decision);
   const decisionCompat = uniqueGlosses([
     decision.mainGloss,
     ...(decision.compatibleTranslations ?? []),
   ]);
   const decisionAlt = uniqueGlosses(decision.alternativeTranslations ?? [])
     .filter((g) => !decisionCompat.some((c) => sameGloss(c, g)));
-  const freshCompat = uniqueGlosses(sense.compatibleTranslations ?? [])
+  const freshCompatCandidates = uniqueGlosses(sense.compatibleTranslations ?? []);
+  const freshCompat = freshCompatCandidates
     .filter((g) => !decisionAlt.some((a) => sameGloss(a, g)))
-    .filter((g) => !decisionCompat.some((c) => sameGloss(c, g)));
-  const freshAlt = uniqueGlosses(sense.alternativeTranslations ?? []);
+    .filter((g) => !decisionCompat.some((c) => sameGloss(c, g)))
+    // Zero leaks from another semantic domain into the published main glosses.
+    .filter((g) => !conflictsWithDecisionDomains(g, 'es', domains)
+      && !conflictsWithDecisionDomains(g, 'en', domains));
+  const freshAltRaw = uniqueGlosses(sense.alternativeTranslations ?? []);
+  const incompatibleFresh = freshCompatCandidates.filter((g) => !freshCompat.includes(g));
+  const freshAlt = uniqueGlosses([...freshAltRaw, ...incompatibleFresh]);
   const compatible = uniqueGlosses([...decisionCompat, ...freshCompat]);
   const alternatives = uniqueGlosses([...decisionAlt, ...freshAlt])
     .filter((g) => !compatible.some((c) => sameGloss(c, g)));
@@ -124,6 +162,9 @@ export function applyDecisionToSense(sense: ResolvedSense, decision: ContextDeci
   const pos = decision.pos && ['noun', 'verb', 'adjective', 'adverb'].includes(decision.pos)
     ? decision.pos as ResolvedSense['pos']
     : undefined;
+  const currentDefinition = sense.contextualDefinition;
+  const definitionAllowed = Boolean(currentDefinition)
+    && !conflictsWithDecisionDomains(currentDefinition!, 'en', domains);
   return {
     ...sense,
     ...(decision.senseId ? { senseId: decision.senseId } : {}),
@@ -131,6 +172,9 @@ export function applyDecisionToSense(sense: ResolvedSense, decision: ContextDeci
     ...(main ? { contextualGloss: main } : {}),
     compatibleTranslations: compatible.length > 0 ? compatible : sense.compatibleTranslations,
     alternativeTranslations: alternatives,
+    ...(definitionAllowed
+      ? { contextualDefinition: currentDefinition }
+      : { contextualDefinition: undefined }),
     confidence: decision.confidence ?? sense.confidence,
   };
 }

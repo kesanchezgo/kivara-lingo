@@ -710,10 +710,73 @@ async function hasSameContext(
   try {
     const infos = await ankiConnect.notesInfo([noteId], mapping.ankiUrl, mapping.apiKey);
     const want = normalizeFieldForCompare(request.sentence);
-    return infos.some((n) => normalizeFieldForCompare(n.fields[cueField]?.value ?? '') === want);
+    const matched = infos.find((n) => normalizeFieldForCompare(n.fields[cueField]?.value ?? '') === want);
+    if (!matched) return false;
+    // Same sentence is not enough when it carries two senses: e.g. "He runs a
+    // company and runs every morning". The stored note's sense must match the
+    // requested sense, otherwise it is a new-sense request (never same-context).
+    const requestedRaw = normalizeContextGloss(request.contextGloss)
+      ?? normalizeContextGloss(request.decision?.mainGloss);
+    if (!requestedRaw) return true;
+    const noteTags = matched.tags ?? [];
+    const senseTags = noteTags.filter((t) => t.startsWith('kivara::sense::'));
+    if (senseTags.length > 0) {
+      return senseTags.includes(senseTag(requestedRaw));
+    }
+    // Legacy notes without sense tags: compare the mapped bilingual gloss.
+    const glossField = Object.entries(mapping.fieldSources ?? {}).find(
+      ([, s]) => s === 'bilingual',
+    )?.[0];
+    if (glossField) {
+      const stored = String(matched.fields[glossField]?.value ?? '')
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&nbsp;/gi, ' ')
+        .trim();
+      if (stored) return classifySense(requestedRaw, stored) === 'same-sense';
+    }
+    return true;
   } catch {
     return false; // can't verify → treat as a different scene (offer add-scene)
   }
+}
+
+/** Decode the few entities escField emits before reading a field back. */
+function unescapeCapturedField(value: string): string {
+  return value
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+}
+
+/**
+ * Primary target-language gloss actually published in the note fields.
+ * Sense tags are recomputed from THIS value — never from an intent that lost
+ * reconciliation (ring: Meaning orilla but tag banco).
+ */
+function publishedPrimaryGloss(
+  fields: Record<string, string>,
+  mapping: AnkiMapping,
+): string | undefined {
+  const entries = Object.entries(mapping.fieldSources ?? {});
+  const ordered = [
+    ...entries.filter(([, source]) => source === 'bilingual'),
+    ...entries.filter(([field, source]) =>
+      source === 'dictionary' && /biling|meaning|significado/i.test(field)),
+  ];
+  for (const [field] of ordered) {
+    const raw = fields[field];
+    if (!raw) continue;
+    const plain = unescapeCapturedField(raw)
+      .replace(/<br\s*\/?>/gi, ' · ')
+      .replace(/<[^>]*>/g, ' ');
+    const parts = plain.split(GLOSS_SEPARATOR).map((part) => part.trim()).filter(Boolean);
+    for (const part of parts) {
+      if (isLexicalGloss(part)) return part;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -1105,14 +1168,22 @@ export async function createCardFromRequest(
     const e = enriched.entry;
     const states = enriched.fieldStates;
     const closedField = (state?: string) => state === 'rejected' || state === 'pending';
+    // D4: a rejected translation/bilingual field closes EVERY word-gloss
+    // fallback (local dictionary prefill, bundle, chain). A rejected sense
+    // must never reappear through the other bucket.
+    const meaningClosed = closedField(states?.translation) || closedField(states?.bilingual);
+    if (meaningClosed) {
+      ctx.translation = '';
+      ctx.bilingual = '';
+    }
     if (e) {
       // Patch ctx fields with the richer Standard/VIP chain. The bundled
       // dictionary paints fast but can be lexically weak, so enrichment / MT
       // candidates are allowed to replace the bundled bilingual gloss.
-      if (!ctx.translation && isLexicalGloss(e.translation)) {
+      if (!meaningClosed && !ctx.translation && isLexicalGloss(e.translation)) {
         ctx.translation = usable(e.translation);
       }
-      if (!ctx.bilingual && isLexicalGloss(e.bilingual)) ctx.bilingual = usable(e.bilingual);
+      if (!meaningClosed && !ctx.bilingual && isLexicalGloss(e.bilingual)) ctx.bilingual = usable(e.bilingual);
       // Fase 3 (auditoría 2026-12-18): the shared `ResolvedSense` is the
       // single source of truth for the meaning fields. Its context-selected
       // definition wins over the raw bundled prefill; when the sense degraded
@@ -1196,10 +1267,10 @@ export async function createCardFromRequest(
             .map((text) => [text.toLowerCase(), text] as const),
         ).values(),
       );
-      if (!ctx.translation && lexicalTranslations.length > 0) {
+      if (!meaningClosed && !ctx.translation && lexicalTranslations.length > 0) {
         ctx.translation = lexicalTranslations[0];
       }
-      if (lexicalTranslations.length > 0) {
+      if (!meaningClosed && lexicalTranslations.length > 0) {
         // Sense fidelity: with a 'local-default' gloss the enrichment
         // chain's context-ranked winner HEADS the list and owns the sense
         // tag; with a 'contextual' gloss the save's own gloss heads it.
@@ -1683,6 +1754,17 @@ export async function createCardFromRequest(
   if (meaningFields.length > 0
     && meaningFields.every((field) => !String(fields[field] ?? '').trim())) {
     warnings.push(t('capture.meaningMissing'));
+  }
+
+  // D3: the sense tag is ALWAYS derived from the final published primary
+  // gloss (never an earlier intent that lost reconciliation). No valid gloss
+  // → no stale kivara::sense:: tag.
+  if (!phraseSave) {
+    const withoutSense = tags.filter((tag) => !tag.startsWith('kivara::sense::'));
+    const publishedGloss = publishedPrimaryGloss(fields, mapping);
+    tags = publishedGloss
+      ? [...withoutSense, senseTag(publishedGloss)]
+      : withoutSense;
   }
 
   const retryRequest: CreateCardRequest = { ...request, lang, language: lang, kind, deck };

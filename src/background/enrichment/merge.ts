@@ -454,7 +454,7 @@ function hasNegativePolarity(sentence: string): boolean {
 // content script's save path). Imported for local use + re-exported for
 // this module's existing external callers.
 import { sentencePosHint } from '../../shared/pos-hint';
-import { applyDecisionToSense, decisionMatchesTarget } from '../../shared/context-decision';
+import { applyDecisionToSense, decisionDomains, decisionMatchesTarget, isStrongDecision } from '../../shared/context-decision';
 export { sentencePosHint };
 import {
   buildResolvedSense,
@@ -2783,7 +2783,7 @@ export function mergeFields(
   // honest about what the sources said) but is never published as the
   // meaning: `contextualDefinition` stays undefined and the field degrades.
   const definitionWinner = rankedDefinitions[0]?.text;
-  const definitionCompatible = definitionWinner
+  let definitionCompatible = definitionWinner
     ? !conflictsWithContext(definitionWinner, 'en', contextDomains)
     : false;
   const glossWinner = lexicalTranslations[0];
@@ -2808,6 +2808,25 @@ export function mergeFields(
   // acepción incompatible; el guardado puede enriquecer con fuentes nuevas.
   if (ctx.decision && decisionMatchesTarget(ctx.decision, ctx.target, ctx.sentence)) {
     resolvedSense = applyDecisionToSense(resolvedSense, ctx.decision);
+    if (isStrongDecision(ctx.decision)) {
+      const domains = decisionDomains(ctx.decision);
+      if (domains.size > 0) {
+        // Re-evaluate the definition candidates against the committed sense:
+        // a strong decision must not keep publishing another meaning's
+        // definition. Prefer a compatible candidate, else degrade honestly.
+        const candidates = resolvedSense.contextualDefinition
+          ? [resolvedSense.contextualDefinition, ...rankedDefinitions.map((d) => d.text)]
+          : rankedDefinitions.map((d) => d.text);
+        const compatibleDefinition = candidates.find(
+          (text) => !conflictsWithContext(text, 'en', domains),
+        );
+        resolvedSense = {
+          ...resolvedSense,
+          contextualDefinition: compatibleDefinition,
+        };
+        definitionCompatible = Boolean(compatibleDefinition);
+      }
+    }
   }
   vip.sense = resolvedSense;
 
@@ -3253,8 +3272,9 @@ export function mergeFields(
   // concept domain contradicts the scene, publishing it contradicts the
   // gloss/tag on the same card. The card shows no definition rather than a
   // wrong sense.
-  if (rankedDefinitions.length && definitionCompatible) {
-    const primary = rankedDefinitions[0].text;
+  const publishedDefinition = resolvedSense.contextualDefinition;
+  if (rankedDefinitions.length && definitionCompatible && publishedDefinition) {
+    const primary = publishedDefinition;
     entry.monolingual = primary.length > 280
       ? (primary.match(/^.{40,280}?[.!?](?:\s|$)/)?.[0].trim() ?? `${primary.slice(0, 277).trim()}…`)
       : primary;

@@ -288,7 +288,7 @@ const IMAGE_SOURCE_KEYS = new Set<keyof VipSettings>([
  * the old rules' output (rankings, caps, dedup), and would be served until
  * the TTL expired. The version, not time, is what invalidates it.
  */
-export const ENRICHMENT_CACHE_VERSION = 7;
+export const ENRICHMENT_CACHE_VERSION = 8;
 
 export function makeCacheKey(
   token: string,
@@ -316,7 +316,20 @@ export function makeCacheKey(
   const targetKey = t
     ? `${t.startOffset}:${t.endOffset}:${t.occurrenceIndex ?? ''}:${(t.spans ?? []).map((x) => `${x.start}-${x.end}`).join(',')}`
     : 'legacy';
-  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}|${targetKey}`;
+  // R4A.1 Bloque D5: the semantic decision is part of the cache identity.
+  // A new decision for the same target/sentence must reconcile, never return
+  // the previous sense from cache (both popover and card directions).
+  const d = ctx.decision;
+  const decisionKey = d
+    ? [
+        d.senseId ?? '',
+        d.mainGloss ?? '',
+        (d.compatibleTranslations ?? []).join(','),
+        d.confidence ?? '',
+        d.userSelected ? 'user' : '',
+      ].join(':')
+    : 'nodecision';
+  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}|${decisionKey}|${targetKey}`;
 }
 
 /**
