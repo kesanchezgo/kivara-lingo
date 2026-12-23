@@ -60,7 +60,7 @@ import { cueTranslationText, normalizeCaptionText } from './caption-text';
 import { markOf, markAttrs, markContainerAttrs } from './wordMarks';
 import type { StudyBinding } from './study';
 import type { TokenKind } from '../nlp/tokenize';
-import { remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
+import { makeLexicalTarget, remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
 import type { ContextDecision, LexicalTarget, NativeHintKind } from '../../shared/types';
 
 /**
@@ -157,6 +157,7 @@ export interface SubtitleOverlayProps {
     decision?: ContextDecision,
     nativeHint?: string,
     nativeHintKind?: NativeHintKind,
+    forceNewSense?: boolean,
   ) => Promise<CreateCardResponse>;
   /** Replay the current cue at the slow rate (App owns the controller). */
   onReplaySlow?: () => void;
@@ -272,6 +273,10 @@ export function SubtitleOverlay({
   const focusOpenRef = useRef<number | null>(null);
   const [altExpandedKey, setAltExpandedKey] = useState<string | null>(null);
   const [selection, setSelection] = useState<{ a: number; b: number } | null>(null);
+  const hoverDecisionRef = useRef<ContextDecision | undefined>(undefined);
+  const handleHoverDecision = useCallback((decision: ContextDecision | undefined) => {
+    hoverDecisionRef.current = decision;
+  }, []);
   const [savedTokens, setSavedTokens] = useState<Set<string>>(
     () => initialSavedWords ?? new Set(),
   );
@@ -686,6 +691,23 @@ export function SubtitleOverlay({
       .replace(/[ \t]+/g, ' ')
       .trim();
   }, [selection, tokens]);
+  const selectionTarget = useMemo(() => {
+    if (!selection) return undefined;
+    const lo = Math.min(selection.a, selection.b);
+    const hi = Math.max(selection.a, selection.b);
+    const first = tokenTargets[lo];
+    const last = tokenTargets[hi];
+    if (!first || !last) return undefined;
+    const start = first.startOffset;
+    const end = last.endOffset;
+    const surface = targetSentence.slice(start, end);
+    if (!surface) return undefined;
+    const key = selectionText.trim().toLowerCase();
+    if (!key) return undefined;
+    return makeLexicalTarget({
+      sentence: targetSentence, surface, lookupKey: key, lemma: key, lexicalUnit: key, start, end,
+    }) ?? undefined;
+  }, [selection, tokenTargets, targetSentence, selectionText]);
 
   // A split/join invalidates index-based ranges.
   useEffect(() => {
@@ -1025,6 +1047,7 @@ export function SubtitleOverlay({
     glossSource?: 'contextual' | 'local-default',
     target?: LexicalTarget,
     decision?: ContextDecision,
+    forceNewSense?: boolean,
   ) => {
     if (capturing) return; // one card at a time
     // The frame must contain the video + its subtitle only: close the card
@@ -1056,7 +1079,10 @@ export function SubtitleOverlay({
     const saveNativeHintKind: NativeHintKind | undefined = saveNativeHint
       ? (nativeAltText ? 'native-track' : 'machine-translation')
       : undefined;
-    void onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase, pos, contextGlossSource, target, decision, saveNativeHint, saveNativeHintKind).then((result) => {
+    const savePromise = forceNewSense
+      ? onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase, pos, contextGlossSource, target, decision, saveNativeHint, saveNativeHintKind, true)
+      : onSaveCard(token, targetSentence, lineIndex, gloss, visibleSentenceTranslation, phrase, pos, contextGlossSource, target, decision, saveNativeHint, saveNativeHintKind);
+    void savePromise.then((result) => {
       // A phrase-level save is a SCENE: it owns no vocabulary, so no token
       // gets the green saved mark from it.
       if (result?.ok && !phrase) {
@@ -1110,14 +1136,16 @@ export function SubtitleOverlay({
     lastSaveKeyRef.current = saveRequestKey;
     if (capturing) return;
     if (selection && selectionText) {
-      void handleSaveToken(selectionText, undefined, undefined, 'selection');
+      void handleSaveToken(selectionText, undefined, undefined, 'selection', undefined, selectionTarget);
       return;
     }
     const key = hoveredKeyRef.current;
     if (key) {
       const dictionary = lookupDictionary(key, cueLanguage);
       const idx = hoveredIdxRef.current;
-      void handleSaveToken(dictionary?.token ?? key, idx == null ? undefined : lineForToken(idx), undefined, 'word');
+      const target = idx == null ? undefined : tokenTargets[idx];
+      const decision = hoverDecisionRef.current;
+      void handleSaveToken(dictionary?.token ?? key, idx == null ? undefined : lineForToken(idx), undefined, 'word', undefined, target, decision);
       return;
     }
     // With a profile there IS something to judge: save the line only when it
@@ -1129,7 +1157,8 @@ export function SubtitleOverlay({
         const index = tokens.findIndex((tk) => (tk.lemma ?? tk.key) === newKeys[0]);
         const tok = index >= 0 ? tokens[index] : undefined;
         const dictionary = tok ? lookupDictionary(tok.key, cueLanguage) : undefined;
-        void handleSaveToken(dictionary?.token ?? (tok ? tok.key : newKeys[0]), index >= 0 ? lineForToken(index) : undefined, undefined, 'word');
+        const target = index >= 0 ? tokenTargets[index] : undefined;
+        void handleSaveToken(dictionary?.token ?? (tok ? tok.key : newKeys[0]), index >= 0 ? lineForToken(index) : undefined, undefined, 'word', undefined, target);
         return;
       }
       onNothingToSave?.(newKeys.length > 1 ? 'several' : 'none');
@@ -1366,7 +1395,7 @@ export function SubtitleOverlay({
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                void handleSaveToken(selectionText, undefined, undefined, 'selection');
+                void handleSaveToken(selectionText, undefined, undefined, 'selection', undefined, selectionTarget);
               }}
               className="kvl-control-text flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white text-[12px] font-semibold px-3 h-7 rounded-full ring-1 ring-inset ring-indigo-400/25 shadow-[0_1px_2px_rgba(0,0,0,0.38)] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-400/70"
               title={t('overlay.saveSelection')}
@@ -1718,6 +1747,7 @@ export function SubtitleOverlay({
                         token={tok.text}
                         lookupToken={tok.lookupKey ?? tok.key}
                         target={tokenTargets[i]}
+                        onDecisionChange={handleHoverDecision}
                         sentence={targetSentence}
                         sourceLang={cueLanguage}
                         nativeHint={nativeLine.trim() && nativeLine.trim() !== targetSentence.trim() ? nativeLine.trim() : undefined}
@@ -1744,9 +1774,9 @@ export function SubtitleOverlay({
                           });
                           setHoveredKey(null);
                         }}
-                        onSave={(e, value, gloss, glossSource, decision) => {
+                        onSave={(e, value, gloss, glossSource, decision, forceNewSense) => {
                           e.stopPropagation();
-                          void handleSaveToken(value, lineForToken(i), gloss, 'word', glossSource, tokenTargets[i], decision);
+                          void handleSaveToken(value, lineForToken(i), gloss, 'word', glossSource, tokenTargets[i], decision, forceNewSense);
                         }}
                         onSeeInAnki={onSeeInAnki
                           ? (e) => { e.stopPropagation(); onSeeInAnki(tok.key); }

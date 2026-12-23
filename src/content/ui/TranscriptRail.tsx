@@ -50,7 +50,7 @@ import { tokenizeSentence, type Token } from '../nlp/tokenize';
 import { findRanges, foldForSearch, splitByRanges, type TextRange } from '../../shared/study/textSearch';
 import { contextSentence } from '../../shared/study/sentence';
 import { normalizeIdentityKey } from '../../shared/word-identity';
-import { remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
+import { makeLexicalTarget, remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
 import type { ContextDecision, LexicalTarget, NativeHintKind } from '../../shared/types';
 import { resolveCardTheme } from '../../shared/card-theme';
 import { markContainerAttrs, markOf, markAttrs, MARK_INK, StatusGlyph, isLearnableToken } from './wordMarks';
@@ -231,6 +231,18 @@ export interface TranscriptRailProps {
    * finishes collapsing) so a reopen can put it back.
    */
   visible?: boolean;
+}
+
+function targetForTextInSentence(sentence: string, text: string): LexicalTarget | undefined {
+  const at = sentence.toLowerCase().indexOf(text.toLowerCase());
+  if (at < 0) return undefined;
+  const surface = sentence.slice(at, at + text.length);
+  const key = text.trim().toLowerCase();
+  if (!key) return undefined;
+  return makeLexicalTarget({
+    sentence, surface, lookupKey: key, lemma: key, lexicalUnit: key,
+    start: at, end: at + surface.length,
+  }) ?? undefined;
 }
 
 export function TranscriptRail(props: TranscriptRailProps) {
@@ -811,7 +823,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (!openWord?.rawTarget) return undefined;
     if (openSentence === openWord.cueText) return openWord.rawTarget;
     return remapTargetToSentence(openWord.rawTarget, openWord.cueText, openSentence)
-      ?? { ...openWord.rawTarget, sentence: openWord.cueText };
+      ?? { ...openWord.rawTarget, sentence: openSentence };
   }, [openWord, openSentence]);
   const isWordSaved = useCallback(
     (key: string) => savedWords.has(key)
@@ -831,7 +843,10 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const saveExpression = useCallback(
     (index: number, text: string, gloss?: string) => {
       const cue = cues[index];
-      if (cue) onSaveWord?.(text, cue.text, index, gloss, glossLines[index] ?? undefined, gloss ? 'contextual' : undefined);
+      if (cue) {
+        const target = targetForTextInSentence(cue.text, text);
+        onSaveWord?.(text, cue.text, index, gloss, glossLines[index] ?? undefined, gloss ? 'contextual' : undefined, undefined, target);
+      }
     },
     [cues, onSaveWord, glossLines],
   );
@@ -926,7 +941,12 @@ export function TranscriptRail(props: TranscriptRailProps) {
     const sentence = contextSentence(contextCues, cueIndex, word.offset, lang).text
       || cues[cueIndex]?.text
       || '';
-    onSaveWord(word.text, sentence, cueIndex, word.note, glossLines[cueIndex] ?? undefined, 'local-default', word.key);
+    const localToken = tokenizeSentence(sentence, new Set(), lang)
+      .find((token) => token.start === word.offset && token.text === word.text)
+      ?? tokenizeSentence(sentence, new Set(), lang).find((token) => token.text === word.text);
+    const target = (localToken ? targetFromToken(localToken, sentence) : null)
+      ?? targetForTextInSentence(sentence, word.text);
+    onSaveWord(word.text, sentence, cueIndex, word.note, glossLines[cueIndex] ?? undefined, 'local-default', word.key, target ?? undefined);
   }, [onSaveWord, contextCues, lang, cues, glossLines]);
 
   return (
@@ -1715,7 +1735,10 @@ const CueRow = memo(function CueRow({
               disabled={capturing}
               onClick={(event) => {
                 event.stopPropagation();
-                onSaveWord(saveWord, cue.text, index, undefined, nativeText ?? undefined);
+                const saveTok = tokens.find((token) => token.text === saveWord);
+                const target = (saveTok ? targetFromToken(saveTok, cue.text) : null)
+                  ?? targetForTextInSentence(cue.text, saveWord);
+                onSaveWord(saveWord, cue.text, index, undefined, nativeText ?? undefined, undefined, undefined, target ?? undefined);
               }}
               className={`${markedAtRest ? saveHiddenAtRest : 'inline-flex'} disabled:opacity-50 disabled:pointer-events-none kvl-press h-6 pl-1.5 pr-2.5 rounded-full items-center gap-1 text-[11px] font-medium whitespace-nowrap text-zinc-700 dark:text-zinc-200 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-950/[0.06] dark:hover:bg-white/10`}
             >

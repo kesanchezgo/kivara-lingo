@@ -86,7 +86,9 @@ export interface WordPopoverProps {
   onClose?: () => void;
   onToggleExpand: () => void;
   onRejoinParent: (parent: string) => void;
-  onSave: (e: React.MouseEvent, token: string, contextGloss?: string, glossSource?: 'contextual' | 'local-default', decision?: ContextDecision) => void;
+  onSave: (e: React.MouseEvent, token: string, contextGloss?: string, glossSource?: 'contextual' | 'local-default', decision?: ContextDecision, forceNewSense?: boolean) => void;
+  /** R4A.1: publish the current hover decision so keyboard shortcut saves keep it. */
+  onDecisionChange?: (decision: ContextDecision | undefined) => void;
   /** Saved token: open the Anki browser on its note (F4). */
   onSeeInAnki?: (e: React.MouseEvent) => void;
   /** Saved token: attach this scene to the existing note (F4). */
@@ -690,6 +692,7 @@ export function WordPopover({
   onToggleExpand,
   onRejoinParent,
   onSave,
+  onDecisionChange,
   onSeeInAnki,
   onAddContext,
   statusSlot,
@@ -1068,7 +1071,30 @@ export function WordPopover({
     return () => window.removeEventListener('keydown', onKey);
   }, [visible, onStatusChange, pronounce]);
 
+  const decisionGloss = saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation);
+  const decisionGlossSource = saveGlossSource(resolved.localEntry, meta.translation, ai?.nuancedTranslation, resolved.hasContextualEntry);
+  const resolvedSense = resolved.entry?.vip?.sense ?? null;
+  const currentDecision = buildContextDecision({
+    target,
+    sense: resolvedSense,
+    pos: resolvedSense?.pos,
+    mainGloss: decisionGloss,
+    nativeHint,
+    nativeHintKind,
+  });
+  useEffect(() => {
+    onDecisionChange?.(currentDecision);
+  }, [
+    onDecisionChange, target, resolvedSense, meta.translation,
+    ai?.nuancedTranslation, nativeHint, nativeHintKind, resolved.hasContextualEntry,
+  ]);
+
   if (!visible) return null;
+
+  const handleSaveClick = (e: React.MouseEvent, forceNewSense = false) => {
+    if (forceNewSense) onSave(e, canonicalToken, decisionGloss, decisionGlossSource, currentDecision, true);
+    else onSave(e, canonicalToken, decisionGloss, decisionGlossSource, currentDecision);
+  };
 
   const handleSpeak = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -1470,6 +1496,17 @@ export function WordPopover({
                 : undefined}
             />
           )}
+          {isSaved && (
+            <button
+              type="button"
+              aria-label={t('wp.saveOtherSense')}
+              title={t('wp.saveOtherSenseTitle')}
+              onClick={(e) => handleSaveClick(e, true)}
+              className="w-full h-9 flex items-center justify-center gap-1.5 px-3 border-t border-black/[0.06] dark:border-white/[0.065] text-[12px] font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-500/[0.07] hover:bg-indigo-500/[0.13] transition-colors normal-case"
+            >
+              <Plus size={13} className="shrink-0" /> {t('wp.saveOtherSense')}
+            </button>
+          )}
           <div className="flex items-stretch h-10 border-t border-black/[0.06] dark:border-white/[0.065]">
             <PopoverAction
               icon={<BookOpen size={13.5} className="shrink-0" />}
@@ -1508,20 +1545,7 @@ export function WordPopover({
               <button
                 type="button"
                 aria-label={t('wp.save')}
-                onClick={(e) => {
-                  const gloss = saveGloss(resolved.localEntry, meta.translation, ai?.nuancedTranslation);
-                  const glossSource = saveGlossSource(resolved.localEntry, meta.translation, ai?.nuancedTranslation, resolved.hasContextualEntry);
-                  const sense = resolved.entry?.vip?.sense ?? null;
-                  const decision = buildContextDecision({
-                    target,
-                    sense,
-                    pos: sense?.pos,
-                    mainGloss: gloss,
-                    nativeHint,
-                    nativeHintKind,
-                  });
-                  onSave(e, canonicalToken, gloss, glossSource, decision);
-                }}
+                onClick={(e) => handleSaveClick(e, false)}
                 className="flex-1 min-w-0 flex items-center justify-center gap-1.5 px-2 h-10 text-[12px] font-semibold whitespace-nowrap bg-indigo-600 hover:bg-indigo-700 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white transition-colors normal-case"
               >
                 <Plus size={13} className="shrink-0" /> {t('wp.save')}

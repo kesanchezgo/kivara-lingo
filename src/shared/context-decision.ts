@@ -7,6 +7,7 @@
  * Distingue preservar la decisión semántica de reutilizar toda la caché.
  */
 import { conflictsWithContext, detectDomains } from '../background/enrichment/sense';
+import { remapTargetToSentence } from '../content/nlp/lexical-target';
 import type {
   ContextDecision, LexicalTarget, NativeHintKind, ResolvedSense,
 } from './types';
@@ -93,7 +94,27 @@ export function decisionMatchesTarget(
   if (decision.target.lookupKey && target.lookupKey.toLowerCase() !== decision.target.lookupKey.toLowerCase()) {
     return false;
   }
+  const ds = decision.target.spans;
+  const ts = target.spans;
+  if (ds || ts) {
+    if (!ds || !ts || ds.length !== ts.length) return false;
+    for (let i = 0; i < ds.length; i += 1) {
+      if (ds[i]!.start !== ts[i]!.start || ds[i]!.end !== ts[i]!.end) return false;
+    }
+  }
   return true;
+}
+
+/** Re-map a decision's target together with the card target (E3). */
+export function remapDecisionToSentence(
+  decision: ContextDecision | undefined,
+  fromSentence: string,
+  toSentence: string,
+): ContextDecision | undefined {
+  if (!decision) return undefined;
+  if (fromSentence === toSentence) return decision;
+  const remapped = remapTargetToSentence(decision.target, fromSentence, toSentence);
+  return remapped ? { ...decision, target: remapped } : undefined;
 }
 
 export function isStrongDecision(decision: ContextDecision | undefined): boolean {

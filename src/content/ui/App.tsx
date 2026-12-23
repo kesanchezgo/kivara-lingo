@@ -17,6 +17,7 @@ import { comboFromEvent, normalizeCombo, readManifestCombos } from '../../shared
 import { resolveCardTheme } from '../../shared/card-theme';
 import { tokenizeSentence } from '../nlp/tokenize';
 import { remapTargetToSentence } from '../nlp/lexical-target';
+import { remapDecisionToSentence } from '../../shared/context-decision';
 import { isSavedToken, oneNewLineIndices } from './line-marks';
 import { isPending, useRecentCards } from '../../app/components/tabs/recent-cards-store';
 import { dbgOnce } from '../../shared/logger';
@@ -609,7 +610,13 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // forceNewSense (a user click, so the new note's Undo is legitimate).
   // A click landing while another save runs is QUEUED, never lost.
   const senseGateRef = useRef(createSaveGate());
-  const createSenseRef = useRef<((token: string, sentence: string, cueLine: number | undefined, gloss: string | undefined, pre?: { frame?: string; cueStart?: number; cueEnd?: number; sentence?: string; sentenceTranslation?: string; contextLines?: { prev?: string; next?: string }; videoTimeAtSave?: number; videoPausedAtSave?: boolean; savedAtWallClock?: number }) => Promise<CreateCardResponse>) | null>(null);
+  const createSenseRef = useRef<((token: string, sentence: string, cueLine: number | undefined, gloss: string | undefined, pre?: {
+    frame?: string; cueStart?: number; cueEnd?: number; sentence?: string; sentenceTranslation?: string;
+    contextLines?: { prev?: string; next?: string }; videoTimeAtSave?: number; videoPausedAtSave?: boolean;
+    savedAtWallClock?: number; identityKey?: string; surface?: string; pos?: string;
+    contextGlossSource?: 'contextual' | 'local-default'; target?: LexicalTarget;
+    decision?: ContextDecision; nativeHint?: string; nativeHintKind?: NativeHintKind;
+  }) => Promise<CreateCardResponse>) | null>(null);
   // Native-language alt cue (e.g. native Spanish track running parallel to
   // the active English captions). Preferred as the dual-caption source over
   // a remote MT translation — see SubtitleOverlay for the priority chain.
@@ -2416,6 +2423,14 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           videoTimeAtSave?: number;
           videoPausedAtSave?: boolean;
           savedAtWallClock?: number;
+          identityKey?: string;
+          surface?: string;
+          pos?: string;
+          contextGlossSource?: 'contextual' | 'local-default';
+          target?: LexicalTarget;
+          decision?: ContextDecision;
+          nativeHint?: string;
+          nativeHintKind?: NativeHintKind;
         },
         /**
          * Explicit EPISODE index from the transcript rail: the word lives in
@@ -2559,11 +2574,20 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         // plate combinado), los offsets del target se remapean explícitamente.
         // Si no hay correspondencia, se conserva el target con la oración
         // original para que el resolver se abstenga y no use la 1ª aparición.
-        let requestTarget = target;
+        let requestTarget = target ?? pre?.target;
         if (requestTarget && sentence && identitySentence && sentence !== identitySentence) {
           requestTarget = remapTargetToSentence(requestTarget, sentence, identitySentence)
             ?? { ...requestTarget, sentence };
         }
+        let requestDecision = decision ?? pre?.decision;
+        if (requestDecision && sentence && identitySentence && sentence !== identitySentence) {
+          const remappedDecision = remapDecisionToSentence(requestDecision, sentence, identitySentence);
+          if (remappedDecision) requestDecision = remappedDecision;
+        }
+        const effectivePos = pos ?? pre?.pos;
+        const effectiveGlossSource = contextGlossSource ?? pre?.contextGlossSource;
+        const effectiveNativeHint = nativeHint ?? pre?.nativeHint;
+        const effectiveNativeHintKind = nativeHintKind ?? pre?.nativeHintKind;
         const identity = identityFor(tokenValue, lang, kind);
         const request: CreateCardRequest = {
           token: tokenValue,
@@ -2575,16 +2599,16 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           // An explicit rail identity (canonical lemma from EpisodeWords /
           // the popover token) wins over the locally derived one — same
           // lemma, same dedupe; the surface travels for the OR query.
-          identityKey: phraseLevel ? undefined : (explicitIdentityKey ?? identity.key),
-          surface: phraseLevel ? undefined : identity.surface,
+          identityKey: phraseLevel ? undefined : (explicitIdentityKey ?? pre?.identityKey ?? identity.key),
+          surface: phraseLevel ? undefined : (pre?.surface ?? identity.surface),
           target: requestTarget,
           contextGloss: normalizeContextGloss(contextGloss),
-          contextGlossSource,
-          ...(decision ? { decision } : {}),
-          ...(nativeHint?.trim()
-            ? { nativeHint: nativeHint.trim(), nativeHintKind: nativeHintKind ?? 'unknown' }
+          contextGlossSource: effectiveGlossSource,
+          ...(requestDecision ? { decision: requestDecision } : {}),
+          ...(effectiveNativeHint?.trim()
+            ? { nativeHint: effectiveNativeHint.trim(), nativeHintKind: effectiveNativeHintKind ?? 'unknown' }
             : {}),
-          pos: phraseLevel ? undefined : pos,
+          pos: phraseLevel ? undefined : effectivePos,
           sentenceTranslation: (pre?.sentenceTranslation ?? sentenceTranslation)?.trim() || undefined,
           forceNewSense: forceNewSense || undefined,
           phraseLevel: phraseLevel || undefined,
@@ -2626,6 +2650,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 savedAtWallClock: audioAnchor.wallClockAtSave,
                 identityKey: request.identityKey,
                 surface: request.surface,
+                pos: request.pos,
+                contextGlossSource: request.contextGlossSource,
+                target: request.target,
+                decision: request.decision,
+                nativeHint: request.nativeHint,
+                nativeHintKind: request.nativeHintKind,
               };
               // The create action is one-shot: a rapid double click must not
               // send two CREATE_CARD requests for the same meaning.
@@ -2871,7 +2901,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   addContextRef.current = handleAddContext;
   // Re-enter the save handler with forceNewSense on an explicit user click.
   createSenseRef.current = (token, sentence, cueLine, gloss, pre) =>
-    handleSaveCard(token, sentence, cueLine, gloss, pre?.sentenceTranslation, true, undefined, pre);
+    handleSaveCard(
+      token, sentence, cueLine, gloss, pre?.sentenceTranslation, true, undefined, pre, undefined,
+      pre?.pos, pre?.contextGlossSource, pre?.identityKey, pre?.target, pre?.decision,
+      pre?.nativeHint, pre?.nativeHintKind,
+    );
 
   const overlayPortal = useMemo(() => {
     if (!videoOverlayRoot || !enabled || !subtitlesVisible) return null;
@@ -2899,8 +2933,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             mode={mode}
             peek={peekActive}
             saveRequestKey={saveTick}
-            onSaveCard={(token, sentence, lineIndex, gloss, native, phrase, pos, glossSource, target, decision, nativeHint, nativeHintKind) =>
-              handleSaveCard(token, sentence, lineIndex, gloss, native, undefined, phrase, undefined, undefined, pos, glossSource, undefined, target, decision, nativeHint, nativeHintKind)}
+            onSaveCard={(token, sentence, lineIndex, gloss, native, phrase, pos, glossSource, target, decision, nativeHint, nativeHintKind, forceNewSense) =>
+              handleSaveCard(token, sentence, lineIndex, gloss, native, forceNewSense, phrase, undefined, undefined, pos, glossSource, undefined, target, decision, nativeHint, nativeHintKind)}
             onReplaySlow={studyPlayback.replaySlow}
             onSeeInAnki={handleSeeInAnki}
             hideCornerBadges={ownedBar}
