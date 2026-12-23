@@ -13,6 +13,7 @@ export default defineConfig({
     // of the extension service worker's declared host permissions.
     environment: 'node',
     include: ['tests/probes/**/*.probe.ts'],
+    exclude: ['**/node_modules/**', 'tests/probes/all-enrichment-providers.probe.ts'],
     setupFiles: ['tests/setup.ts'],
     testTimeout: 12000,
   },

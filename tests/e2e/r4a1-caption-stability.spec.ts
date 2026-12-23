@@ -104,16 +104,59 @@ test.describe('R4A.1 Bloque C — subtítulos estables (≤1 px)', () => {
       await expectStableAcrossControls(page, 'listenFirst');
       await page.keyboard.press('Alt+H');
 
-      const modeHit = (await hitsOf(page, VIDEO_HOST)).find((h) => h.label.startsWith('Kivara Lingo · Aprendizaje'));
-      expect(modeHit, 'learning-mode badge is published').toBeTruthy();
-      await page.mouse.click(modeHit!.cx, modeHit!.cy);
-      await expect.poll(async () => (await hitsOf(page, VIDEO_HOST)).some((h) => h.label.startsWith('Kivara Lingo · Lectura')), { timeout: 5_000 }).toBe(true);
-      await expectStableAcrossControls(page, 'reading');
-
       // Rail open changes real stage geometry but must leave a stable bottom.
       await page.keyboard.press('Alt+T');
       await page.waitForTimeout(700);
-      await expectStableAcrossControls(page, 'reading/railOpen');
+      await expectStableAcrossControls(page, 'railOpen');
+    } finally {
+      await page.close();
+    }
+  });
+
+  test('AutoPause holds the exact ended cue (no disappearance, ≤1px) and replaySlow keeps it', async ({ context }) => {
+    test.setTimeout(120_000);
+    const page = await openFixture(context, { fixture: readFixture('player-seekable.html'), vtt: CUES_VTT });
+    try {
+      await expect.poll(async () => (await boxesOf(page, VIDEO_HOST)).plate ?? null, { timeout: 10_000 }).not.toBeNull();
+      await page.keyboard.press('Alt+Q');
+      await expect.poll(
+        () => page.evaluate(() => document.querySelector('video')!.paused),
+        { timeout: 15_000 },
+      ).toBe(true);
+
+      const boxesAtPause = await boxesOf(page, VIDEO_HOST);
+      expect(boxesAtPause.plate, 'caption plate remains visible after AutoPause').toBeTruthy();
+      const pausedTokens = boxesAtPause.tokens.map((t) => t.text).join(' ');
+      expect(pausedTokens, 'ended cue text held').toMatch(/Hello/i);
+      expect(pausedTokens, 'ended cue text held').toMatch(/test cue/i);
+      const atPause = await plateRect(page);
+      await page.waitForTimeout(700);
+      const afterPause = await plateRect(page);
+      expect(Math.abs(afterPause.top - atPause.top), 'AutoPause top stable').toBeLessThanOrEqual(1);
+      expect(Math.abs(afterPause.bottom - atPause.bottom), 'AutoPause bottom stable').toBeLessThanOrEqual(1);
+      expect((await boxesOf(page, VIDEO_HOST)).plate, 'caption still present after waiting').toBeTruthy();
+
+      // replaySlow re-plays the same cue and holds it again at its end.
+      await page.keyboard.press('Alt+Shift+R');
+      await expect.poll(
+        () => page.evaluate(() => {
+          const v = document.querySelector('video')!;
+          return !v.paused && v.playbackRate < 1;
+        }),
+        { timeout: 8_000 },
+      ).toBe(true);
+      await expect.poll(
+        () => page.evaluate(() => document.querySelector('video')!.paused),
+        { timeout: 15_000 },
+      ).toBe(true);
+      const boxesAfterSlow = await boxesOf(page, VIDEO_HOST);
+      expect(boxesAfterSlow.plate, 'caption plate remains visible after replaySlow').toBeTruthy();
+      const slowTokens = boxesAfterSlow.tokens.map((t) => t.text).join(' ');
+      expect(slowTokens).toMatch(/Hello/i);
+      expect(slowTokens).toMatch(/test cue/i);
+      const atSlowPause = await plateRect(page);
+      expect(Math.abs(atSlowPause.top - atPause.top), 'replaySlow top stable').toBeLessThanOrEqual(1);
+      expect(Math.abs(atSlowPause.bottom - atPause.bottom), 'replaySlow bottom stable').toBeLessThanOrEqual(1);
     } finally {
       await page.close();
     }
@@ -135,6 +178,20 @@ test.describe('R4A.1 Bloque C — subtítulos estables (≤1 px)', () => {
       expect(Math.abs(afterAway.bottom - before.bottom), 'youtube bottom stable').toBeLessThanOrEqual(1);
       expect(Math.abs(afterMove.top - before.top), 'youtube top stable after pointer').toBeLessThanOrEqual(1);
       expect(Math.abs(afterMove.bottom - before.bottom), 'youtube bottom stable after pointer').toBeLessThanOrEqual(1);
+
+      // Reading mode (badge toggle) keeps the same anchor.
+      await wakeBar(page);
+      const modeHit = (await hitsOf(page, VIDEO_HOST)).find((h) => h.label.startsWith('Kivara Lingo · Aprendizaje'));
+      expect(modeHit, 'learning-mode badge is published').toBeTruthy();
+      await page.mouse.click(modeHit!.cx, modeHit!.cy);
+      await expect.poll(async () => (await hitsOf(page, VIDEO_HOST)).some((h) => h.label.startsWith('Kivara Lingo · Lectura')), { timeout: 5_000 }).toBe(true);
+      const readingAway = await (async () => {
+        await page.mouse.move(5, 5);
+        await page.waitForTimeout(700);
+        return plateRect(page);
+      })();
+      expect(Math.abs(readingAway.top - before.top), 'youtube reading top stable').toBeLessThanOrEqual(1);
+      expect(Math.abs(readingAway.bottom - before.bottom), 'youtube reading bottom stable').toBeLessThanOrEqual(1);
     } finally {
       await page.close();
     }

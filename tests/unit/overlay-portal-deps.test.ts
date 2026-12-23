@@ -48,9 +48,10 @@ describe('overlayPortal memo dependencies', () => {
     // Props the portal passes down that change over a session. A missing one
     // freezes the overlay at its first value with no error anywhere.
     const mustBeDeps = ['noCuesNotice', 'playing', 'enabled', 'subtitlesVisible', 'activeCue', 'altCue', 'subtitleStyles', 'isDarkMode', 'mode'];
+    const depAlias: Record<string, string> = { altCue: 'displayAltCue' };
     for (const dep of mustBeDeps) {
       if (new RegExp(`\\b${dep}=`).test(body) || new RegExp(`\\b${dep}\\b`).test(body)) {
-        expect(deps, `${dep} is read inside the overlay portal but missing from its deps`).toContain(dep);
+        expect(deps, `${dep} is read inside the overlay portal but missing from its deps`).toContain(depAlias[dep] ?? dep);
       }
     }
   });

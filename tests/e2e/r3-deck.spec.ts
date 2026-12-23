@@ -172,7 +172,7 @@ test('R4A: 15 tarjetas reales en mazo QA único, sin borrado y verificadas por n
   const sw = (await context.serviceWorkers())[0];
   if (!sw) throw new Error('no service worker');
   const seedMapping = async (deckName: string) => {
-    await sw.evaluate(async (name, ankiUrl) => {
+    await sw.evaluate(async ({ name, ankiUrl }: { name: string; ankiUrl: string }) => {
       const KEY = 'kivara-lingo-state';
       const raw = await chrome.storage.sync.get(KEY);
       const parsed = raw[KEY] ? JSON.parse(String(raw[KEY])) : { state: {}, version: 0 };
@@ -185,7 +185,7 @@ test('R4A: 15 tarjetas reales en mazo QA único, sin borrado y verificadas por n
       };
       parsed.state.shortcuts = { ...(parsed.state.shortcuts ?? {}), save: 'Alt+Shift+S' };
       await chrome.storage.sync.set({ [KEY]: JSON.stringify(parsed) });
-    }, deckName, ANKI_URL);
+    }, { name: deckName, ankiUrl: ANKI_URL });
   };
   await seedMapping(DECK);
 

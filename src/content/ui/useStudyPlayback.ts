@@ -524,7 +524,7 @@ export function useStudyPlayback({
     if (!controller) return;
     // `typeof === 'number'`: the prop is handed to `onClick` in places, and a
     // MouseEvent must not be read as an index.
-    const index = typeof cueIndex === 'number' ? cueIndex : getActiveIndex();
+    const index = typeof cueIndex === 'number' ? cueIndex : (heldCueIndexRef.current ?? getActiveIndex());
     if (index < 0) return;
     seekCue(index);
     // seekCue restores the general rate (and clears the one-shot flag) in its

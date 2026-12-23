@@ -258,7 +258,7 @@ describe('PR #177 · the caption lift listens only to the plate', () => {
     onTokenHoverChange: () => {},
   };
 
-  it('the lift observer targets the caption plate, never the whole root', async () => {
+  it('R4A.1 C: no reactive characterData lift observer — constant bottom anchor', async () => {
     const overlay = document.createElement('div');
     document.body.append(overlay);
     render(
@@ -270,8 +270,7 @@ describe('PR #177 · the caption lift listens only to the plate', () => {
     const liftObserves = observeCalls.filter(
       (call) => typeof call.options.characterData === 'boolean' && call.options.characterData === true,
     );
-    expect(liftObserves.length, 'exactly one characterData observer: the lift').toBe(1);
-    expect(liftObserves[0].target, 'and it watches the CAPTION PLATE').toBe('true');
+    expect(liftObserves.length, 'no characterData observer: caption anchor is constant').toBe(0);
   });
 
   it('no transition-all and no animated filter over the DRM plane', () => {

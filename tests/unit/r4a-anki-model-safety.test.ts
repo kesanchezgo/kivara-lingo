@@ -184,7 +184,7 @@ describe('R4A Bloque 8 — migración segura de versiones oficiales Anki', () =>
     m.modelTemplates.mockResolvedValue({
       'Card 1': { Front: canonical.cardTemplates[0]!.Front, Back: canonical.cardTemplates[0]!.Back },
     });
-    m.modelStyling.mockResolvedValue({ css: canonical.css });
+    m.modelStyling!.mockResolvedValue({ css: canonical.css });
     await ensureKivaraModel('http://127.0.0.1:8765');
     expect(m.updateModelTemplates).toHaveBeenCalledTimes(1);
     expect(m.updateModelStyling).toHaveBeenCalledTimes(1);

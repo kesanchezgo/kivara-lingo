@@ -255,6 +255,11 @@ describe('TranscriptRail', () => {
     // visible native line of that cue (index 1 in this fixture).
     expect(onSaveWord).toHaveBeenCalledWith(
       'rat', 'The rat ships frames.', 1, undefined, 'La rata envía fotogramas.',
+      undefined, undefined,
+      expect.objectContaining({
+        sentence: 'The rat ships frames.', surface: 'rat', lookupKey: 'rat',
+        startOffset: 4, endOffset: 7, occurrenceIndex: 1,
+      }),
     );
   });
 
