@@ -39,7 +39,7 @@ describe('R4A Bloque 0 — seguridad de datos Anki en QA', () => {
     const b = makeRunId(1_700_000_000_000, () => 0.9);
     expect(a).not.toBe(b);
     expect(a).toMatch(/^r4a-[0-9]+-[a-z0-9]+$/i);
-    expect(deckNameForRun('r4a-123-abc')).toBe('Kivara QA R4A r4a-123-abc');
+    expect(deckNameForRun('r4a-123-abc')).toBe('KivaraQA-r4a-123-abc');
     expect(deckNameForRun('r4a-123-abc')).not.toBe('Kivara QA R3');
   });
 
@@ -51,7 +51,7 @@ describe('R4A Bloque 0 — seguridad de datos Anki en QA', () => {
   it('createQaRunManifest normaliza IDs únicos y rechaza runId vacío', () => {
     const m = createQaRunManifest('r4a-1-ab', [9, 9, 3], '2026-01-01T00:00:00Z');
     expect(m).toEqual({
-      version: 1, runId: 'r4a-1-ab', deckName: 'Kivara QA R4A r4a-1-ab',
+      version: 1, runId: 'r4a-1-ab', deckName: 'KivaraQA-r4a-1-ab',
       createdAt: '2026-01-01T00:00:00Z', noteIds: [3, 9],
     });
     expect(() => createQaRunManifest('', [1])).toThrow();

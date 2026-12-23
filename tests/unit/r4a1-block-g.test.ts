@@ -163,3 +163,25 @@ describe('R4A.1 Bloque G — set held-out y overlay', () => {
     expect(poly.expectedCloze).toBe('Can you <b>turn</b> it <b>off</b>?');
   });
 });
+
+describe('R4A.1 Bloque G — pista nativa multi-cláusula no vuelve ambigua la ocurrencia', () => {
+  it('las dos apariciones de runs en la misma oración conservan su dominio pese a un native-track que nombra ambos sentidos', () => {
+    const s = 'He runs a company and runs every morning.';
+    const nativeHint = 'Él dirige una empresa y corre todas las mañanas.';
+    const tokens = tokenizeSentence(s).filter((t) => t.kind !== 'punct' && t.text === 'runs');
+    const resolve = (tok: (typeof tokens)[number]) => {
+      const target = targetFromToken(tok, s)!;
+      const entry = lookupDictionary(target.lookupKey);
+      const partial: SourcePartial = entry ? {
+        translations: entry.translation ? [entry.translation] : [],
+        definitions: entry.monolingual ? [entry.monolingual] : [],
+      } : {};
+      return mergeFields(tok.key, [{ source: src('bundled'), partial }], {
+        sourceLang: 'en', targetLang: 'es', timeoutMs: 1000, sentence: s, target,
+        nativeHint, nativeHintKind: 'native-track',
+      } as EnrichmentContext);
+    };
+    expect(resolve(tokens[0]!).entry?.translation).toMatch(/dirig|gestion|administr/i);
+    expect(resolve(tokens[1]!).entry?.translation).toMatch(/corre|correr/i);
+  });
+});

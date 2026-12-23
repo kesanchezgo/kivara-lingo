@@ -104,7 +104,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'entitlement',
-    en: /\b(?:(?:have|has|had|having|claim|exercise|waive|violate|protect)\s+(?:the|a|an|my|your|his|her|our|their)\s+rights?\b|right\s+to\s+(?:remain|silence|vote|speak|free speech|(?:a|an) (?:lawyer|attorney)|counsel|due process|privacy|liberty|life|education|health|work|choose|bear arms|housing|protest|assembly|religion)\b|rights\b|remain silent|lawyer|attorney|entitled|entitlement|(?:legal or )?moral entitlement|freedom of|(?:legal|human) right|constitutional)\b/i,
+    en: /\b(?:(?:have|has|had|having|claim|exercise|waive|violate|protect)\s+(?:the|a|an|my|your|his|her|our|their)\s+rights?\b|right\s+to\s+(?:remain|silence|vote|speak|free speech|(?:a|an) (?:lawyer|attorney)|counsel|due process|privacy|liberty|life|education|health|bear arms|housing)\b|rights\b|remain silent|lawyer|attorney|entitled|entitlement|(?:legal or )?moral entitlement|freedom of|(?:legal|human) right|constitutional)\b/i,
     es: /\b(?:derecho|derechos|guardar silencio|abogado|tener derecho|libertad de|constitucional)\b/i,
   },
   {
@@ -477,11 +477,14 @@ export function collectContextDomains(ctx: {
       : detectDomains(ctx.sentence, 'en');
     for (const id of read) domains.add(id);
   }
-  // R4A Bloque 5: solo una pista nativa humana (`native-track`) es evidencia;
-  // `machine-translation` y procedencia desconocida NO lo son.
+  // Solo una pista nativa humana (`native-track`) es evidencia; si la oración
+  // ya acotó dominio(s) para esta ocurrencia, la pista de toda la línea no
+  // añade dominios de otra cláusula.
   if (ctx.nativeHint && ctx.nativeHintKind === 'native-track') {
     const lang = (ctx.targetLang ?? 'es').slice(0, 2) === 'es' ? 'es' : 'en';
-    for (const id of detectDomains(ctx.nativeHint, lang)) domains.add(id);
+    for (const id of detectDomains(ctx.nativeHint, lang)) {
+      if (domains.size === 0 || domains.has(id)) domains.add(id);
+    }
   }
   return narrowDomains(domains, ctx.sentence ?? '');
 }

@@ -2,7 +2,7 @@
  * R4A Bloque 0 — seguridad de datos Anki en pruebas QA.
  *
  * Reglas:
- *  - cada corrida usa un runId y un mazo únicos (`Kivara QA R4A <runId>`);
+ *  - cada corrida usa un runId y un mazo únicos `KivaraQA-<runId>`;
  *  - nunca se borran notas por nombre de mazo genérico ni notas ajenas;
  *  - la limpieza es una acción manual separada, desactivada por defecto
  *    (preview sin `--apply`), limitada a IDs de un manifiesto propio que
@@ -52,7 +52,7 @@ export function makeRunId(nowMs: number = Date.now(), rand: () => number = Math.
 
 export function deckNameForRun(runId: string): string {
   if (!RUN_ID_RE.test(runId)) throw new Error(`runId inválido: ${runId}`);
-  return `Kivara QA R4A ${runId}`;
+  return `KivaraQA-${runId}`;
 }
 
 export function createQaRunManifest(
