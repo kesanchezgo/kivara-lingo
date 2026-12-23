@@ -42,93 +42,118 @@ async function migrateExistingModel(
 ): Promise<EnsureModelResponse> {
   const canonical = buildKivaraModel();
 
-  // --- Field migration (non-destructive) -------------------------------
-  // Only a model that already carries at least one canonical field is ours
-  // (possibly a legacy build, possibly with extra/renamed user fields). A
-  // model whose fields are unrelated merely shares the name: never touch it.
-  let isOurs = true;
+  // --- Phase 1: READ everything first (fail-closed) ---------------------
+  // A missing/erroring field, template or styling read must never leave a
+  // partial migration behind (field adds happened before template reads in the
+  // previous build). No write occurs until every required read succeeded.
+  const safe = { ok: true, created: false } as const;
+  let isOurs = false;
+  let installedList: string[] = [];
+  if (typeof ankiConnect.modelFieldNames !== 'function') {
+    return { ...safe };
+  }
   try {
-    if (typeof ankiConnect.modelFieldNames === 'function') {
-      const installed = await ankiConnect.modelFieldNames(KIVARA_MODEL_NAME, url, apiKey);
-      const installedList = installed ?? [];
-      const canonicalSet: Set<string> = new Set(KIVARA_MODEL_FIELDS);
-      const genericFields = new Set(['word', 'sentence', 'translation', 'source']);
-      const canonicalPresent = installedList.filter((field) => canonicalSet.has(field));
-      const distinctivePresent = canonicalPresent.filter((field) => !genericFields.has(field));
-      // R4A Bloque 8: no basta con compartir un campo genérico (`word`/
-      // `sentence`): el modelo debe mostrar la huella de campos de Kivara
-      // (varios canónicos + al menos dos distintivos) para considerarlo propio.
-      if (canonicalPresent.length < 4 || distinctivePresent.length < 2) {
-        isOurs = false;
-      } else if (typeof ankiConnect.modelFieldAdd === 'function') {
-        const have = new Set(installedList);
-        for (const field of KIVARA_MODEL_FIELDS) {
-          if (have.has(field)) continue;
-          await ankiConnect.modelFieldAdd(KIVARA_MODEL_NAME, field, url, apiKey);
-          have.add(field);
-        }
+    const installed = await ankiConnect.modelFieldNames(KIVARA_MODEL_NAME, url, apiKey);
+    installedList = Array.isArray(installed) ? installed : [];
+    const canonicalSet: Set<string> = new Set(KIVARA_MODEL_FIELDS);
+    const genericFields = new Set(['word', 'sentence', 'translation', 'source']);
+    const canonicalPresent = installedList.filter((field) => canonicalSet.has(field));
+    const distinctivePresent = canonicalPresent.filter((field) => !genericFields.has(field));
+    // At least 4 canonical fields and 2 distinctive ones (never generic only).
+    isOurs = canonicalPresent.length >= 4 && distinctivePresent.length >= 2;
+  } catch {
+    return { ...safe }; // field read failed → touch nothing
+  }
+  if (!isOurs) return { ...safe };
+
+  if (typeof ankiConnect.modelTemplates !== 'function') return { ...safe };
+  let templates: Record<string, { Front?: string; Back?: string }> | null = null;
+  try {
+    templates = await ankiConnect.modelTemplates(KIVARA_MODEL_NAME, url, apiKey);
+    if (!templates || typeof templates !== 'object') return { ...safe };
+  } catch {
+    return { ...safe }; // template read failed → no partial field/template/css writes
+  }
+
+  let css: string | undefined;
+  if (typeof ankiConnect.modelStyling === 'function') {
+    try {
+      const styling = await ankiConnect.modelStyling(KIVARA_MODEL_NAME, url, apiKey);
+      css = styling?.css;
+    } catch {
+      return { ...safe }; // styling read failed → never touch anything (fail-closed)
+    }
+  }
+
+  const entries = Object.entries(templates);
+  const singleTemplate = entries.length === 1 && entries[0]![0] === 'Card 1' ? entries[0]![1] : null;
+  const knownTemplate = singleTemplate
+    ? findKnownOfficialTemplate(singleTemplate.Front ?? '', singleTemplate.Back ?? '')
+    : null;
+  const templateCurrent = Boolean(
+    singleTemplate
+    && isCurrentCanonicalTemplate(singleTemplate.Front ?? '', singleTemplate.Back ?? ''),
+  );
+  const templateLegacyOfficial = Boolean(knownTemplate && !templateCurrent);
+  const cssCurrent = isCurrentCanonicalCss(css);
+  const knownCss = css !== undefined ? findKnownOfficialCss(css) : null;
+  const cssLegacyOfficial = Boolean(knownCss && !cssCurrent);
+
+  // --- Phase 2: field migration (non-destructive) -----------------------
+  // Only after every read succeeded; add missing canonical fields one by one
+  // and abort before any template/CSS write if an add fails.
+  const have = new Set(installedList);
+  const missingFields = KIVARA_MODEL_FIELDS.filter((field) => !have.has(field));
+  if (missingFields.length > 0) {
+    if (typeof ankiConnect.modelFieldAdd !== 'function') return { ...safe };
+    for (const field of missingFields) {
+      try {
+        await ankiConnect.modelFieldAdd(KIVARA_MODEL_NAME, field, url, apiKey);
+      } catch {
+        return { ...safe };
       }
     }
-  } catch {
-    // Best-effort: a field read/add failure must not break the save path.
   }
-  if (!isOurs) return { ok: true, created: false };
 
-  // --- Template / stylesheet classification ----------------------------
+  // --- Phase 3: template / CSS writes -----------------------------------
+  const writeTemplates = async () => {
+    const byName: Record<string, { Front: string; Back: string }> = {};
+    for (const tpl of canonical.cardTemplates) byName[tpl.Name] = { Front: tpl.Front, Back: tpl.Back };
+    await ankiConnect.updateModelTemplates(KIVARA_MODEL_NAME, byName, url, apiKey);
+  };
+  // Fail-closed CSS: only an explicitly read, exact known official stylesheet
+  // may be replaced. Missing/unreadable/custom CSS is never overwritten.
+  const writeStylingIfSafe = async () => {
+    // Missing/unreadable CSS is never overwritten. Explicit restore may
+    // overwrite custom CSS it successfully read; automatic migration only
+    // replaces an exact known official stylesheet.
+    if (css === undefined) return;
+    if (!forceRestore && !knownCss) return;
+    if (typeof ankiConnect.updateModelStyling !== 'function') return;
+    await ankiConnect.updateModelStyling(KIVARA_MODEL_NAME, canonical.css, url, apiKey);
+  };
+
   try {
-    const templates = await ankiConnect.modelTemplates(KIVARA_MODEL_NAME, url, apiKey);
-    const styling = typeof ankiConnect.modelStyling === 'function'
-      ? await ankiConnect.modelStyling(KIVARA_MODEL_NAME, url, apiKey)
-      : null;
-    const css = styling?.css;
-
-    const entries = Object.entries(templates ?? {});
-    const singleTemplate = entries.length === 1 && entries[0]![0] === 'Card 1' ? entries[0]![1] : null;
-    const knownTemplate = singleTemplate
-      ? findKnownOfficialTemplate(singleTemplate.Front ?? '', singleTemplate.Back ?? '')
-      : null;
-    const templateCurrent = Boolean(
-      singleTemplate
-      && isCurrentCanonicalTemplate(singleTemplate.Front ?? '', singleTemplate.Back ?? ''),
-    );
-    const templateLegacyOfficial = Boolean(knownTemplate && !templateCurrent);
-    const cssCurrent = isCurrentCanonicalCss(css);
-    const knownCss = findKnownOfficialCss(css);
-    const cssLegacyOfficial = Boolean(knownCss && !cssCurrent);
-
     if (forceRestore) {
-      const byName: Record<string, { Front: string; Back: string }> = {};
-      for (const tpl of canonical.cardTemplates) byName[tpl.Name] = { Front: tpl.Front, Back: tpl.Back };
-      await ankiConnect.updateModelTemplates(KIVARA_MODEL_NAME, byName, url, apiKey);
-      await ankiConnect.updateModelStyling(KIVARA_MODEL_NAME, canonical.css, url, apiKey);
-      return { ok: true, created: false };
+      await writeTemplates();
+      await writeStylingIfSafe();
+      return { ...safe };
     }
-
     if (templateLegacyOfficial && singleTemplate) {
-      // Versión oficial conocida (firma exacta): migrar plantilla en sitio.
-      const byName: Record<string, { Front: string; Back: string }> = {};
-      for (const tpl of canonical.cardTemplates) byName[tpl.Name] = { Front: tpl.Front, Back: tpl.Back };
-      await ankiConnect.updateModelTemplates(KIVARA_MODEL_NAME, byName, url, apiKey);
-      // El CSS solo sigue si es una versión oficial conocida (o ilegible). Un
-      // CSS personalizado se preserva.
-      if (css === undefined || knownCss) {
-        await ankiConnect.updateModelStyling(KIVARA_MODEL_NAME, canonical.css, url, apiKey);
-      }
-      return { ok: true, created: false };
+      // Exact official known version → migrate template in place; CSS only if
+      // it too is an exact known official version.
+      await writeTemplates();
+      await writeStylingIfSafe();
+      return { ...safe };
     }
-
-    // Plantilla canónica actual + CSS oficial antiguo conocido → solo CSS.
     if (templateCurrent && cssLegacyOfficial && knownCss) {
-      await ankiConnect.updateModelStyling(KIVARA_MODEL_NAME, canonical.css, url, apiKey);
+      await writeStylingIfSafe();
     }
-    // Plantilla personalizada/desconocida → se preserva TODO (y se ofrece
-    // actualización explícita con restoreKivaraModel). CSS personalizado con
-    // plantilla canónica → se preserva.
+    return { ...safe };
   } catch {
-    // Best-effort: a template read failure must not turn a working save path
-    // into an error.
+    // A write failure must not break the save path; no retry.
+    return { ...safe };
   }
-  return { ok: true, created: false };
 }
 
 export async function ensureKivaraModel(url?: string, apiKey?: string): Promise<EnsureModelResponse> {

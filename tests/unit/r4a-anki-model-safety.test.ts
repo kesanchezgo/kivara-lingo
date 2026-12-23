@@ -6,16 +6,38 @@ const CANONICAL_18 = [...KIVARA_MODEL_FIELDS];
 const LEGACY_SHELL = KNOWN_OFFICIAL_KIVARA_VERSIONS.find((v) => v.id === 'v2-kvl-shell-v1')!;
 const LEGACY_CARD = KNOWN_OFFICIAL_KIVARA_VERSIONS.find((v) => v.id === 'v1-9fc2077')!;
 
-function modelMocks(opts: { fields?: string[]; templates?: Record<string, { Front: string; Back: string }>; css?: string }) {
+function modelMocks(opts: {
+  fields?: string[];
+  templates?: Record<string, { Front: string; Back: string }>;
+  css?: string;
+  missingFieldsApi?: boolean;
+  fieldReadThrows?: boolean;
+  templateReadThrows?: boolean;
+  missingCss?: boolean;
+  cssReadThrows?: boolean;
+}) {
   const canonical = buildKivaraModel();
   const templates = opts.templates ?? {
     'Card 1': { Front: canonical.cardTemplates[0]!.Front, Back: canonical.cardTemplates[0]!.Back },
   };
   const modelNames = vi.fn(async () => [KIVARA_MODEL_NAME]);
-  const modelFieldNames = vi.fn(async () => opts.fields ?? CANONICAL_18);
+  const modelFieldNames = opts.missingFieldsApi
+    ? undefined
+    : vi.fn(async () => {
+      if (opts.fieldReadThrows) throw new Error('field read failed');
+      return opts.fields ?? CANONICAL_18;
+    });
   const modelFieldAdd = vi.fn(async () => null);
-  const modelTemplates = vi.fn(async () => templates);
-  const modelStyling = vi.fn(async () => ({ css: opts.css ?? canonical.css }));
+  const modelTemplates = vi.fn(async () => {
+    if (opts.templateReadThrows) throw new Error('template read failed');
+    return templates;
+  });
+  const modelStyling = opts.missingCss
+    ? undefined
+    : vi.fn(async () => {
+      if (opts.cssReadThrows) throw new Error('css read failed');
+      return { css: opts.css ?? canonical.css };
+    });
   const updateModelTemplates = vi.fn(async () => null);
   const updateModelStyling = vi.fn(async () => null);
   const createModel = vi.fn(async () => null);
@@ -25,7 +47,10 @@ function modelMocks(opts: { fields?: string[]; templates?: Record<string, { Fron
       updateModelTemplates, updateModelStyling, createModel,
     },
   }));
-  return { canonical, modelFieldNames, modelFieldAdd, modelTemplates, modelStyling, updateModelTemplates, updateModelStyling, createModel };
+  return {
+    canonical, modelFieldNames, modelFieldAdd, modelTemplates, modelStyling,
+    updateModelTemplates, updateModelStyling, createModel,
+  };
 }
 
 beforeEach(() => vi.resetModules());
@@ -166,6 +191,69 @@ describe('R4A Bloque 8 — migración segura de versiones oficiales Anki', () =>
     await restoreKivaraModel('http://127.0.0.1:8765');
     expect(m.updateModelTemplates).toHaveBeenCalledTimes(2);
     expect(m.updateModelStyling).toHaveBeenCalledTimes(2);
+  });
+
+  it('field-read-throws: fail-closed, no writes', async () => {
+    const m = modelMocks({
+      fieldReadThrows: true,
+      templates: { 'Card 1': { Front: LEGACY_SHELL.front, Back: LEGACY_SHELL.back } },
+      css: LEGACY_SHELL.css,
+    });
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    expect(await ensureKivaraModel('http://127.0.0.1:8765')).toEqual({ ok: true, created: false });
+    expect(m.modelFieldAdd).not.toHaveBeenCalled();
+    expect(m.updateModelTemplates).not.toHaveBeenCalled();
+    expect(m.updateModelStyling).not.toHaveBeenCalled();
+  });
+
+  it('missing-fields-api: fail-closed, no writes', async () => {
+    const m = modelMocks({
+      missingFieldsApi: true,
+      templates: { 'Card 1': { Front: LEGACY_SHELL.front, Back: LEGACY_SHELL.back } },
+      css: LEGACY_SHELL.css,
+    });
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    expect(await ensureKivaraModel('http://127.0.0.1:8765')).toEqual({ ok: true, created: false });
+    expect(m.modelFieldAdd).not.toHaveBeenCalled();
+    expect(m.updateModelTemplates).not.toHaveBeenCalled();
+    expect(m.updateModelStyling).not.toHaveBeenCalled();
+  });
+
+  it('missing-css: migrates template but NEVER calls updateModelStyling', async () => {
+    const m = modelMocks({
+      missingCss: true,
+      templates: { 'Card 1': { Front: LEGACY_SHELL.front, Back: LEGACY_SHELL.back } },
+    });
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    expect(await ensureKivaraModel('http://127.0.0.1:8765')).toEqual({ ok: true, created: false });
+    expect(m.updateModelTemplates).toHaveBeenCalledTimes(1);
+    expect(m.updateModelStyling).not.toHaveBeenCalled();
+  });
+
+  it('css-read-throws: fail-closed, never calls updateModelStyling', async () => {
+    const m = modelMocks({
+      cssReadThrows: true,
+      templates: { 'Card 1': { Front: LEGACY_SHELL.front, Back: LEGACY_SHELL.back } },
+    });
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    expect(await ensureKivaraModel('http://127.0.0.1:8765')).toEqual({ ok: true, created: false });
+    expect(m.updateModelTemplates).not.toHaveBeenCalled();
+    expect(m.updateModelStyling).not.toHaveBeenCalled();
+  });
+
+  it('template-read-throws: no partial field/template/css writes', async () => {
+    const fields = [...CANONICAL_18.filter((f) => f !== 'mnemonic')];
+    const m = modelMocks({
+      fields,
+      templateReadThrows: true,
+      templates: { 'Card 1': { Front: LEGACY_SHELL.front, Back: LEGACY_SHELL.back } },
+      css: LEGACY_SHELL.css,
+    });
+    const { ensureKivaraModel } = await import('../../src/background/anki-model');
+    expect(await ensureKivaraModel('http://127.0.0.1:8765')).toEqual({ ok: true, created: false });
+    expect(m.modelFieldAdd).not.toHaveBeenCalled();
+    expect(m.updateModelTemplates).not.toHaveBeenCalled();
+    expect(m.updateModelStyling).not.toHaveBeenCalled();
   });
 
   it('helpers de repair usan firma exacta, no includes', async () => {

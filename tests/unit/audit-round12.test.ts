@@ -85,13 +85,19 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
 
   function modelMocks(existingBack: string | null, existingFront = '<div class="kvl-shell"><div class="kvl-word">{{word}}</div></div>') {
     const modelNames = vi.fn(async () => (existingBack == null ? [] : ['KivaraLingo']));
+    const modelFieldNames = vi.fn(async () => [
+      'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
+      'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
+      'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
+      'etymology', 'mnemonic',
+    ]);
     // Real AnkiConnect v6 shape: an OBJECT keyed by template name.
     const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: existingFront, Back: existingBack } }));
     const updateModelTemplates = vi.fn(async () => null);
     const updateModelStyling = vi.fn(async () => null);
     const createModel = vi.fn(async () => null);
     vi.doMock('../../src/background/anki-connect', () => ({
-      ankiConnect: { modelNames, modelTemplates, updateModelTemplates, updateModelStyling, createModel },
+      ankiConnect: { modelNames, modelFieldNames, modelTemplates, updateModelTemplates, updateModelStyling, createModel },
     }));
     return { modelNames, modelTemplates, updateModelTemplates, updateModelStyling, createModel };
   }

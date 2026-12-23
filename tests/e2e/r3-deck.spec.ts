@@ -39,6 +39,8 @@ interface Target {
   sentence: string;
   es: string;
   kind?: 'word' | 'expression';
+  /** 1-based occurrence among matching token texts (for repeated surfaces). */
+  nth?: number;
   /** Campo `word` esperado en la nota (unidad léxica canónica). */
   expectedWord: string;
   /** Glosa principal esperada (subcadena en bilingual). */
@@ -67,6 +69,11 @@ const TARGETS: Target[] = [
   { word: 'light', sentence: 'This suitcase is surprisingly light.', es: 'Esta maleta es sorprendentemente ligera.', expectedWord: 'light', meaning: 'ligero', definition: /not heavy|light|weigh/i, cloze: 'This suitcase is surprisingly <b>light</b>.', senseTag: 'ligero' },
   { word: 'right', sentence: 'That is the right answer.', es: 'Esa es la respuesta correcta.', expectedWord: 'right', meaning: 'correcto', definition: /correct|true|right/i, cloze: 'That is the <b>right</b> answer.', senseTag: 'bien' },
   { word: 'get over', sentence: 'It took months to get over the illness.', es: 'Tardó meses en recuperarse de la enfermedad.', kind: 'expression', expectedWord: 'get over', meaning: 'superar', definition: /recover|overcome|get over/i, cloze: 'It took months to <b>get over</b> the illness.', senseTag: 'superar' },
+  // R4A.1 Bloque F: 2ª ocurrencia real y dos sentidos del mismo lema en la MISMA oración.
+  { word: 'runs', nth: 1, sentence: 'He runs a company and runs every morning.', es: 'Él dirige una empresa y corre todas las mañanas.', expectedWord: 'run', meaning: 'dirigir', definition: /manage|operate|control|direct|run/i, cloze: 'He <b>runs</b> a company and runs every morning.', senseTag: 'dirigir' },
+  { word: 'runs', nth: 2, sentence: 'He runs a company and runs every morning.', es: 'Él dirige una empresa y corre todas las mañanas.', expectedWord: 'run', meaning: 'correr', definition: /move quickly|run/i, cloze: 'He runs a company and <b>runs</b> every morning.', senseTag: 'correr' },
+  // R4A.1 Bloque F: contracción negativa (polaridad conservada, nunca "deberá").
+  { word: "shouldn't", sentence: "You shouldn't worry about it.", es: 'No deberías preocuparte por eso.', expectedWord: "shouldn't", meaning: 'no deber', definition: /should|ought|deber/i, cloze: "You <b>shouldn&#39;t</b> worry about it.", senseTag: 'no-deberías' },
 ];
 
 const json3 = (lines: readonly string[]) => JSON.stringify({
@@ -132,8 +139,16 @@ function persistManifest(manifest: QaRunManifest): string {
 /** Guard estático: el spec nunca debe contener una llamada destructiva. */
 function assertNoDeleteInSpec(): void {
   const source = fs.readFileSync(new URL(import.meta.url), 'utf8');
-  if (/\bdeleteNotes\b|\bdeleteDecks\b/.test(source)) {
-    throw new Error('r3-deck.spec.ts no puede contener deleteNotes/deleteDecks');
+  // Build the forbidden names from pieces so this guard never matches its own
+  // source/comments/message. Only real invocations/literals in code count.
+  const forbidden = ['delete' + 'Notes', 'delete' + 'Decks'];
+  const re = new RegExp(`\\b(?:${forbidden.join('|')})\\b`);
+  const codeLines = source.split(/\r?\n/).filter((line) => {
+    const trimmed = line.trim();
+    return !trimmed.startsWith('//') && !trimmed.startsWith('*') && !trimmed.startsWith('/*');
+  });
+  if (re.test(codeLines.join('\n'))) {
+    throw new Error('r3-deck.spec.ts no puede ejecutar borrado destructivo');
   }
 }
 
@@ -157,20 +172,20 @@ test('R4A: 15 tarjetas reales en mazo QA único, sin borrado y verificadas por n
   const sw = (await context.serviceWorkers())[0];
   if (!sw) throw new Error('no service worker');
   const seedMapping = async (deckName: string) => {
-    await sw.evaluate(async (name) => {
+    await sw.evaluate(async (name, ankiUrl) => {
       const KEY = 'kivara-lingo-state';
       const raw = await chrome.storage.sync.get(KEY);
       const parsed = raw[KEY] ? JSON.parse(String(raw[KEY])) : { state: {}, version: 0 };
       parsed.state = parsed.state ?? {};
       parsed.state.ankiMapping = {
-        ankiUrl: 'http://127.0.0.1:8765',
+        ankiUrl,
         deckName: name,
         modelName: 'KivaraLingo',
         fieldSources: {},
       };
       parsed.state.shortcuts = { ...(parsed.state.shortcuts ?? {}), save: 'Alt+Shift+S' };
       await chrome.storage.sync.set({ [KEY]: JSON.stringify(parsed) });
-    }, deckName);
+    }, deckName, ANKI_URL);
   };
   await seedMapping(DECK);
 
@@ -191,9 +206,15 @@ test('R4A: 15 tarjetas reales en mazo QA único, sin borrado y verificadas por n
       await page.waitForTimeout(300);
       const tokens = (await boxesOf(page, VIDEO_HOST)).tokens;
       const lowerWord = target.word.toLowerCase();
-      const token = tokens.find((t) => t.text.toLowerCase().replace(/[’']/g, "'").includes(lowerWord))
-        ?? tokens.find((t) => lowerWord.split(' ').some((part) => t.text.toLowerCase().includes(part)));
-      expect(token, `${target.word} in ${target.sentence}`).toBeTruthy();
+      const exactMatches = tokens.filter((t) => (
+        t.text.toLowerCase().replace(/[’']/g, "'").includes(lowerWord)
+      ));
+      const fallbackMatches = tokens.filter((t) => (
+        lowerWord.split(' ').some((part) => t.text.toLowerCase().includes(part))
+      ));
+      const pool = exactMatches.length > 0 ? exactMatches : fallbackMatches;
+      const token = pool[(target.nth ?? 1) - 1] ?? pool[0];
+      expect(token, `${target.word}#${target.nth ?? 1} in ${target.sentence}`).toBeTruthy();
       await humanMove(page, token!.x + token!.width / 2, token!.y + token!.height / 2);
       await page.waitForTimeout(1500);
       await expect.poll(async () => {
@@ -201,7 +222,7 @@ test('R4A: 15 tarjetas reales en mazo QA único, sin borrado y verificadas por n
         return labels.includes(LABEL.save) || labels.some((l) => /ya está en tu mazo|Añade esta escena|Crear/i.test(l));
       }, { timeout: 20_000, message: `card never resolved for ${target.word}` }).toBe(true);
       const hitsNow = await hitsOf(page, VIDEO_HOST);
-      const saveHit = hitsNow.find((hit) => hit.label === LABEL.save);
+      const saveHit = hitsNow.find((hit) => hit.label === LABEL.save) ?? hitsNow.find((h) => /Guardar/i.test(h.label));
       if (!saveHit) {
         // Segunda acepción del mismo lema: ruta real de guardado + "Crear
         // tarjeta para este significado". Debe CREAR una nota nueva; una
@@ -233,6 +254,10 @@ test('R4A: 15 tarjetas reales en mazo QA único, sin borrado y verificadas por n
       const newIds = diffCreatedNoteIds(before, after);
       expect(newIds, `debía crearse exactamente 1 nota nueva para ${target.word} / ${target.sentence}; antes=${before.length} después=${after.length}`).toHaveLength(1);
       const noteId = newIds[0]!;
+      // Persist ownership IMMEDIATELY after verifying exactly one new note,
+      // before any field/tag assertion can fail.
+      created.push(noteId);
+      writeManifest();
       const infos = await transport.request('notesInfo', { notes: [noteId] }) as any[];
       const info = infos?.[0];
       expect(info, `notesInfo vacío para ${noteId}`).toBeTruthy();
@@ -245,8 +270,6 @@ test('R4A: 15 tarjetas reales en mazo QA único, sin borrado y verificadas por n
       expect(field('monolingual')).toMatch(target.definition);
       expect(field('monolingual').trim().length).toBeGreaterThan(0);
       expect(info.tags).toContain(`kivara::sense::${target.senseTag}`);
-      created.push(noteId);
-      writeManifest();
       console.log('R4ACREATED', runId, noteId, target.expectedWord, '|', target.sentence);
       await page.waitForTimeout(500);
     } finally {
