@@ -58,7 +58,7 @@ export function isPhoneticTermRow(row: Pick<DictTermRow, 'definitions' | 'termTa
 }
 
 /** Derive the semantic kind from the actual rows (retro-compatible for old packs). */
-export function inferPackType(
+function inferPackType(
   sourceLang: string,
   targetLang: string,
   terms: ReadonlyArray<Pick<DictTermRow, 'definitions' | 'termTags' | 'reading'>>,

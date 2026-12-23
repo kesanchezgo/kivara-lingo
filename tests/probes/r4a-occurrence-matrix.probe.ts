@@ -101,6 +101,9 @@ describe('r4a occurrence matrix artifact', () => {
           sourceLang: 'en', targetLang: 'es', sentence: c.sentence, timeoutMs: 1000, target,
         } as EnrichmentContext, { enabled: false } as never, 'popover');
         cacheKeys.push(key);
+        const publishedGloss = (merged.vip.sense?.contextualGloss
+          ?? merged.entry?.translation?.split(/\s*[·;]\s*/)[0]
+          ?? '').trim();
         entryRows.push({
           surface: target.surface,
           occurrenceIndex: target.occurrenceIndex,
@@ -126,7 +129,8 @@ describe('r4a occurrence matrix artifact', () => {
           evidenceClasses: merged.vip.sense?.evidenceClasses ?? null,
           domains,
           persistentIdentityKey: identity.key,
-          senseTag: senseTag(expected.glossText),
+          publishedPrimaryGloss: publishedGloss || null,
+          senseTag: publishedGloss ? senseTag(publishedGloss) : null,
         });
       }
       reports.push({
@@ -140,12 +144,12 @@ describe('r4a occurrence matrix artifact', () => {
     }
 
     const payload = {
-      version: 'r4a-occurrence-matrix-v1',
+      version: 'r4a-occurrence-matrix-v2-r4a1',
       generatedAt: new Date().toISOString(),
       generator: 'tests/probes/r4a-occurrence-matrix.probe.ts',
       contract: {
         target: 'surface + lookupKey + lemma + lexicalUnit + startOffset/endOffset UTF-16 + occurrenceIndex + optional discontinuous spans + polarity',
-        contextIdentity: 'cache key includes occurrence target (11 parts); offsets not in persistent vocabulary identity',
+        contextIdentity: 'cache key includes occurrence target + decision signature (12 parts); offsets not in persistent vocabulary identity',
         persistentIdentity: 'wordIdentity(key/kind/lang) + senseTag(gloss) for duplicate/sense separation',
         cloze: 'exact shared spans writer; invalid spans fall back to escaped sentence',
       },

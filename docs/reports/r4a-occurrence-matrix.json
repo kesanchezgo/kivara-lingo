@@ -1,10 +1,10 @@
 {
-  "version": "r4a-occurrence-matrix-v1",
-  "generatedAt": "2026-12-22T02:27:40.456Z",
+  "version": "r4a-occurrence-matrix-v2-r4a1",
+  "generatedAt": "2026-12-23T20:36:05.386Z",
   "generator": "tests/probes/r4a-occurrence-matrix.probe.ts",
   "contract": {
     "target": "surface + lookupKey + lemma + lexicalUnit + startOffset/endOffset UTF-16 + occurrenceIndex + optional discontinuous spans + polarity",
-    "contextIdentity": "cache key includes occurrence target (11 parts); offsets not in persistent vocabulary identity",
+    "contextIdentity": "cache key includes occurrence target + decision signature (12 parts); offsets not in persistent vocabulary identity",
     "persistentIdentity": "wordIdentity(key/kind/lang) + senseTag(gloss) for duplicate/sense separation",
     "cloze": "exact shared spans writer; invalid spans fall back to escaped sentence"
   },
@@ -44,6 +44,7 @@
             "sight"
           ],
           "persistentIdentityKey": "see",
+          "publishedPrimaryGloss": "ver",
           "senseTag": "kivara::sense::ver"
         },
         {
@@ -74,6 +75,7 @@
           },
           "domains": [],
           "persistentIdentityKey": "saw",
+          "publishedPrimaryGloss": "sierra",
           "senseTag": "kivara::sense::sierra"
         }
       ],
@@ -113,7 +115,8 @@
           },
           "domains": [],
           "persistentIdentityKey": "think",
-          "senseTag": "kivara::sense::pensar"
+          "publishedPrimaryGloss": "creer",
+          "senseTag": "kivara::sense::creer"
         },
         {
           "surface": "thought",
@@ -143,7 +146,8 @@
           },
           "domains": [],
           "persistentIdentityKey": "thought",
-          "senseTag": "kivara::sense::pensamiento"
+          "publishedPrimaryGloss": "idea",
+          "senseTag": "kivara::sense::idea"
         }
       ],
       "cacheKeysDistinct": true,
@@ -169,8 +173,8 @@
           "clozeHtml": "The <b>right</b> answer is on the right side of the page.",
           "expectedCloze": "The <b>right</b> answer is on the right side of the page.",
           "clozeMatchesExpected": true,
-          "gloss": "bien",
-          "bilingual": "bien · correcto",
+          "gloss": "correcto",
+          "bilingual": "correcto · correcta · bien",
           "definition": "Correct or true.",
           "expectedGloss": "/correcto|bien/i",
           "glossMatches": true,
@@ -184,6 +188,7 @@
             "correct"
           ],
           "persistentIdentityKey": "right",
+          "publishedPrimaryGloss": "correcto",
           "senseTag": "kivara::sense::correcto"
         },
         {
@@ -203,19 +208,20 @@
           "clozeMatchesExpected": true,
           "gloss": "derecha",
           "bilingual": "derecha",
-          "definition": null,
+          "definition": "The right-hand side.",
           "expectedGloss": "/derech/i",
           "glossMatches": true,
           "semanticLimited": false,
-          "senseConfidence": "low",
+          "senseConfidence": "high",
           "evidenceClasses": {
             "gloss": "positive",
-            "definition": "contradictory"
+            "definition": "positive"
           },
           "domains": [
             "direction"
           ],
           "persistentIdentityKey": "right",
+          "publishedPrimaryGloss": "derecha",
           "senseTag": "kivara::sense::derecha"
         }
       ],
@@ -257,6 +263,7 @@
             "device_switch"
           ],
           "persistentIdentityKey": "turn off",
+          "publishedPrimaryGloss": "apagar",
           "senseTag": "kivara::sense::apagar"
         },
         {
@@ -298,6 +305,7 @@
             "disgust"
           ],
           "persistentIdentityKey": "turn off",
+          "publishedPrimaryGloss": "desagradar",
           "senseTag": "kivara::sense::desagradar"
         }
       ],
@@ -339,6 +347,7 @@
             "manage"
           ],
           "persistentIdentityKey": "run",
+          "publishedPrimaryGloss": "dirigir",
           "senseTag": "kivara::sense::dirigir"
         },
         {
@@ -371,6 +380,7 @@
             "motion"
           ],
           "persistentIdentityKey": "run",
+          "publishedPrimaryGloss": "correr",
           "senseTag": "kivara::sense::correr"
         }
       ],
@@ -412,7 +422,8 @@
             "sight"
           ],
           "persistentIdentityKey": "watch",
-          "senseTag": "kivara::sense::mirar"
+          "publishedPrimaryGloss": "ver",
+          "senseTag": "kivara::sense::ver"
         },
         {
           "surface": "watches",
@@ -444,6 +455,7 @@
             "timepiece"
           ],
           "persistentIdentityKey": "watch",
+          "publishedPrimaryGloss": "reloj",
           "senseTag": "kivara::sense::reloj"
         }
       ],
@@ -471,7 +483,7 @@
           "expectedCloze": "She <b>left</b> early and left her keys on the table.",
           "clozeMatchesExpected": true,
           "gloss": "salir",
-          "bilingual": "salir · dejar · dejado · irse",
+          "bilingual": "salir · dejar · dejó · dejado · izquierda · izquierdo · irse",
           "definition": "To go away from a place.",
           "expectedGloss": null,
           "glossMatches": null,
@@ -483,6 +495,7 @@
           },
           "domains": [],
           "persistentIdentityKey": "leave",
+          "publishedPrimaryGloss": "salir",
           "senseTag": "kivara::sense::salir"
         },
         {
@@ -501,7 +514,7 @@
           "expectedCloze": "She left early and <b>left</b> her keys on the table.",
           "clozeMatchesExpected": true,
           "gloss": "salir",
-          "bilingual": "salir · dejar · dejado · irse",
+          "bilingual": "salir · dejar · dejó · dejado · izquierda · izquierdo · irse",
           "definition": "To go away from a place.",
           "expectedGloss": null,
           "glossMatches": null,
@@ -513,7 +526,8 @@
           },
           "domains": [],
           "persistentIdentityKey": "leave",
-          "senseTag": "kivara::sense::dejar"
+          "publishedPrimaryGloss": "salir",
+          "senseTag": "kivara::sense::salir"
         }
       ],
       "cacheKeysDistinct": true,
@@ -554,6 +568,7 @@
             "identity_document"
           ],
           "persistentIdentityKey": "id",
+          "publishedPrimaryGloss": "identificación",
           "senseTag": "kivara::sense::identificación"
         }
       ],
@@ -593,6 +608,7 @@
           },
           "domains": [],
           "persistentIdentityKey": "talk",
+          "publishedPrimaryGloss": "hablar",
           "senseTag": "kivara::sense::hablar"
         }
       ],
@@ -643,6 +659,7 @@
             "device_switch"
           ],
           "persistentIdentityKey": "turn off",
+          "publishedPrimaryGloss": "apagar",
           "senseTag": "kivara::sense::apagar"
         }
       ],

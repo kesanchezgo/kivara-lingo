@@ -21,7 +21,16 @@ const NEGATIVE_PAIRS: Array<[string, string, string, string]> = [
   ['is', "isn't", 'be', 'is not'],
   ['have', "haven't", 'have', 'have not'],
   ['must', "mustn't", 'must', 'must not'],
+  ['are', "aren't", 'be', 'are not'],
+  ['was', "wasn't", 'be', 'was not'],
+  ['were', "weren't", 'be', 'were not'],
+  ['has', "hasn't", 'have', 'has not'],
+  ['had', "hadn't", 'have', 'had not'],
+  ['ought', "oughtn't", 'ought', 'ought not'],
+  ['need', "needn't", 'need', 'need not'],
+  ['might', "mightn't", 'might', 'might not'],
 ];
+const NEGATION_RE = /(?:^|\s)(?:no|nunca|jamás|jamas|ni|nada|nadie|ning[uú]n|ninguna|tampoco|sin)(?=\s|$)/i;
 const OTHER: Array<{ sentence: string; surface: string; note: string }> = [
   { sentence: "That ain't fair.", surface: "ain't", note: 'negativa sin expansión única' },
   { sentence: 'I dunno where he went.', surface: 'dunno', note: 'negativa con expansión do not know' },
@@ -47,6 +56,8 @@ describe('r4a contractions artifact', () => {
       const target = targetFromToken(negTok, sentence)!;
       const entry = lookupDictionary(target.lookupKey);
       const posTok = tokFor(`I ${positive} go.`, positive)!;
+      const translation = entry?.translation ?? '';
+      const spanishNegationPreserved = NEGATION_RE.test(translation);
       rows.push({
         kind: 'negative-contraction',
         affirmative: positive,
@@ -57,6 +68,8 @@ describe('r4a contractions artifact', () => {
         expansion: negTok.expansion ?? null,
         polarity: target.polarity,
         dictionaryTranslation: entry?.translation ?? null,
+        publishedTranslation: translation || null,
+        spanishNegationPreserved,
         expectedRoot: root,
         expectedExpansion: expansion,
         affirmativePolarity: posTok.polarity ?? null,
@@ -65,7 +78,8 @@ describe('r4a contractions artifact', () => {
         passes: target.lookupKey === negative && target.lexicalUnit === negative
           && target.lemma === root && target.polarity === 'negative'
           && (negTok.expansion ?? null) === expansion
-          && Boolean(entry?.translation) && entry?.translation !== '—'
+          && Boolean(translation) && translation !== '—'
+          && spanishNegationPreserved
           && posTok.polarity === 'affirmative',
       });
     }
@@ -91,7 +105,7 @@ describe('r4a contractions artifact', () => {
       });
     }
     const payload = {
-      version: 'r4a-contractions-matrix-v1',
+      version: 'r4a-contractions-matrix-v2-r4a1',
       generatedAt: new Date().toISOString(),
       generator: 'tests/probes/r4a-contractions-matrix.probe.ts',
       rows,
@@ -105,9 +119,9 @@ describe('r4a contractions artifact', () => {
       '',
       `Generado por \`${payload.generator}\` (tokenizer + target + diccionario bundled).`,
       '',
-      '| Superficie | lookupKey | lexicalUnit | lema | expansión | polaridad | glosa | afirmativa / nota | OK |',
-      '|---|---|---|---|---|---|---|---|---|',
-      ...rows.map((r) => `| \`${r.surface}\` | \`${r.lookupKey}\` | \`${r.lexicalUnit}\` | \`${r.lemma}\` | ${r.expansion ? `\`${r.expansion}\`` : '—'} | ${r.polarity} | ${r.dictionaryTranslation ?? '—'} | ${r.affirmative ? `${r.affirmative} (${r.affirmativePolarity})` : (r.note ?? '—')} | ${r.passes ? 'sí' : 'NO'} |`),
+      '| Superficie | lookupKey | lexicalUnit | lema | expansión | polaridad | glosa | negación ES | afirmativa / nota | OK |',
+      '|---|---|---|---|---|---|---|---|---|---|',
+      ...rows.map((r) => `| \`${r.surface}\` | \`${r.lookupKey}\` | \`${r.lexicalUnit}\` | \`${r.lemma}\` | ${r.expansion ? `\`${r.expansion}\`` : '—'} | ${r.polarity} | ${r.dictionaryTranslation ?? '—'} | ${r.spanishNegationPreserved === undefined ? '—' : (r.spanishNegationPreserved ? 'sí' : 'NO')} | ${r.affirmative ? `${r.affirmative} (${r.affirmativePolarity})` : (r.note ?? '—')} | ${r.passes ? 'sí' : 'NO'} |`),
       '',
       `Total: **${payload.totals.passed}/${payload.totals.rows}** filas verificadas.`,
     ];

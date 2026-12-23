@@ -2218,10 +2218,10 @@
     "token": "aren't",
     "type": "word",
     "level": "A2",
-    "translation": "no somos",
+    "translation": "no son, no somos, no están, no estamos",
     "phonetic": "/ɑːnt/",
-    "bilingual": "(verbo) no somos",
-    "monolingual": "are not (negative auxiliary)"
+    "bilingual": "(verbo) no son, no somos, no están, no estamos",
+    "monolingual": "Contraction of are not."
   },
   "arise": {
     "token": "arise",
@@ -4286,6 +4286,16 @@
       "She opened the book to page 37 and began to read aloud."
     ]
   },
+  "booked": {
+    "token": "booked",
+    "type": "word",
+    "translation": "reservado, reservó",
+    "bilingual": "(verbo/adj.) reservado, reservó",
+    "monolingual": "Past tense of book; reserved in advance.",
+    "examples": [
+      "We booked a table for two."
+    ]
+  },
   "books": {
     "token": "books",
     "type": "word",
@@ -5456,12 +5466,12 @@
     "token": "carry",
     "type": "word",
     "level": "A2",
-    "translation": "devenga",
+    "translation": "llevar, cargar, transportar",
     "phonetic": "/ˈkæɹi/",
-    "bilingual": "(verbo) devenga",
-    "monolingual": "To lift (something) and take it to another place; to transport (something) by lifting.",
+    "bilingual": "(verbo) llevar, cargar, transportar",
+    "monolingual": "To lift and move something from one place to another; to transport.",
     "examples": [
-      "to carry the war from Greece into Asia"
+      "She carries her bag to work."
     ]
   },
   "cars": {
@@ -11967,6 +11977,13 @@
       "The lecture was dull."
     ]
   },
+  "dunno": {
+    "token": "dunno",
+    "type": "word",
+    "translation": "no sé (coloq. de don't know)",
+    "bilingual": "(coloq.) no sé",
+    "monolingual": "Informal contraction of \"don't know\"."
+  },
   "durability": {
     "token": "durability",
     "type": "word",
@@ -17393,6 +17410,13 @@
       "This morning I had an egg for breakfast."
     ]
   },
+  "hadn't": {
+    "token": "hadn't",
+    "type": "word",
+    "translation": "no había, no tenía",
+    "bilingual": "(verbo) no había, no tenía",
+    "monolingual": "Contraction of had not."
+  },
   "hair": {
     "token": "hair",
     "type": "word",
@@ -17612,6 +17636,13 @@
     "examples": [
       "She has plenty of reasons to be thankful."
     ]
+  },
+  "hasn't": {
+    "token": "hasn't",
+    "type": "word",
+    "translation": "no ha, no tiene",
+    "bilingual": "(verbo) no ha, no tiene",
+    "monolingual": "Contraction of has not."
   },
   "hate": {
     "token": "hate",
@@ -21092,12 +21123,13 @@
     "token": "kind",
     "type": "word",
     "level": "A1",
-    "translation": "tipo",
+    "translation": "tipo, clase, amable, bondadoso",
     "phonetic": "/kaɪnd/",
-    "bilingual": "(sust.) tipo",
-    "monolingual": "A type, race or category; a group of entities that have common characteristics such that they may be grouped together.",
+    "bilingual": "(sust./adj.) tipo, clase; amable, bondadoso",
+    "monolingual": "A type or category; considerate, friendly and generous.",
     "examples": [
-      "What kind of (a) person are you?"
+      "What kind of music do you like?",
+      "She is very kind."
     ]
   },
   "kindergarten": {
@@ -21819,12 +21851,13 @@
     "token": "left",
     "type": "word",
     "level": "A1",
-    "translation": "dejado",
+    "translation": "izquierda, izquierdo, dejó, dejado",
     "phonetic": "/ˈlɛft/",
-    "bilingual": "(adj.) dejado",
-    "monolingual": "Designating the side of the body toward the west when one is facing north; the side of the body on which the heart is located in most humans; the opposite of right. This arrow points to the reader's left: ←",
+    "bilingual": "(adj./verbo) izquierda, izquierdo; dejó, dejado (pasado de leave)",
+    "monolingual": "On the west side when facing north; past tense and past participle of leave.",
     "examples": [
-      "The left side."
+      "The left side.",
+      "She left her keys on the table."
     ]
   },
   "legacy": {
@@ -24043,6 +24076,13 @@
       "He pushed with all his might, but still it would not move."
     ]
   },
+  "mightn't": {
+    "token": "mightn't",
+    "type": "word",
+    "translation": "puede que no, quizá no",
+    "bilingual": "(verbo) puede que no, quizá no",
+    "monolingual": "Contraction of might not; used to say that something is possible but not certain."
+  },
   "migrate": {
     "token": "migrate",
     "type": "word",
@@ -24994,6 +25034,13 @@
       "You must arrive in class on time."
     ]
   },
+  "mustn't": {
+    "token": "mustn't",
+    "type": "word",
+    "translation": "no debe, no debes, no se debe",
+    "bilingual": "(verbo) no debe, no debes, no se debe",
+    "monolingual": "Contraction of must not; used to say that something is forbidden or not allowed."
+  },
   "mutation": {
     "token": "mutation",
     "type": "word",
@@ -25055,12 +25102,13 @@
     "token": "nail",
     "type": "word",
     "level": "B1",
-    "translation": "uña",
+    "translation": "uña, clavo, clavar",
     "phonetic": "/neɪl/",
-    "bilingual": "(sust.) uña/clavo",
-    "monolingual": "A horny covering at the end of fingers and toes.",
+    "bilingual": "(sust./verbo) uña; clavo; clavar",
+    "monolingual": "A hard covering at the end of a finger or toe; a small metal spike; to fasten with nails.",
     "examples": [
-      "She painted her nails."
+      "She painted her nails.",
+      "He nailed the picture to the wall."
     ]
   },
   "naked": {
@@ -25369,6 +25417,13 @@
     "examples": [
       "Thread the needle."
     ]
+  },
+  "needn't": {
+    "token": "needn't",
+    "type": "word",
+    "translation": "no hace falta, no necesita",
+    "bilingual": "(verbo) no hace falta, no necesita",
+    "monolingual": "Contraction of need not; used to say that something is not necessary."
   },
   "needs": {
     "token": "needs",
@@ -26942,6 +26997,13 @@
     ],
     "translation": "de lo contrario, si no"
   },
+  "oughtn't": {
+    "token": "oughtn't",
+    "type": "word",
+    "translation": "no debería, no deberías",
+    "bilingual": "(verbo) no debería, no deberías",
+    "monolingual": "Contraction of ought not; used to say that something is not right or advisable."
+  },
   "our": {
     "token": "our",
     "type": "word",
@@ -27472,6 +27534,16 @@
     "monolingual": "An area of land set aside for environment preservation or recreation.",
     "examples": [
       "She went to the park for a jog with him."
+    ]
+  },
+  "parked": {
+    "token": "parked",
+    "type": "word",
+    "translation": "aparcado, estacionado",
+    "bilingual": "(verbo/adj.) aparcado, estacionado",
+    "monolingual": "Left a vehicle in a particular place for a time.",
+    "examples": [
+      "The car is parked outside."
     ]
   },
   "parliament": {
@@ -29577,12 +29649,13 @@
     "token": "present",
     "type": "word",
     "level": "A2",
-    "translation": "actualidad",
+    "translation": "presente, actual, regalo, presentar",
     "phonetic": "/ˈpɹɛz.ənt/",
-    "bilingual": "(adj.) actualidad",
-    "monolingual": "Relating to now, for the time being; current.",
+    "bilingual": "(adj./sust./verbo) presente, actual; regalo; presentar",
+    "monolingual": "Existing or happening now; a gift; to introduce or show something.",
     "examples": [
-      "The barbaric practice continues to the present day."
+      "She gave me a present.",
+      "The present situation."
     ]
   },
   "preservation": {
@@ -32956,12 +33029,12 @@
     "token": "right",
     "type": "word",
     "level": "A1",
-    "translation": "correcto, bien, derecha, derecho, enseguida",
+    "translation": "correcto, correcta, bien, derecha, derecho, enseguida",
     "phonetic": "/ˈɹaɪt/",
-    "bilingual": "(adj./adv./sust.) correcto, bien, derecha, derecho (entitlement); enseguida (ahora mismo)",
+    "bilingual": "(adj./adv./sust.) correcto, correcta, bien, derecha, derecho (entitlement); enseguida (ahora mismo)",
     "monolingual": "Correct or true; the right-hand side; a legal or moral entitlement; immediately or exactly.",
     "examples": [
-      "After the accident, her right leg was slightly shorter than her left."
+      "The right answer is on the right side of the page."
     ]
   },
   "rights": {
@@ -34931,10 +35004,10 @@
     "token": "shall",
     "type": "word",
     "level": "A2",
-    "translation": "obligatoria",
+    "translation": "debería, deberá, vamos a",
     "phonetic": "/ʃæl/",
-    "bilingual": "(verbo) obligatoria",
-    "monolingual": "Used before a verb to indicate the simple future tense in the first person singular or plural.",
+    "bilingual": "(modal) debería, deberá; vamos a (sugerencia)",
+    "monolingual": "Used with I and we to talk about the future or to make a suggestion; used with you, he, she, it, they to express obligation.",
     "examples": [
       "I shall sing in the choir tomorrow."
     ]
@@ -35262,9 +35335,9 @@
     "token": "should",
     "type": "word",
     "level": "A1",
-    "translation": "deberá",
-    "bilingual": "(verbo) deberá",
-    "monolingual": "simple past of shall",
+    "translation": "debería, deberías",
+    "bilingual": "(modal) debería, deberías",
+    "monolingual": "Used to indicate obligation, duty, or advice; past of shall.",
     "examples": [
       "I told him that I should be busy tomorrow."
     ]
@@ -35278,6 +35351,13 @@
     "examples": [
       "You shoulda called me."
     ]
+  },
+  "shouldn't": {
+    "token": "shouldn't",
+    "type": "word",
+    "translation": "no debería, no deberías",
+    "bilingual": "(verbo) no debería, no deberías",
+    "monolingual": "Contraction of should not; used to say that something is not advisable."
   },
   "shout": {
     "token": "shout",
@@ -36998,12 +37078,12 @@
     "token": "spring",
     "type": "word",
     "level": "A2",
-    "translation": "Manantial",
+    "translation": "primavera, manantial, resorte, saltar",
     "phonetic": "/ˈspɹɪŋ/",
-    "bilingual": "(verbo) Manantial",
-    "monolingual": "To move or burst forth.",
+    "bilingual": "(sust./verbo) primavera; manantial; resorte; saltar",
+    "monolingual": "The season after winter; a natural source of water; a coil; to jump suddenly.",
     "examples": [
-      "The boat sprang a leak and began to sink."
+      "Spring is my favourite season."
     ]
   },
   "square": {
@@ -40709,12 +40789,13 @@
     "token": "train",
     "type": "word",
     "level": "A2",
-    "translation": "tren",
+    "translation": "tren, entrenar, capacitar",
     "phonetic": "/ˈtɹeɪn/",
-    "bilingual": "(sust.) tren",
-    "monolingual": "Elongated or trailing portion. The elongated back portion of a dress or skirt (or an ornamental piece of material added to similar effect), which drags along the ground.",
+    "bilingual": "(sust./verbo) tren; entrenar, capacitar",
+    "monolingual": "A railway vehicle; to teach or prepare someone for a skill or sport.",
     "examples": [
-      "Unfortunately, the leading bridesmaid stepped on the bride's train as they were walking down the aisle."
+      "We took the train to London.",
+      "She trains every morning."
     ]
   },
   "training": {
@@ -42963,10 +43044,10 @@
     "token": "wasn't",
     "type": "word",
     "level": "A2",
-    "translation": "no fuera",
+    "translation": "no era, no estaba, no fue",
     "phonetic": "/ˈwɒz.ənt/",
-    "bilingual": "(verbo) no fuera",
-    "monolingual": "Contraction of was +‎ not."
+    "bilingual": "(verbo) no era, no estaba, no fue",
+    "monolingual": "Contraction of was not."
   },
   "waste": {
     "token": "waste",
@@ -43034,6 +43115,16 @@
     "monolingual": "A long body of water curling along.",
     "examples": [
       "The waves crashed against the shore."
+    ]
+  },
+  "waved": {
+    "token": "waved",
+    "type": "word",
+    "translation": "saludó con la mano, agitó, ondeó",
+    "bilingual": "(verbo) saludó con la mano, agitó, ondeó",
+    "monolingual": "Moved the hand to and fro as a greeting; moved something in the air.",
+    "examples": [
+      "She waved goodbye at the station."
     ]
   },
   "wavelength": {
@@ -43332,6 +43423,13 @@
     "examples": [
       "John, you were the only person to see him."
     ]
+  },
+  "weren't": {
+    "token": "weren't",
+    "type": "word",
+    "translation": "no eran, no estaban, no fueron",
+    "bilingual": "(verbo) no eran, no estaban, no fueron",
+    "monolingual": "Contraction of were not."
   },
   "west": {
     "token": "west",

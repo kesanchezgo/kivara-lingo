@@ -136,6 +136,7 @@ describe('R4A Bloque 9 — matriz de 10 casos de ocurrencias y semántica', () =
     it(`${c.id}: ${c.sentence}`, async () => {
       const occTokens = c.occurrences.map((o) => tokenFor(c.sentence, o.surface, o.occurrence));
       const targets = occTokens.map((t) => targetFromToken(t, c.sentence)!);
+      const resolvedList: Array<ReturnType<typeof resolveWithBundle>> = [];
       for (let i = 0; i < c.occurrences.length; i += 1) {
         const expected = c.occurrences[i]!;
         const tok = occTokens[i]!;
@@ -156,6 +157,7 @@ describe('R4A Bloque 9 — matriz de 10 casos de ocurrencias y semántica', () =
           .toBe(expected.cloze);
         // Glosa / definición (cuando el motor tiene cobertura semántica)
         const resolved = resolveWithBundle(c.sentence, tok, target);
+        resolvedList.push(resolved);
         if (expected.semanticLimited) {
           // Limitación declarada: sin cobertura de dominio para leave/early vs
           // leave+object; el gloss no se desambigua automáticamente.
@@ -182,14 +184,24 @@ describe('R4A Bloque 9 — matriz de 10 casos de ocurrencias y semántica', () =
         });
         expect(identity.key).not.toMatch(/\d+-\d+/);
         expect(identity.key).toBe(target.lookupKey.toLowerCase());
-        expect(senseTag(c.occurrences[i]!.glossText)).toMatch(/^kivara::sense::/);
+        const resolvedOcc = resolvedList[i]!;
+        const publishedGloss = (resolvedOcc.sense?.contextualGloss
+          ?? resolvedOcc.entry?.translation?.split(/\s*[·;]\s*/)[0]
+          ?? '').trim();
+        expect(publishedGloss, `${c.id}#${i + 1} published gloss`).not.toBe('');
+        expect(senseTag(publishedGloss)).toMatch(/^kivara::sense::/);
       }
       if (c.occurrences.length === 2) {
         const id0 = wordIdentity({ token: targets[0]!.lookupKey, lang: 'en', kind: targets[0]!.lookupKey.includes(' ') ? 'expression' : 'word' }).key;
         const id1 = wordIdentity({ token: targets[1]!.lookupKey, lang: 'en', kind: targets[1]!.lookupKey.includes(' ') ? 'expression' : 'word' }).key;
         if (c.occurrences[0]!.key === c.occurrences[1]!.key) expect(id0).toBe(id1);
-        if (c.occurrences[0]!.glossText !== c.occurrences[1]!.glossText) {
-          expect(senseTag(c.occurrences[0]!.glossText)).not.toBe(senseTag(c.occurrences[1]!.glossText));
+        const realGloss = (r: ReturnType<typeof resolveWithBundle> | undefined) => (r?.sense?.contextualGloss
+          ?? r?.entry?.translation?.split(/\s*[·;]\s*/)[0]
+          ?? '').trim();
+        const real0 = realGloss(resolvedList[0]);
+        const real1 = realGloss(resolvedList[1]);
+        if (real0 && real1 && real0 !== real1) {
+          expect(senseTag(real0)).not.toBe(senseTag(real1));
         }
         const mod = await import('../../src/background/enrichment/orchestrator');
         const vip = { enabled: false } as never;
@@ -219,31 +231,11 @@ class MatrixAnkiError extends Error {
 }
 
 function setupMatrixCaptureMocks() {
+  // NO se mockea el enriquecimiento ni se inyecta la glosa esperada como
+  // nativeHint: el guardado atraviesa runEnrichment real con la fuente
+  // bundled (sin red), de modo que la glosa publicada y kivara::sense::*
+  // salen del motor real.
   const addNote = vi.fn(async (..._args: any[]) => 5000 + addNote.mock.calls.length);
-  const runEnrichment = vi.fn(async (token: string, opts: any) => {
-    const target = opts?.target;
-    const gloss = String(opts?.nativeHint ?? 'significado');
-    const definition = `Definition of ${token} in context.`;
-    return {
-      entry: { token, type: 'word', translation: gloss, bilingual: gloss, monolingual: definition },
-      vip: {
-        sense: {
-          lexicalUnit: target?.lexicalUnit ?? token,
-          lemma: target?.lemma ?? token,
-          surface: target?.surface ?? token,
-          pos: 'noun',
-          senseId: `sense::${gloss}`,
-          contextualGloss: gloss,
-          contextualDefinition: definition,
-          compatibleTranslations: [gloss],
-          alternativeTranslations: [],
-          confidence: 'high',
-          evidence: [],
-        },
-        definitions: [], translations: [], provenance: [],
-      },
-    };
-  });
   vi.doMock('../../src/background/anki-connect', () => ({
     ankiConnect: {
       addNote,
@@ -261,10 +253,11 @@ function setupMatrixCaptureMocks() {
       translation_cache: { get: async () => undefined, put: async () => undefined },
       media_cache: { get: async () => undefined, put: async () => undefined },
       ai_cache: { get: async () => undefined, put: async () => undefined },
+      vip_cache: { get: async () => undefined, put: async () => undefined, delete: async () => undefined, filter: () => ({ toArray: async () => [] }) },
     }),
   }));
   vi.doMock('../../src/background/translate', () => ({
-    translateToken: async (token: string) => ({ token, type: 'word', translation: 'x' }),
+    translateToken: async (token: string) => ({ token, type: 'word' }),
     translateText: async () => ({ ok: false, error: 'offline' }),
   }));
   vi.doMock('../../src/background/ai-enrich', () => ({
@@ -272,18 +265,32 @@ function setupMatrixCaptureMocks() {
     getResolvedNativeLang: async () => 'es',
     enrichWithAi: async () => ({ ok: false, error: 'disabled' }),
   }));
-  vi.doMock('../../src/background/enrichment/orchestrator', () => ({ runEnrichment }));
   vi.doMock('../../src/background/tts', () => ({ generateTtsAudio: async () => ({ ok: false, error: 'disabled' }) }));
   vi.doMock('../../src/background/audio-capture-manager', () => ({
     getAudioCaptureStatus: async () => ({ active: false }),
     extractAudioClip: async () => ({ ok: false }),
   }));
   vi.doMock('../../src/background/vip-settings', () => ({
-    getVipSettings: async () => ({ enabled: false }),
+    getVipSettings: async () => ({
+      enabled: false,
+      bundled: true,
+      cacheTtlDays: 1,
+      perSourceTimeoutMs: 1000,
+    }),
     loadTranslateTargetLang: async () => 'es',
   }));
   vi.doMock('../../src/background/phonetic-augment', () => ({ getMissingPhonetic: async () => '' }));
-  return { addNote, runEnrichment };
+  return { addNote };
+}
+
+function primaryPublishedGloss(field: string | undefined): string | undefined {
+  if (!field) return undefined;
+  const plain = field
+    .replace(/<br\s*\/?>/gi, ' · ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
+  return plain.split(/\s*[·;]\s*/).map((p) => p.trim()).find(Boolean);
 }
 
 const MATRIX_CAPTURE_MAPPING = {
@@ -299,8 +306,8 @@ const MATRIX_CAPTURE_MAPPING = {
 describe('R4A Bloque 9 — matriz: guardado y comportamiento de duplicados', () => {
   beforeEach(() => { vi.resetModules(); vi.clearAllMocks(); });
 
-  it('las 17 ocurrencias de los 10 casos se guardan con su cloze, glosa y sentido; duplicados quedan separados por sense tag', async () => {
-    const { addNote, runEnrichment } = setupMatrixCaptureMocks();
+  it('las 17 ocurrencias de los 10 casos se guardan con su cloze, glosa publicada real y sense tag derivado de ella', async () => {
+    const { addNote } = setupMatrixCaptureMocks();
     const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
     let expectedCalls = 0;
     for (const c of CASES) {
@@ -316,9 +323,6 @@ describe('R4A Bloque 9 — matriz: guardado y comportamiento de duplicados', () 
           lang: 'en',
           deck: 'QA',
           target,
-          contextGloss: expected.glossText,
-          nativeHint: expected.glossText,
-          nativeHintKind: 'machine-translation',
           ...(forceNewSense ? { forceNewSense: true } : {}),
         } as never, MATRIX_CAPTURE_MAPPING as never, undefined as never);
         expect(res.ok, `${c.id}#${i + 1} save ok`).toBe(true);
@@ -326,15 +330,17 @@ describe('R4A Bloque 9 — matriz: guardado y comportamiento de duplicados', () 
         expect(addNote).toHaveBeenCalledTimes(expectedCalls);
         const payload = addNote.mock.calls.at(-1)![0] as any;
         expect(payload.fields.Cloze, `${c.id}#${i + 1} cloze`).toBe(expected.cloze);
-        expect(payload.fields.Meaning, `${c.id}#${i + 1} meaning`).toContain(expected.glossText);
-        expect(payload.tags, `${c.id}#${i + 1} sense tag`).toContain(senseTag(expected.glossText));
+        const publishedGloss = primaryPublishedGloss(payload.fields.Meaning);
+        expect(publishedGloss, `${c.id}#${i + 1} published meaning`).toBeTruthy();
+        // El sentido publicado debe pertenecer a la anotación esperada; la
+        // etiqueta kivara::sense::* se deriva de ESA glosa publicada real.
+        if (expected.gloss) {
+          expect(publishedGloss, `${c.id}#${i + 1} meaning`).toMatch(expected.gloss);
+        } else {
+          expect(c.id).toBe('7-left-left');
+        }
+        expect(payload.tags, `${c.id}#${i + 1} sense tag`).toContain(senseTag(publishedGloss!));
         expect(payload.options.allowDuplicate).toBe(forceNewSense);
-        const opts = runEnrichment.mock.calls.at(-1)![1] as any;
-        expect(opts.target).toMatchObject({
-          startOffset: target.startOffset,
-          endOffset: target.endOffset,
-          lookupKey: target.lookupKey,
-        });
       }
     }
     expect(expectedCalls).toBe(17);

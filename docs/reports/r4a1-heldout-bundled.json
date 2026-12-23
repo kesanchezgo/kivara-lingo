@@ -1,0 +1,3367 @@
+{
+  "version": "v4.1-r4a1-final",
+  "generator": "tests/probes/r4a-v4-final.probe.ts",
+  "generatedAt": "2026-12-23T20:36:06.521Z",
+  "evaluatorVersion": "v4.1-r4a1",
+  "mode": "bundled",
+  "corpusPath": "tests/golden/r4a1-heldout.json",
+  "overlayPath": "tests/golden/r4a-v4-annotations.json",
+  "corpusIntegrity": {
+    "total": 21,
+    "invalidOffsets": [],
+    "duplicateIds": [],
+    "translationOverlap": [
+      {
+        "id": "ho-neg-contraction-1-shouldnt",
+        "acceptable": "no debería",
+        "incompatible": "debería"
+      },
+      {
+        "id": "ho-neg-contraction-2-mustnt",
+        "acceptable": "no debe",
+        "incompatible": "debe"
+      },
+      {
+        "id": "ho-neg-contraction-2-mustnt",
+        "acceptable": "no se debe",
+        "incompatible": "debe"
+      },
+      {
+        "id": "ho-neg-contraction-3-werent",
+        "acceptable": "no eran",
+        "incompatible": "eran"
+      },
+      {
+        "id": "ho-neg-contraction-3-werent",
+        "acceptable": "no estábamos",
+        "incompatible": "estábamos"
+      },
+      {
+        "id": "ho-neg-contraction-3-werent",
+        "acceptable": "no éramos",
+        "incompatible": "éramos"
+      }
+    ],
+    "definitionConceptOverlap": [],
+    "nonEnglishDefinitionConceptRows": [],
+    "repeatedSurfaceCases": [
+      {
+        "id": "ho-runs-bakery-manage",
+        "surface": "runs",
+        "count": 2,
+        "annotatedOccurrenceIndex": 1
+      },
+      {
+        "id": "ho-runs-miles-motion",
+        "surface": "runs",
+        "count": 2,
+        "annotatedOccurrenceIndex": 2
+      },
+      {
+        "id": "ho-runs-dawn-motion",
+        "surface": "runs",
+        "count": 2,
+        "annotatedOccurrenceIndex": 1
+      },
+      {
+        "id": "ho-runs-charity-manage",
+        "surface": "runs",
+        "count": 2,
+        "annotatedOccurrenceIndex": 2
+      },
+      {
+        "id": "ho-bank-river",
+        "surface": "bank",
+        "count": 2,
+        "annotatedOccurrenceIndex": 1
+      },
+      {
+        "id": "ho-bank-loans",
+        "surface": "bank",
+        "count": 2,
+        "annotatedOccurrenceIndex": 2
+      },
+      {
+        "id": "ho-watches-clock-verb",
+        "surface": "watches",
+        "count": 2,
+        "annotatedOccurrenceIndex": 1
+      },
+      {
+        "id": "ho-watches-broken-noun",
+        "surface": "watches",
+        "count": 2,
+        "annotatedOccurrenceIndex": 2
+      },
+      {
+        "id": "ho-right-direction",
+        "surface": "right",
+        "count": 2,
+        "annotatedOccurrenceIndex": 1
+      },
+      {
+        "id": "ho-right-address-correct",
+        "surface": "right",
+        "count": 2,
+        "annotatedOccurrenceIndex": 2
+      },
+      {
+        "id": "ho-runs-bookstore-manage",
+        "surface": "runs",
+        "count": 2,
+        "annotatedOccurrenceIndex": 1
+      },
+      {
+        "id": "ho-runs-evening-motion",
+        "surface": "runs",
+        "count": 2,
+        "annotatedOccurrenceIndex": 2
+      },
+      {
+        "id": "ho-right-path-correct",
+        "surface": "right",
+        "count": 2,
+        "annotatedOccurrenceIndex": 1
+      },
+      {
+        "id": "ho-turn-right-direction",
+        "surface": "right",
+        "count": 2,
+        "annotatedOccurrenceIndex": 2
+      },
+      {
+        "id": "ho-old-watches-noun",
+        "surface": "watches",
+        "count": 2,
+        "annotatedOccurrenceIndex": 1
+      },
+      {
+        "id": "ho-watches-films-verb",
+        "surface": "watches",
+        "count": 2,
+        "annotatedOccurrenceIndex": 2
+      }
+    ],
+    "firstMatchOffsetCases": 13
+  },
+  "total": 21,
+  "summary": {
+    "version": "v4.1-r4a1",
+    "total": 21,
+    "translation": {
+      "evaluable": 21,
+      "available": 21,
+      "correct": 21,
+      "missing": 0,
+      "wrongSense": 0,
+      "mixedIncompatible": 0,
+      "otherTranslation": 0
+    },
+    "definition": {
+      "evaluable": 21,
+      "compatible": 21,
+      "contradicted": 0,
+      "insufficient": 0,
+      "paraphrasePendingReview": 0,
+      "nonEvaluable": 0
+    },
+    "jointCorrect": 21,
+    "jointEvaluable": 21,
+    "strictJoint": 21,
+    "strictJointTotal": 21,
+    "strictJointRate": 1,
+    "glossLeak": 0,
+    "glossLeakEvaluated": 21,
+    "coverage": {
+      "available": 21,
+      "total": 21,
+      "ratio": 1
+    },
+    "clozeExact": {
+      "evaluable": 21,
+      "exact": 21,
+      "ratio": 1
+    },
+    "informationMissing": 0,
+    "abstention": 0,
+    "semanticContradiction": 0,
+    "pendingReview": 0,
+    "structural": {
+      "offsetsEvaluable": 21,
+      "offsetsPass": 21,
+      "occurrenceEvaluable": 21,
+      "occurrencePass": 21,
+      "lemmaEvaluable": 21,
+      "lemmaPass": 21,
+      "lookupKeyEvaluable": 21,
+      "lookupKeyPass": 21,
+      "lexicalUnitEvaluable": 21,
+      "lexicalUnitPass": 21,
+      "posEvaluable": 21,
+      "posPass": 21,
+      "polarityEvaluable": 3,
+      "polarityPass": 3,
+      "clozeEvaluable": 21,
+      "clozePass": 21
+    },
+    "mwe": {
+      "evaluated": 21,
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "tn": 19,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1
+    }
+  },
+  "clozeExact": {
+    "evaluable": 21,
+    "exact": 21,
+    "ratio": 1
+  },
+  "latencyMs": {
+    "samples": 21,
+    "p50": 1,
+    "p95": 3,
+    "mean": 1.76
+  },
+  "observations": [
+    {
+      "id": "ho-runs-bakery-manage",
+      "surface": "runs",
+      "startOffset": 4,
+      "endOffset": 8,
+      "occurrenceIndex": 1,
+      "lemma": "run",
+      "lookupKey": "run",
+      "lexicalUnit": "run",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "run::manage",
+      "mainGloss": "dirigir · gestionar · administrar",
+      "translation": "dirigir",
+      "definition": "To manage or control.",
+      "alternativeTranslations": [
+        "correr",
+        "funcionar",
+        "quedarse sin",
+        "carreras"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 4,
+          "end": 8
+        }
+      ],
+      "clozeHtml": "She <b>runs</b> the bakery but runs five miles each Sunday.",
+      "latencyMs": 5,
+      "abstained": false
+    },
+    {
+      "id": "ho-runs-miles-motion",
+      "surface": "runs",
+      "startOffset": 24,
+      "endOffset": 28,
+      "occurrenceIndex": 2,
+      "lemma": "run",
+      "lookupKey": "run",
+      "lexicalUnit": "run",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "run::motion",
+      "mainGloss": "correr",
+      "translation": "correr",
+      "definition": "To move quickly on foot.",
+      "alternativeTranslations": [
+        "dirigir",
+        "gestionar",
+        "funcionar",
+        "quedarse sin",
+        "carreras"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 24,
+          "end": 28
+        }
+      ],
+      "clozeHtml": "She runs the bakery but <b>runs</b> five miles each Sunday.",
+      "latencyMs": 3,
+      "abstained": false
+    },
+    {
+      "id": "ho-runs-dawn-motion",
+      "surface": "runs",
+      "startOffset": 4,
+      "endOffset": 8,
+      "occurrenceIndex": 1,
+      "lemma": "run",
+      "lookupKey": "run",
+      "lexicalUnit": "run",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "run::motion",
+      "mainGloss": "correr",
+      "translation": "correr",
+      "definition": "To move quickly on foot.",
+      "alternativeTranslations": [
+        "dirigir",
+        "gestionar",
+        "funcionar",
+        "quedarse sin",
+        "carreras"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 4,
+          "end": 8
+        }
+      ],
+      "clozeHtml": "Ana <b>runs</b> at dawn and runs a charity by day.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-runs-charity-manage",
+      "surface": "runs",
+      "startOffset": 21,
+      "endOffset": 25,
+      "occurrenceIndex": 2,
+      "lemma": "run",
+      "lookupKey": "run",
+      "lexicalUnit": "run",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "run::manage",
+      "mainGloss": "dirigir · gestionar · administrar",
+      "translation": "dirigir",
+      "definition": "To manage or control.",
+      "alternativeTranslations": [
+        "correr",
+        "funcionar",
+        "quedarse sin",
+        "carreras"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 21,
+          "end": 25
+        }
+      ],
+      "clozeHtml": "Ana runs at dawn and <b>runs</b> a charity by day.",
+      "latencyMs": 2,
+      "abstained": false
+    },
+    {
+      "id": "ho-bank-river",
+      "surface": "bank",
+      "startOffset": 15,
+      "endOffset": 19,
+      "occurrenceIndex": 1,
+      "lemma": "bank",
+      "lookupKey": "bank",
+      "lexicalUnit": "bank",
+      "polarity": "affirmative",
+      "pos": "noun",
+      "senseId": "bank::sight+water_edge",
+      "mainGloss": "orilla",
+      "translation": "orilla",
+      "definition": "The land alongside a river or lake.",
+      "alternativeTranslations": [
+        "banco",
+        "contar con"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 15,
+          "end": 19
+        }
+      ],
+      "clozeHtml": "From the river <b>bank</b> I saw a bank that offered loans.",
+      "latencyMs": 2,
+      "abstained": false
+    },
+    {
+      "id": "ho-bank-loans",
+      "surface": "bank",
+      "startOffset": 28,
+      "endOffset": 32,
+      "occurrenceIndex": 2,
+      "lemma": "bank",
+      "lookupKey": "bank",
+      "lexicalUnit": "bank",
+      "polarity": "affirmative",
+      "pos": "noun",
+      "senseId": "bank::finance+sight",
+      "mainGloss": "banco",
+      "translation": "banco",
+      "definition": "A financial institution.",
+      "alternativeTranslations": [
+        "orilla",
+        "contar con"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 28,
+          "end": 32
+        }
+      ],
+      "clozeHtml": "From the river bank I saw a <b>bank</b> that offered loans.",
+      "latencyMs": 2,
+      "abstained": false
+    },
+    {
+      "id": "ho-watches-clock-verb",
+      "surface": "watches",
+      "startOffset": 4,
+      "endOffset": 11,
+      "occurrenceIndex": 1,
+      "lemma": "watch",
+      "lookupKey": "watch",
+      "lexicalUnit": "watch",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "watch::sight",
+      "mainGloss": "ver · mirar",
+      "translation": "ver",
+      "definition": "To look at attentively.",
+      "alternativeTranslations": [
+        "reloj"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 4,
+          "end": 11
+        }
+      ],
+      "clozeHtml": "She <b>watches</b> the clock while fixing broken watches.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-watches-broken-noun",
+      "surface": "watches",
+      "startOffset": 42,
+      "endOffset": 49,
+      "occurrenceIndex": 2,
+      "lemma": "watch",
+      "lookupKey": "watch",
+      "lexicalUnit": "watch",
+      "polarity": "affirmative",
+      "pos": "noun",
+      "senseId": "watch::timepiece",
+      "mainGloss": "reloj",
+      "translation": "reloj",
+      "definition": "A portable or wearable timepiece.",
+      "alternativeTranslations": [
+        "ver",
+        "mirar"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 42,
+          "end": 49
+        }
+      ],
+      "clozeHtml": "She watches the clock while fixing broken <b>watches</b>.",
+      "latencyMs": 3,
+      "abstained": false
+    },
+    {
+      "id": "ho-right-direction",
+      "surface": "right",
+      "startOffset": 5,
+      "endOffset": 10,
+      "occurrenceIndex": 1,
+      "lemma": "right",
+      "lookupKey": "right",
+      "lexicalUnit": "right",
+      "polarity": "affirmative",
+      "pos": "adverb",
+      "senseId": "right::direction",
+      "mainGloss": "derecha",
+      "translation": "derecha",
+      "definition": "The right-hand side.",
+      "alternativeTranslations": [
+        "bien",
+        "correcto",
+        "correcta",
+        "enseguida",
+        "derecho"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 5,
+          "end": 10
+        }
+      ],
+      "clozeHtml": "Turn <b>right</b> to find the right address.",
+      "latencyMs": 2,
+      "abstained": false
+    },
+    {
+      "id": "ho-right-address-correct",
+      "surface": "right",
+      "startOffset": 23,
+      "endOffset": 28,
+      "occurrenceIndex": 2,
+      "lemma": "right",
+      "lookupKey": "right",
+      "lexicalUnit": "right",
+      "polarity": "affirmative",
+      "pos": "adjective",
+      "senseId": "right::correct",
+      "mainGloss": "correcto · correcta · bien",
+      "translation": "correcto",
+      "definition": "Correct or true.",
+      "alternativeTranslations": [
+        "enseguida",
+        "derecha",
+        "derecho"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 23,
+          "end": 28
+        }
+      ],
+      "clozeHtml": "Turn right to find the <b>right</b> address.",
+      "latencyMs": 2,
+      "abstained": false
+    },
+    {
+      "id": "ho-runs-bookstore-manage",
+      "surface": "runs",
+      "startOffset": 4,
+      "endOffset": 8,
+      "occurrenceIndex": 1,
+      "lemma": "run",
+      "lookupKey": "run",
+      "lexicalUnit": "run",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "run::manage",
+      "mainGloss": "dirigir · gestionar · administrar",
+      "translation": "dirigir",
+      "definition": "To manage or control.",
+      "alternativeTranslations": [
+        "correr",
+        "funcionar",
+        "quedarse sin",
+        "carreras"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 4,
+          "end": 8
+        }
+      ],
+      "clozeHtml": "She <b>runs</b> a bookstore while he runs every evening.",
+      "latencyMs": 2,
+      "abstained": false
+    },
+    {
+      "id": "ho-runs-evening-motion",
+      "surface": "runs",
+      "startOffset": 30,
+      "endOffset": 34,
+      "occurrenceIndex": 2,
+      "lemma": "run",
+      "lookupKey": "run",
+      "lexicalUnit": "run",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "run::motion",
+      "mainGloss": "correr",
+      "translation": "correr",
+      "definition": "To move quickly on foot.",
+      "alternativeTranslations": [
+        "dirigir",
+        "gestionar",
+        "funcionar",
+        "quedarse sin",
+        "carreras"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 30,
+          "end": 34
+        }
+      ],
+      "clozeHtml": "She runs a bookstore while he <b>runs</b> every evening.",
+      "latencyMs": 2,
+      "abstained": false
+    },
+    {
+      "id": "ho-right-path-correct",
+      "surface": "right",
+      "startOffset": 11,
+      "endOffset": 16,
+      "occurrenceIndex": 1,
+      "lemma": "right",
+      "lookupKey": "right",
+      "lexicalUnit": "right",
+      "polarity": "affirmative",
+      "pos": "adjective",
+      "senseId": "right::correct",
+      "mainGloss": "correcto · correcta · bien",
+      "translation": "correcto",
+      "definition": "Correct or true.",
+      "alternativeTranslations": [
+        "enseguida",
+        "derecha",
+        "derecho"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 11,
+          "end": 16
+        }
+      ],
+      "clozeHtml": "Choose the <b>right</b> path, then turn right at the bridge.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-turn-right-direction",
+      "surface": "right",
+      "startOffset": 33,
+      "endOffset": 38,
+      "occurrenceIndex": 2,
+      "lemma": "right",
+      "lookupKey": "right",
+      "lexicalUnit": "right",
+      "polarity": "affirmative",
+      "pos": "adverb",
+      "senseId": "right::direction",
+      "mainGloss": "derecha",
+      "translation": "derecha",
+      "definition": "The right-hand side.",
+      "alternativeTranslations": [
+        "bien",
+        "correcto",
+        "correcta",
+        "enseguida",
+        "derecho"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 33,
+          "end": 38
+        }
+      ],
+      "clozeHtml": "Choose the right path, then turn <b>right</b> at the bridge.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-old-watches-noun",
+      "surface": "watches",
+      "startOffset": 21,
+      "endOffset": 28,
+      "occurrenceIndex": 1,
+      "lemma": "watch",
+      "lookupKey": "watch",
+      "lexicalUnit": "watch",
+      "polarity": "affirmative",
+      "pos": "noun",
+      "senseId": "watch::timepiece",
+      "mainGloss": "reloj",
+      "translation": "reloj",
+      "definition": "A portable or wearable timepiece.",
+      "alternativeTranslations": [
+        "ver",
+        "mirar"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 21,
+          "end": 28
+        }
+      ],
+      "clozeHtml": "My uncle repairs old <b>watches</b>, but he never watches films.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-watches-films-verb",
+      "surface": "watches",
+      "startOffset": 43,
+      "endOffset": 50,
+      "occurrenceIndex": 2,
+      "lemma": "watch",
+      "lookupKey": "watch",
+      "lexicalUnit": "watch",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "watch::sight",
+      "mainGloss": "ver · mirar",
+      "translation": "ver",
+      "definition": "To look at attentively.",
+      "alternativeTranslations": [
+        "reloj"
+      ],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 43,
+          "end": 50
+        }
+      ],
+      "clozeHtml": "My uncle repairs old watches, but he never <b>watches</b> films.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-cloze-turn-radio-off",
+      "surface": "Turn",
+      "startOffset": 0,
+      "endOffset": 4,
+      "occurrenceIndex": 1,
+      "spans": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 15,
+          "end": 18
+        }
+      ],
+      "lemma": "turn off",
+      "lookupKey": "turn off",
+      "lexicalUnit": "turn off",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "turn off::device_switch",
+      "mainGloss": "apagar",
+      "translation": "apagar",
+      "definition": "To switch off a device.",
+      "alternativeTranslations": [
+        "salir de",
+        "desagradar"
+      ],
+      "mweDetected": true,
+      "clozeSpans": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 15,
+          "end": 18
+        }
+      ],
+      "clozeHtml": "<b>Turn</b> the radio <b>off</b>.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-cloze-turn-lights-off",
+      "surface": "Turn",
+      "startOffset": 0,
+      "endOffset": 4,
+      "occurrenceIndex": 1,
+      "spans": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 16,
+          "end": 19
+        }
+      ],
+      "lemma": "turn off",
+      "lookupKey": "turn off",
+      "lexicalUnit": "turn off",
+      "polarity": "affirmative",
+      "pos": "verb",
+      "senseId": "turn off::device_switch+illumination",
+      "mainGloss": "apagar",
+      "translation": "apagar",
+      "definition": "To switch off a device.",
+      "alternativeTranslations": [
+        "salir de",
+        "desagradar"
+      ],
+      "mweDetected": true,
+      "clozeSpans": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 16,
+          "end": 19
+        }
+      ],
+      "clozeHtml": "<b>Turn</b> the lights <b>off</b>, please.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-neg-contraction-1-shouldnt",
+      "surface": "shouldn't",
+      "startOffset": 4,
+      "endOffset": 13,
+      "occurrenceIndex": 1,
+      "lemma": "should",
+      "lookupKey": "shouldn't",
+      "lexicalUnit": "shouldn't",
+      "polarity": "negative",
+      "pos": "verb",
+      "senseId": null,
+      "mainGloss": "no debería · no deberías",
+      "translation": "no debería",
+      "definition": "Contraction of should not.",
+      "alternativeTranslations": [],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 4,
+          "end": 13
+        }
+      ],
+      "clozeHtml": "You <b>shouldn&#39;t</b> worry about it.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-neg-contraction-2-mustnt",
+      "surface": "mustn't",
+      "startOffset": 5,
+      "endOffset": 12,
+      "occurrenceIndex": 1,
+      "lemma": "must",
+      "lookupKey": "mustn't",
+      "lexicalUnit": "mustn't",
+      "polarity": "negative",
+      "pos": "verb",
+      "senseId": null,
+      "mainGloss": "no debe · no debes · no se debe",
+      "translation": "no debe",
+      "definition": "Contraction of must not.",
+      "alternativeTranslations": [],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 5,
+          "end": 12
+        }
+      ],
+      "clozeHtml": "They <b>mustn&#39;t</b> park here.",
+      "latencyMs": 1,
+      "abstained": false
+    },
+    {
+      "id": "ho-neg-contraction-3-werent",
+      "surface": "weren't",
+      "startOffset": 3,
+      "endOffset": 10,
+      "occurrenceIndex": 1,
+      "lemma": "be",
+      "lookupKey": "weren't",
+      "lexicalUnit": "weren't",
+      "polarity": "negative",
+      "pos": "verb",
+      "senseId": null,
+      "mainGloss": "no eran · no fueron · no estaban",
+      "translation": "no eran",
+      "definition": "Contraction of were not.",
+      "alternativeTranslations": [],
+      "mweDetected": false,
+      "clozeSpans": [
+        {
+          "start": 3,
+          "end": 10
+        }
+      ],
+      "clozeHtml": "We <b>weren&#39;t</b> ready.",
+      "latencyMs": 1,
+      "abstained": false
+    }
+  ],
+  "extra": [
+    {
+      "id": "ho-runs-bakery-manage",
+      "tokenText": "runs",
+      "tokenStart": 4,
+      "tokenEnd": 8,
+      "targetStart": 4,
+      "targetEnd": 8,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "She <b>runs</b> the bakery but runs five miles each Sunday.",
+      "expectedCloze": "She <b>runs</b> the bakery but runs five miles each Sunday.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "dirigir",
+      "entryBilingual": "dirigir · gestionar · administrar",
+      "entryMonolingual": "To manage or control.",
+      "senseId": "run::manage",
+      "senseGloss": "dirigir",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-runs-miles-motion",
+      "tokenText": "runs",
+      "tokenStart": 24,
+      "tokenEnd": 28,
+      "targetStart": 24,
+      "targetEnd": 28,
+      "targetOccurrence": 2,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "She runs the bakery but <b>runs</b> five miles each Sunday.",
+      "expectedCloze": "She runs the bakery but <b>runs</b> five miles each Sunday.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "correr",
+      "entryBilingual": "correr",
+      "entryMonolingual": "To move quickly on foot.",
+      "senseId": "run::motion",
+      "senseGloss": "correr",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-runs-dawn-motion",
+      "tokenText": "runs",
+      "tokenStart": 4,
+      "tokenEnd": 8,
+      "targetStart": 4,
+      "targetEnd": 8,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "Ana <b>runs</b> at dawn and runs a charity by day.",
+      "expectedCloze": "Ana <b>runs</b> at dawn and runs a charity by day.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "correr",
+      "entryBilingual": "correr",
+      "entryMonolingual": "To move quickly on foot.",
+      "senseId": "run::motion",
+      "senseGloss": "correr",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-runs-charity-manage",
+      "tokenText": "runs",
+      "tokenStart": 21,
+      "tokenEnd": 25,
+      "targetStart": 21,
+      "targetEnd": 25,
+      "targetOccurrence": 2,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "Ana runs at dawn and <b>runs</b> a charity by day.",
+      "expectedCloze": "Ana runs at dawn and <b>runs</b> a charity by day.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "dirigir",
+      "entryBilingual": "dirigir · gestionar · administrar",
+      "entryMonolingual": "To manage or control.",
+      "senseId": "run::manage",
+      "senseGloss": "dirigir",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-bank-river",
+      "tokenText": "bank",
+      "tokenStart": 15,
+      "tokenEnd": 19,
+      "targetStart": 15,
+      "targetEnd": 19,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "From the river <b>bank</b> I saw a bank that offered loans.",
+      "expectedCloze": "From the river <b>bank</b> I saw a bank that offered loans.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "orilla",
+      "entryBilingual": "orilla",
+      "entryMonolingual": "The land alongside a river or lake.",
+      "senseId": "bank::sight+water_edge",
+      "senseGloss": "orilla",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-bank-loans",
+      "tokenText": "bank",
+      "tokenStart": 28,
+      "tokenEnd": 32,
+      "targetStart": 28,
+      "targetEnd": 32,
+      "targetOccurrence": 2,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "From the river bank I saw a <b>bank</b> that offered loans.",
+      "expectedCloze": "From the river bank I saw a <b>bank</b> that offered loans.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "banco",
+      "entryBilingual": "banco",
+      "entryMonolingual": "A financial institution.",
+      "senseId": "bank::finance+sight",
+      "senseGloss": "banco",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-watches-clock-verb",
+      "tokenText": "watches",
+      "tokenStart": 4,
+      "tokenEnd": 11,
+      "targetStart": 4,
+      "targetEnd": 11,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "She <b>watches</b> the clock while fixing broken watches.",
+      "expectedCloze": "She <b>watches</b> the clock while fixing broken watches.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "ver",
+      "entryBilingual": "ver · mirar",
+      "entryMonolingual": "To look at attentively.",
+      "senseId": "watch::sight",
+      "senseGloss": "ver",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-watches-broken-noun",
+      "tokenText": "watches",
+      "tokenStart": 42,
+      "tokenEnd": 49,
+      "targetStart": 42,
+      "targetEnd": 49,
+      "targetOccurrence": 2,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "She watches the clock while fixing broken <b>watches</b>.",
+      "expectedCloze": "She watches the clock while fixing broken <b>watches</b>.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "reloj",
+      "entryBilingual": "reloj",
+      "entryMonolingual": "A portable or wearable timepiece.",
+      "senseId": "watch::timepiece",
+      "senseGloss": "reloj",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-right-direction",
+      "tokenText": "right",
+      "tokenStart": 5,
+      "tokenEnd": 10,
+      "targetStart": 5,
+      "targetEnd": 10,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "Turn <b>right</b> to find the right address.",
+      "expectedCloze": "Turn <b>right</b> to find the right address.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "derecha",
+      "entryBilingual": "derecha",
+      "entryMonolingual": "The right-hand side.",
+      "senseId": "right::direction",
+      "senseGloss": "derecha",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-right-address-correct",
+      "tokenText": "right",
+      "tokenStart": 23,
+      "tokenEnd": 28,
+      "targetStart": 23,
+      "targetEnd": 28,
+      "targetOccurrence": 2,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "Turn right to find the <b>right</b> address.",
+      "expectedCloze": "Turn right to find the <b>right</b> address.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "correcto",
+      "entryBilingual": "correcto · correcta · bien",
+      "entryMonolingual": "Correct or true.",
+      "senseId": "right::correct",
+      "senseGloss": "correcto",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-runs-bookstore-manage",
+      "tokenText": "runs",
+      "tokenStart": 4,
+      "tokenEnd": 8,
+      "targetStart": 4,
+      "targetEnd": 8,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "She <b>runs</b> a bookstore while he runs every evening.",
+      "expectedCloze": "She <b>runs</b> a bookstore while he runs every evening.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "dirigir",
+      "entryBilingual": "dirigir · gestionar · administrar",
+      "entryMonolingual": "To manage or control.",
+      "senseId": "run::manage",
+      "senseGloss": "dirigir",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-runs-evening-motion",
+      "tokenText": "runs",
+      "tokenStart": 30,
+      "tokenEnd": 34,
+      "targetStart": 30,
+      "targetEnd": 34,
+      "targetOccurrence": 2,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "She runs a bookstore while he <b>runs</b> every evening.",
+      "expectedCloze": "She runs a bookstore while he <b>runs</b> every evening.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "correr",
+      "entryBilingual": "correr",
+      "entryMonolingual": "To move quickly on foot.",
+      "senseId": "run::motion",
+      "senseGloss": "correr",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-right-path-correct",
+      "tokenText": "right",
+      "tokenStart": 11,
+      "tokenEnd": 16,
+      "targetStart": 11,
+      "targetEnd": 16,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "Choose the <b>right</b> path, then turn right at the bridge.",
+      "expectedCloze": "Choose the <b>right</b> path, then turn right at the bridge.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "correcto",
+      "entryBilingual": "correcto · correcta · bien",
+      "entryMonolingual": "Correct or true.",
+      "senseId": "right::correct",
+      "senseGloss": "correcto",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-turn-right-direction",
+      "tokenText": "right",
+      "tokenStart": 33,
+      "tokenEnd": 38,
+      "targetStart": 33,
+      "targetEnd": 38,
+      "targetOccurrence": 2,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "Choose the right path, then turn <b>right</b> at the bridge.",
+      "expectedCloze": "Choose the right path, then turn <b>right</b> at the bridge.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "derecha",
+      "entryBilingual": "derecha",
+      "entryMonolingual": "The right-hand side.",
+      "senseId": "right::direction",
+      "senseGloss": "derecha",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-old-watches-noun",
+      "tokenText": "watches",
+      "tokenStart": 21,
+      "tokenEnd": 28,
+      "targetStart": 21,
+      "targetEnd": 28,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "My uncle repairs old <b>watches</b>, but he never watches films.",
+      "expectedCloze": "My uncle repairs old <b>watches</b>, but he never watches films.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "reloj",
+      "entryBilingual": "reloj",
+      "entryMonolingual": "A portable or wearable timepiece.",
+      "senseId": "watch::timepiece",
+      "senseGloss": "reloj",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-watches-films-verb",
+      "tokenText": "watches",
+      "tokenStart": 43,
+      "tokenEnd": 50,
+      "targetStart": 43,
+      "targetEnd": 50,
+      "targetOccurrence": 2,
+      "targetSpans": null,
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "My uncle repairs old watches, but he never <b>watches</b> films.",
+      "expectedCloze": "My uncle repairs old watches, but he never <b>watches</b> films.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "ver",
+      "entryBilingual": "ver · mirar",
+      "entryMonolingual": "To look at attentively.",
+      "senseId": "watch::sight",
+      "senseGloss": "ver",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-cloze-turn-radio-off",
+      "tokenText": "Turn",
+      "tokenStart": 0,
+      "tokenEnd": 4,
+      "targetStart": 0,
+      "targetEnd": 4,
+      "targetOccurrence": 1,
+      "targetSpans": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 15,
+          "end": 18
+        }
+      ],
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "<b>Turn</b> the radio <b>off</b>.",
+      "expectedCloze": "<b>Turn</b> the radio <b>off</b>.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "apagar",
+      "entryBilingual": "apagar",
+      "entryMonolingual": "To switch off a device.",
+      "senseId": "turn off::device_switch",
+      "senseGloss": "apagar",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-cloze-turn-lights-off",
+      "tokenText": "Turn",
+      "tokenStart": 0,
+      "tokenEnd": 4,
+      "targetStart": 0,
+      "targetEnd": 4,
+      "targetOccurrence": 1,
+      "targetSpans": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 16,
+          "end": 19
+        }
+      ],
+      "targetPolarity": "affirmative",
+      "targetExpansion": null,
+      "clozeHtml": "<b>Turn</b> the lights <b>off</b>, please.",
+      "expectedCloze": "<b>Turn</b> the lights <b>off</b>, please.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "apagar",
+      "entryBilingual": "apagar",
+      "entryMonolingual": "To switch off a device.",
+      "senseId": "turn off::device_switch+illumination",
+      "senseGloss": "apagar",
+      "confidence": "high",
+      "evidenceClasses": {
+        "gloss": "positive",
+        "definition": "positive"
+      },
+      "fieldConfidence": {
+        "sense": "high",
+        "gloss": "high",
+        "definition": "high"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-neg-contraction-1-shouldnt",
+      "tokenText": "shouldn't",
+      "tokenStart": 4,
+      "tokenEnd": 13,
+      "targetStart": 4,
+      "targetEnd": 13,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "negative",
+      "targetExpansion": "should not",
+      "clozeHtml": "You <b>shouldn&#39;t</b> worry about it.",
+      "expectedCloze": "You <b>shouldn&#39;t</b> worry about it.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "no debería",
+      "entryBilingual": "no debería · no deberías",
+      "entryMonolingual": "Contraction of should not.",
+      "senseId": null,
+      "senseGloss": "no debería",
+      "confidence": "low",
+      "evidenceClasses": {
+        "gloss": "contradictory",
+        "definition": "neutral"
+      },
+      "fieldConfidence": {
+        "sense": "low",
+        "gloss": "low",
+        "definition": "medium"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-neg-contraction-2-mustnt",
+      "tokenText": "mustn't",
+      "tokenStart": 5,
+      "tokenEnd": 12,
+      "targetStart": 5,
+      "targetEnd": 12,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "negative",
+      "targetExpansion": "must not",
+      "clozeHtml": "They <b>mustn&#39;t</b> park here.",
+      "expectedCloze": "They <b>mustn&#39;t</b> park here.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "no debe",
+      "entryBilingual": "no debe · no debes · no se debe",
+      "entryMonolingual": "Contraction of must not.",
+      "senseId": null,
+      "senseGloss": "no debe",
+      "confidence": "low",
+      "evidenceClasses": {
+        "gloss": "contradictory",
+        "definition": "neutral"
+      },
+      "fieldConfidence": {
+        "sense": "low",
+        "gloss": "low",
+        "definition": "medium"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    },
+    {
+      "id": "ho-neg-contraction-3-werent",
+      "tokenText": "weren't",
+      "tokenStart": 3,
+      "tokenEnd": 10,
+      "targetStart": 3,
+      "targetEnd": 10,
+      "targetOccurrence": 1,
+      "targetSpans": null,
+      "targetPolarity": "negative",
+      "targetExpansion": "were not",
+      "clozeHtml": "We <b>weren&#39;t</b> ready.",
+      "expectedCloze": "We <b>weren&#39;t</b> ready.",
+      "clozeExact": "pass",
+      "strictJoint": true,
+      "glossLeak": false,
+      "entryTranslation": "no eran",
+      "entryBilingual": "no eran · no fueron · no estaban",
+      "entryMonolingual": "Contraction of were not.",
+      "senseId": null,
+      "senseGloss": "no eran",
+      "confidence": "low",
+      "evidenceClasses": {
+        "gloss": "contradictory",
+        "definition": "neutral"
+      },
+      "fieldConfidence": {
+        "sense": "low",
+        "gloss": "low",
+        "definition": "medium"
+      },
+      "timedOut": false,
+      "error": null,
+      "targetValid": true
+    }
+  ],
+  "results": [
+    {
+      "id": "ho-runs-bakery-manage",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 4,
+          "end": 8
+        },
+        "got": {
+          "start": 4,
+          "end": 8
+        },
+        "slice": "runs"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "run",
+        "got": "run"
+      },
+      "identity": {
+        "expectedLookupKey": "run",
+        "lookupKey": "run",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "run",
+        "lexicalUnit": "run",
+        "lexicalUnitStatus": "pass",
+        "surface": "runs"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To manage or control."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 4,
+            "end": 8
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 5
+    },
+    {
+      "id": "ho-runs-miles-motion",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 24,
+          "end": 28
+        },
+        "got": {
+          "start": 24,
+          "end": 28
+        },
+        "slice": "runs"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 2,
+        "gotIndex": 2
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "run",
+        "got": "run"
+      },
+      "identity": {
+        "expectedLookupKey": "run",
+        "lookupKey": "run",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "run",
+        "lexicalUnit": "run",
+        "lexicalUnitStatus": "pass",
+        "surface": "runs"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To move quickly on foot."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 24,
+            "end": 28
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 3
+    },
+    {
+      "id": "ho-runs-dawn-motion",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 4,
+          "end": 8
+        },
+        "got": {
+          "start": 4,
+          "end": 8
+        },
+        "slice": "runs"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "run",
+        "got": "run"
+      },
+      "identity": {
+        "expectedLookupKey": "run",
+        "lookupKey": "run",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "run",
+        "lexicalUnit": "run",
+        "lexicalUnitStatus": "pass",
+        "surface": "runs"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To move quickly on foot."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 4,
+            "end": 8
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-runs-charity-manage",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 21,
+          "end": 25
+        },
+        "got": {
+          "start": 21,
+          "end": 25
+        },
+        "slice": "runs"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 2,
+        "gotIndex": 2
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "run",
+        "got": "run"
+      },
+      "identity": {
+        "expectedLookupKey": "run",
+        "lookupKey": "run",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "run",
+        "lexicalUnit": "run",
+        "lexicalUnitStatus": "pass",
+        "surface": "runs"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To manage or control."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 21,
+            "end": 25
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 2
+    },
+    {
+      "id": "ho-bank-river",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 15,
+          "end": 19
+        },
+        "got": {
+          "start": 15,
+          "end": 19
+        },
+        "slice": "bank"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "bank",
+        "got": "bank"
+      },
+      "identity": {
+        "expectedLookupKey": "bank",
+        "lookupKey": "bank",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "bank",
+        "lexicalUnit": "bank",
+        "lexicalUnitStatus": "pass",
+        "surface": "bank"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "noun",
+        "got": "noun"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 3,
+        "uncoveredIncompatible": 0,
+        "text": "The land alongside a river or lake."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 15,
+            "end": 19
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 2
+    },
+    {
+      "id": "ho-bank-loans",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 28,
+          "end": 32
+        },
+        "got": {
+          "start": 28,
+          "end": 32
+        },
+        "slice": "bank"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 2,
+        "gotIndex": 2
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "bank",
+        "got": "bank"
+      },
+      "identity": {
+        "expectedLookupKey": "bank",
+        "lookupKey": "bank",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "bank",
+        "lexicalUnit": "bank",
+        "lexicalUnitStatus": "pass",
+        "surface": "bank"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "noun",
+        "got": "noun"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 1,
+        "uncoveredIncompatible": 0,
+        "text": "A financial institution."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 28,
+            "end": 32
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 2
+    },
+    {
+      "id": "ho-watches-clock-verb",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 4,
+          "end": 11
+        },
+        "got": {
+          "start": 4,
+          "end": 11
+        },
+        "slice": "watches"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "watch",
+        "got": "watch"
+      },
+      "identity": {
+        "expectedLookupKey": "watch",
+        "lookupKey": "watch",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "watch",
+        "lexicalUnit": "watch",
+        "lexicalUnitStatus": "pass",
+        "surface": "watches"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To look at attentively."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 4,
+            "end": 11
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-watches-broken-noun",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 42,
+          "end": 49
+        },
+        "got": {
+          "start": 42,
+          "end": 49
+        },
+        "slice": "watches"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 2,
+        "gotIndex": 2
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "watch",
+        "got": "watch"
+      },
+      "identity": {
+        "expectedLookupKey": "watch",
+        "lookupKey": "watch",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "watch",
+        "lexicalUnit": "watch",
+        "lexicalUnitStatus": "pass",
+        "surface": "watches"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "noun",
+        "got": "noun"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "A portable or wearable timepiece."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 42,
+            "end": 49
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 3
+    },
+    {
+      "id": "ho-right-direction",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 5,
+          "end": 10
+        },
+        "got": {
+          "start": 5,
+          "end": 10
+        },
+        "slice": "right"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "right",
+        "got": "right"
+      },
+      "identity": {
+        "expectedLookupKey": "right",
+        "lookupKey": "right",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "right",
+        "lexicalUnit": "right",
+        "lexicalUnitStatus": "pass",
+        "surface": "right"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "adverb",
+        "got": "adverb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "The right-hand side."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 5,
+            "end": 10
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 2
+    },
+    {
+      "id": "ho-right-address-correct",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 23,
+          "end": 28
+        },
+        "got": {
+          "start": 23,
+          "end": 28
+        },
+        "slice": "right"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 2,
+        "gotIndex": 2
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "right",
+        "got": "right"
+      },
+      "identity": {
+        "expectedLookupKey": "right",
+        "lookupKey": "right",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "right",
+        "lexicalUnit": "right",
+        "lexicalUnitStatus": "pass",
+        "surface": "right"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "adjective",
+        "got": "adjective"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "Correct or true."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 23,
+            "end": 28
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 2
+    },
+    {
+      "id": "ho-runs-bookstore-manage",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 4,
+          "end": 8
+        },
+        "got": {
+          "start": 4,
+          "end": 8
+        },
+        "slice": "runs"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "run",
+        "got": "run"
+      },
+      "identity": {
+        "expectedLookupKey": "run",
+        "lookupKey": "run",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "run",
+        "lexicalUnit": "run",
+        "lexicalUnitStatus": "pass",
+        "surface": "runs"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To manage or control."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 4,
+            "end": 8
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 2
+    },
+    {
+      "id": "ho-runs-evening-motion",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 30,
+          "end": 34
+        },
+        "got": {
+          "start": 30,
+          "end": 34
+        },
+        "slice": "runs"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 2,
+        "gotIndex": 2
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "run",
+        "got": "run"
+      },
+      "identity": {
+        "expectedLookupKey": "run",
+        "lookupKey": "run",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "run",
+        "lexicalUnit": "run",
+        "lexicalUnitStatus": "pass",
+        "surface": "runs"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To move quickly on foot."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 30,
+            "end": 34
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 2
+    },
+    {
+      "id": "ho-right-path-correct",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 11,
+          "end": 16
+        },
+        "got": {
+          "start": 11,
+          "end": 16
+        },
+        "slice": "right"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "right",
+        "got": "right"
+      },
+      "identity": {
+        "expectedLookupKey": "right",
+        "lookupKey": "right",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "right",
+        "lexicalUnit": "right",
+        "lexicalUnitStatus": "pass",
+        "surface": "right"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "adjective",
+        "got": "adjective"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "Correct or true."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 11,
+            "end": 16
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-turn-right-direction",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 33,
+          "end": 38
+        },
+        "got": {
+          "start": 33,
+          "end": 38
+        },
+        "slice": "right"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 2,
+        "gotIndex": 2
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "right",
+        "got": "right"
+      },
+      "identity": {
+        "expectedLookupKey": "right",
+        "lookupKey": "right",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "right",
+        "lexicalUnit": "right",
+        "lexicalUnitStatus": "pass",
+        "surface": "right"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "adverb",
+        "got": "adverb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "The right-hand side."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 33,
+            "end": 38
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-old-watches-noun",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 21,
+          "end": 28
+        },
+        "got": {
+          "start": 21,
+          "end": 28
+        },
+        "slice": "watches"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "watch",
+        "got": "watch"
+      },
+      "identity": {
+        "expectedLookupKey": "watch",
+        "lookupKey": "watch",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "watch",
+        "lexicalUnit": "watch",
+        "lexicalUnitStatus": "pass",
+        "surface": "watches"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "noun",
+        "got": "noun"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "A portable or wearable timepiece."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 21,
+            "end": 28
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-watches-films-verb",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 43,
+          "end": 50
+        },
+        "got": {
+          "start": 43,
+          "end": 50
+        },
+        "slice": "watches"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 2,
+        "gotIndex": 2
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "watch",
+        "got": "watch"
+      },
+      "identity": {
+        "expectedLookupKey": "watch",
+        "lookupKey": "watch",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "watch",
+        "lexicalUnit": "watch",
+        "lexicalUnitStatus": "pass",
+        "surface": "watches"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To look at attentively."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 43,
+            "end": 50
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-cloze-turn-radio-off",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 0,
+          "end": 4
+        },
+        "got": {
+          "start": 0,
+          "end": 4
+        },
+        "slice": "Turn"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "turn off",
+        "got": "turn off"
+      },
+      "identity": {
+        "expectedLookupKey": "turn off",
+        "lookupKey": "turn off",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "turn off",
+        "lexicalUnit": "turn off",
+        "lexicalUnitStatus": "pass",
+        "surface": "Turn"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To switch off a device."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": true,
+        "detected": true,
+        "unitMatch": true,
+        "outcome": "tp"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 0,
+            "end": 4
+          },
+          {
+            "start": 15,
+            "end": 18
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-cloze-turn-lights-off",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 0,
+          "end": 4
+        },
+        "got": {
+          "start": 0,
+          "end": 4
+        },
+        "slice": "Turn"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "turn off",
+        "got": "turn off"
+      },
+      "identity": {
+        "expectedLookupKey": "turn off",
+        "lookupKey": "turn off",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "turn off",
+        "lexicalUnit": "turn off",
+        "lexicalUnitStatus": "pass",
+        "surface": "Turn"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "not_evaluable",
+        "expected": "unknown",
+        "got": "affirmative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 2,
+        "uncoveredIncompatible": 0,
+        "text": "To switch off a device."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": true,
+        "detected": true,
+        "unitMatch": true,
+        "outcome": "tp"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 0,
+            "end": 4
+          },
+          {
+            "start": 16,
+            "end": 19
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-neg-contraction-1-shouldnt",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 4,
+          "end": 13
+        },
+        "got": {
+          "start": 4,
+          "end": 13
+        },
+        "slice": "shouldn't"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "should",
+        "got": "should"
+      },
+      "identity": {
+        "expectedLookupKey": "shouldn't",
+        "lookupKey": "shouldn't",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "shouldn't",
+        "lexicalUnit": "shouldn't",
+        "lexicalUnitStatus": "pass",
+        "surface": "shouldn't"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "pass",
+        "expected": "negative",
+        "got": "negative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 1,
+        "uncoveredIncompatible": 0,
+        "text": "Contraction of should not."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 4,
+            "end": 13
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-neg-contraction-2-mustnt",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 5,
+          "end": 12
+        },
+        "got": {
+          "start": 5,
+          "end": 12
+        },
+        "slice": "mustn't"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "must",
+        "got": "must"
+      },
+      "identity": {
+        "expectedLookupKey": "mustn't",
+        "lookupKey": "mustn't",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "mustn't",
+        "lexicalUnit": "mustn't",
+        "lexicalUnitStatus": "pass",
+        "surface": "mustn't"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "pass",
+        "expected": "negative",
+        "got": "negative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 1,
+        "uncoveredIncompatible": 0,
+        "text": "Contraction of must not."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 5,
+            "end": 12
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    },
+    {
+      "id": "ho-neg-contraction-3-werent",
+      "version": "v4.1-r4a1",
+      "offsets": {
+        "status": "pass",
+        "expected": {
+          "start": 3,
+          "end": 10
+        },
+        "got": {
+          "start": 3,
+          "end": 10
+        },
+        "slice": "weren't"
+      },
+      "occurrence": {
+        "status": "pass",
+        "expectedIndex": 1,
+        "gotIndex": 1
+      },
+      "lemma": {
+        "status": "pass",
+        "expected": "be",
+        "got": "be"
+      },
+      "identity": {
+        "expectedLookupKey": "weren't",
+        "lookupKey": "weren't",
+        "lookupKeyStatus": "pass",
+        "expectedLexicalUnit": "weren't",
+        "lexicalUnit": "weren't",
+        "lexicalUnitStatus": "pass",
+        "surface": "weren't"
+      },
+      "pos": {
+        "status": "pass",
+        "expected": "verb",
+        "got": "verb"
+      },
+      "polarity": {
+        "status": "pass",
+        "expected": "negative",
+        "got": "negative"
+      },
+      "translation": {
+        "status": "correct",
+        "available": true,
+        "correct": true,
+        "acceptableMatches": 1,
+        "uncoveredIncompatible": 0,
+        "uncoveredAlternatives": 0
+      },
+      "definition": {
+        "status": "compatible",
+        "evaluable": true,
+        "expectedMatches": 1,
+        "uncoveredIncompatible": 0,
+        "text": "Contraction of were not."
+      },
+      "jointCorrect": true,
+      "strictJoint": true,
+      "glossLeak": false,
+      "mwe": {
+        "expected": false,
+        "detected": false,
+        "unitMatch": true,
+        "outcome": "tn"
+      },
+      "cloze": {
+        "status": "pass",
+        "spans": [
+          {
+            "start": 3,
+            "end": 10
+          }
+        ]
+      },
+      "clozeExact": "pass",
+      "abstained": false,
+      "latencyMs": 1
+    }
+  ]
+}

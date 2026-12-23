@@ -1084,10 +1084,7 @@ export function WordPopover({
   });
   useEffect(() => {
     onDecisionChange?.(currentDecision);
-  }, [
-    onDecisionChange, target, resolvedSense, meta.translation,
-    ai?.nuancedTranslation, nativeHint, nativeHintKind, resolved.hasContextualEntry,
-  ]);
+  }, [onDecisionChange, currentDecision]);
 
   if (!visible) return null;
 

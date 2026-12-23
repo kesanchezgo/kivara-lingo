@@ -133,14 +133,143 @@ const CORRECTIONS: Record<string, { translation: string; bilingual?: string; mon
     monolingual: 'The indefinite article, used before a singular countable noun.',
   },
   right: {
-    translation: 'correcto, bien, derecha, derecho, enseguida',
-    bilingual: '(adj./adv./sust.) correcto, bien, derecha, derecho (entitlement); enseguida (ahora mismo)',
+    translation: 'correcto, correcta, bien, derecha, derecho, enseguida',
+    bilingual: '(adj./adv./sust.) correcto, correcta, bien, derecha, derecho (entitlement); enseguida (ahora mismo)',
     monolingual: 'Correct or true; the right-hand side; a legal or moral entitlement; immediately or exactly.',
+    examples: ['The right answer is on the right side of the page.'],
   },
   "wouldn't": {
     translation: 'no haría, no lo haría',
     bilingual: '(verbo) no haría, no lo haría',
     monolingual: 'Contraction of would not.',
+  },
+  // R4A.1 Bloque G — contracciones negativas que faltaban y correcciones
+  // defectuosas detectadas en la auditoría léxica (nunca una negación
+  // inglesa puede publicarse como afirmación española).
+  "shouldn't": {
+    translation: 'no debería, no deberías',
+    bilingual: '(verbo) no debería, no deberías',
+    monolingual: 'Contraction of should not; used to say that something is not advisable.',
+  },
+  "mustn't": {
+    translation: 'no debe, no debes, no se debe',
+    bilingual: '(verbo) no debe, no debes, no se debe',
+    monolingual: 'Contraction of must not; used to say that something is forbidden or not allowed.',
+  },
+  "weren't": {
+    translation: 'no eran, no estaban, no fueron',
+    bilingual: '(verbo) no eran, no estaban, no fueron',
+    monolingual: 'Contraction of were not.',
+  },
+  "hasn't": {
+    translation: 'no ha, no tiene',
+    bilingual: '(verbo) no ha, no tiene',
+    monolingual: 'Contraction of has not.',
+  },
+  "hadn't": {
+    translation: 'no había, no tenía',
+    bilingual: '(verbo) no había, no tenía',
+    monolingual: 'Contraction of had not.',
+  },
+  "oughtn't": {
+    translation: 'no debería, no deberías',
+    bilingual: '(verbo) no debería, no deberías',
+    monolingual: 'Contraction of ought not; used to say that something is not right or advisable.',
+  },
+  "needn't": {
+    translation: 'no hace falta, no necesita',
+    bilingual: '(verbo) no hace falta, no necesita',
+    monolingual: 'Contraction of need not; used to say that something is not necessary.',
+  },
+  "mightn't": {
+    translation: 'puede que no, quizá no',
+    bilingual: '(verbo) puede que no, quizá no',
+    monolingual: 'Contraction of might not; used to say that something is possible but not certain.',
+  },
+  dunno: {
+    translation: 'no sé (coloq. de don\'t know)',
+    bilingual: '(coloq.) no sé',
+    monolingual: 'Informal contraction of "don\'t know".',
+  },
+  should: {
+    translation: 'debería, deberías',
+    bilingual: '(modal) debería, deberías',
+    monolingual: 'Used to indicate obligation, duty, or advice; past of shall.',
+  },
+  shall: {
+    translation: 'debería, deberá, vamos a',
+    bilingual: '(modal) debería, deberá; vamos a (sugerencia)',
+    monolingual: 'Used with I and we to talk about the future or to make a suggestion; used with you, he, she, it, they to express obligation.',
+  },
+  "aren't": {
+    translation: 'no son, no somos, no están, no estamos',
+    bilingual: '(verbo) no son, no somos, no están, no estamos',
+    monolingual: 'Contraction of are not.',
+  },
+  "wasn't": {
+    translation: 'no era, no estaba, no fue',
+    bilingual: '(verbo) no era, no estaba, no fue',
+    monolingual: 'Contraction of was not.',
+  },
+  carry: {
+    translation: 'llevar, cargar, transportar',
+    bilingual: '(verbo) llevar, cargar, transportar',
+    monolingual: 'To lift and move something from one place to another; to transport.',
+    examples: ['She carries her bag to work.'],
+  },
+  booked: {
+    translation: 'reservado, reservó',
+    bilingual: '(verbo/adj.) reservado, reservó',
+    monolingual: 'Past tense of book; reserved in advance.',
+    examples: ['We booked a table for two.'],
+  },
+  parked: {
+    translation: 'aparcado, estacionado',
+    bilingual: '(verbo/adj.) aparcado, estacionado',
+    monolingual: 'Left a vehicle in a particular place for a time.',
+    examples: ['The car is parked outside.'],
+  },
+  left: {
+    translation: 'izquierda, izquierdo, dejó, dejado',
+    bilingual: '(adj./verbo) izquierda, izquierdo; dejó, dejado (pasado de leave)',
+    monolingual: 'On the west side when facing north; past tense and past participle of leave.',
+    examples: ['The left side.', 'She left her keys on the table.'],
+  },
+  present: {
+    translation: 'presente, actual, regalo, presentar',
+    bilingual: '(adj./sust./verbo) presente, actual; regalo; presentar',
+    monolingual: 'Existing or happening now; a gift; to introduce or show something.',
+    examples: ['She gave me a present.', 'The present situation.'],
+  },
+  kind: {
+    translation: 'tipo, clase, amable, bondadoso',
+    bilingual: '(sust./adj.) tipo, clase; amable, bondadoso',
+    monolingual: 'A type or category; considerate, friendly and generous.',
+    examples: ['What kind of music do you like?', 'She is very kind.'],
+  },
+  spring: {
+    translation: 'primavera, manantial, resorte, saltar',
+    bilingual: '(sust./verbo) primavera; manantial; resorte; saltar',
+    monolingual: 'The season after winter; a natural source of water; a coil; to jump suddenly.',
+    examples: ['Spring is my favourite season.'],
+  },
+  train: {
+    translation: 'tren, entrenar, capacitar',
+    bilingual: '(sust./verbo) tren; entrenar, capacitar',
+    monolingual: 'A railway vehicle; to teach or prepare someone for a skill or sport.',
+    examples: ['We took the train to London.', 'She trains every morning.'],
+  },
+  nail: {
+    translation: 'uña, clavo, clavar',
+    bilingual: '(sust./verbo) uña; clavo; clavar',
+    monolingual: 'A hard covering at the end of a finger or toe; a small metal spike; to fasten with nails.',
+    examples: ['She painted her nails.', 'He nailed the picture to the wall.'],
+  },
+  waved: {
+    translation: 'saludó con la mano, agitó, ondeó',
+    bilingual: '(verbo) saludó con la mano, agitó, ondeó',
+    monolingual: 'Moved the hand to and fro as a greeting; moved something in the air.',
+    examples: ['She waved goodbye at the station.'],
   },
   officer: {
     translation: 'oficial, agente',

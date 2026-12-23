@@ -151,6 +151,34 @@ const MWE_PREV_DETERMINERS = new Set([
   'her', 'its', 'our', 'their', 'some', 'any', 'no',
 ]);
 
+// R4A.1 Bloque G: un stub keys-only "verbo + preposición" de Wiktionary
+// ("run at", "look in", ...) no debe tragarse un complemento temporal
+// ("runs at dawn", "run in the morning"): la preposición introduce un
+// adjunto de tiempo, no la unidad verbal. Regla gramatical general.
+const TEMPORAL_PREPOSITIONS = new Set(['at', 'on', 'in', 'by', 'during', 'until', 'since', 'before', 'after']);
+const TEMPORAL_DETERMINERS = new Set(['the', 'a', 'an', 'this', 'that', 'next', 'last', 'every', 'each', 'some']);
+const TEMPORAL_TIME_WORDS = new Set([
+  'dawn', 'dusk', 'night', 'nighttime', 'noon', 'midnight', 'daytime', 'morning', 'afternoon',
+  'evening', 'sunrise', 'sunset', 'weekend', 'weekends', 'weekday', 'weekdays', 'today',
+  'tomorrow', 'yesterday', 'tonight', 'spring', 'summer', 'autumn', 'fall', 'winter',
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday',
+  'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august',
+  'september', 'october', 'november', 'december',
+]);
+
+function startsTemporalAdverbial(
+  words: Array<{ text: string }>,
+  nextIndex: number,
+): boolean {
+  let j = nextIndex;
+  while (j < words.length && TEMPORAL_DETERMINERS.has(words[j]!.text.toLowerCase())) j += 1;
+  if (j >= words.length) return false;
+  const next = words[j]!.text.toLowerCase();
+  if (TEMPORAL_TIME_WORDS.has(next)) return true;
+  if (/^\d{1,2}(?::\d{2})?$/.test(next)) return true;
+  return false;
+}
+
 export function tokenizeSentence(
   sentence: string,
   expanded: Set<string> = new Set(),
@@ -314,6 +342,14 @@ export function tokenizeSentence(
             && PHRASAL_PARTICLES.has(group[group.length - 1]!.text.toLowerCase())) continue;
         }
       }
+      if (
+        entry?.type === 'phrase'
+        && group.length === 2
+        && (entry.translation === '\u2014' || !entry.translation)
+        && !entry.monolingual
+        && TEMPORAL_PREPOSITIONS.has(group[1]!.text.toLowerCase())
+        && startsTemporalAdverbial(words, i + len)
+      ) continue;
       if (entry?.type === 'phrase' && !expanded.has(phrase) && !expanded.has(matchedKey)) {
         const start = group[0]!.start;
         const end = group[group.length - 1]!.end;

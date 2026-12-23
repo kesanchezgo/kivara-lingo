@@ -223,6 +223,9 @@ export const IRREGULAR_LEMMAS: Record<string, string> = {
   "can't": 'can', "couldn't": 'could',
   "shouldn't": 'should',
   "mustn't": 'must',
+  "oughtn't": 'ought',
+  "needn't": 'need',
+  "mightn't": 'might',
 };
 
 /**

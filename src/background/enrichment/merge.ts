@@ -465,6 +465,7 @@ import {
   exampleBelongsToContext,
   glossPosShape,
   splitSenseClauses,
+  targetScopedSentence,
 } from './sense';
 
 export { glossPosShape };
@@ -568,15 +569,8 @@ const DOMAIN_SENSE_RULES: Array<{
   },
   {
     token: 'right',
-    context: /\b(?:turn|left|hand|side|direction|corner|straight|ahead)\b/,
-    prefer: /^(?:derecha|derecho|a la derecha)$/,
-    penalize: /^(?:correcto|bien|cierto)$/,
-    code: 'ok-right-direction-sense',
-  },
-  {
-    token: 'right',
-    context: /\b(?:correct|true|agree|wrong|exactly|answer|you're right|that's right)\b/,
-    prefer: /^(?:correcto|bien|cierto|tener razón)$/,
+    context: /\b(?:correct|correcta|true|agree|wrong|exactly|right\s+(?!(?:now|away|back|here|there|side|hand|corner|wing|turn|left|at|after|before|to|of|on|in|off)\b)[a-z]+|you're right|that's right)\b/,
+    prefer: /^(?:correcto|correcta|cierto|cierta|adecuado|adecuada)$/,
     penalize: /^(?:derecha|derecho)$/,
     code: 'ok-right-correct-sense',
   },
@@ -601,6 +595,9 @@ function contextTranslationTrace(
   const c = candidate.toLowerCase().trim();
   const t = token.toLowerCase().trim();
   const s = sentence?.toLowerCase() ?? '';
+  const scopedS = hint?.target && sentence
+    ? targetScopedSentence(sentence, token, hint.target).toLowerCase()
+    : s;
   let score = 0;
   const reasons: string[] = [];
   // A finite past-tense gloss ("hizo") is more useful than a participle
@@ -637,8 +634,10 @@ function contextTranslationTrace(
     if (domainScore !== 0) { score += domainScore; reasons.push(...domainReasons); }
   }
 
-  // Domain signals from the sentence AND the winning definition.
-  const domainText = `${s} ${(hint?.definition ?? '').toLowerCase()}`;
+  // Domain signals from the occurrence-scoped sentence AND the winning
+  // definition (for `right` the definition alone can contain "correct"/"side"
+  // and must not self-trigger the opposite rule).
+  const domainText = `${scopedS} ${(hint?.definition ?? '').toLowerCase()}`;
   if (domainText.trim()) {
     for (const rule of DOMAIN_SENSE_RULES) {
       if (rule.token !== t) continue;
@@ -2330,20 +2329,15 @@ function definitionContextTrace(
     if (/\b(?:telephone|phone call|call someone|make a call|telephone call|call to someone)\b/.test(d)) { score -= 16; reasons.push('ok-ring-call-sense'); }
     if (/\b(?:webring|circular band|worn on a finger|jewell?ery|circle|boxing ring|sound|bell)\b/.test(d)) { score += 10; reasons.push('penalty-ring-jewelry-sense'); }
   }
-  if (t === 'bank' && /\b(?:river|water|shore|stream|lake|riverside)\b/.test(s)) {
+  // R4A.1 G: dominios cercanos a la ocurrencia, no toda la oración.
+  const bankWaterCtx = Boolean(contextDomains?.has('water_edge')) && !contextDomains?.has('finance');
+  const bankFinanceCtx = Boolean(contextDomains?.has('finance')) && !contextDomains?.has('water_edge');
+  if (t === 'bank' && bankWaterCtx) {
     if (/\b(?:land alongside|river|water|shore|slope|edge of a river|bank of a river)\b/.test(d)) { score -= 16; reasons.push('ok-bank-river-sense'); }
     if (/\b(?:financial institution|money|profit|deposit|loan|branch office)\b/.test(d)) { score += 10; reasons.push('penalty-bank-finance-sense'); }
   }
-  if (t === 'bank' && /\b(?:money|account|loan|deposit|withdraw|financial|cash|credit)\b/.test(s)) {
-    if (/\b(?:financial institution|money|deposit|loan|branch office)\b/.test(d)) { score -= 12; reasons.push('ok-bank-finance-sense'); }
-  }
-  if (t === 'right' && /\b(?:correct|true|agree|wrong|exactly|answer|you're right|that's right)\b/.test(s)) {
-    if (/\b(?:correct|just|true|proper|appropriate|right\b.*\bcorrect)\b/.test(d)) { score -= 16; reasons.push('ok-right-correct-sense'); }
-    if (/\b(?:side of the body|east|clockwise|right angle|90 degrees)\b/.test(d)) { score += 10; reasons.push('penalty-right-direction-sense'); }
-  }
-  if (t === 'right' && /\b(?:turn|left|hand|side|direction|corner|straight|ahead)\b/.test(s)) {
-    if (/\b(?:side of the body|east|clockwise|direction|right angle)\b/.test(d)) { score -= 14; reasons.push('ok-right-direction-sense'); }
-    if (/\b(?:correct|just|true|appropriate)\b/.test(d)) { score += 8; reasons.push('penalty-right-correct-sense'); }
+  if (t === 'bank' && bankFinanceCtx && /\b(?:financial institution|money|deposit|loan|branch office)\b/.test(d)) {
+    score -= 12; reasons.push('ok-bank-finance-sense');
   }
   if (t === 'id' && /\b(?:show|card|identification|please|your|check|badge)\b/.test(s)) {
     if (/\b(?:identification card|document of identity|identification|identify)\b/.test(d)) { score -= 14; reasons.push('ok-id-card-sense'); }

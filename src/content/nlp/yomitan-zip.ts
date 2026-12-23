@@ -157,7 +157,7 @@ export function readZipDirectory(zipBytes: Uint8Array): ZipDirectoryEntry[] {
     const name = decoder.decode(zipBytes.subarray(nameStart, nameStart + nameLen));
     if (flags & 0x1) throw new Error('Encrypted ZIP entries are not supported');
     if (method !== 0 && method !== 8) {
-      throw new Error(`Unsupported ZIP compression method ${method} for ${name}`);
+      throw new Error('Unsupported ZIP compression method ' + method + ' for ' + name);
     }
     entries.push({
       name,
@@ -173,17 +173,17 @@ export function readZipDirectory(zipBytes: Uint8Array): ZipDirectoryEntry[] {
 }
 
 /** Return the compressed raw slice for one entry, validating its local header. */
-export function zipEntrySlice(zipBytes: Uint8Array, entry: ZipDirectoryEntry): Uint8Array {
+function zipEntrySlice(zipBytes: Uint8Array, entry: ZipDirectoryEntry): Uint8Array {
   const off = entry.localHeaderOffset;
   if (off + 30 > zipBytes.length || u32(zipBytes, off) !== 0x04034b50) {
-    throw new Error(`Invalid ZIP: bad local header for ${entry.name}`);
+    throw new Error('Invalid ZIP: bad local header for ' + entry.name);
   }
   const nameLen = u16(zipBytes, off + 26);
   const extraLen = u16(zipBytes, off + 28);
   const dataStart = off + 30 + nameLen + extraLen;
   const dataEnd = dataStart + entry.compressedSize;
   if (dataStart > zipBytes.length || dataEnd > zipBytes.length) {
-    throw new Error(`Invalid ZIP: data out of bounds for ${entry.name}`);
+    throw new Error('Invalid ZIP: data out of bounds for ' + entry.name);
   }
   return zipBytes.subarray(dataStart, dataEnd);
 }
@@ -198,7 +198,7 @@ export function readZipEntryBytes(zipBytes: Uint8Array, entry: ZipDirectoryEntry
     out = inflateSync(slice);
   }
   if (entry.uncompressedSize > 0 && out.length !== entry.uncompressedSize) {
-    throw new Error(`ZIP entry size mismatch for ${entry.name}`);
+    throw new Error('ZIP entry size mismatch for ' + entry.name);
   }
   return out;
 }
@@ -258,6 +258,6 @@ export async function streamZipEntryBytes(
   await flush();
   if (failure) throw failure;
   if (!finalSeen && slice.length > 0) {
-    throw new Error(`Truncated DEFLATE stream for ${entry.name}`);
+    throw new Error('Truncated DEFLATE stream for ' + entry.name);
   }
 }

@@ -19,7 +19,7 @@
  * independiente del motor evaluado.
  */
 
-export const EVALUATOR_V4_VERSION = 'v4.0-r4a';
+export const EVALUATOR_V4_VERSION = 'v4.1-r4a1';
 
 export type Polarity = 'affirmative' | 'negative' | 'unknown';
 export type TranslationStatus =
@@ -125,9 +125,16 @@ export interface V4CaseResult {
     text: string;
   };
   jointCorrect: boolean | null;
+  strictJoint: boolean;
   glossLeak: boolean;
-  mwe: { expected: boolean; detected: boolean | null; outcome: 'tp' | 'fp' | 'fn' | 'tn' | null };
+  mwe: {
+    expected: boolean;
+    detected: boolean | null;
+    unitMatch: boolean | null;
+    outcome: 'tp' | 'fp' | 'fn' | 'tn' | null;
+  };
   cloze: { status: CheckStatus; spans: V4Span[] };
+  clozeExact: CheckStatus;
   abstained: boolean;
   latencyMs: number | null;
 }
@@ -462,18 +469,24 @@ export function evaluateCaseV4(item: V4Case, obs: V4Observation): V4CaseResult {
     glossLeak = uncovered(allSpans(gNorm, obs.alternativeTranslations ?? []), gAccept).length > 0;
   }
 
-  // MWE
+  // MWE — v4.1: TP ONLY when the detected lexicalUnit/lookupKey equals the
+  // expected unit exactly (resolvedPhrase ?? expectedLemma). A stub phrase
+  // whose identity points elsewhere is a miss, never a true positive.
   const expectedMwe = expectedMweOf(item);
   const detected = obs.mweDetected === undefined ? null : Boolean(obs.mweDetected);
+  const detectedUnit = obs.lexicalUnit ?? obs.lookupKey;
+  const unitMatch = detectedUnit === undefined
+    ? null
+    : normalizeLemma(detectedUnit) === normalizeLemma(expectedLexicalUnit);
   let outcome: 'tp' | 'fp' | 'fn' | 'tn' | null = null;
   if (detected !== null) {
-    if (expectedMwe && detected) outcome = 'tp';
+    if (expectedMwe && detected && unitMatch === true) outcome = 'tp';
+    else if (expectedMwe && (!detected || unitMatch !== true)) outcome = 'fn';
     else if (!expectedMwe && detected) outcome = 'fp';
-    else if (expectedMwe && !detected) outcome = 'fn';
     else outcome = 'tn';
   }
 
-  // Cloze spans
+  // Cloze spans (structural) and exact HTML (separate metric)
   let clozeStatus: CheckStatus = 'not_evaluable';
   const clozeSpans = (obs.clozeSpans ?? []).filter((s) => Number.isFinite(s.start) && Number.isFinite(s.end));
   if (clozeSpans.length > 0) {
@@ -482,6 +495,22 @@ export function evaluateCaseV4(item: V4Case, obs: V4Observation): V4CaseResult {
     const separableNeedsTwo = item.expressionType !== 'separable-phrasal' || clozeSpans.length >= 2;
     clozeStatus = inBounds && coversTarget && separableNeedsTwo ? 'pass' : 'fail';
   }
+  const clozeExact: CheckStatus = item.expectedCloze !== undefined && obs.clozeHtml !== undefined
+    ? (obs.clozeHtml === item.expectedCloze ? 'pass' : 'fail')
+    : 'not_evaluable';
+
+  // strictJoint: translation + definition + no gloss leak + strict lemma +
+  // lexicalUnit + POS/polarity checks where annotated. Not evaluable checks
+  // only block when the annotation exists; missing strict observations fail.
+  const strictPosOk = expectedPos === null ? true : posStatus === 'pass';
+  const strictPolarityOk = expectedPolarity === 'unknown' ? true : polarityStatus === 'pass';
+  const strictJoint = tStatus === 'correct'
+    && dStatus === 'compatible'
+    && !glossLeak
+    && lemmaStatus === 'pass'
+    && lexicalStatus === 'pass'
+    && strictPosOk
+    && strictPolarityOk;
 
   return {
     id: item.id,
@@ -537,9 +566,11 @@ export function evaluateCaseV4(item: V4Case, obs: V4Observation): V4CaseResult {
       text: rawDef,
     },
     jointCorrect,
+    strictJoint,
     glossLeak,
-    mwe: { expected: expectedMwe, detected, outcome },
+    mwe: { expected: expectedMwe, detected, unitMatch, outcome },
     cloze: { status: clozeStatus, spans: clozeSpans },
+    clozeExact,
     abstained: Boolean(obs.abstained),
     latencyMs: obs.latencyMs ?? null,
   };
@@ -567,6 +598,13 @@ export interface V4Summary {
   };
   jointCorrect: number;
   jointEvaluable: number;
+  strictJoint: number;
+  strictJointTotal: number;
+  strictJointRate: number;
+  glossLeak: number;
+  glossLeakEvaluated: number;
+  coverage: { available: number; total: number; ratio: number };
+  clozeExact: { evaluable: number; exact: number; ratio: number | null };
   informationMissing: number;
   abstention: number;
   semanticContradiction: number;
@@ -605,6 +643,8 @@ export function summarizeV4(results: readonly V4CaseResult[]): V4Summary {
     clozeEvaluable: 0, clozePass: 0,
   };
   let jointCorrect = 0; let jointEvaluable = 0;
+  let strictJoint = 0; let glossLeak = 0;
+  let clozeExactEvaluable = 0; let clozeExactExact = 0;
   let informationMissing = 0; let abstention = 0; let semanticContradiction = 0; let pendingReview = 0;
   const mwe = { evaluated: 0, tp: 0, fp: 0, fn: 0, tn: 0 };
   const bumpCheck = (key: 'offsets' | 'occurrence' | 'lemma' | 'lookupKey' | 'lexicalUnit' | 'pos' | 'polarity' | 'cloze', status: CheckStatus) => {
@@ -631,6 +671,12 @@ export function summarizeV4(results: readonly V4CaseResult[]): V4Summary {
     if (r.jointCorrect !== null) {
       jointEvaluable += 1;
       if (r.jointCorrect) jointCorrect += 1;
+    }
+    if (r.strictJoint) strictJoint += 1;
+    if (r.glossLeak) glossLeak += 1;
+    if (r.clozeExact !== 'not_evaluable') {
+      clozeExactEvaluable += 1;
+      if (r.clozeExact === 'pass') clozeExactExact += 1;
     }
     if (r.translation.status === 'missing') informationMissing += 1;
     if (r.abstained) abstention += 1;
@@ -664,6 +710,21 @@ export function summarizeV4(results: readonly V4CaseResult[]): V4Summary {
     definition,
     jointCorrect,
     jointEvaluable,
+    strictJoint,
+    strictJointTotal: results.length,
+    strictJointRate: results.length ? ratio3(strictJoint / results.length) : 0,
+    glossLeak,
+    glossLeakEvaluated: results.length,
+    coverage: {
+      available: translation.available,
+      total: results.length,
+      ratio: results.length ? ratio3(translation.available / results.length) : 0,
+    },
+    clozeExact: {
+      evaluable: clozeExactEvaluable,
+      exact: clozeExactExact,
+      ratio: clozeExactEvaluable > 0 ? ratio3(clozeExactExact / clozeExactEvaluable) : null,
+    },
     informationMissing,
     abstention,
     semanticContradiction,

@@ -1,28 +1,77 @@
 {
-  "version": "v4.0",
-  "provenance": "R4A Bloque 1 — overlay versionado separado de los corpus originales (que quedan inmutables). Corrige expectativas de definición que aceptaban acepciones incompatibles con la escena, según la auditoría independiente y el enunciado R4A.",
+  "version": "v4.1",
+  "provenance": "R4A Bloque 1 — overlay versionado separado de los corpus originales (que quedan inmutables). Corrige expectativas de definición que aceptaban acepciones incompatibles con la escena, según la auditoría independiente y el enunciado R4A. R4A.1 Bloque G: corrige expectedCloze contradictorios para la misma escena (polysemy-15 vs separable-01) al cloze canónico de spans discontinuos.",
   "reviewStatus": "same-agent-r4a-audit-correction; independent human review pending",
   "note": "No se modifica tests/golden/subtitles-corpus.json ni independent-corpus-r3.json. Este overlay solo se aplica en la metodología v4.",
   "cases": {
     "phrasal-12-break-down": {
       "reason": "My car broke down on the highway: 'demolish' (demoler intencionadamente) es una acepción incompatible con la escena.",
-      "expectedDefinitionConcepts": ["stop working", "fail", "cease to function"],
-      "incompatibleDefinitionConcepts": ["demolish", "destroy", "tear down"]
+      "expectedDefinitionConcepts": [
+        "stop working",
+        "fail",
+        "cease to function"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "demolish",
+        "destroy",
+        "tear down"
+      ]
     },
     "phrasal-13-bring-up": {
       "reason": "She brought up an interesting point: criar niños no es la acepción de la escena; 'raise' aislado es demasiado amplio.",
-      "expectedDefinitionConcepts": ["mention", "raise a point", "introduce a topic", "refer to"],
-      "incompatibleDefinitionConcepts": ["child", "children", "rear", "educate", "vomit"]
+      "expectedDefinitionConcepts": [
+        "mention",
+        "raise a point",
+        "introduce a topic",
+        "refer to"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "child",
+        "children",
+        "rear",
+        "educate",
+        "vomit"
+      ]
     },
     "phrasal-15-check-out": {
       "reason": "Check out this new restaurant: abandonar un hotel no es la acepción de la escena.",
-      "expectedDefinitionConcepts": ["examine", "try", "visit", "look at", "check out"],
-      "incompatibleDefinitionConcepts": ["hotel", "leave a hotel", "checkout", "pay the bill"]
+      "expectedDefinitionConcepts": [
+        "examine",
+        "try",
+        "visit",
+        "look at",
+        "check out"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "hotel",
+        "leave a hotel",
+        "checkout",
+        "pay the bill"
+      ]
     },
     "separable-19-bring-up": {
       "reason": "Bring it up at the meeting: criar niños no es la acepción de la escena.",
-      "expectedDefinitionConcepts": ["mention", "raise a point", "introduce a topic", "refer to"],
-      "incompatibleDefinitionConcepts": ["child", "children", "rear", "educate", "vomit"]
+      "expectedDefinitionConcepts": [
+        "mention",
+        "raise a point",
+        "introduce a topic",
+        "refer to"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "child",
+        "children",
+        "rear",
+        "educate",
+        "vomit"
+      ]
+    },
+    "polysemy-15-turn-off": {
+      "reason": "Misma escena que separable-01-turn-off ('Can you turn it off?'): el cloze esperado debe coincidir con el escritor de spans canónico (turn + off), no envolver todo 'turn it off'.",
+      "expectedCloze": "Can you <b>turn</b> it <b>off</b>?"
+    },
+    "separable-01-turn-off": {
+      "reason": "Misma escena que polysemy-15-turn-off: el cloze canónico del separable discontinuo marca verbo y partícula (turn + off); la anotación antigua solo marcaba turn.",
+      "expectedCloze": "Can you <b>turn</b> it <b>off</b>?"
     }
   }
 }

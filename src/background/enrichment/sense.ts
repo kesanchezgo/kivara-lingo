@@ -59,7 +59,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'finance',
-    en: /\b(?:bank (?:manager|account|teller|clerk|branch|loan|statement|robber|robbery)|money|loan|deposit|withdraw(?:al)?|credit|debit|cash|financial|mortgage|salary|interest rate|fee|invoice|payment|price|cost|dollar|euro|fund|profit|invest(?:ment)?|savings|balance|debt|rob(?:bed|bery)? a bank|branch office|financial institution|banks? (?:are|is|were|was) (?:closed|open)|closed their doors|at a bank|works? at a bank|banca|banque|moneychanger)\b/i,
+    en: /\b(?:bank (?:manager|account|teller|clerk|branch|loan|statement|robber|robbery)|money|loans?|deposits?|withdraw(?:al|als)?|credit|debit|cash|financial|mortgage|salary|interest rate|fee|invoice|payment|price|cost|dollar|euro|fund|profit|invest(?:ment|ments)?|savings|balance|debt|rob(?:bed|bery)? a bank|branch office|financial institution|banks? (?:are|is|were|was) (?:closed|open)|closed their doors|at a bank|works? at a bank|offer(?:s|ed|ing)?\s+(?:loans?|credit|accounts?)|banca|banque|moneychanger)\b/i,
     es: /\b(?:bancos?|bancari[ao]s?|dinero|cuenta|préstamo|prestamo|depósito|deposito|crédito|credito|efectivo|hipoteca|interés|interes|factura|pago|pagar|cobrar|precio|costo|dólar|dolar|euro|billete|fondo|ganancia|inversión|inversion|deuda|saldo|institución financiera|institucion financiera)\b/i,
   },
   {
@@ -69,12 +69,12 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'motion',
-    en: /\b(?:ran (?:home|away|fast|quickly)|run(?:s)? (?:every (?:morning|day|evening|week)|(?:very |so |too )?(?:fast|quickly)|home|away)|running (?:fast|late|away|home|when|shoes?)|(?:he|she|they|we|you|i)\s+(?:was|were|is|are|am|'s|'re)\s+running|jog(?:ging|ged|s)?|sprint(?:ed|ing)?|marathon|treadmill|on foot|stride|strides|race|raced|racing|runner(?:s)?|move quickly|move swiftly|fast pace|go for a run|went for a run|morning run|evening run|run in the car|for a run|leave the ground|both feet)\b/i,
+    en: /\b(?:ran (?:home|away|fast|quickly)|run(?:s)? (?:every \w+|(?:very |so |too )?(?:fast|quickly)|home|away)|run(?:s|ning)?\s+(?:at\s+)?(?:dawn|dusk|noon|midnight|night|sunrise|sunset)|(?:run|runs|ran|running)\b[^,.;!?]{0,24}\b(?:miles?|kilomet(?:er|re)s?|kilómetros?|laps?)\b|running (?:fast|late|away|home|when|shoes?)|(?:he|she|they|we|you|i)\s+(?:was|were|is|are|am|'s|'re)\s+running|jog(?:ging|ged|s)?|sprint(?:ed|ing)?|marathon|treadmill|on foot|strid(?:e|es)|rac(?:e|ed|ing)|runners?|move (?:quickly|swiftly)|fast pace|(?:go|went|for|morning|evening) (?:for )?a? ?run|run in the car|leave the ground|both feet)\b/i,
     es: /\b(?:correr|corre|corría|corria|corrió|corrio|carrera|caminar|trotar|a pie|maratón|maraton|piernas|campo a través)\b/i,
   },
   {
     id: 'manage',
-    en: /\b(?:company|business|team|project|firm|enterprise|startup|organization|organisation|department|manage|manages|managed|manager|management|in charge|boss|director|ceo|campaign|election|my own business|own business|run the (?:company|business|team|show)|runs? (?:a|the|his|her|their) (?:company|business|team|shop|store|restaurant|cafe|bar|hotel)|control or manage|be in charge)\b/i,
+    en: /\b(?:company|business|team|project|firm|enterprise|startup|organi[sz]ation|department|manage[sd]?|management|in charge|boss|director|ceo|campaign|election|own business|run the (?:company|business|team|show)|runs? (?:a|the|his|her|their) (?:company|business|team|shop|store|restaurant|cafe|café|bar|hotel)|(?:run|runs|ran|running)\s+(?:a|an|the|his|her|their|our|my|its)\s+(?!(?:marathon|race|miles?|laps?|errands?|bath|shower|risk|chance|temperature|fever|tests?|trials?|experiments?|demo|program(?:me)?|course|play|scene|line|tab|bill|ads?|[a-z]+ing)\b)[a-z][\w-]*(?=\s*(?:$|[.,;!?]|\b(?:and|but|or|yet|so|while|when|before|after|by|in|on|at|for|with|to|from|every|each)\b))|control or manage|be in charge)\b/i,
     es: /\b(?:dirig(?:ir|e|ía|ia|ió|io|irá|ira|a|iendo|e la)|gestion(?:ar|a|ó|o|ando)|administr(?:ar|a|ó|o|ando)|empresa|negocio|jefe|jefa|encargarse|encarga|gerente|director|directora)\b/i,
   },
   {
@@ -89,12 +89,12 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'correct',
-    en: /\b(?:correct|correctly|true|wrong|agree|agrees|agreed|exactly|(?:am|is|are|was|were|that'?s|ain'?t|feel|seems|too)\s+right|right thing|right answer|right choice|right way|all right)\b/i,
+    en: /\b(?:correct|correctly|true|wrong|agree|agrees|agreed|exactly|(?:am|is|are|was|were|that'?s|ain'?t|feel|seems|too)\s+right|right (?:thing|answer|choice|way)|all right|right\s+(?!(?:now|away|back|here|there|side|hand|corner|wing|turn|left|at|after|before|to|of|on|in|off)\b)[a-z]+\b)\b/i,
     es: /\b(?:correcto|correcta|bien|cierto|razón|razon|verdad|acertado|equivocado)\b/i,
   },
   {
     id: 'direction',
-    en: /\b(?:turn (?:right|left)|turns (?:right|left)|turned (?:right|left)|right (?:at|after|before|here|there|side|hand|corner|wing|turn)|on the right|to the right|right-hand|left (?:at|after|side|hand|corner)|straight ahead|clockwise|go (?:right|left)|keep (?:right|left)|direction|bend)\b/i,
+    en: /\b(?:turn (?:right|left)|turns (?:right|left)|turned (?:right|left)|right (?:at|after|before|here|there|side|hand|corner|wing|turn)|on the right|to the right|right[- ]hand(?:ed)?|left (?:at|after|side|hand|corner)|straight ahead|clockwise|go (?:right|left)|keep (?:right|left)|direction|bend)\b/i,
     es: /\b(?:derecha|izquierda|gir(?:ar|a|ó|o|ando)|esquina|dirección|direccion|recto)\b/i,
   },
   {
@@ -104,7 +104,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'entitlement',
-    en: /\b(?:right to|have the right|has the right|rights\b|remain silent|lawyer|attorney|entitled|entitlement|legal or moral entitlement|moral entitlement|freedom of|legal right|human right|constitutional)\b/i,
+    en: /\b(?:(?:have|has|had|having|claim|exercise|waive|violate|protect)\s+(?:the|a|an|my|your|his|her|our|their)\s+rights?\b|right\s+to\s+(?:remain|silence|vote|speak|free speech|(?:a|an) (?:lawyer|attorney)|counsel|due process|privacy|liberty|life|education|health|work|choose|bear arms|housing|protest|assembly|religion)\b|rights\b|remain silent|lawyer|attorney|entitled|entitlement|(?:legal or )?moral entitlement|freedom of|(?:legal|human) right|constitutional)\b/i,
     es: /\b(?:derecho|derechos|guardar silencio|abogado|tener derecho|libertad de|constitucional)\b/i,
   },
   {
@@ -159,7 +159,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'timepiece',
-    en: /\b(?:wristwatch|pocket watch|timepiece|clock|looked at (?:his|her|my|the) watch|(?:his|her|my|your|the|these|those)\s+watch(?:es)?|check (?:the )?time)\b/i,
+    en: /\b(?:wristwatch|pocket watch|timepiece|clock|looked at (?:his|her|my|the) watch|(?:his|her|my|your|the|these|those)\s+watch(?:es)?|check (?:the )?time|(?:broken|expensive|cheap|old|new|vintage|repair(?:ing|ed)?|fix(?:ing|ed)?)\s+(?:\w+\s+){0,2}watch(?:es)?|watch(?:es)?\s+(?:shop|store|maker|repair|strap|battery|hands|face|clockwork))\b/i,
     es: /\b(?:reloj|guanche|hora)\b/i,
   },
   {
@@ -204,7 +204,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'sight',
-    en: /\b(?:look(?:s|ed|ing)? (?:closely |carefully |around |back |up |down )?at|look for|looking for|stare|staring|glance|glancing|gaze|gazing|watch(?:ing|ed)?|watch(?:es)?\s+(?:a|an|the|him|her|it|them|me|you|us|something|someone|birds?|tv|television|movie|film|show|game)|see(?:s|ing)?|saw\s+(?:a|an|the|him|her|it|them|me|you|us|something|someone|nothing|what|that)|eyes?|notice)\b/i,
+    en: /\b(?:look(?:s|ed|ing)? (?:closely |carefully |around |back |up |down )?at|look for|looking for|stare|staring|glance|glancing|gaze|gazing|watch(?:ing|ed)?|watch(?:es)?\s+(?:a|an|the|him|her|it|them|me|you|us|something|someone|birds?|tv|television|movies?|films?|shows?|games?)|see(?:s|ing)?|saw\s+(?:a|an|the|him|her|it|them|me|you|us|something|someone|nothing|what|that)|eyes?|notice)\b/i,
     es: /\b(?:mirar|mira|mirada|mirando|mirándome|mirandome|ver|viendo|observar|observando|fijamente|ojos?)\b/i,
   },
   {
@@ -325,7 +325,11 @@ function resolveTargetRange(
   return { provided: true, range: { start: span.start, end: span.end } };
 }
 
-function clauseAroundRange(text: string, range: { start: number; end: number }): { scope: string; targetStart: number } {
+function clauseAroundRange(
+  text: string,
+  range: { start: number; end: number },
+  surface?: string,
+): { scope: string; targetStart: number } {
   let start = 0;
   let end = text.length;
   CLAUSE_BREAK_RE.lastIndex = 0;
@@ -334,14 +338,35 @@ function clauseAroundRange(text: string, range: { start: number; end: number }):
     const mStart = match.index;
     const mEnd = mStart + match[0].length;
     if (mStart < range.start) start = mEnd;
-    else if (mStart >= range.end) { end = mStart; break; }
+    else if (mStart >= range.end) {
+      // A relative clause right after the target describes it; keep it.
+      if (/^(?:that|which|who|whose|whom)$/i.test(match[0])
+        && /^\s*$/.test(text.slice(range.end, mStart))) continue;
+      end = mStart;
+      break;
+    }
   }
-  // Keep the target token when a connector matched at the clause start.
+  // Repeated surface: isolate each occurrence in its coordinated clause.
+  if (surface) {
+    const esc = surface.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const occs = [...text.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])${esc}(?![\\p{L}\\p{N}])`, 'giu'))]
+      .map((m) => m.index ?? 0);
+    if (occs.length > 1) {
+      const nx = occs.find((o) => o >= range.end);
+      const ni = nx === undefined ? -1 : text.slice(range.end, nx).search(/\b(?:and|but|or|yet|so)\b/i);
+      if (ni >= 0) end = Math.min(end, range.end + ni);
+      const pv = [...occs].reverse().find((o) => o < range.start);
+      if (pv !== undefined) {
+        const seg = text.slice(pv + surface.length, range.start);
+        const ms = [...seg.matchAll(/\b(?:and|but|or|yet|so)\b/gi)];
+        const last = ms[ms.length - 1];
+        if (last) start = Math.max(start, pv + surface.length + (last.index ?? 0) + last[0].length);
+      }
+    }
+  }
   if (start > range.start) start = 0;
-  const scope = text.slice(start, end);
-  return { scope, targetStart: range.start - start };
+  return { scope: text.slice(start, end), targetStart: range.start - start };
 }
-
 
 function wordIndexAt(text: string, charIndex: number): number {
   return (text.slice(0, Math.max(0, charIndex)).match(/[A-Za-zÀ-ÿ0-9']+/g) ?? []).length;
@@ -350,6 +375,17 @@ function wordIndexAt(text: string, charIndex: number): number {
 function wordIndexOfMatchEnd(text: string, charEnd: number): number {
   const words = wordIndexAt(text, charEnd);
   return Math.max(0, words - 1);
+}
+
+export function targetScopedSentence(text: string, token: string, target?: LexicalTarget): string {
+  if (!target) return text;
+  const r = resolveTargetRange(text, token, target);
+  if (r.provided && !r.range) return '';
+  if (!r.range) return text;
+  const c = clauseAroundRange(text, r.range, target.surface);
+  if (!target.surface) return c.scope;
+  const st = r.range.start - c.targetStart;
+  return maskOtherOccurrences(text, target.surface, r.range.start, r.range.end).slice(st, st + c.scope.length);
 }
 
 /**
@@ -363,7 +399,7 @@ function wordIndexOfMatchEnd(text: string, charEnd: number): number {
 function domainsNearTarget(text: string, token: string, lang: 'en' | 'es', target?: LexicalTarget): Set<string> {
   const resolved = resolveTargetRange(text, token, target);
   if (resolved.provided && !resolved.range) return new Set<string>();
-  const clause = resolved.range ? clauseAroundRange(text, resolved.range) : null;
+  const clause = resolved.range ? clauseAroundRange(text, resolved.range, target?.surface) : null;
   if (!clause) return detectDomains(text, lang);
   // R4A Bloque 2/9: las otras apariciones de la MISMA superficie no deben
   // aportar dominios a esta ocurrencia ("I saw a saw" 2ª saw no hereda el
@@ -653,12 +689,19 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
   // contradictorio. Una definición nominal incompatible con un verbo (POS
   // suficiente) es contradictoria, no high. Una glosa ausente no es fiable.
   const definitionPosShape = primaryDefinition ? englishDefinitionShape(primaryDefinition) : 'unknown';
+  // R4A.1 Bloque G: high nunca sin acuerdo de dominio Y POS, y sin ninguna
+  // contradicción de definición. Un POS conocido que no casa con la forma de
+  // la glosa o de la definición degrada la confianza aunque el dominio case.
   const posMismatchDefinition = Boolean(primaryDefinition) && (
     (pos === 'verb' && definitionPosShape === 'nominal')
-    || (pos === 'noun' && definitionPosShape === 'verb')
+    || ((pos === 'noun' || pos === 'adjective') && definitionPosShape === 'verb')
+  );
+  const glossPosMismatch = Boolean(pos && primaryGloss) && (
+    (pos === 'verb' && glossPosShape(primaryGloss) !== 'verb')
+    || ((pos === 'noun' || pos === 'adjective') && glossPosShape(primaryGloss) !== 'noun-adj')
   );
   const glossClass: EvidenceClass = primaryGloss
-    ? evidenceClassOf(primaryGloss, lang, contextDomains)
+    ? (glossPosMismatch ? 'contradictory' : evidenceClassOf(primaryGloss, lang, contextDomains))
     : 'absent';
   const definitionClass: EvidenceClass = posMismatchDefinition || input.definitionCompatible === false
     ? 'contradictory'
@@ -666,10 +709,11 @@ export function buildResolvedSense(input: SenseBuildInput): ResolvedSense {
       ? evidenceClassOf(primaryDefinition, 'en', contextDomains)
       : 'absent';
   const contradicted = glossClass === 'contradictory' || definitionClass === 'contradictory';
+  const posAgreement = !pos || (!glossPosMismatch && !posMismatchDefinition);
   let confidence: ResolvedSense['confidence'] = 'low';
-  if (!contradicted && glossClass === 'positive' && definitionClass === 'positive') {
+  if (!contradicted && posAgreement && glossClass === 'positive' && definitionClass === 'positive') {
     confidence = 'high';
-  } else if (!contradicted && Boolean(primaryGloss)
+  } else if (!contradicted && posAgreement && Boolean(primaryGloss)
     && (glossClass === 'positive' || definitionClass === 'positive')) {
     // Sin glosa (traducción ausente) NO se considera fiable ni medium.
     confidence = 'medium';

@@ -29,7 +29,7 @@ function loadCorpus(file: string): V4Case[] {
 
 describe('R4A Bloque 1 — evaluador v4 versionado', () => {
   it('está versionado por separado sin tocar los corpus originales', () => {
-    expect(EVALUATOR_V4_VERSION).toMatch(/^v4\.0/);
+    expect(EVALUATOR_V4_VERSION).toMatch(/^v4\.1/);
   });
 
   it('detecta contradicciones reales en los corpus sin modificar sus JSON', () => {
@@ -147,13 +147,13 @@ describe('R4A Bloque 1 — evaluador v4 versionado', () => {
   });
 
   it('MWE real: TP/FP/FN/precisión/recall/F1 con negativos; resumen separa categorías', () => {
-    const mwePos = makeCase({ id: 'm1', expressionType: 'phrasal', acceptableTranslations: ['buscar'], expectedDefinitionConcepts: ['search'], incompatibleDefinitionConcepts: [] });
+    const mwePos = makeCase({ id: 'm1', expressionType: 'phrasal', resolvedPhrase: 'hi', acceptableTranslations: ['buscar'], expectedDefinitionConcepts: ['search'], incompatibleDefinitionConcepts: [] });
     const mweNeg = makeCase({ id: 'm2', expressionType: 'word', acceptableTranslations: ['hola'], expectedDefinitionConcepts: ['greeting'], incompatibleDefinitionConcepts: [] });
     const obs: V4Observation[] = [
-      { id: 'm1', mweDetected: true, translation: 'buscar', definition: 'To search for something.', lemma: 'buscar', startOffset: 9, endOffset: 11, surface: 'hi' },
-      { id: 'm1b', mweDetected: false, translation: 'buscar', definition: 'To search.', lemma: 'hi', startOffset: 9, endOffset: 11, surface: 'hi' },
-      { id: 'm2', mweDetected: true, translation: 'hola', definition: 'A greeting.', lemma: 'hi', startOffset: 9, endOffset: 11, surface: 'hi' },
-      { id: 'm2b', mweDetected: false, translation: 'hola', definition: 'A greeting.', lemma: 'hi', startOffset: 9, endOffset: 11, surface: 'hi' },
+      { id: 'm1', mweDetected: true, lexicalUnit: 'hi', lookupKey: 'hi', translation: 'buscar', definition: 'To search for something.', lemma: 'hi', startOffset: 9, endOffset: 11, surface: 'hi' },
+      { id: 'm1b', mweDetected: false, lexicalUnit: 'hi', lookupKey: 'hi', translation: 'buscar', definition: 'To search.', lemma: 'hi', startOffset: 9, endOffset: 11, surface: 'hi' },
+      { id: 'm2', mweDetected: true, lexicalUnit: 'hi', lookupKey: 'hi', translation: 'hola', definition: 'A greeting.', lemma: 'hi', startOffset: 9, endOffset: 11, surface: 'hi' },
+      { id: 'm2b', mweDetected: false, lexicalUnit: 'hi', lookupKey: 'hi', translation: 'hola', definition: 'A greeting.', lemma: 'hi', startOffset: 9, endOffset: 11, surface: 'hi' },
     ];
     const cases = [
       mwePos, makeCase({ ...mwePos, id: 'm1b' }), mweNeg, makeCase({ ...mweNeg, id: 'm2b' }),
@@ -165,5 +165,45 @@ describe('R4A Bloque 1 — evaluador v4 versionado', () => {
     expect(sum.translation.correct).toBe(4);
     expect(sum.jointCorrect).toBe(4);
     expect(sum.pendingReview).toBeGreaterThanOrEqual(0);
+  });
+
+  it('v4.1: MWE exacto por lexicalUnit/lookupKey, strictJoint, glossLeak y clozeExact separado', () => {
+    const item = makeCase({
+      id: 'strict', currentCue: 'Can you turn it off?', token: 'turn off', surface: 'turn',
+      offsets: { start: 8, end: 12 }, expectedLemma: 'turn off', resolvedPhrase: 'turn off',
+      expectedPos: 'verb', expressionType: 'separable-phrasal',
+      acceptableTranslations: ['apagar'], incompatibleTranslations: ['convertir'],
+      expectedDefinitionConcepts: ['switch off'], incompatibleDefinitionConcepts: ['axis'],
+      expectedCloze: 'Can you <b>turn</b> it <b>off</b>?',
+    });
+    const good: V4Observation = {
+      id: 'strict', surface: 'turn', startOffset: 8, endOffset: 12, occurrenceIndex: 1,
+      lemma: 'turn off', lexicalUnit: 'turn off', lookupKey: 'turn off', pos: 'verb',
+      polarity: 'affirmative', translation: 'apagar', definition: 'To switch off a device.',
+      mainGloss: 'apagar', alternativeTranslations: [], mweDetected: true,
+      clozeSpans: [{ start: 8, end: 12 }, { start: 16, end: 19 }],
+      clozeHtml: 'Can you <b>turn</b> it <b>off</b>?',
+    };
+    const rGood = evaluateCaseV4(item, good);
+    expect(rGood.mwe).toMatchObject({ expected: true, detected: true, unitMatch: true, outcome: 'tp' });
+    expect(rGood.strictJoint).toBe(true);
+    expect(rGood.cloze.status).toBe('pass');
+    expect(rGood.clozeExact).toBe('pass');
+    expect(rGood.glossLeak).toBe(false);
+
+    // Detected MWE but wrong lexical unit is NOT tp.
+    const wrongUnit = evaluateCaseV4(item, { ...good, lexicalUnit: 'turn', lookupKey: 'turn' });
+    expect(wrongUnit.mwe.unitMatch).toBe(false);
+    expect(wrongUnit.mwe.outcome).not.toBe('tp');
+
+    // Gloss leak voids strictJoint even if translation/definition pass.
+    const leaky = evaluateCaseV4(item, { ...good, mainGloss: 'apagar · convertir', alternativeTranslations: ['convertir'] });
+    expect(leaky.glossLeak).toBe(true);
+    expect(leaky.strictJoint).toBe(false);
+    const sum = summarizeV4([rGood, leaky, wrongUnit]);
+    expect(sum.strictJoint).toBe(1);
+    expect(sum.glossLeak).toBe(1);
+    expect(sum.coverage).toEqual({ available: 3, total: 3, ratio: 1 });
+    expect(sum.clozeExact).toMatchObject({ evaluable: 3, exact: 3 });
   });
 });

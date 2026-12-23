@@ -1,0 +1,696 @@
+{
+  "_meta": {
+    "name": "r4a1-heldout",
+    "description": "Conjunto held-out R4A.1 separado de V1/R3: ocurrencias múltiples reales, segunda ocurrencia, generalización a frases nuevas, clozes discontinuos y contracciones negativas.",
+    "version": "r4a1-heldout-v1",
+    "notPartOf": [
+      "tests/golden/subtitles-corpus.json",
+      "tests/golden/independent-corpus-r3.json"
+    ]
+  },
+  "cases": [
+    {
+      "id": "ho-runs-bakery-manage",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "She runs the bakery but runs five miles each Sunday.",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "run",
+      "resolvedPhrase": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "dirigir",
+        "gestionar",
+        "administrar"
+      ],
+      "incompatibleTranslations": [
+        "correr",
+        "carreras"
+      ],
+      "expectedDefinitionConcepts": [
+        "manage",
+        "control"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "move quickly",
+        "on foot"
+      ],
+      "expectedCloze": "She <b>runs</b> the bakery but runs five miles each Sunday."
+    },
+    {
+      "id": "ho-runs-miles-motion",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "She runs the bakery but runs five miles each Sunday.",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 24,
+        "end": 28
+      },
+      "expectedLemma": "run",
+      "resolvedPhrase": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "correr"
+      ],
+      "incompatibleTranslations": [
+        "dirigir",
+        "gestionar",
+        "administrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "move quickly",
+        "on foot"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "manage",
+        "control"
+      ],
+      "expectedCloze": "She runs the bakery but <b>runs</b> five miles each Sunday."
+    },
+    {
+      "id": "ho-runs-dawn-motion",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "Ana runs at dawn and runs a charity by day.",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "run",
+      "resolvedPhrase": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "correr"
+      ],
+      "incompatibleTranslations": [
+        "dirigir",
+        "gestionar",
+        "administrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "move quickly",
+        "on foot"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "manage",
+        "control"
+      ],
+      "expectedCloze": "Ana <b>runs</b> at dawn and runs a charity by day."
+    },
+    {
+      "id": "ho-runs-charity-manage",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "Ana runs at dawn and runs a charity by day.",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 21,
+        "end": 25
+      },
+      "expectedLemma": "run",
+      "resolvedPhrase": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "dirigir",
+        "gestionar",
+        "administrar"
+      ],
+      "incompatibleTranslations": [
+        "correr"
+      ],
+      "expectedDefinitionConcepts": [
+        "manage",
+        "control"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "move quickly",
+        "on foot"
+      ],
+      "expectedCloze": "Ana runs at dawn and <b>runs</b> a charity by day."
+    },
+    {
+      "id": "ho-bank-river",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "From the river bank I saw a bank that offered loans.",
+      "token": "bank",
+      "surface": "bank",
+      "offsets": {
+        "start": 15,
+        "end": 19
+      },
+      "expectedLemma": "bank",
+      "resolvedPhrase": "bank",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "orilla",
+        "ribera",
+        "margen"
+      ],
+      "incompatibleTranslations": [
+        "banco"
+      ],
+      "expectedDefinitionConcepts": [
+        "land alongside",
+        "river",
+        "lake"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "financial institution",
+        "loan",
+        "money"
+      ],
+      "expectedCloze": "From the river <b>bank</b> I saw a bank that offered loans."
+    },
+    {
+      "id": "ho-bank-loans",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "From the river bank I saw a bank that offered loans.",
+      "token": "bank",
+      "surface": "bank",
+      "offsets": {
+        "start": 28,
+        "end": 32
+      },
+      "expectedLemma": "bank",
+      "resolvedPhrase": "bank",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "banco"
+      ],
+      "incompatibleTranslations": [
+        "orilla",
+        "ribera"
+      ],
+      "expectedDefinitionConcepts": [
+        "financial institution"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "land alongside",
+        "river",
+        "lake"
+      ],
+      "expectedCloze": "From the river bank I saw a <b>bank</b> that offered loans."
+    },
+    {
+      "id": "ho-watches-clock-verb",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "She watches the clock while fixing broken watches.",
+      "token": "watch",
+      "surface": "watches",
+      "offsets": {
+        "start": 4,
+        "end": 11
+      },
+      "expectedLemma": "watch",
+      "resolvedPhrase": "watch",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "ver",
+        "mirar",
+        "observar"
+      ],
+      "incompatibleTranslations": [
+        "reloj"
+      ],
+      "expectedDefinitionConcepts": [
+        "look at",
+        "attentively"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "timepiece",
+        "portable"
+      ],
+      "expectedCloze": "She <b>watches</b> the clock while fixing broken watches."
+    },
+    {
+      "id": "ho-watches-broken-noun",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "She watches the clock while fixing broken watches.",
+      "token": "watch",
+      "surface": "watches",
+      "offsets": {
+        "start": 42,
+        "end": 49
+      },
+      "expectedLemma": "watch",
+      "resolvedPhrase": "watch",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "reloj"
+      ],
+      "incompatibleTranslations": [
+        "ver",
+        "mirar"
+      ],
+      "expectedDefinitionConcepts": [
+        "timepiece",
+        "portable"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "look at",
+        "attentively"
+      ],
+      "expectedCloze": "She watches the clock while fixing broken <b>watches</b>."
+    },
+    {
+      "id": "ho-right-direction",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "Turn right to find the right address.",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 5,
+        "end": 10
+      },
+      "expectedLemma": "right",
+      "resolvedPhrase": "right",
+      "expectedPos": "adverb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "derecha",
+        "a la derecha"
+      ],
+      "incompatibleTranslations": [
+        "correcto",
+        "correcta",
+        "bien"
+      ],
+      "expectedDefinitionConcepts": [
+        "right-hand",
+        "side"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "correct",
+        "true",
+        "entitlement"
+      ],
+      "expectedCloze": "Turn <b>right</b> to find the right address."
+    },
+    {
+      "id": "ho-right-address-correct",
+      "type": "heldout-multi-occurrence",
+      "currentCue": "Turn right to find the right address.",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 23,
+        "end": 28
+      },
+      "expectedLemma": "right",
+      "resolvedPhrase": "right",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "correcto",
+        "correcta",
+        "bien"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "correct",
+        "true"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "side",
+        "direction",
+        "entitlement"
+      ],
+      "expectedCloze": "Turn right to find the <b>right</b> address."
+    },
+    {
+      "id": "ho-runs-bookstore-manage",
+      "type": "heldout-generalization",
+      "currentCue": "She runs a bookstore while he runs every evening.",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 4,
+        "end": 8
+      },
+      "expectedLemma": "run",
+      "resolvedPhrase": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "dirigir",
+        "gestionar",
+        "administrar"
+      ],
+      "incompatibleTranslations": [
+        "correr"
+      ],
+      "expectedDefinitionConcepts": [
+        "manage",
+        "control"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "move quickly",
+        "on foot"
+      ],
+      "expectedCloze": "She <b>runs</b> a bookstore while he runs every evening."
+    },
+    {
+      "id": "ho-runs-evening-motion",
+      "type": "heldout-generalization",
+      "currentCue": "She runs a bookstore while he runs every evening.",
+      "token": "run",
+      "surface": "runs",
+      "offsets": {
+        "start": 30,
+        "end": 34
+      },
+      "expectedLemma": "run",
+      "resolvedPhrase": "run",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "correr"
+      ],
+      "incompatibleTranslations": [
+        "dirigir",
+        "gestionar",
+        "administrar"
+      ],
+      "expectedDefinitionConcepts": [
+        "move quickly",
+        "on foot"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "manage",
+        "control"
+      ],
+      "expectedCloze": "She runs a bookstore while he <b>runs</b> every evening."
+    },
+    {
+      "id": "ho-right-path-correct",
+      "type": "heldout-generalization",
+      "currentCue": "Choose the right path, then turn right at the bridge.",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 11,
+        "end": 16
+      },
+      "expectedLemma": "right",
+      "resolvedPhrase": "right",
+      "expectedPos": "adjective",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "correcto",
+        "correcta",
+        "bien"
+      ],
+      "incompatibleTranslations": [
+        "derecha"
+      ],
+      "expectedDefinitionConcepts": [
+        "correct",
+        "true"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "side",
+        "direction",
+        "entitlement"
+      ],
+      "expectedCloze": "Choose the <b>right</b> path, then turn right at the bridge."
+    },
+    {
+      "id": "ho-turn-right-direction",
+      "type": "heldout-generalization",
+      "currentCue": "Choose the right path, then turn right at the bridge.",
+      "token": "right",
+      "surface": "right",
+      "offsets": {
+        "start": 33,
+        "end": 38
+      },
+      "expectedLemma": "right",
+      "resolvedPhrase": "right",
+      "expectedPos": "adverb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "derecha",
+        "a la derecha"
+      ],
+      "incompatibleTranslations": [
+        "correcto",
+        "correcta",
+        "bien"
+      ],
+      "expectedDefinitionConcepts": [
+        "right-hand",
+        "side"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "correct",
+        "true",
+        "entitlement"
+      ],
+      "expectedCloze": "Choose the right path, then turn <b>right</b> at the bridge."
+    },
+    {
+      "id": "ho-old-watches-noun",
+      "type": "heldout-generalization",
+      "currentCue": "My uncle repairs old watches, but he never watches films.",
+      "token": "watch",
+      "surface": "watches",
+      "offsets": {
+        "start": 21,
+        "end": 28
+      },
+      "expectedLemma": "watch",
+      "resolvedPhrase": "watch",
+      "expectedPos": "noun",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "reloj"
+      ],
+      "incompatibleTranslations": [
+        "ver",
+        "mirar"
+      ],
+      "expectedDefinitionConcepts": [
+        "timepiece",
+        "portable"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "look at",
+        "attentively"
+      ],
+      "expectedCloze": "My uncle repairs old <b>watches</b>, but he never watches films."
+    },
+    {
+      "id": "ho-watches-films-verb",
+      "type": "heldout-generalization",
+      "currentCue": "My uncle repairs old watches, but he never watches films.",
+      "token": "watch",
+      "surface": "watches",
+      "offsets": {
+        "start": 43,
+        "end": 50
+      },
+      "expectedLemma": "watch",
+      "resolvedPhrase": "watch",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "ver",
+        "mirar",
+        "observar"
+      ],
+      "incompatibleTranslations": [
+        "reloj"
+      ],
+      "expectedDefinitionConcepts": [
+        "look at",
+        "attentively"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "timepiece",
+        "portable"
+      ],
+      "expectedCloze": "My uncle repairs old watches, but he never <b>watches</b> films."
+    },
+    {
+      "id": "ho-cloze-turn-radio-off",
+      "type": "heldout-discontinuous-cloze",
+      "currentCue": "Turn the radio off.",
+      "token": "turn off",
+      "surface": "Turn",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "turn off",
+      "resolvedPhrase": "turn off",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [
+        "convertir",
+        "girar",
+        "turno"
+      ],
+      "expectedDefinitionConcepts": [
+        "switch off",
+        "device"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "axis",
+        "rotate"
+      ],
+      "expectedCloze": "<b>Turn</b> the radio <b>off</b>."
+    },
+    {
+      "id": "ho-cloze-turn-lights-off",
+      "type": "heldout-discontinuous-cloze",
+      "currentCue": "Turn the lights off, please.",
+      "token": "turn off",
+      "surface": "Turn",
+      "offsets": {
+        "start": 0,
+        "end": 4
+      },
+      "expectedLemma": "turn off",
+      "resolvedPhrase": "turn off",
+      "expectedPos": "verb",
+      "expressionType": "separable-phrasal",
+      "acceptableTranslations": [
+        "apagar"
+      ],
+      "incompatibleTranslations": [
+        "convertir",
+        "girar",
+        "turno"
+      ],
+      "expectedDefinitionConcepts": [
+        "switch off",
+        "device"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "axis",
+        "rotate"
+      ],
+      "expectedCloze": "<b>Turn</b> the lights <b>off</b>, please."
+    },
+    {
+      "id": "ho-neg-contraction-1-shouldnt",
+      "type": "heldout-negative-contraction",
+      "currentCue": "You shouldn't worry about it.",
+      "token": "shouldn't",
+      "surface": "shouldn't",
+      "offsets": {
+        "start": 4,
+        "end": 13
+      },
+      "expectedLemma": "should",
+      "resolvedPhrase": "shouldn't",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "no debería",
+        "no deberías"
+      ],
+      "incompatibleTranslations": [
+        "debería",
+        "deberá",
+        "debes"
+      ],
+      "expectedDefinitionConcepts": [
+        "should not",
+        "not advisable"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "forbidden",
+        "must"
+      ],
+      "expectedCloze": "You <b>shouldn&#39;t</b> worry about it."
+    },
+    {
+      "id": "ho-neg-contraction-2-mustnt",
+      "type": "heldout-negative-contraction",
+      "currentCue": "They mustn't park here.",
+      "token": "mustn't",
+      "surface": "mustn't",
+      "offsets": {
+        "start": 5,
+        "end": 12
+      },
+      "expectedLemma": "must",
+      "resolvedPhrase": "mustn't",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "no debe",
+        "no debes",
+        "no se debe"
+      ],
+      "incompatibleTranslations": [
+        "debe",
+        "deben",
+        "deberá"
+      ],
+      "expectedDefinitionConcepts": [
+        "must not",
+        "forbidden",
+        "not allowed"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "should",
+        "advice"
+      ],
+      "expectedCloze": "They <b>mustn&#39;t</b> park here."
+    },
+    {
+      "id": "ho-neg-contraction-3-werent",
+      "type": "heldout-negative-contraction",
+      "currentCue": "We weren't ready.",
+      "token": "weren't",
+      "surface": "weren't",
+      "offsets": {
+        "start": 3,
+        "end": 10
+      },
+      "expectedLemma": "be",
+      "resolvedPhrase": "weren't",
+      "expectedPos": "verb",
+      "expressionType": "word",
+      "acceptableTranslations": [
+        "no eran",
+        "no estábamos",
+        "no éramos",
+        "no fueron"
+      ],
+      "incompatibleTranslations": [
+        "eran",
+        "éramos",
+        "estábamos"
+      ],
+      "expectedDefinitionConcepts": [
+        "were not"
+      ],
+      "incompatibleDefinitionConcepts": [
+        "should not"
+      ],
+      "expectedCloze": "We <b>weren&#39;t</b> ready."
+    }
+  ]
+}

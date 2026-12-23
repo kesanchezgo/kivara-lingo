@@ -35,9 +35,18 @@ describe('R4A Bloque 4 — contracciones, polaridad y claves semánticas', () =>
     ['should', "shouldn't", 'should', 'should not'],
     ['would', "wouldn't", 'would', 'would not'],
     ['is', "isn't", 'be', 'is not'],
+    ['are', "aren't", 'be', 'are not'],
+    ['was', "wasn't", 'be', 'was not'],
+    ['were', "weren't", 'be', 'were not'],
     ['have', "haven't", 'have', 'have not'],
+    ['has', "hasn't", 'have', 'has not'],
+    ['had', "hadn't", 'have', 'had not'],
     ['must', "mustn't", 'must', 'must not'],
+    ['ought', "oughtn't", 'ought', 'ought not'],
+    ['need', "needn't", 'need', 'need not'],
+    ['might', "mightn't", 'might', 'might not'],
   ];
+  const hasSpanishNegation = (text: string) => /(?:^|\s)(?:no|nunca|jamás|jamas|ni|nada|nadie|ning[uú]n|ninguna|tampoco|sin)(?=\s|$)/i.test(text);
   for (const [pos, neg, root, expansion] of pairs) {
     it(`${pos} / ${neg}: ${neg} conserva polaridad negativa y raíz ${root}`, () => {
       const nt = tok(`I ${neg} go.`, neg);
@@ -51,6 +60,11 @@ describe('R4A Bloque 4 — contracciones, polaridad y claves semánticas', () =>
       expect(entry, `entrada ${neg}`).toBeDefined();
       expect((entry?.translation ?? '').trim()).not.toBe('');
       expect(entry?.translation).not.toBe('—');
+      // R4A.1 G: la traducción publicada conserva la negación en español;
+      // nunca shouldn't → deberá ni mustn't → debe.
+      expect(hasSpanishNegation(entry?.translation ?? ''), `${neg} → ${entry?.translation}`).toBe(true);
+      if (neg === "shouldn't") expect(entry?.translation).not.toMatch(/deber[aá]/i);
+      if (neg === "mustn't") expect(entry?.translation).not.toMatch(/^(?:debe|deben)$/i);
       const pt = tok(`I ${pos} go.`, pos);
       expect(pt.polarity).toBe('affirmative');
       expect([pos, root]).toContain(pt.lookupKey ?? pt.key);
@@ -169,6 +183,34 @@ describe('R4A Bloque 4 — contracciones, polaridad y claves semánticas', () =>
     // Un comparativo real sigue resolviendo si hace falta (faster → fast).
     const fast = tok('This car is faster.', 'faster');
     expect(['faster', 'fast']).toContain(fast.key);
+  });
+});
+
+describe('R4A.1 Bloque G — diccionario curado y contracciones negativas traducidas', () => {
+  it('entradas curadas presentes y con glosa español correcta', () => {
+    const expected: Array<[string, RegExp]> = [
+      ["shouldn't", /no deber/i], ["mustn't", /no debe/i], ["weren't", /no (?:eran|estaban|fueron)/i],
+      ["hasn't", /no (?:ha|tiene)/i], ["hadn't", /no (?:había|habia|tenía|tenia)/i],
+      ["oughtn't", /no deber/i], ["needn't", /no (?:hace falta|necesita)/i], ["mightn't", /no/i],
+      ['dunno', /no sé/i], ['should', /debería/i], ['shall', /deber|vamos/i],
+      ["aren't", /no (?:son|somos|están|estan|estamos)/i], ["wasn't", /no (?:era|estaba|fue)/i],
+      ['carry', /llevar|cargar|transportar/i], ['booked', /reserv/i], ['parked', /aparc|estacion/i],
+      ['left', /izquierd|dej|sali/i], ['present', /presente|regalo/i], ['kind', /tipo|amable/i],
+      ['spring', /primavera|manantial|resorte/i], ['train', /tren|entren/i], ['nail', /uña|clavo/i],
+      ['waved', /salud|agit|onde/i],
+    ];
+    for (const [word, re] of expected) {
+      const entry = lookupDictionary(word);
+      expect(entry, `entrada ${word}`).toBeDefined();
+      expect(entry?.translation ?? '', `${word} → ${entry?.translation}`).toMatch(re);
+      expect(entry?.translation ?? '').not.toBe('—');
+    }
+    // Las traducciones defectuosas concretas no reaparecen.
+    expect(lookupDictionary('should')?.translation).not.toMatch(/^deberá/i);
+    expect(lookupDictionary('shall')?.translation).not.toMatch(/^obligatoria/i);
+    expect(lookupDictionary('carry')?.translation).not.toMatch(/devenga/i);
+    expect(lookupDictionary('arent')?.translation ?? lookupDictionary("aren't")?.translation).not.toBe('no somos');
+    expect(lookupDictionary('wasn')?.translation ?? lookupDictionary("wasn't")?.translation).not.toBe('no fuera');
   });
 });
 

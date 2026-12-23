@@ -15,6 +15,9 @@ const POS_GATE_EXEMPT = new Set([
   'nothing', 'nobody', 'none', 'everyone', 'everybody', 'everything',
   'each', 'every', 'all', 'some', 'any', 'no', 'this', 'that', 'these',
   'those', 'it', 'they', 'them', 'he', 'she', 'we', 'you', 'i',
+  'a', 'an', 'the', 'of', 'to', 'in', 'on', 'at', 'for', 'with', 'from',
+  'by', 'as', 'and', 'or', 'but', 'so', 'if', 'while', 'when', 'where',
+  'which', 'who', 'whom', 'whose', 'why', 'how',
 ]);
 
 /**
@@ -346,7 +349,7 @@ export function sentencePosHint(
   // "She really likes"). A determiner in between starts a noun phrase.
   if (new RegExp(`\\b(?:i|you|we|they|he|she|it)\\s+(?!(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\b)\\w+\\s+(?:${stems})\\b`).test(s)) return 'verb';
   // Transitive frame: token + determiner/possessive + noun ("match your dress").
-  if (new RegExp(`\\b${t}(?:s|es|ed|d)?\\s+(?:a|an|the|my|your|his|her|our|their|this|that|these|those)\\s+\\w+`).test(s)) return 'verb';
+  if (new RegExp(`\\b${t}(?:s|es|ed|d)?\\s+(?:a|an|the|my|your|his|her|our|their|this)\\s+\\w+`).test(s)) return 'verb';
   const determinerBefore = new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+${t}\\b`).test(s);
   // Direction adverb after a motion verb ("turn right at the corner") is not
   // a phrasal verb even though the next word is a preposition.
@@ -402,7 +405,7 @@ export function sentencePosHint(
   // El determinante delante ("the watches in the shop") lo excluye.
   const determinerBeforeNow = new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+${t}\\b`).test(s);
   if (!determinerBeforeNow
-    && new RegExp(`\\b(?:${stems})\\s+(?:a|an|the|every|each|daily|often|always|usually|sometimes|never|hardly|his|her|their|my|your|this|that|these|those|birds?|company|morning|evening|day|home|away)\\b`).test(s)) return 'verb';
+    && new RegExp(`\\b(?:${stems})\\s+(?:a|an|the|every|each|daily|often|always|usually|sometimes|never|hardly|his|her|their|my|your|this|that|these|those|birds?|company|morning|evening|day|home|away|fast|quickly|miles?|kilomet(?:er|re)s?|one|two|three|four|five|six|seven|eight|nine|ten|at)\\b`).test(s)) return 'verb';
   // Noun: determiner/adjective before the token, "of/for/a token",
   // plural agreement.
   if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|last|next|every|some|any|no|pure|rare|public|strong|broad|full|moral|great|little|big|small)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
@@ -417,6 +420,6 @@ export function sentencePosHint(
   // Noun with an adjectival premodifier the base determiner list misses
   // ("high interest", "heavy rain"): a comparative/quality adjective right
   // before the bare token, followed by a preposition or clause end.
-  if (new RegExp(`\\b(?:high|low|great|heavy|deep|strong|weak|hot|cold|good|bad|new|old|free|full|real)\\s+${t}\\b`).test(s)) return 'noun';
+  if (new RegExp(`\\b(?:high|low|great|heavy|deep|strong|weak|hot|cold|good|bad|new|old|free|full|real|broken|expensive|cheap|vintage|luxury|digital|quartz|analog|analogue)\\s+${t}\\b`).test(s)) return 'noun';
   return undefined;
 }
