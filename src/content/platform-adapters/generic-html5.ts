@@ -1,7 +1,7 @@
 import { SubtitleSource, SubtitleCue, CueListener } from './types';
 import { getDomMediaInfo } from './media-info';
 import { createMediaPlaybackController } from './playback';
-import { cuesFromTextTracks } from './tracks';
+import { cuesFromTextTracks, lastStartedCue } from './tracks';
 
 /** Small order-sensitive string hash. Only used to fold the cue text into the
  *  cue identity so a caption that GROWS changes it; not a cryptographic value. */
@@ -73,6 +73,20 @@ export function attachGenericHtml5(video: HTMLVideoElement): SubtitleSource {
         align: rawAlign as SubtitleCue['align'],
       };
       listeners.forEach(l => l([currentActiveCue!]));
+    } else if (video.paused) {
+      // Manual pause / AutoPause past the cue end: retain the last started
+      // cue while the player is paused, matching intercepted/external and the
+      // prototype's plate rule. A real seek/next-cue replaces it naturally.
+      const held = currentActiveCue ?? lastStartedCue(fullTrack(), video.currentTime * 1000);
+      if (held) {
+        const changed = !currentActiveCue || currentActiveCue.id !== held.id
+          || currentActiveCue.text !== held.text;
+        currentActiveCue = held;
+        if (changed) listeners.forEach(l => l([held]));
+        return;
+      }
+      currentActiveCue = null;
+      listeners.forEach(l => l([]));
     } else {
       currentActiveCue = null;
       listeners.forEach(l => l([]));
@@ -111,6 +125,8 @@ export function attachGenericHtml5(video: HTMLVideoElement): SubtitleSource {
     }
   };
   video.textTracks.addEventListener('addtrack', onAddTrack);
+  video.addEventListener('pause', handleCueChange);
+  video.addEventListener('seeked', handleCueChange);
 
   return {
     platform: 'generic',
@@ -157,6 +173,8 @@ export function attachGenericHtml5(video: HTMLVideoElement): SubtitleSource {
       // dropping the addtrack listener stops the previous one from pushing
       // cues into a React tree that no longer exists.
       video.textTracks.removeEventListener('addtrack', onAddTrack);
+      video.removeEventListener('pause', handleCueChange);
+      video.removeEventListener('seeked', handleCueChange);
       if (activeTrack) {
         activeTrack.removeEventListener('cuechange', handleCueChange);
         activeTrack = null;

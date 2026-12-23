@@ -16,6 +16,7 @@ import {
   cuesFromTextTracks,
   findActiveCues,
   findCueByText,
+  lastStartedCue,
   pickBestAltCue,
 } from './tracks';
 import { primarySubtag } from './timed-text';
@@ -104,8 +105,16 @@ export function attachYouTube(): SubtitleSource | null {
     if (!track || track.cues.length === 0) return null;
     // Overlapping cues are combined, exactly like the intercepted adapter: the
     // second line must appear at its own start, not when the first one ends.
-    const active = findActiveCues(track.cues, timeMs);
-    if (active.length === 0) return null;
+    let active = findActiveCues(track.cues, timeMs);
+    if (active.length === 0) {
+      // Paused after the cue end (AutoPause parks a few ms past it, often in
+      // the gap before the next line): keep the line that just started so the
+      // plate does not vanish. While PLAYING the gap still shows nothing.
+      if (!video.paused) return null;
+      const last = lastStartedCue(track.cues, timeMs);
+      if (!last) return null;
+      active = [last];
+    }
     const start = active[0].start;
     const end = active.reduce((max, cue) => Math.max(max, cue.end), active[0].end);
     return cueFromRaw(
@@ -134,7 +143,7 @@ export function attachYouTube(): SubtitleSource | null {
   function pushFromText(text: string) {
     const trimmed = text.trim();
     if (!trimmed) {
-      emitActive(null);
+      if (!video.paused) emitActive(null);
       return;
     }
     const track = sourceTrack();
@@ -291,8 +300,26 @@ export function attachYouTube(): SubtitleSource | null {
     //    timings: the playhead alone answers which line is active. This is
     //    the primary source (and the only one that works when the player
     //    renders `/api/timedtext` without a `<video>.textTracks` entry).
-    const fromBus = busCueAt(video.currentTime * 1000);
+    const timeMs = video.currentTime * 1000;
+    const fromBus = busCueAt(timeMs);
     if (fromBus) {
+      // While paused a lingering DOM caption still identifies the line it
+      // belongs to (the same re-anchor rule used in a playing gap). Without
+      // DOM text the paused fallback above retains the last started cue.
+      if (video.paused) {
+        const domLines = document.querySelectorAll('.caption-visual-line');
+        const domText = domLines.length > 0
+          ? Array.from(domLines).map((el) => (el.textContent || '').trim()).filter(Boolean).join('\n')
+          : Array.from(document.querySelectorAll('.captions-text'))
+            .map((el) => (el.textContent || '').trim()).filter(Boolean).join('\n');
+        if (domText) {
+          const byText = busCueByText(domText);
+          if (byText) {
+            emitActive(byText);
+            return;
+          }
+        }
+      }
       emitActive(fromBus);
       return;
     }
@@ -317,6 +344,8 @@ export function attachYouTube(): SubtitleSource | null {
     // Legacy fallback: older YouTube builds use .captions-text directly
     const segments = document.querySelectorAll('.captions-text');
     if (!segments.length) {
+      // Manual pause after the caption DOM clears: retain the last line.
+      if (video.paused && currentActiveCue) return;
       if (currentActiveCue) emit(null);
       return;
     }

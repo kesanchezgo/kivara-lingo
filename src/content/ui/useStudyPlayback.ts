@@ -149,6 +149,16 @@ export interface StudyPlayback {
   autoPaused: boolean;
   /** The same flag as a ref, for listeners that must not re-subscribe. */
   autoPausedRef: MutableRefObject<boolean>;
+  /**
+   * Snapshot of the exact cue whose end triggered AutoPause/replaySlow.
+   * Published as the single source of truth while the pause is held so the
+   * plate never vanishes or jumps to cue B during the 50 ms adapter race.
+   */
+  heldCue: SubtitleCue | null;
+  /** Exact index of `heldCue` in `cues` (for rail active row/peek/next/prev). */
+  heldCueIndex: number | null;
+  /** Same cue snapshot as a ref, for long-lived listeners. */
+  heldCueRef: MutableRefObject<SubtitleCue | null>;
 }
 
 /**
@@ -177,12 +187,26 @@ export function useStudyPlayback({
   const speed = useChromeLocal(speedStore);
   const [autoPaused, setAutoPaused] = useState(false);
   const autoPausedRef = useRef(false);
+  const [heldCue, setHeldCue] = useState<SubtitleCue | null>(null);
+  const [heldCueIndex, setHeldCueIndex] = useState<number | null>(null);
+  const heldCueRef = useRef<SubtitleCue | null>(null);
+  const heldCueIndexRef = useRef<number | null>(null);
 
   /** Single place that keeps the state and the ref in step. */
   const markAutoPaused = (value: boolean) => {
     autoPausedRef.current = value;
     setAutoPaused(value);
   };
+  const holdCue = useCallback((cue: SubtitleCue | null, index: number | null) => {
+    heldCueRef.current = cue;
+    heldCueIndexRef.current = index;
+    setHeldCue(cue);
+    setHeldCueIndex(index);
+  }, []);
+  const clearHeld = useCallback(() => {
+    if (heldCueRef.current === null && heldCueIndexRef.current === null) return;
+    holdCue(null, null);
+  }, [holdCue]);
 
   // Latest values for the interval, which is created once per controller.
   const cuesRef = useRef(cues);
@@ -233,6 +257,7 @@ export function useStudyPlayback({
    * under the playhead is ALREADY the next one — the end that was crossed
    * belongs to this one. Comparing against the current cue never fires. */
   const activeCueRef = useRef<SubtitleCue | null>(null);
+  const activeIndexRef = useRef<number>(-1);
   const controllerRef = useRef(controller);
   controllerRef.current = controller;
 
@@ -259,6 +284,7 @@ export function useStudyPlayback({
     const index = cueIndexAt(list, timeMs);
     lastTimeRef.current = timeMs;
     activeCueRef.current = index >= 0 ? list[index] : null;
+    activeIndexRef.current = index;
   }, []);
 
   useEffect(() => {
@@ -279,7 +305,9 @@ export function useStudyPlayback({
       // The cue we were in last tick is the one whose end we may have just
       // passed; `cue` may already be the next one (or null in a gap).
       const endedCue = activeCueRef.current;
+      const endedIndex = activeIndexRef.current;
       activeCueRef.current = cue;
+      activeIndexRef.current = index;
       if (suspendedRef.current) {
         slowOnceRef.current = false;
         return;
@@ -320,6 +348,7 @@ export function useStudyPlayback({
         pausedByKivara.current = true;
         controller.pause();
         markAutoPaused(true);
+        holdCue(endedCue, endedIndex >= 0 ? endedIndex : list.indexOf(endedCue));
         return;
       }
       // Multi-line A–B loop: the cue whose end was crossed is the range's
@@ -363,6 +392,7 @@ export function useStudyPlayback({
         pausedByKivara.current = true;
         controller.pause();
         markAutoPaused(true);
+        holdCue(endedCue, endedIndex >= 0 ? endedIndex : list.indexOf(endedCue));
       }
     };
     const handle = window.setInterval(tick, TICK_MS);
@@ -372,7 +402,7 @@ export function useStudyPlayback({
       disposed = true;
       window.clearInterval(handle);
     };
-  }, [controller, pausedByKivara, anchorAt]);
+  }, [controller, pausedByKivara, anchorAt, holdCue]);
 
   /**
    * Seek listeners: a user scrub, the platform's own controls, or anything
@@ -383,14 +413,18 @@ export function useStudyPlayback({
    */
   useEffect(() => {
     if (!video) return;
-    const onSeek = () => anchorAt(video.currentTime * 1000);
+    const onSeek = () => {
+      anchorAt(video.currentTime * 1000);
+      // A manual scrub leaves the held AutoPause cue behind.
+      clearHeld();
+    };
     video.addEventListener('seeking', onSeek);
     video.addEventListener('seeked', onSeek);
     return () => {
       video.removeEventListener('seeking', onSeek);
       video.removeEventListener('seeked', onSeek);
     };
-  }, [video, anchorAt]);
+  }, [video, anchorAt, clearHeld]);
 
   // A platform- or user-initiated play means the auto-pause is over, so the
   // hover-resume watchdog must stop treating the pause as ours.
@@ -399,10 +433,19 @@ export function useStudyPlayback({
     const onPlay = () => {
       autoPausedRef.current = false;
       setAutoPaused(false);
+      clearHeld();
     };
     video.addEventListener('play', onPlay);
     return () => video.removeEventListener('play', onPlay);
-  }, [video]);
+  }, [video, clearHeld]);
+
+  // A new episode/track or a suspension starts with no held phrase.
+  useEffect(() => {
+    clearHeld();
+  }, [cues, video, clearHeld]);
+  useEffect(() => {
+    if (suspended) clearHeld();
+  }, [suspended, clearHeld]);
 
   // Switching the study speed sets the live rate, except during a slow pass.
   useEffect(() => {
@@ -439,6 +482,7 @@ export function useStudyPlayback({
       if (list.length === 0) return;
       const safe = Math.max(0, Math.min(list.length - 1, index));
       const target = list[safe];
+      clearHeld();
       slowOnceRef.current = false;
       applyRateRef.current(speedRef.current);
       // Re-anchor at the DESTINATION before the seek lands: the controller may
@@ -460,12 +504,21 @@ export function useStudyPlayback({
           // is written to the element, so playback just keeps going.
         });
     },
-    [controller, pausedByKivara, anchorAt],
+    [controller, pausedByKivara, anchorAt, clearHeld],
   );
 
-  const prev = useCallback(() => seekCue(getActiveIndex() - 1), [getActiveIndex, seekCue]);
-  const next = useCallback(() => seekCue(getActiveIndex() + 1), [getActiveIndex, seekCue]);
-  const replay = useCallback(() => seekCue(getActiveIndex()), [getActiveIndex, seekCue]);
+  const prev = useCallback(() => {
+    const held = heldCueIndexRef.current;
+    seekCue((held ?? getActiveIndex()) - 1);
+  }, [getActiveIndex, seekCue]);
+  const next = useCallback(() => {
+    const held = heldCueIndexRef.current;
+    seekCue((held ?? getActiveIndex()) + 1);
+  }, [getActiveIndex, seekCue]);
+  const replay = useCallback(() => {
+    const held = heldCueIndexRef.current;
+    seekCue(held ?? getActiveIndex());
+  }, [getActiveIndex, seekCue]);
 
   const replaySlow = useCallback((cueIndex?: number) => {
     if (!controller) return;
@@ -473,18 +526,18 @@ export function useStudyPlayback({
     // MouseEvent must not be read as an index.
     const index = typeof cueIndex === 'number' ? cueIndex : getActiveIndex();
     if (index < 0) return;
-    slowOnceRef.current = true;
-    applyRateRef.current(SLOW_REPLAY_RATE);
     seekCue(index);
-    // seekCue restores the general rate on its own; the slow pass re-applies
-    // its own rate AFTER that promise's synchronous body, so the order holds
-    // on HTML5 and on the Netflix bridge alike.
+    // seekCue restores the general rate (and clears the one-shot flag) in its
+    // synchronous body; arm the slow pass AFTER it so the next crossing ends
+    // paused on THIS cue and then restores the user's normal speed.
+    slowOnceRef.current = true;
     applyRateRef.current(SLOW_REPLAY_RATE);
   }, [controller, getActiveIndex, seekCue]);
 
   const togglePlay = useCallback(() => {
     if (!controller) return;
     if (controller.isPaused()) {
+      clearHeld();
       pausedByKivara.current = false;
       markAutoPaused(false);
       void controller.play().catch(() => {});
@@ -492,7 +545,7 @@ export function useStudyPlayback({
       pausedByKivara.current = false;
       controller.pause();
     }
-  }, [controller, pausedByKivara]);
+  }, [controller, pausedByKivara, clearHeld]);
 
   const pauseForStudy = useCallback(() => {
     if (!controller) return;
@@ -503,17 +556,19 @@ export function useStudyPlayback({
 
   const resume = useCallback(() => {
     if (!controller) return;
+    clearHeld();
     markAutoPaused(false);
     pausedByKivara.current = false;
     void controller.play().catch(() => {});
-  }, [controller, pausedByKivara]);
+  }, [controller, pausedByKivara, clearHeld]);
 
   const resumeIfKivaraPaused = useCallback(() => {
     if (!controller || !pausedByKivara.current) return;
+    clearHeld();
     markAutoPaused(false);
     pausedByKivara.current = false;
     void controller.play().catch(() => {});
-  }, [controller, pausedByKivara]);
+  }, [controller, pausedByKivara, clearHeld]);
 
   const setLoop = useCallback((value: boolean) => loopStore.set(value), []);
   const setSpeed = useCallback((value: number) => {
@@ -551,6 +606,9 @@ export function useStudyPlayback({
     stepSpeed,
     autoPaused,
     autoPausedRef,
+    heldCue,
+    heldCueIndex,
+    heldCueRef,
   };
 }
 

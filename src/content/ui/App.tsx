@@ -629,6 +629,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // pause. We only resume if we ourselves paused — otherwise we'd fight with
   // the platform's own buffer / focus-loss / ad-break pauses.
   const kivaraPausedRef = useRef(false);
+  // Explicit pause ownership: only a pause Kivara requested for 'lookup' may
+  // be undone by the hover-leave handler/watchdog. AutoPause, explain and
+  // manual pauses have their own reasons and are never resumed by hover-out.
+  const pauseOwnerRef = useRef<'none' | 'lookup' | 'auto-cue' | 'explain' | 'manual' | 'capture'>('none');
   // Most-recent hover-change request. Used by the resume watchdog so we don't
   // resume mid-flight if a new hover starts within a couple of ms.
   const hoverRevRef = useRef(0);
@@ -711,6 +715,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     suspended: !enabled || captureView !== null,
     loopRange: studyLoopRange,
   });
+  // Visible scene: while AutoPause/replaySlow holds the line, the exact held
+  // cue wins over whatever the adapter race emits (null/gap/cue B).
+  const displayCue: ActiveCue | null = studyPlayback.heldCue ?? activeCue;
   const railOpen = useChromeLocal(railOpenStore);
   const railView = useChromeLocal(railViewStore);
   // Latest study playback for the long-lived watchdog and key listeners.
@@ -792,6 +799,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   useEffect(() => {
     if (!enabled || !lastCue || !episodeIdentity) return;
     if (harvestDismissedFor === episodeIdentity) return;
+    // Keep the harvest sheet closed while AutoPause still holds the last line;
+    // it opens once the user resumes or leaves that pause.
+    if (studyPlayback.autoPaused) return;
     const endMs = lastCue.end;
     const reached = () => readPlaybackTimeMs() >= endMs;
     if (reached()) {
@@ -804,7 +814,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       setHarvestOpen(true);
     }, 400);
     return () => window.clearInterval(handle);
-  }, [enabled, lastCue, episodeIdentity, harvestDismissedFor]);
+  }, [enabled, lastCue, episodeIdentity, harvestDismissedFor, studyPlayback.autoPaused]);
   const closeHarvest = useCallback(() => {
     setHarvestOpen(false);
     if (episodeIdentity) setHarvestDismissedFor(episodeIdentity);
@@ -835,10 +845,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   }, [setPanelOpen]);
   // Cue under the playhead, for the rail. App re-renders when the adapter
   // publishes a new cue, so this is a cheap read, not a poll.
-  const activeCueIndex = cueIndexAt(
+  const liveActiveCueIndex = cueIndexAt(
     episode.cues,
     adapter?.getCurrentTime?.() ?? (videoElement ? videoElement.currentTime * 1000 : 0),
   );
+  const activeCueIndex = studyPlayback.heldCueIndex ?? liveActiveCueIndex;
 
   // ── The coupled study column (H11/D1, #38) ─────────────────────────────
   // The rail and the docked panel share ONE slot: `computeColumnVisibility`
@@ -1394,6 +1405,33 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   //   - users seeking to a position where the source cue boundary was
   //     missed (the polling rebuilds the alt cue from current time)
   const targetLang = useKivaraStore((s) => s.translate.targetLanguage);
+  // Native second line for the held cue: resolve it against the EXACT held
+  // range, never the live adapter cue B / null that races during AutoPause.
+  const heldForAlt = studyPlayback.heldCue;
+  const displayAltCue: ActiveCue | null = useMemo(() => {
+    if (!heldForAlt) return altCue;
+    const start = heldForAlt.start;
+    const end = heldForAlt.end;
+    if (adapter?.getAltCueAt) {
+      const lookupTime = Math.round((start + end) / 2);
+      const alt = adapter.getAltCueAt(lookupTime, targetLang || 'es', { start, end });
+      return alt
+        ? {
+            id: alt.id,
+            text: alt.text,
+            start: alt.start,
+            end: alt.end,
+            language: alt.language,
+            align: alt.align,
+          }
+        : null;
+    }
+    if (altCue && altCue.start != null && altCue.end != null) {
+      const overlap = Math.min(end, altCue.end) - Math.max(start, altCue.start);
+      return overlap > 0 ? altCue : null;
+    }
+    return null;
+  }, [heldForAlt, altCue, adapter, targetLang]);
   useEffect(() => {
     if (!adapter?.getAltCueAt) {
       setAltCue(null);
@@ -1544,19 +1582,24 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         if (!state.study.pauseOnLookup || state.mode === 'reading') return;
         if (!videoElement.paused) {
           kivaraPausedRef.current = true;
+          pauseOwnerRef.current = 'lookup';
           try {
             videoElement.pause();
             setLookupPaused(true);
           } catch (err) {
             console.warn('[Kivara Lingo] pause() failed', err);
             kivaraPausedRef.current = false;
+            pauseOwnerRef.current = 'none';
             setLookupPaused(false);
           }
         }
         return;
       }
-      // hovered === false → try to resume, but only if WE paused it.
+      // hovered === false → resume ONLY a lookup-owned pause. AutoPause,
+      // explain or manual pauses are never undone by moving the pointer out.
       if (!kivaraPausedRef.current) return;
+      if (studyPlaybackRef.current.autoPausedRef.current) return;
+      if (pauseOwnerRef.current !== 'lookup') return;
       let attempts = 0;
       const tryPlay = () => {
         // Bail if a new hover happened in the meantime — the user is hovering
@@ -1564,6 +1607,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         if (hoverRevRef.current !== rev) return;
         if (!videoElement || videoElement.paused === false) {
           kivaraPausedRef.current = false;
+          pauseOwnerRef.current = 'none';
+          setLookupPaused(false);
           return;
         }
         attempts += 1;
@@ -1573,6 +1618,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         if (typeof p?.then === 'function') {
           p.then(() => {
             kivaraPausedRef.current = false;
+            pauseOwnerRef.current = 'none';
+            setLookupPaused(false);
           }).catch((err) => {
             if (attempts < 3 && hoverRevRef.current === rev) {
               setTimeout(tryPlay, 120);
@@ -1582,10 +1629,14 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 err,
               );
               kivaraPausedRef.current = false;
+              pauseOwnerRef.current = 'none';
+              setLookupPaused(false);
             }
           });
         } else {
           kivaraPausedRef.current = false;
+          pauseOwnerRef.current = 'none';
+          setLookupPaused(false);
         }
       };
       tryPlay();
@@ -1606,6 +1657,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     if (!videoElement) return;
     const onUserPlay = () => {
       kivaraPausedRef.current = false;
+      pauseOwnerRef.current = 'none';
     };
     videoElement.addEventListener('play', onUserPlay);
     return () => {
@@ -1666,6 +1718,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       // An auto-pause at the end of the cue is a study decision, not a stuck
       // hover: the watchdog must not undo it (F6).
       if (studyPlaybackRef.current.autoPausedRef.current) return;
+      // Only the hover-lookup pause belongs to this watchdog.
+      if (pauseOwnerRef.current !== 'lookup') return;
       // A live lookup owns the pause: the pointer resting on ANY Kivara
       // surface (the word, its bridges, the card — all hover zones) or the
       // FOCUS sitting in one of them is not "a stuck pause". The 350 ms tick
@@ -1679,6 +1733,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       if (!videoElement) return;
       if (!videoElement.paused) {
         kivaraPausedRef.current = false;
+        pauseOwnerRef.current = 'none';
+        setLookupPaused(false);
         return;
       }
       // Stuck paused with no hover — resume.
@@ -1689,6 +1745,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         if (hoverRevRef.current !== rev) return;
         if (!videoElement || !videoElement.paused) {
           kivaraPausedRef.current = false;
+          pauseOwnerRef.current = 'none';
+          setLookupPaused(false);
           return;
         }
         attempts += 1;
@@ -1699,6 +1757,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         if (typeof p?.then === 'function') {
           p.then(() => {
             kivaraPausedRef.current = false;
+            pauseOwnerRef.current = 'none';
+            setLookupPaused(false);
           }).catch((err) => {
             if (attempts < 3 && hoverRevRef.current === rev) {
               setTimeout(tryPlay, 120);
@@ -1708,10 +1768,14 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 err,
               );
               kivaraPausedRef.current = false;
+              pauseOwnerRef.current = 'none';
+              setLookupPaused(false);
             }
           });
         } else {
           kivaraPausedRef.current = false;
+          pauseOwnerRef.current = 'none';
+          setLookupPaused(false);
         }
       };
       tryPlay();
@@ -1897,7 +1961,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         const state = useKivaraStore.getState();
         const next = !state.study.autoPauseCue;
         state.setStudy((prev) => ({ ...prev, autoPauseCue: next }));
-        toast.message(next ? t('rail.autoPause') : t('player.loopOff'), { duration: 1100 });
+        toast.message(next ? t('rail.autoPause') : t('rail.autoPauseOff'), { duration: 1100 });
       } else if (normLoop && combo === normLoop) {
         e.preventDefault();
         e.stopPropagation();
@@ -2077,7 +2141,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           // an alias for any external script that may still send it.
           case 'repeat_cue':
           case 'repeat_phrase':
-            if (activeCue?.start != null) seekAndPlay(activeCue.start);
+            if (displayCue?.start != null) seekAndPlay(displayCue.start);
             break;
           case 'recapture_frame':
             doRecaptureFrame();
@@ -2114,7 +2178,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       // should not seek the video either. See the review's #6-2 note on
       // the in-page and switch cases.
       if (!useKivaraStore.getState().enabled) return;
-      if (activeCue?.start != null) seekAndPlay(activeCue.start);
+      if (displayCue?.start != null) seekAndPlay(displayCue.start);
     };
     window.addEventListener('kivara-repeat-cue', onRepeatCueEvent);
     return () => {
@@ -2122,7 +2186,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       window.removeEventListener('kivara-recapture-frame', onRecaptureEvent);
       window.removeEventListener('kivara-repeat-cue', onRepeatCueEvent);
     };
-  }, [activeCue, setPanelOpen, setSubtitlesVisible, videoElement, seekAndPlay]);
+  }, [displayCue, setPanelOpen, setSubtitlesVisible, videoElement, seekAndPlay]);
 
   // Per-CARD recapture: the Recent cards editor dispatches this in-page event
   // (panel and overlay share this context). The frame comes from the live
@@ -2166,7 +2230,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   }, [videoElement]);
 
   const ensureSubtitleAudioReady = useCallback(async (): Promise<SubtitleAudioAnchor> => {
-    if (!videoElement || !activeCue?.end) {
+    if (!videoElement || !displayCue?.end) {
       return captureAnchor(
         videoElement ? videoElement.currentTime * 1000 : adapter?.getCurrentTime?.(),
         videoElement?.paused,
@@ -2175,13 +2239,14 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     }
 
     const currentMs = videoElement.currentTime * 1000;
-    const remainingMs = activeCue.end - currentMs;
+    const remainingMs = displayCue.end - currentMs;
     if (!videoElement.paused || remainingMs <= 120) {
       return captureAnchor(currentMs, videoElement.paused, Date.now());
     }
 
     const originalMs = videoElement.currentTime * 1000;
     const originalKivaraPaused = kivaraPausedRef.current;
+    const originalPauseOwner = pauseOwnerRef.current;
     // The rewind after the audio pass goes through the PlaybackController:
     // on Netflix a `currentTime` write interrupts playback (M7375).
     const restore = async () => {
@@ -2193,7 +2258,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         console.warn('[Kivara Lingo] could not restore video time after audio capture', err);
       }
     };
-    const targetSeconds = activeCue.end / 1000 + 0.25;
+    const targetSeconds = displayCue.end / 1000 + 0.25;
     const timeoutMs = Math.min(Math.max(remainingMs + 750, 1_000), 10_000);
 
     try {
@@ -2210,6 +2275,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       videoElement.pause();
       await restore();
       kivaraPausedRef.current = originalKivaraPaused;
+      pauseOwnerRef.current = originalPauseOwner;
       return captureAnchor(audioAnchor, false, wallClockAtSave);
     } catch (err) {
       try {
@@ -2219,11 +2285,12 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       }
       await restore();
       kivaraPausedRef.current = originalKivaraPaused;
+      pauseOwnerRef.current = originalPauseOwner;
       const reason = err instanceof Error ? err.message : 'no se pudo reproducir temporalmente';
       console.warn('[Kivara Lingo] subtitle audio completion failed; using TTS fallback', reason);
       return captureAnchor(originalMs, true, Date.now());
     }
-  }, [activeCue?.end, adapter, videoElement, episode.controller]);
+  }, [displayCue?.end, adapter, videoElement, episode.controller]);
 
   /**
    * Scene media for "Add this scene": the same frame sampler and the same
@@ -2248,7 +2315,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       try {
         const frame = await captureBestFrame(
           videoElement,
-          { start: activeCue?.start, end: activeCue?.end },
+          { start: displayCue?.start, end: displayCue?.end },
           {
             // Netflix never gets a seek (M7375): sample the current frame.
             seek:
@@ -2281,7 +2348,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         // Live scene: play the line to its end (or record it live) exactly as
         // a save does, then slice the clip the tab-capture buffer now holds.
         const anchor = await ensureSubtitleAudioReady();
-        const startMs = activeCue?.start;
+        const startMs = displayCue?.start;
         const endMs = anchor.videoTimeAtSave;
         if (startMs != null && endMs != null && endMs > startMs) {
           const clip = (await sendMessage(
@@ -2296,7 +2363,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       // Best-effort: the sentence and tags still go through.
     }
     return scene;
-  }, [videoElement, activeCue?.start, activeCue?.end, adapter, episode.controller, ensureSubtitleAudioReady]);
+  }, [videoElement, displayCue?.start, displayCue?.end, adapter, episode.controller, ensureSubtitleAudioReady]);
 
   /**
    * The save shortcut found nothing unambiguous. The prototype's rule: explain
@@ -2410,7 +2477,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           : undefined);
         // P2/P6: ONE decision for the saved scene — its frame wins (no
         // shutter at all), its sentence and cue window win over the live cue.
-        const liveCueFields = buildCueRequestFields(activeCue, episode.cues, { lineIndex: cueLine });
+        const liveCueFields = buildCueRequestFields(displayCue, episode.cues, { lineIndex: cueLine });
         const scene = applySavedScene(effectivePre, {
           sentence: liveCueFields.sentence ?? sentence,
           cueStart: liveCueFields.cueStart,
@@ -2423,7 +2490,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           // is a dud, letting the orchestrator fall back to a web image.
           frameDataUrl = await captureBestFrame(
             videoElement,
-            { start: activeCue?.start, end: activeCue?.end },
+            { start: displayCue?.start, end: displayCue?.end },
             {
               // Netflix never gets a seek (M7375): sample the current frame.
               seek:
@@ -2443,8 +2510,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         // Which audio the save will use, computed from the same condition
         // `ensureSubtitleAudioReady` uses: a paused video short of the cue end
         // replays the line; a playing one records it live.
-        const remainingMs = videoElement && activeCue?.end != null
-          ? activeCue.end - videoElement.currentTime * 1000
+        const remainingMs = videoElement && displayCue?.end != null
+          ? displayCue.end - videoElement.currentTime * 1000
           : 0;
         // A saved scene rides along on the explicit-create re-entry: the
         // frame is the SAVED one and the cue window is the SAVED one — the
@@ -2480,7 +2547,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         // the overlay knows where the word sits, returns THAT line as the
         // phrase with its own bounds. A selection or the whole plate saves the
         // set. Pure helper so the mapping is unit-tested without React.
-        const cueFields = buildCueRequestFields(activeCue, episode.cues, { lineIndex: cueLine });
+        const cueFields = buildCueRequestFields(displayCue, episode.cues, { lineIndex: cueLine });
         // Identity is computed HERE, in the content script: it owns the
         // dictionary, lemmatizer and MWE data. The background only consumes
         // identityKey/surface — one key per lemma across every layer.
@@ -2697,7 +2764,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     // SubtitleOverlay's useMemo also lists handleSaveCard — its identity
     // must change when ankiMapping or cue change, which keeps the overlay
     // consistent when deck/adapter/config change.
-    [enabled, activeCue, videoElement, adapter, ensureSubtitleAudioReady, ankiMapping, episode.controller, episode.cues, handleViewQueue],
+    [enabled, displayCue, videoElement, adapter, ensureSubtitleAudioReady, ankiMapping, episode.controller, episode.cues, handleViewQueue],
   );
 
   /**
@@ -2774,7 +2841,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           // The save already captured THIS scene: its cue fields travel
           // verbatim, so the notice's action never re-derives the line.
           sentence: pre?.sentence
-            ?? buildCueRequestFields(activeCue, episode.cues, { lineIndex: cueLine }).sentence
+            ?? buildCueRequestFields(displayCue, episode.cues, { lineIndex: cueLine }).sentence
             ?? sentence,
           kind,
           deck,
@@ -2796,7 +2863,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       // A queued "create this meaning" click runs when the scene update ends.
       senseGateRef.current.open();
     }
-  }, [enabled, adapter, ankiMapping, captureSceneMedia, activeCue, episode.cues]);
+  }, [enabled, adapter, ankiMapping, captureSceneMedia, displayCue, episode.cues]);
   // Expose the add-context flow to the earlier save handler without a dep cycle.
   addContextRef.current = handleAddContext;
   // Re-enter the save handler with forceNewSense on an explicit user click.
@@ -2823,8 +2890,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             playback={adapter?.playback ?? null}
             languageMismatch={languageMismatch}
             subtitleStyles={subtitleStyles}
-            cue={activeCue}
-            altCue={altCue}
+            cue={displayCue}
+            altCue={displayAltCue}
             mode={mode}
             peek={peekActive}
             saveRequestKey={saveTick}
@@ -2867,8 +2934,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     );
   }, [
     ownedBar,
-    activeCue,
-    altCue,
+    displayCue,
+    displayAltCue,
     // deps kept EXPLICIT and CONTIGUOUS — a fix for the audit's #10:
     // `initialSavedWords`, `ankiMapping`, `handleSaveCard`,
     // `videoElement`, `adapter` and `ensureSubtitleAudioReady` were
@@ -2942,7 +3009,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       if (!useKivaraStore.getState().isPopupMode) setPanelOpen(false);
       railOpenStore.set(true);
     },
-    mockData: buildPreviewData(activeCue?.text),
+    mockData: buildPreviewData(displayCue?.text),
     episodeLang: cueLanguage,
     controlledTab: panelTab,
     onTabChange: setPanelTab,
