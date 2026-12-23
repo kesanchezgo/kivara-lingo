@@ -72,6 +72,9 @@ export function sanitizePackRow(raw: unknown): DictPackRow | null {
     enabled: r.enabled !== false,
     author: text(r.author, 200),
     description: text(r.description, 500),
+    ...(r.packType === 'bilingual' || r.packType === 'monolingual' || r.packType === 'phonetic'
+      ? { packType: r.packType }
+      : {}),
     createdAt,
   };
 }

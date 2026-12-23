@@ -36,6 +36,12 @@ export interface DictPackRow {
   author?: string;
   /** Free-form description from the pack's index.json. */
   description?: string;
+  /**
+   * Explicit semantic kind. Optional for backward compatibility with rows
+   * installed before this field existed; lookup still infers IPA rows from
+   * their empty definitions / `ipa` term tag.
+   */
+  packType?: 'bilingual' | 'monolingual' | 'phonetic';
   createdAt: number;
 }
 

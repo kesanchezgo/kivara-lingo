@@ -145,6 +145,14 @@ export async function resolveLocalEntry(
       if ((!merged.examples || merged.examples.length === 0) && bundleHit.examples) {
         merged.examples = bundleHit.examples;
       }
+      // A phonetic-only Yomitan pack supplies IPA but no meaning: fill the
+      // missing lexical fields from the bundled dictionary instead of
+      // surfacing a placeholder '—' as the primary translation.
+      if ((!merged.translation || merged.translation === '—') && bundleHit.translation) {
+        merged.translation = bundleHit.translation;
+      }
+      if (!merged.bilingual && bundleHit.bilingual) merged.bilingual = bundleHit.bilingual;
+      if (!merged.monolingual && bundleHit.monolingual) merged.monolingual = bundleHit.monolingual;
       local = merged;
     }
   }

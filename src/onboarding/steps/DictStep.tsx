@@ -7,7 +7,7 @@
  * prototype. Nothing here blocks the wizard: the step is recommended, not
  * required.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, CheckCircle2, AlertTriangle, Loader2, ShieldCheck, BookText, Sparkles, Brain, Download } from '../../ui/icons';
 import { t, fmtNumber } from '../../shared/i18n';
 import { richText } from '../../shared/i18n/rich';
@@ -19,8 +19,17 @@ import {
 } from '../dict-onboarding';
 import { Badge, Button, surface } from '../../ui/primitives/settings-primitives';
 import { StepSection } from './StepSection';
+import { permissionsApiAvailable, requestHosts } from '../../shared/host-permissions';
+import { providerHosts } from '../../shared/provider-hosts';
+import { isRecommendedPackInstalled } from '../../shared/dict-pack-installed';
+import type { DictPackRow } from '../../shared/dict-types';
+import {
+  dictProgressText,
+  subscribeDictPackProgress,
+  type DictPackProgressEvent,
+} from '../../shared/dict-progress';
 
-type InstallStatus = 'idle' | 'queued' | 'downloading' | 'installed' | 'error';
+type InstallStatus = 'idle' | 'queued' | 'downloading' | 'unzipping' | 'parsing' | 'writing' | 'installed' | 'error';
 
 export interface InstallState {
   status: InstallStatus;
@@ -28,25 +37,37 @@ export interface InstallState {
   error?: string;
   /** Populated on `installed` so we can surface the term count next to the title. */
   termsImported?: number;
+  /** Last real stage/progress event for this pack. */
+  progress?: DictPackProgressEvent;
 }
 
 export function DictStep() {
+  const [installedPacks, setInstalledPacks] = useState<DictPackRow[]>([]);
   const [installedTitles, setInstalledTitles] = useState<Set<string>>(new Set());
   const [installedTermCounts, setInstalledTermCounts] = useState<Record<string, number>>({});
   const [selection, setSelection] = useState<Set<string>>(new Set());
   const [statuses, setStatuses] = useState<Record<string, InstallState>>({});
   const [running, setRunning] = useState(false);
   const [topError, setTopError] = useState<string | null>(null);
+  const activeUrlRef = useRef<string | null>(null);
 
   // Hydrate the "already installed" set on mount so re-runs of the wizard
-  // don't re-download packs the user already has.
+  // don't re-download packs the user already has. Match by title OR ZIP
+  // basename through the shared helper (same rule as Settings).
   useEffect(() => {
     void (async () => {
       try {
         const rows = await listYomitanPacks();
-        const titles = new Set(rows.map((r) => r.title));
+        setInstalledPacks(rows);
+        const titles = new Set<string>();
         const counts: Record<string, number> = {};
-        for (const r of rows) counts[r.title] = r.termCount;
+        for (const pack of CURATED_DICT_PACKS) {
+          const match = rows.find((row) => isRecommendedPackInstalled(pack, [row]));
+          if (match) {
+            titles.add(pack.title);
+            counts[pack.title] = match.termCount;
+          }
+        }
         setInstalledTitles(titles);
         setInstalledTermCounts(counts);
         setSelection(defaultSelection(CURATED_DICT_PACKS, titles));
@@ -57,6 +78,32 @@ export function DictStep() {
       }
     })();
   }, []);
+
+  // Real stage progress from the service worker (downloading %, unzipping,
+  // parsing, writing). Only the pack currently being installed is updated.
+  useEffect(() => subscribeDictPackProgress((event) => {
+    const active = activeUrlRef.current;
+    if (active && event.url !== active) return;
+    setStatuses((prev) => {
+      const current = prev[event.url];
+      if (!current || current.status === 'installed') return prev;
+      if (event.stage === 'error') {
+        return {
+          ...prev,
+          [event.url]: {
+            status: 'error',
+            error: event.error || t('common.unexpectedError'),
+            progress: event,
+          },
+        };
+      }
+      if (event.stage === 'done') return prev;
+      const status: InstallStatus = ['downloading', 'unzipping', 'parsing', 'writing'].includes(event.stage)
+        ? event.stage as InstallStatus
+        : 'downloading';
+      return { ...prev, [event.url]: { status, progress: event } };
+    });
+  }), []);
 
   const toggle = useCallback((url: string) => {
     setSelection((prev) => {
@@ -74,34 +121,51 @@ export function DictStep() {
 
   const installAll = useCallback(async () => {
     if (toInstall.length === 0) return;
+    // Permission request MUST start synchronously inside the click gesture;
+    // calling requestHosts before any await keeps Chrome's user-activation.
+    let permissionPromise: Promise<string[]> | null = null;
+    if (permissionsApiAvailable()) {
+      permissionPromise = requestHosts(providerHosts('packs:cdn'));
+    }
     setRunning(true);
     setTopError(null);
+    if (permissionPromise) {
+      const missing = await permissionPromise;
+      if (missing.length > 0) {
+        setRunning(false);
+        setTopError(t('dict.downloadPermissionDenied'));
+        return;
+      }
+    }
     setStatuses((prev) => {
       const next = { ...prev };
       for (const p of toInstall) next[p.url] = { status: 'queued' };
       return next;
     });
     for (const pack of toInstall) {
+      activeUrlRef.current = pack.url;
       setStatuses((prev) => ({ ...prev, [pack.url]: { status: 'downloading' } }));
       try {
-        // Run download + unzip + DB insert in the service worker so a
-        // multi-hundred-MB decompressed payload can't OOM-kill the
-        // onboarding page. The SW uses fflate's streaming `Unzip`, so
-        // peak memory is bounded by the largest single term_bank file.
+        // Run download + streaming unzip + DB insert in the service worker so
+        // a multi-GB decompressed payload can't OOM-kill the onboarding page.
         const result = await new Promise<
-          | { ok: true; pack: { title: string; termCount: number }; termsImported: number }
+          | { ok: true; pack: DictPackRow; termsImported: number }
           | { ok: false; error: string }
         >((resolve) => {
           try {
             chrome.runtime.sendMessage(
               { type: 'INSTALL_DICT_PACK_FROM_URL', url: pack.url },
-              (response) => {
+              (response: unknown) => {
                 const err = chrome.runtime.lastError;
                 if (err) {
                   resolve({ ok: false, error: err.message ?? t('dict.swNoResponse') });
                   return;
                 }
-                resolve(response);
+                if (!response || typeof response !== 'object') {
+                  resolve({ ok: false, error: t('dict.swNoResponse') });
+                  return;
+                }
+                resolve(response as { ok: true; pack: DictPackRow; termsImported: number } | { ok: false; error: string });
               },
             );
           } catch (err) {
@@ -113,8 +177,12 @@ export function DictStep() {
             ...prev,
             [pack.url]: { status: 'installed', termsImported: result.termsImported },
           }));
-          setInstalledTitles((prev) => new Set(prev).add(result.pack.title));
-          setInstalledTermCounts((prev) => ({ ...prev, [result.pack.title]: result.pack.termCount }));
+          setInstalledPacks((prev) => [...prev.filter((r) => r.id !== result.pack.id), result.pack]);
+          const curatedTitle = isRecommendedPackInstalled(pack, [result.pack])
+            ? pack.title
+            : result.pack.title;
+          setInstalledTitles((prev) => new Set(prev).add(curatedTitle));
+          setInstalledTermCounts((prev) => ({ ...prev, [curatedTitle]: result.pack.termCount }));
         } else {
           setStatuses((prev) => ({
             ...prev,
@@ -131,6 +199,7 @@ export function DictStep() {
         }));
       }
     }
+    activeUrlRef.current = null;
     setRunning(false);
   }, [toInstall]);
 
@@ -139,9 +208,9 @@ export function DictStep() {
       toInstall.length === 0 &&
       Array.from(selection).every((url) => {
         const pack = CURATED_DICT_PACKS.find((p) => p.url === url);
-        return pack ? installedTitles.has(pack.title) : true;
+        return pack ? isRecommendedPackInstalled(pack, installedPacks) : true;
       }),
-    [toInstall.length, selection, installedTitles],
+    [toInstall.length, selection, installedPacks],
   );
 
   return (
@@ -165,12 +234,15 @@ export function DictStep() {
       <div className={`${surface.group} overflow-hidden`}>
         <ul className="divide-y divide-black/[0.06] dark:divide-white/[0.065]">
           {CURATED_DICT_PACKS.map((pack) => {
-            const isInstalled = installedTitles.has(pack.title);
+            const isInstalled = installedTitles.has(pack.title)
+              || isRecommendedPackInstalled(pack, installedPacks);
             const status = statuses[pack.url];
             const hasFailed = status?.status === 'error';
             const isDisabled = pack.disabledInOnboarding;
-            const checked = !isDisabled && !hasFailed && (selection.has(pack.url) || isInstalled);
-            const checkboxDisabled = isInstalled || running || isDisabled || hasFailed;
+            // A failed pack stays selectable/checkable so it can be retried
+            // individually without reinstalling the ones that succeeded.
+            const checked = !isDisabled && (selection.has(pack.url) || isInstalled);
+            const checkboxDisabled = isInstalled || running || isDisabled;
 
             const tier = pack.tier;
             const tierMeta = tier === 'core'
@@ -307,11 +379,20 @@ function DictStepRowStatus({ isInstalled, installedTermCount, status }: DictStep
       </p>
     );
   }
-  if (status?.status === 'downloading') {
+  if (status && (
+    status.progress
+    || status.status === 'downloading'
+    || status.status === 'unzipping'
+    || status.status === 'parsing'
+    || status.status === 'writing'
+  )) {
+    const label = status.progress
+      ? dictProgressText(status.progress, t)
+      : t('onb.downloadingInstalling');
     return (
-      <p className="text-[12px] text-indigo-600 dark:text-indigo-400 mt-1 inline-flex items-center gap-1">
+      <p className="text-[12px] text-indigo-600 dark:text-indigo-400 mt-1 inline-flex items-center gap-1" role="status">
         <Loader2 size={12} className="animate-spin" />
-        {t('onb.downloadingInstalling')}
+        {label}
       </p>
     );
   }

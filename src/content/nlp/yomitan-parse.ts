@@ -52,6 +52,25 @@ export type YomitanParseResult =
   | { ok: true; parsed: ParsedDictPack }
   | { ok: false; error: string };
 
+/** True for a pronunciation-only row (IPA meta bank or reading without definitions). */
+export function isPhoneticTermRow(row: Pick<DictTermRow, 'definitions' | 'termTags' | 'reading'>): boolean {
+  return row.termTags === 'ipa' || (row.definitions.length === 0 && Boolean(row.reading));
+}
+
+/** Derive the semantic kind from the actual rows (retro-compatible for old packs). */
+export function inferPackType(
+  sourceLang: string,
+  targetLang: string,
+  terms: ReadonlyArray<Pick<DictTermRow, 'definitions' | 'termTags' | 'reading'>>,
+): 'bilingual' | 'monolingual' | 'phonetic' {
+  const hasDefinitions = terms.some((t) => !isPhoneticTermRow(t) && t.definitions.length > 0);
+  const hasPhonetic = terms.some((t) => isPhoneticTermRow(t));
+  if (!hasDefinitions && hasPhonetic) return 'phonetic';
+  const src = (sourceLang || '').slice(0, 2).toLowerCase();
+  const tgt = (targetLang || '').slice(0, 2).toLowerCase();
+  return src === tgt ? 'monolingual' : 'bilingual';
+}
+
 /** Cheap deterministic id derived from title + revision. */
 export function packIdFor(title: string, revision: string): string {
   const input = `${title}|${revision}`;
@@ -99,7 +118,7 @@ export function parseYomitanPack(zipBytes: ArrayBuffer | Uint8Array): YomitanPar
   if (!revision) return { ok: false, error: 'index.json missing "revision"' };
   const format = Number(index.format ?? index.version ?? 1);
   const sourceLang = index.sourceLanguage || 'en';
-  const targetLang = index.targetLanguage || 'es';
+  const targetLang = index.targetLanguage || sourceLang;
   const id = packIdFor(title, revision);
 
   // Parse every term_bank_*.json file under the same prefix.
@@ -192,6 +211,7 @@ export function parseYomitanPack(zipBytes: ArrayBuffer | Uint8Array): YomitanPar
     enabled: true,
     author: index.author,
     description: index.description,
+    packType: inferPackType(sourceLang, targetLang, termRows),
     createdAt: Date.now(),
   };
 

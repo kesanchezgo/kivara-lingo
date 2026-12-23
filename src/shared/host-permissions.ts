@@ -177,6 +177,20 @@ export async function revokeHosts(origins: string[]): Promise<string[]> {
  * the caller's gesture. Returns null when access is granted, or the missing
  * list when the user declined (callers then show the "needs access" hint).
  */
+/** Match-pattern origins needed to download a pack URL. R2 packs use the
+ * shared `packs:cdn` wildcard; manual URLs request only their own HTTPS origin. */
+export function originsForPackUrl(url: string): string[] {
+  const cdn = providerHosts('packs:cdn');
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'https:') return cdn;
+    if (parsed.hostname === 'r2.dev' || parsed.hostname.endsWith('.r2.dev')) return cdn;
+    return [`https://${parsed.host}/*`];
+  } catch {
+    return cdn;
+  }
+}
+
 export async function ensureProviderHosts(providerId: string): Promise<string[] | null> {
   const missing = await requestHosts(providerHosts(providerId));
   return missing.length === 0 ? null : missing;

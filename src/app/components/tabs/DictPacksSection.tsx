@@ -45,8 +45,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Trash2, Upload, Power, PowerOff, Loader2,
   Download, FileText, Library, ChevronDown, CheckCircle2, BarChart3, Sparkles,
-  Package, Cloud, Ban, RotateCcw,
+  Package, Cloud, Ban, RotateCcw, AlertTriangle,
 } from '../../../ui/icons';
+import { sendMessage } from 'webext-bridge/content-script';
 import { t, fmtNumber } from '../../../shared/i18n';
 import { InfoHint } from '../InfoHint';
 import { Button, Callout, Toggle, Badge, ListGroup, QuickRow, surface } from '../../../ui/primitives/settings-primitives';
@@ -74,6 +75,15 @@ import {
   GROUP_LABELS,
   type RecommendedPack,
 } from '../../../shared/dict-pack-catalog';
+import { useGrantedOrigins } from '../HostPermissionsRow';
+import { originsForPackUrl, permissionsApiAvailable, requestHosts } from '../../../shared/host-permissions';
+import { isRecommendedPackInstalled } from '../../../shared/dict-pack-installed';
+import {
+  dictProgressText,
+  isPacksCdnGranted,
+  subscribeDictPackProgress,
+  type DictPackProgressEvent,
+} from '../../../shared/dict-progress';
 
 /** Tabular count/meta line. */
 const ROW_META = 'text-[12px] tabular-nums text-zinc-400 dark:text-zinc-500';
@@ -110,6 +120,7 @@ export function DictPacksSection({
   const [importing, setImporting] = useState(false);
   const [importingUrl, setImportingUrl] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<ImportFeedback | null>(null);
+  const [progress, setProgress] = useState<DictPackProgressEvent | null>(null);
   const [urlInput, setUrlInput] = useState('');
   const [csvOpen, setCsvOpen] = useState(false);
   // Empty = default name (applied at import): a translated initial value froze
@@ -128,6 +139,23 @@ export function DictPacksSection({
 
   const telemetry = useKivaraStore((s) => s.telemetry);
   const setTelemetry = useKivaraStore((s) => s.setTelemetry);
+  const grantedOrigins = useGrantedOrigins();
+  const canPrompt = permissionsApiAvailable();
+  // Inside the in-page content panel chrome.permissions does not exist: if
+  // the R2 CDN origin is not granted, show an actionable settings callout
+  // instead of firing a fetch that is guaranteed to fail CORS.
+  const needsPackPermission = !canPrompt && !isPacksCdnGranted(grantedOrigins);
+  const openPermissionSettings = useCallback(() => {
+    void sendMessage('OPEN_SETTINGS' as const, { section: 'perm' }, 'background').catch(() => {
+      // No worker/context available — nothing else to do here.
+    });
+  }, []);
+  useEffect(() => subscribeDictPackProgress((event) => {
+    setProgress(event);
+    if (event.stage === 'error' && event.error) {
+      setFeedback({ kind: 'err', message: event.error });
+    }
+  }), []);
 
   const idlePackIds = useMemo(
     () => new Set(idlePacks(stats).map((r) => r.packId)),
@@ -140,24 +168,11 @@ export function DictPacksSection({
   useEffect(() => {
     onEnabledCountChange?.(packs.filter((p) => p.enabled).length);
   }, [packs, onEnabledCountChange]);
-  const installedPackTitles = useMemo(
-    () => new Set(packs.map((p) => p.title)),
-    [packs],
-  );
-
   const isPackInstalled = useCallback(
-    (recommendedTitle: string, recommendedUrl: string): boolean => {
-      // Normalized EXACT matches only. The old `.includes(...)` pair marked the
-      // whole catalogue as installed as soon as the user imported a CSV whose
-      // title happened to be a substring of a recommended one — "EN", "ES",
-      // "IPA", even "a" hit most rows.
-      const norm = (s: string) => s.trim().toLowerCase();
-      const installed = new Set([...installedPackTitles].map(norm));
-      if (installed.has(norm(recommendedTitle))) return true;
-      const basename = norm(recommendedUrl.split('/').pop()?.replace(/\.zip$/i, '') ?? '');
-      return basename !== '' && installed.has(basename);
-    },
-    [installedPackTitles],
+    (recommendedTitle: string, recommendedUrl: string): boolean => (
+      isRecommendedPackInstalled({ title: recommendedTitle, url: recommendedUrl }, packs)
+    ),
+    [packs],
   );
 
   const refresh = useCallback(async () => {
@@ -315,15 +330,31 @@ export function DictPacksSection({
     async (url: string) => {
       const trimmed = url.trim();
       if (!trimmed) return;
+      // Content panel without host permission: go straight to the
+      // actionable settings callout; never fire a doomed fetch.
+      if (needsPackPermission) {
+        openPermissionSettings();
+        return;
+      }
+      // Start the permission request SYNCHRONOUSLY in the click gesture,
+      // before any await, so Chrome keeps the user activation.
+      let permissionPromise: Promise<string[]> | null = null;
+      if (canPrompt) permissionPromise = requestHosts(originsForPackUrl(trimmed));
       setFeedback(null);
+      if (permissionPromise) {
+        const missing = await permissionPromise;
+        if (missing.length > 0) {
+          setFeedback({ kind: 'err', message: t('dict.downloadPermissionDenied') });
+          return;
+        }
+      }
       setImportingUrl(trimmed);
+      setProgress(null);
 
       try {
-        // Run the entire download + unzip + insert in the service worker
-        // so a 700+ MB decompressed payload (Wiktionary EN→EN) doesn't
-        // blow up the renderer process. The SW streams the ZIP through
-        // fflate's `Unzip`, parses each `term_bank_*.json` one at a time,
-        // and inserts into IndexedDB before freeing the buffer.
+        // Run the entire download + streaming unzip + atomic insert in the
+        // service worker so multi-GB decompressed payloads never reach the
+        // renderer/SW heap as a whole.
         const result = await new Promise<
           { ok: true; pack: { title: string }; termsImported: number } |
           { ok: false; error: string }
@@ -331,7 +362,7 @@ export function DictPacksSection({
           try {
             chrome.runtime.sendMessage(
               { type: 'INSTALL_DICT_PACK_FROM_URL', url: trimmed },
-              (response) => {
+              (response: unknown) => {
                 // Drain runtime.lastError so it doesn't surface as an
                 // unchecked warning when the SW restarts mid-install.
                 const err = chrome.runtime.lastError;
@@ -339,7 +370,11 @@ export function DictPacksSection({
                   resolve({ ok: false, error: err.message ?? t('dict.swNoResponse') });
                   return;
                 }
-                resolve(response);
+                if (!response || typeof response !== 'object') {
+                  resolve({ ok: false, error: t('dict.swNoResponse') });
+                  return;
+                }
+                resolve(response as { ok: true; pack: { title: string }; termsImported: number } | { ok: false; error: string });
               },
             );
           } catch (err) {
@@ -365,9 +400,10 @@ export function DictPacksSection({
         setFeedback({ kind: 'err', message: t('dict.unexpectedError', { msg: (err as Error).message }) });
       } finally {
         setImportingUrl(null);
+        setProgress(null);
       }
     },
-    [refresh],
+    [canPrompt, needsPackPermission, openPermissionSettings, refresh],
   );
 
   const onImportCsv = useCallback(async () => {
@@ -473,6 +509,25 @@ export function DictPacksSection({
       {/* ── Catálogo recomendado ─────────────────────────────────────────── */}
       <SubSection icon={<Library size={14} />} title={t('dict.recommendedCatalog')}>
         <div className="space-y-3">
+          {needsPackPermission && (
+            <Callout
+              tone="warning"
+              role="status"
+              icon={<AlertTriangle size={14} />}
+              action={(
+                <Button size="sm" variant="secondary" onClick={openPermissionSettings}>
+                  {t('dict.openPermissions')}
+                </Button>
+              )}
+            >
+              {t('dict.packsPermissionRequired')}
+            </Callout>
+          )}
+          {importingUrl && progress && (
+            <Callout tone="info" role="status">
+              {dictProgressText(progress, t)}
+            </Callout>
+          )}
           {groups.map((group) => {
             const cards = RECOMMENDED_PACKS.filter((p) => p.group === group);
             if (cards.length === 0) return null;
@@ -506,11 +561,19 @@ export function DictPacksSection({
                           <Button
                             size="sm"
                             variant="soft"
-                            onClick={() => void onImportUrl(p.url)}
-                            disabled={!!importingUrl || importing}
+                            onClick={() => {
+                              if (needsPackPermission) openPermissionSettings();
+                              else void onImportUrl(p.url);
+                            }}
+                            disabled={!needsPackPermission && (!!importingUrl || importing)}
                             icon={busy ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+                            title={needsPackPermission ? t('dict.openPermissions') : undefined}
                           >
-                            {busy ? t('dict.downloading') : t('dict.install')}
+                            {needsPackPermission
+                              ? t('dict.openPermissions')
+                              : busy && progress
+                                ? dictProgressText(progress, t)
+                                : busy ? t('dict.downloading') : t('dict.install')}
                           </Button>
                         )}
                       </div>
@@ -631,11 +694,16 @@ export function DictPacksSection({
               />
               <Button
                 variant="primary"
-                onClick={() => void onImportUrl(urlInput)}
-                disabled={!urlInput.trim() || !!importingUrl}
+                onClick={() => {
+                  if (needsPackPermission) openPermissionSettings();
+                  else void onImportUrl(urlInput);
+                }}
+                disabled={!urlInput.trim() || (!needsPackPermission && !!importingUrl)}
                 icon={importingUrl && importingUrl === urlInput.trim() ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
               >
-                {t('dict.download')}
+                {importingUrl && importingUrl === urlInput.trim() && progress
+                  ? dictProgressText(progress, t)
+                  : t('dict.download')}
               </Button>
             </div>
           </div>
@@ -724,6 +792,11 @@ export function DictPacksSection({
             </div>
           )}
 
+          {importingUrl && progress && (
+            <Callout tone="info" role="status">
+              {dictProgressText(progress, t)}
+            </Callout>
+          )}
           {feedback && (
             <Callout tone={feedback.kind === 'ok' ? 'success' : 'danger'} role={feedback.kind === 'ok' ? 'status' : 'alert'} className="kvl-toolbar-swap">
               {feedback.message}

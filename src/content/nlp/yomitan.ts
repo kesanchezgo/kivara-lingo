@@ -25,17 +25,17 @@
  *
  * Reference: https://github.com/yomidevs/yomitan/blob/master/docs/dictionaries.md
  */
-import { strFromU8, Unzip, UnzipInflate } from 'fflate';
-import { getDB, TEMP_DICT_PACK_PREFIX } from '../../shared/db';
+import { getDB, TEMP_DICT_PACK_PREFIX, tempDictPackId } from '../../shared/db';
+import { readZipDirectory, readZipEntryBytes, streamZipEntryBytes, type ZipDirectoryEntry } from './yomitan-zip';
 import type { DictPackRow, DictTermRow } from '../../shared/dict-types';
 import type { DictionaryEntry } from '../../shared/types';
 import { lemmaCandidates } from './lemma';
 import {
   cleanIpa,
   extractFirstIpa,
+  isPhoneticTermRow,
   packIdFor as packId,
   type YomitanIndex,
-  type YomitanTermTuple,
 } from './yomitan-parse';
 import { deletePackStats, recordPackInstall } from '../../shared/telemetry';
 // Worker-subset dictionary: the UI barrel would drag the full 1308-key dict
@@ -54,24 +54,151 @@ export interface ImportError {
 }
 
 /**
- * Streaming importer for very large archives (the
- * EN→EN Wiktionary pack decompresses to ~700 MB of JSON; loading the whole
- * thing in memory crashes the renderer / occasionally the SW too).
+ * Incremental JSON-array parser for huge term banks.
  *
- * Uses fflate's `Unzip` + `UnzipInflate` API to walk the ZIP one file at a
- * time. We collect each file's raw bytes, parse + insert it, and drop the
- * buffer before moving on, so peak memory stays bounded by the largest
- * single `term_bank_*.json` (typically 5–15 MB) instead of the whole
- * uncompressed archive.
+ * A 183 MB `term_bank_1.json` cannot be held simultaneously as bytes, full
+ * string, parsed array and row objects. This scanner accepts decoded text
+ * chunks, extracts one top-level array element at a time and lets the caller
+ * JSON.parse + insert + release it before the next element.
+ */
+class IncrementalJsonArrayParser {
+  private state: 'start' | 'array' | 'item' | 'done' = 'start';
+  private inString = false;
+  private escaped = false;
+  private depth = 0;
+  private current = '';
+
+  push(text: string): string[] {
+    const out: string[] = [];
+    for (let i = 0; i < text.length; i += 1) {
+      const ch = text[i]!;
+      if (this.state === 'done') {
+        if (!/\s/.test(ch)) throw new Error('Unexpected trailing data after JSON array');
+        continue;
+      }
+      if (this.state === 'start') {
+        if (/\s/.test(ch)) continue;
+        if (ch === '[') {
+          this.state = 'array';
+          continue;
+        }
+        throw new Error('Expected a JSON array');
+      }
+      if (this.state === 'array') {
+        if (/\s/.test(ch) || ch === ',') continue;
+        if (ch === ']') {
+          this.state = 'done';
+          continue;
+        }
+        if (ch !== '[' && ch !== '{') throw new Error('Expected a JSON array element');
+        this.current = ch;
+        this.depth = 1;
+        this.inString = false;
+        this.escaped = false;
+        this.state = 'item';
+        continue;
+      }
+      // state === 'item'
+      this.current += ch;
+      if (this.inString) {
+        if (this.escaped) this.escaped = false;
+        else if (ch === '\\') this.escaped = true;
+        else if (ch === '"') this.inString = false;
+        continue;
+      }
+      if (ch === '"') {
+        this.inString = true;
+      } else if (ch === '[' || ch === '{') {
+        this.depth += 1;
+      } else if (ch === ']' || ch === '}') {
+        this.depth -= 1;
+        if (this.depth === 0) {
+          out.push(this.current);
+          this.current = '';
+          this.state = 'array';
+        }
+      }
+    }
+    return out;
+  }
+
+  finish(): void {
+    if (this.state !== 'done') throw new Error('Incomplete JSON array');
+  }
+}
+
+function naturalBankOrder(a: ZipDirectoryEntry, b: ZipDirectoryEntry): number {
+  const na = Number(a.name.match(/_(\d+)\.json$/)?.[1] ?? 0);
+  const nb = Number(b.name.match(/_(\d+)\.json$/)?.[1] ?? 0);
+  return na - nb || a.name.localeCompare(b.name);
+}
+
+function termTupleToRow(t: unknown, packId: string): { row: DictTermRow; hasDefinitions: boolean } | null {
+  if (!Array.isArray(t) || t.length < 6) return null;
+  const expression = String(t[0] ?? '').trim().toLowerCase();
+  if (!expression) return null;
+  const reading = String(t[1] ?? '').trim();
+  const definitionTags = (t[2] as string | null) ?? undefined;
+  const popularity = Number(t[4] ?? 0) || 0;
+  const definitions = Array.isArray(t[5]) ? t[5] : [];
+  const termTags = (t[7] as string | null) ?? undefined;
+  const row: DictTermRow = {
+    packId,
+    expression,
+    reading: reading || undefined,
+    definitions,
+    popularity,
+    definitionTags: definitionTags || undefined,
+    termTags: termTags || undefined,
+  };
+  return { row, hasDefinitions: definitions.length > 0 && !isPhoneticTermRow(row) };
+}
+
+function metaEntryToRow(entry: unknown, packId: string): DictTermRow | null {
+  if (!Array.isArray(entry) || entry.length < 3) return null;
+  const expression = String(entry[0] ?? '').trim().toLowerCase();
+  const mode = String(entry[1] ?? '');
+  if (!expression || mode !== 'ipa') return null;
+  const ipa = extractFirstIpa(entry[2]);
+  if (!ipa) return null;
+  return {
+    packId,
+    expression,
+    reading: ipa,
+    definitions: [],
+    popularity: 0,
+    termTags: 'ipa',
+  };
+}
+
+async function storageQuotaError(requiredBytes: number): Promise<string | null> {
+  const storage = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  if (!storage || typeof storage.estimate !== 'function' || requiredBytes <= 0) return null;
+  try {
+    const { quota, usage } = await storage.estimate();
+    if (typeof quota !== 'number' || quota <= 0) return null;
+    const free = Math.max(0, quota - (typeof usage === 'number' ? usage : 0));
+    if (free < requiredBytes) {
+      return t('dictpack.insufficientStorage', { needed: requiredBytes, free });
+    }
+  } catch {
+    // The estimate API is advisory; an unavailable estimate must not block.
+  }
+  return null;
+}
+
+/**
+ * Streaming importer for very large archives.
  *
- * The caller passes the compressed ZIP as a `Uint8Array` and we feed it
- * to the streaming decoder in 4 MB chunks. This is the only way to import
- * the bigger Wiktionary packs without OOM-killing the host process.
+ * Reads ONLY the ZIP Central Directory from `zipBytes`, validates index.json
+ * first, then processes one `term_bank_*` / `term_meta_bank_*` member at a
+ * time: its compressed slice is inflated in chunks, parsed element-by-element
+ * and written in batches under a `tmp-<id>` staging pack. Peak memory is
+ * bounded by one chunk + one JSON tuple, not by an entire 183 MB bank or the
+ * whole 3 GB decompressed archive.
  *
- * @param zipBytes  Compressed ZIP bytes (as fetched from the CDN).
- * @param onProgress Optional callback with stage info — useful so the UI
- *                   can render "Descomprimiendo · 12 de 64 archivos" while
- *                   we churn through the term banks.
+ * The previous install is replaced atomically only after every bank succeeds
+ * and `termsParsed > 0`; a failure or cancellation cleans ONLY the staging id.
  */
 export async function importYomitanPackStreaming(
   zipBytes: Uint8Array,
@@ -79,292 +206,214 @@ export async function importYomitanPackStreaming(
     stage: 'unzipping' | 'parsing' | 'writing' | 'done';
     fileName?: string;
     filesDone: number;
-    /** Total file count is unknown until index.json is found. */
     filesTotal?: number;
     termsParsed: number;
   }) => void,
 ): Promise<ImportResult | ImportError> {
-  // Phase 1: walk the central directory by streaming the bytes through
-  // `Unzip`. fflate emits one `UnzipFile` per archive entry; we collect
-  // file metadata first, then pull each file's bytes via `start()`.
-  interface PendingFile {
-    name: string;
-    bytes: Uint8Array | null;
-    /** Resolved when ondata signals `final = true`. */
-    done: Promise<void>;
-    resolve: () => void;
-    reject: (err: Error) => void;
-  }
-  const pending: PendingFile[] = [];
-
-  const unzipper = new Unzip((file) => {
-    // Resolve the buffer for this file as fflate streams it.
-    const chunks: Uint8Array[] = [];
-    const slot: PendingFile = {
-      name: file.name,
-      bytes: null,
-
-      resolve: () => {},
-
-      reject: () => {},
-      done: null as unknown as Promise<void>,
-    };
-    slot.done = new Promise<void>((res, rej) => {
-      slot.resolve = res;
-      slot.reject = rej;
-    });
-    file.ondata = (err, data, final) => {
-      if (err) {
-        slot.reject(err as unknown as Error);
-        return;
-      }
-      if (data && data.length > 0) chunks.push(data);
-      if (final) {
-        // Concatenate the chunks into a single Uint8Array.
-        let total = 0;
-        for (const c of chunks) total += c.length;
-        const out = new Uint8Array(total);
-        let off = 0;
-        for (const c of chunks) {
-          out.set(c, off);
-          off += c.length;
-        }
-        slot.bytes = out;
-        chunks.length = 0;
-        slot.resolve();
-      }
-    };
-    file.start();
-    pending.push(slot);
-  });
-  unzipper.register(UnzipInflate);
-
-  // Push the ZIP bytes into the streaming decoder in moderate chunks.
-  // Larger chunks are slightly faster but produce bigger intermediate
-  // allocations; 4 MB is a healthy compromise for the EN→EN pack.
-  const PUSH_CHUNK = 4 * 1024 * 1024;
-  for (let i = 0; i < zipBytes.length; i += PUSH_CHUNK) {
-    const end = Math.min(i + PUSH_CHUNK, zipBytes.length);
-    const isFinal = end === zipBytes.length;
-    unzipper.push(zipBytes.subarray(i, end), isFinal);
-    // Yield to the event loop so the SW stays responsive (and so other
-    // listeners can fire status pings).
-    if (!isFinal) await Promise.resolve();
-  }
-
-  if (pending.length === 0) {
-    return { ok: false, error: t('yomitan.emptyZip') };
-  }
-
-  // Find index.json — same lookup as the non-streaming path. Wait only
-  // for files whose names match "index.json" so we don't block on the
-  // huge term banks for the index.
-  const indexSlot = pending.find((f) => f.name.endsWith('index.json'));
-  if (!indexSlot) {
-    return { ok: false, error: 'Missing index.json in pack' };
-  }
-  await indexSlot.done;
-  if (!indexSlot.bytes) {
-    return { ok: false, error: t('yomitan.emptyIndex') };
-  }
-  let index: YomitanIndex;
-  try {
-    index = JSON.parse(strFromU8(indexSlot.bytes)) as YomitanIndex;
-  } catch (err) {
-    return { ok: false, error: `Bad index.json: ${(err as Error).message}` };
-  }
-  const indexPrefix = indexSlot.name.replace(/index\.json$/, '');
-
-  const title = (index.title || '').trim();
-  const revision = (index.revision || '').trim();
-  if (!title) return { ok: false, error: 'index.json missing "title"' };
-  if (!revision) return { ok: false, error: 'index.json missing "revision"' };
-  const format = Number(index.format ?? index.version ?? 1);
-  const sourceLang = index.sourceLanguage || 'en';
-  const targetLang = index.targetLanguage || 'es';
-  const id = packId(title, revision);
-
-  // Free the index slot's bytes — we've already parsed it.
-  indexSlot.bytes = null;
-
-  const termBankSlots = pending
-    .filter((f) => f.name.startsWith(indexPrefix) && /term_bank_\d+\.json$/.test(f.name))
-    .sort((a, b) => a.name.localeCompare(b.name));
-  const metaBankSlots = pending
-    .filter((f) => f.name.startsWith(indexPrefix) && /term_meta_bank_\d+\.json$/.test(f.name))
-    .sort((a, b) => a.name.localeCompare(b.name));
-
-  if (termBankSlots.length === 0 && metaBankSlots.length === 0) {
-    return { ok: false, error: t('yomitan.noTermBanks') };
-  }
-
-  const filesTotal = termBankSlots.length + metaBankSlots.length;
-  let filesDone = 0;
-  let termsParsed = 0;
   const db = getDB();
-
-  // Atomic replace: clear any prior install of this pack id BEFORE we
-  // start streaming inserts so a partial import never coexists with a
-  // previous full one.
-  await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    await db.dict_terms.where('packId').equals(id).delete();
-  });
-
-  const CHUNK = 5000;
-  /** Insert and free `rows` so the GC can reclaim them between bank files. */
-  async function flushRows(rows: DictTermRow[]): Promise<void> {
-    for (let i = 0; i < rows.length; i += CHUNK) {
-      await db.dict_terms.bulkAdd(rows.slice(i, i + CHUNK));
-    }
-  }
-
-  // Phase 2: parse each term_bank_*.json one at a time and insert before
-  // moving to the next file. This keeps peak memory bounded by ONE bank
-  // file's parsed array, which is typically 50–200 k rows (~10–40 MB).
-  for (const slot of termBankSlots) {
-    onProgress?.({
-      stage: 'parsing',
-      fileName: slot.name,
-      filesDone,
-      filesTotal,
-      termsParsed,
-    });
-    await slot.done;
-    if (!slot.bytes) {
-      filesDone += 1;
-      continue;
-    }
-    let arr: YomitanTermTuple[];
+  let stagingId: string | null = null;
+  const abortStaging = async () => {
+    if (!stagingId) return;
     try {
-      arr = JSON.parse(strFromU8(slot.bytes)) as YomitanTermTuple[];
-    } catch (err) {
-      return { ok: false, error: t('yomitan.parseFailed', { name: slot.name, reason: (err as Error).message }) };
-    }
-    // Free the raw bytes immediately — they're already parsed into arr.
-    slot.bytes = null;
-
-    const rows: DictTermRow[] = [];
-    for (const t of arr) {
-      if (!Array.isArray(t) || t.length < 6) continue;
-      const expression = String(t[0] ?? '').trim().toLowerCase();
-      if (!expression) continue;
-      const reading = String(t[1] ?? '').trim();
-      const definitionTags = (t[2] as string | null) ?? undefined;
-      const popularity = Number(t[4] ?? 0) || 0;
-      const definitions = Array.isArray(t[5]) ? t[5] : [];
-      const termTags = (t[7] as string | null) ?? undefined;
-      rows.push({
-        packId: id,
-        expression,
-        reading: reading || undefined,
-        definitions,
-        popularity,
-        definitionTags: definitionTags || undefined,
-        termTags: termTags || undefined,
+      await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
+        await db.dict_terms.where('packId').equals(stagingId!).delete();
+        await db.dict_packs.delete(stagingId!);
       });
+    } catch {
+      // Best-effort cleanup; the startup orphan sweep also removes tmp-*.
     }
-    // Free the parsed JSON array now that we've extracted what we need.
-    arr.length = 0;
-
-    onProgress?.({
-      stage: 'writing',
-      fileName: slot.name,
-      filesDone,
-      filesTotal,
-      termsParsed: termsParsed + rows.length,
-    });
-    await flushRows(rows);
-    termsParsed += rows.length;
-    rows.length = 0;
-    filesDone += 1;
-  }
-
-  // Phase 3: same loop for term_meta_bank_*.json (IPA / pronunciation).
-  for (const slot of metaBankSlots) {
-    onProgress?.({
-      stage: 'parsing',
-      fileName: slot.name,
-      filesDone,
-      filesTotal,
-      termsParsed,
-    });
-    await slot.done;
-    if (!slot.bytes) {
-      filesDone += 1;
-      continue;
-    }
-    let arr: unknown[];
-    try {
-      arr = JSON.parse(strFromU8(slot.bytes)) as unknown[];
-    } catch (err) {
-      return { ok: false, error: t('yomitan.parseFailed', { name: slot.name, reason: (err as Error).message }) };
-    }
-    slot.bytes = null;
-
-    const rows: DictTermRow[] = [];
-    for (const entry of arr) {
-      if (!Array.isArray(entry) || entry.length < 3) continue;
-      const expression = String(entry[0] ?? '').trim().toLowerCase();
-      const mode = String(entry[1] ?? '');
-      if (!expression || mode !== 'ipa') continue;
-      const meta = entry[2];
-      const ipa = extractFirstIpa(meta);
-      if (!ipa) continue;
-      rows.push({
-        packId: id,
-        expression,
-        reading: ipa,
-        definitions: [],
-        popularity: 0,
-        termTags: 'ipa',
-      });
-    }
-    arr.length = 0;
-
-    onProgress?.({
-      stage: 'writing',
-      fileName: slot.name,
-      filesDone,
-      filesTotal,
-      termsParsed: termsParsed + rows.length,
-    });
-    await flushRows(rows);
-    termsParsed += rows.length;
-    rows.length = 0;
-    filesDone += 1;
-  }
-
-  if (termsParsed === 0) {
-    // Nothing made it through — roll back the empty pack row so the user
-    // doesn't see a phantom 0-term install in the gallery.
-    await db.dict_packs.delete(id);
-    return { ok: false, error: 'Pack contains zero usable terms' };
-  }
-
-  const pack: DictPackRow = {
-    id,
-    title,
-    revision,
-    format,
-    sourceLang,
-    targetLang,
-    termCount: termsParsed,
-    enabled: true,
-    author: index.author,
-    description: index.description,
-    createdAt: Date.now(),
   };
-  await db.dict_packs.put(pack);
 
-  void recordPackInstall(id, pack.title);
-  onProgress?.({
-    stage: 'done',
-    filesDone,
-    filesTotal,
-    termsParsed,
-  });
+  try {
+    let entries: ZipDirectoryEntry[];
+    try {
+      entries = readZipDirectory(zipBytes);
+    } catch (err) {
+      return { ok: false, error: t('yomitan.unzipFailed', { reason: (err as Error).message }) };
+    }
+    if (entries.length === 0) return { ok: false, error: t('yomitan.emptyZip') };
 
-  return { ok: true, pack, termsImported: termsParsed };
+    const indexEntry = entries.find((e) => e.name.endsWith('index.json'));
+    if (!indexEntry) return { ok: false, error: 'Missing index.json in pack' };
+    let indexBytes: Uint8Array;
+    try {
+      indexBytes = readZipEntryBytes(zipBytes, indexEntry);
+    } catch (err) {
+      return { ok: false, error: t('yomitan.unzipFailed', { reason: (err as Error).message }) };
+    }
+    if (indexBytes.length === 0) return { ok: false, error: t('yomitan.emptyIndex') };
+    let index: YomitanIndex;
+    try {
+      index = JSON.parse(new TextDecoder('utf-8').decode(indexBytes)) as YomitanIndex;
+    } catch (err) {
+      return { ok: false, error: `Bad index.json: ${(err as Error).message}` };
+    }
+
+    const indexPrefix = indexEntry.name.replace(/index\.json$/, '');
+    const title = (index.title || '').trim();
+    const revision = (index.revision || '').trim();
+    if (!title) return { ok: false, error: 'index.json missing "title"' };
+    if (!revision) return { ok: false, error: 'index.json missing "revision"' };
+    const format = Number(index.format ?? index.version ?? 1);
+    const sourceLang = index.sourceLanguage || 'en';
+    const targetLang = index.targetLanguage || sourceLang;
+    const id = packId(title, revision);
+
+    const termEntries = entries
+      .filter((e) => e.name.startsWith(indexPrefix) && /term_bank_\d+\.json$/.test(e.name))
+      .sort(naturalBankOrder);
+    const metaEntries = entries
+      .filter((e) => e.name.startsWith(indexPrefix) && /term_meta_bank_\d+\.json$/.test(e.name))
+      .sort(naturalBankOrder);
+    if (termEntries.length === 0 && metaEntries.length === 0) {
+      return { ok: false, error: t('yomitan.noTermBanks') };
+    }
+
+    const filesTotal = termEntries.length + metaEntries.length;
+    const requiredBytes = [...termEntries, ...metaEntries]
+      .reduce((sum, e) => sum + (e.uncompressedSize || 0), 0);
+    const quotaError = await storageQuotaError(requiredBytes);
+    if (quotaError) return { ok: false, error: quotaError };
+
+    stagingId = tempDictPackId(id);
+    const packBase = {
+      id,
+      title,
+      revision,
+      format,
+      sourceLang,
+      targetLang,
+      enabled: true,
+      author: index.author,
+      description: index.description,
+      createdAt: Date.now(),
+    };
+    await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
+      await db.dict_terms.where('packId').equals(stagingId!).delete();
+      await db.dict_packs.put({ ...packBase, id: stagingId!, termCount: 0 });
+    });
+
+    let termsParsed = 0;
+    let hasDefinitions = false;
+    let hasPhonetic = false;
+    let filesDone = 0;
+    const BATCH = 5000;
+
+    const processEntry = async (
+      entry: ZipDirectoryEntry,
+      kind: 'term' | 'meta',
+    ): Promise<void> => {
+      onProgress?.({
+        stage: 'parsing',
+        fileName: entry.name,
+        filesDone,
+        filesTotal,
+        termsParsed,
+      });
+      const parser = new IncrementalJsonArrayParser();
+      let batch: DictTermRow[] = [];
+      const flushBatch = async () => {
+        if (batch.length === 0) return;
+        const rows = batch;
+        batch = [];
+        for (let i = 0; i < rows.length; i += BATCH) {
+          await db.dict_terms.bulkAdd(rows.slice(i, i + BATCH));
+        }
+        termsParsed += rows.length;
+        onProgress?.({
+          stage: 'writing',
+          fileName: entry.name,
+          filesDone,
+          filesTotal,
+          termsParsed,
+        });
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      };
+
+      const decoder = new TextDecoder('utf-8');
+      const handleText = async (text: string) => {
+        const items = parser.push(text);
+        for (const raw of items) {
+          const parsed = JSON.parse(raw) as unknown;
+          if (kind === 'term') {
+            const out = termTupleToRow(parsed, stagingId!);
+            if (out) {
+              if (out.hasDefinitions) hasDefinitions = true;
+              if (isPhoneticTermRow(out.row)) hasPhonetic = true;
+              batch.push(out.row);
+            }
+          } else {
+            const row = metaEntryToRow(parsed, stagingId!);
+            if (row) {
+              hasPhonetic = true;
+              batch.push(row);
+            }
+          }
+          if (batch.length >= BATCH) await flushBatch();
+        }
+      };
+
+      await streamZipEntryBytes(zipBytes, entry, async (chunk) => {
+        const text = decoder.decode(chunk, { stream: true });
+        if (text) await handleText(text);
+      });
+      const tail = decoder.decode();
+      if (tail) await handleText(tail);
+      parser.finish();
+      await flushBatch();
+      filesDone += 1;
+    };
+
+    for (const entry of termEntries) await processEntry(entry, 'term');
+    for (const entry of metaEntries) await processEntry(entry, 'meta');
+
+    if (termsParsed === 0) {
+      await abortStaging();
+      stagingId = null;
+      return { ok: false, error: 'Pack contains zero usable terms' };
+    }
+
+    const src2 = (sourceLang || '').slice(0, 2).toLowerCase();
+    const tgt2 = (targetLang || '').slice(0, 2).toLowerCase();
+    const packType = !hasDefinitions && hasPhonetic
+      ? 'phonetic' as const
+      : src2 === tgt2 ? 'monolingual' as const : 'bilingual' as const;
+    const committed = await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
+      const staged = await db.dict_terms.where('packId').equals(stagingId!).count();
+      if (staged === 0) throw new Error('Pack contains zero usable terms');
+      await db.dict_terms.where('packId').equals(id).delete();
+      await db.dict_terms.where('packId').equals(stagingId!).modify({ packId: id });
+      await db.dict_packs.delete(stagingId!);
+      const pack: DictPackRow = {
+        ...packBase,
+        id,
+        termCount: staged,
+        packType,
+      };
+      await db.dict_packs.put(pack);
+      return pack;
+    });
+    stagingId = null;
+
+    void recordPackInstall(id, committed.title);
+    onProgress?.({
+      stage: 'done',
+      filesDone,
+      filesTotal,
+      termsParsed,
+    });
+    return { ok: true, pack: committed, termsImported: termsParsed };
+  } catch (err) {
+    await abortStaging();
+    stagingId = null;
+    return {
+      ok: false,
+      error: t('yomitan.parseFailed', {
+        name: 'zip',
+        reason: err instanceof Error ? err.message : String(err),
+      }),
+    };
+  }
 }
 
 /** Delete a pack and all of its term rows. */
@@ -472,11 +521,14 @@ export async function lookupYomitanTerm(
   // source ≠ target (EN→ES) and *monolingual* when source == target
   // (EN→EN). The popover renders the translation from the bilingual
   // hit and the long-form definition from the monolingual hit.
-  const packKind = new Map<string, 'bilingual' | 'monolingual'>();
+  const packKind = new Map<string, 'bilingual' | 'monolingual' | 'phonetic'>();
   for (const p of packs) {
     const src = (p.sourceLang || '').slice(0, 2).toLowerCase();
     const tgt = (p.targetLang || '').slice(0, 2).toLowerCase();
-    packKind.set(p.id, src === tgt ? 'monolingual' : 'bilingual');
+    packKind.set(
+      p.id,
+      p.packType ?? (src === tgt ? 'monolingual' : 'bilingual'),
+    );
   }
 
   // 2. Try literal then lemma candidates.
@@ -487,12 +539,32 @@ export async function lookupYomitanTerm(
     const rows = await db.dict_terms.where('expression').equals(exp).toArray();
     const filtered = rows.filter((r) => packIds.has(r.packId));
     if (filtered.length === 0) continue;
+    // IPA / pronunciation rows are NEVER a bilingual/monolingual primary
+    // source: they only carry a reading and empty definitions. This also
+    // recognises legacy IPA packs imported before `packType` existed (their
+    // rows have termTags 'ipa' / empty definitions).
+    const primaryRows = filtered.filter(
+      (r) => !isPhoneticTermRow(r) && r.definitions.length > 0
+        && packKind.get(r.packId) !== 'phonetic',
+    );
+    const ipaRow = filtered.find((r) => isPhoneticTermRow(r) && Boolean(r.reading))
+      ?? rows.find((r) => isPhoneticTermRow(r) && Boolean(r.reading));
+
+    if (primaryRows.length === 0) {
+      if (ipaRow) {
+        const ipaPack = packs.find((p) => p.id === ipaRow.packId)!;
+        const ipaEntry = dictTermToEntry(token, ipaRow, 'phonetic', i > 0 ? exp : undefined);
+        return { pack: ipaPack, entry: ipaEntry };
+      }
+      continue;
+    }
+
     // Prefer bilingual rows over monolingual ones — the popover's
     // primary line is the *translation*, which only the bilingual pack
     // can provide. Within each kind, sort by popularity and install
     // order. We pick the first bilingual hit when one exists, and
     // otherwise the best monolingual hit.
-    const sorted = [...filtered].sort((a, b) => {
+    const sorted = [...primaryRows].sort((a, b) => {
       const ka = packKind.get(a.packId) === 'bilingual' ? 0 : 1;
       const kb = packKind.get(b.packId) === 'bilingual' ? 0 : 1;
       if (ka !== kb) return ka - kb;
@@ -501,15 +573,13 @@ export async function lookupYomitanTerm(
       const pb = packs.findIndex((p) => p.id === b.packId);
       return pa - pb;
     });
-    const hit = sorted[0];
+    const hit = sorted[0]!;
     const pack = packs.find((p) => p.id === hit.packId)!;
-    const hitKind = packKind.get(hit.packId) ?? 'bilingual';
+    const hitKind = (packKind.get(hit.packId) ?? 'bilingual') as 'bilingual' | 'monolingual';
     const entry = dictTermToEntry(token, hit, hitKind, i > 0 ? exp : undefined);
 
     // Overlay a monolingual definition from the EN→EN pack when the
-    // primary hit came from a bilingual pack. Same idea as the IPA
-    // overlay below: lets the user read the long-form English
-    // explanation under the Spanish translation, all in one popover.
+    // primary hit came from a bilingual pack.
     if (hitKind === 'bilingual' && !entry.monolingual) {
       const monoRow = sorted.find(
         (r) => packKind.get(r.packId) === 'monolingual' && r.definitions.length > 0,
@@ -517,25 +587,17 @@ export async function lookupYomitanTerm(
       if (monoRow) {
         const monoEntry = dictTermToEntry(token, monoRow, 'monolingual');
         if (monoEntry.monolingual) entry.monolingual = monoEntry.monolingual;
-        // Pick up examples from the monolingual pack too if the
-        // bilingual one didn't ship any.
         if ((!entry.examples || entry.examples.length === 0) && monoEntry.examples) {
           entry.examples = monoEntry.examples;
         }
       }
     }
 
-    // Overlay IPA from a pronunciation-only pack (e.g. kty-en-ipa) when the
-    // primary hit doesn't carry phonetic data. We look for any row with the
-    // same expression that has a non-empty reading and empty definitions
-    // (the signature of an IPA meta-pack import).
-    if (!entry.phonetic) {
-      const ipaRow = sorted.find((r) => r.reading && r.definitions.length === 0)
-        ?? rows.find((r) => r.reading && r.definitions.length === 0);
-      if (ipaRow?.reading) {
-        const cleaned = cleanIpa(ipaRow.reading);
-        if (cleaned) entry.phonetic = cleaned;
-      }
+    // Overlay IPA from a pronunciation-only pack when the primary hit does
+    // not carry phonetic data; never replaces the bilingual translation.
+    if (!entry.phonetic && ipaRow?.reading) {
+      const cleaned = cleanIpa(ipaRow.reading);
+      if (cleaned) entry.phonetic = cleaned;
     }
 
     return { pack, entry };
@@ -565,7 +627,7 @@ export async function lookupYomitanTerm(
 function dictTermToEntry(
   surfaceToken: string,
   row: DictTermRow,
-  kind: 'bilingual' | 'monolingual' = 'bilingual',
+  kind: 'bilingual' | 'monolingual' | 'phonetic' = 'bilingual',
   lemmaOf?: string,
 ): DictionaryEntry {
   const senses: string[] = [];
@@ -586,6 +648,15 @@ function dictTermToEntry(
   // in the source language — it goes into `monolingual` and the
   // `translation` slot is left empty so the bilingual hit (if any)
   // can supply it via overlay later.
+  if (kind === 'phonetic') {
+    return {
+      token: surfaceToken,
+      type: 'word',
+      phonetic: row.reading ? (cleanIpa(row.reading) ?? undefined) : undefined,
+      translation: '—',
+      lemmaOf,
+    };
+  }
   if (kind === 'monolingual') {
     return {
       token: surfaceToken,
