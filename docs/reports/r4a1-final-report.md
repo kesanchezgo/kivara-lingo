@@ -89,6 +89,8 @@
 
 ## 10. Puertas finales
 
+Las puertas se ejecutaron sobre el código de `1f7fdba`; los commits posteriores (`eb37902` y el cierre) solo añaden informes, `gates.json` y el script de comparativa, sin cambios en código de producto ni en pruebas.
+
 | Puerta | Comando | Resultado | Evidencia |
 |---|---|---|---|
 | Vitest unitario completo | `pnpm test` | **exit 0** · 378 archivos / 3071 pruebas verdes, 0 fallos | ejecución final sobre el árbol entregado |
