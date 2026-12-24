@@ -1,0 +1,102 @@
+{
+  "version": "r4a4-gates-v1",
+  "generatedAt": "2026-12-24T18:08:52.053606+00:00",
+  "branch": "feat/r4a-lexical-foundations",
+  "baseR4A3": "e9dacb804b9a3729898014dc9614186a6a28e2b7",
+  "codeCommit": "cc430259e7a0cfdb81fd46978f213b6eb4879e80",
+  "commands": {
+    "unit": {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "testFilesPassed": 381,
+      "testsPassed": 3099,
+      "failures": 0
+    },
+    "typecheck": {
+      "command": "pnpm typecheck",
+      "exitCode": 0
+    },
+    "eslintStrict": {
+      "command": "npx eslint --max-warnings=0 \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.{ts,mts,cjs,mjs}\"",
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0
+    },
+    "knip": {
+      "command": "pnpm knip",
+      "exitCode": 0,
+      "note": "Avisos preexistentes de tipos exportados; sin exports funcionales nuevos sin usar."
+    },
+    "build": {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "contentNonDictionaryBytes": 1394553,
+      "contentBudgetBytes": 1536500,
+      "contentCushionBytes": 141947,
+      "swNonDictionaryBytes": 449547,
+      "swBudgetBytes": 458248,
+      "swCushionBytes": 8701,
+      "previousSwBytes": 450033
+    },
+    "probes": {
+      "command": "pnpm test:probe",
+      "exitCode": 0,
+      "testFilesPassed": 8,
+      "testsPassed": 68
+    },
+    "e2eAudio": {
+      "command": "pnpm test:e2e:audio",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "lineEndings": {
+      "command": "node scripts/check-line-endings.mjs",
+      "exitCode": 0,
+      "output": "line-endings: 912 tracked text files clean (LF, one final newline)."
+    }
+  },
+  "metrics": {
+    "v1": {
+      "glossLeak": 1,
+      "strictJoint": 53,
+      "translationCorrect": 128,
+      "definitionCompatible": 53,
+      "joint": "53/65",
+      "clozeExact": "173/200",
+      "mwe": "65/9/3/123"
+    },
+    "r3": {
+      "glossLeak": 1,
+      "strictJoint": 45,
+      "translationCorrect": 67,
+      "definitionCompatible": 71,
+      "joint": "52/112",
+      "clozeExact": "119/119",
+      "mwe": "20/1/1/97"
+    },
+    "heldout": {
+      "glossLeak": 0,
+      "strictJoint": "21/21",
+      "clozeExact": "21/21",
+      "translationCorrect": 21,
+      "definitionCompatible": 21
+    }
+  },
+  "prePublication": {
+    "sensitivePathsChecked": [
+      "docs/reports/anki-captures",
+      "docs/reports/anki-r2-notes.json",
+      "docs/reports/anki-r3-notes.json",
+      "docs/reports/runtime",
+      "test-results"
+    ],
+    "sensitivePathsChangedInR4A": "none",
+    "realAnkiTouched": false,
+    "published": false
+  },
+  "notes": [
+    "Las puertas se ejecutaron sobre el código de cc43025; el commit de documentación posterior solo añade informes/artefactos."
+  ]
+}
