@@ -52,7 +52,7 @@ describe('a phrase-level save paints NOTHING as saved', () => {
     const fs = await import('node:fs');
     const lines = fs.readFileSync('src/content/ui/App.tsx', 'utf-8').split('\n');
     const callSites = lines.reduce<number[]>((acc, line, i) => {
-      if (line.includes('recordCardSaved(lang, identity.key);')) acc.push(i);
+      if (line.includes('recordCardSaved(lang, request.identityKey ?? identity.key);')) acc.push(i);
       return acc;
     }, []);
     expect(callSites).toHaveLength(2);
@@ -63,6 +63,9 @@ describe('a phrase-level save paints NOTHING as saved', () => {
         .some((l) => l.includes('if (!phraseLevel) {'));
       expect(guarded, `recordCardSaved at line ${site + 1} must be phrase-guarded`).toBe(true);
     }
+    // The live saved set must also carry the surface key: identityKey alone
+    // can differ from the visible lemma (e.g. paper -> pap by the -er rule).
+    expect(lines.filter((l) => l.includes('const savedKeys = [request.identityKey ?? identity.key, tokenValue];'))).toHaveLength(2);
   });
 
   it('a WORD save still paints its lemma (control case)', async () => {

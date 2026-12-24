@@ -2702,11 +2702,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               if (!phraseLevel) {
                 // A phrase-level save is a SCENE, not vocabulary: it must not
                 // mark the lemma's study state nor paint the word saved.
-                recordCardSaved(lang, identity.key);
+                recordCardSaved(lang, request.identityKey ?? identity.key);
                 // The rail's saved filter and the overlay's pre-painted marks
-                // read this set: keep it live with the save.
+                // read this set: keep it live with the save. The surface key
+                // travels too: a base word misread by the -er rule ("paper"
+                // -> "pap") still has to light up under its visible lemma.
+                const savedKeys = [request.identityKey ?? identity.key, tokenValue];
                 setInitialSavedWords((prev) => {
-                  const next = new Set(prev).add(identity.key.toLowerCase());
+                  const next = new Set(prev);
+                  for (const key of savedKeys) {
+                    const normalized = key.trim().toLowerCase();
+                    if (normalized) next.add(normalized);
+                  }
                   savedWordsCacheRef.current.set(activeDeck ?? '', next);
                   return next;
                 });
@@ -2751,11 +2758,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             if (!phraseLevel) {
               // A phrase-level save is a SCENE, not vocabulary: it must not
               // mark the lemma's study state nor paint the word saved.
-              recordCardSaved(lang, identity.key);
+              recordCardSaved(lang, request.identityKey ?? identity.key);
               // The rail's saved filter and the overlay's pre-painted marks
-              // read this set: keep it live with the save.
+              // read this set: keep it live with the save. The surface key
+              // travels too: a base word misread by the -er rule ("paper"
+              // -> "pap") still has to light up under its visible lemma.
+              const savedKeys = [request.identityKey ?? identity.key, tokenValue];
               setInitialSavedWords((prev) => {
-                const next = new Set(prev).add(identity.key.toLowerCase());
+                const next = new Set(prev);
+                for (const key of savedKeys) {
+                  const normalized = key.trim().toLowerCase();
+                  if (normalized) next.add(normalized);
+                }
                 savedWordsCacheRef.current.set(activeDeck ?? '', next);
                 return next;
               });
