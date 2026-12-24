@@ -1,0 +1,541 @@
+{
+  "version": "r4a1-v4-comparison-v1",
+  "generatedAt": "2026-12-24T00:17:31.792Z",
+  "generator": "scripts/build-r4a1-comparison.ts",
+  "evaluatorVersion": "v4.1-r4a1",
+  "note": "Comparativa homogénea: R4A se re-evaluó con v4.1 sobre sus observaciones guardadas; baseline es v4.0 sobre salidas R3 (no se inventan offsets/cloze). Held-out es un set separado de V1/R3.",
+  "rows": {
+    "baselineR3": {
+      "source": "docs/reports/r4a-v4-baseline-recorded.json",
+      "evaluator": "v4.0-r4a",
+      "note": "Baseline v4.0 sobre salidas R3 registradas; offsets/occurrence/cloze/polaridad no registrados quedan not_evaluable. strictJoint/clozeExact no existían en v4.0.",
+      "v1Bundled": {
+        "version": "v4.0-r4a",
+        "total": 200,
+        "coverage": null,
+        "translation": {
+          "evaluable": 200,
+          "available": 170,
+          "correct": 128,
+          "missing": 30,
+          "wrongSense": 1,
+          "mixedIncompatible": 0,
+          "otherTranslation": 41
+        },
+        "definition": {
+          "evaluable": 65,
+          "compatible": 54,
+          "contradicted": 4,
+          "insufficient": 4,
+          "paraphrasePendingReview": 3,
+          "nonEvaluable": 135
+        },
+        "joint": "54/65",
+        "jointCorrect": 54,
+        "jointEvaluable": 65,
+        "glossLeak": null,
+        "strictJoint": null,
+        "strictJointTotal": null,
+        "strictJointRate": null,
+        "clozeExact": null,
+        "mwe": {
+          "evaluated": 200,
+          "tp": 68,
+          "fp": 9,
+          "fn": 0,
+          "tn": 123,
+          "precision": 0.883,
+          "recall": 1,
+          "f1": 0.938
+        },
+        "structural": {
+          "offsetsEvaluable": 0,
+          "offsetsPass": 0,
+          "occurrenceEvaluable": 0,
+          "occurrencePass": 0,
+          "lemmaEvaluable": 200,
+          "lemmaPass": 181,
+          "lookupKeyEvaluable": 200,
+          "lookupKeyPass": 181,
+          "lexicalUnitEvaluable": 200,
+          "lexicalUnitPass": 181,
+          "posEvaluable": 95,
+          "posPass": 95,
+          "polarityEvaluable": 0,
+          "polarityPass": 0,
+          "clozeEvaluable": 0,
+          "clozePass": 0
+        }
+      },
+      "r3Bundled": {
+        "version": "v4.0-r4a",
+        "total": 119,
+        "coverage": null,
+        "translation": {
+          "evaluable": 119,
+          "available": 99,
+          "correct": 58,
+          "missing": 20,
+          "wrongSense": 11,
+          "mixedIncompatible": 0,
+          "otherTranslation": 30
+        },
+        "definition": {
+          "evaluable": 112,
+          "compatible": 53,
+          "contradicted": 9,
+          "insufficient": 22,
+          "paraphrasePendingReview": 28,
+          "nonEvaluable": 7
+        },
+        "joint": "39/112",
+        "jointCorrect": 39,
+        "jointEvaluable": 112,
+        "glossLeak": null,
+        "strictJoint": null,
+        "strictJointTotal": null,
+        "strictJointRate": null,
+        "clozeExact": null,
+        "mwe": {
+          "evaluated": 119,
+          "tp": 21,
+          "fp": 3,
+          "fn": 0,
+          "tn": 95,
+          "precision": 0.875,
+          "recall": 1,
+          "f1": 0.933
+        },
+        "structural": {
+          "offsetsEvaluable": 0,
+          "offsetsPass": 0,
+          "occurrenceEvaluable": 0,
+          "occurrencePass": 0,
+          "lemmaEvaluable": 119,
+          "lemmaPass": 108,
+          "lookupKeyEvaluable": 119,
+          "lookupKeyPass": 108,
+          "lexicalUnitEvaluable": 119,
+          "lexicalUnitPass": 108,
+          "posEvaluable": 72,
+          "posPass": 68,
+          "polarityEvaluable": 0,
+          "polarityPass": 0,
+          "clozeEvaluable": 0,
+          "clozePass": 0
+        }
+      }
+    },
+    "r4a": {
+      "source": [
+        "docs/reports/r4a-v4-final-v1-bundled.json",
+        "docs/reports/r4a-v4-final-r3-bundled.json"
+      ],
+      "evaluator": "v4.1-r4a1 re-evaluando observaciones R4A registradas",
+      "v1Bundled": {
+        "version": "v4.1-r4a1",
+        "total": 200,
+        "coverage": {
+          "available": 171,
+          "total": 200,
+          "ratio": 0.855
+        },
+        "translation": {
+          "evaluable": 200,
+          "available": 171,
+          "correct": 128,
+          "missing": 29,
+          "wrongSense": 1,
+          "mixedIncompatible": 0,
+          "otherTranslation": 42
+        },
+        "definition": {
+          "evaluable": 65,
+          "compatible": 53,
+          "contradicted": 4,
+          "insufficient": 4,
+          "paraphrasePendingReview": 4,
+          "nonEvaluable": 135
+        },
+        "joint": "53/65",
+        "jointCorrect": 53,
+        "jointEvaluable": 65,
+        "glossLeak": 12,
+        "strictJoint": 53,
+        "strictJointTotal": 200,
+        "strictJointRate": 0.265,
+        "clozeExact": {
+          "evaluable": 200,
+          "exact": 173,
+          "ratio": 0.865
+        },
+        "mwe": {
+          "evaluated": 200,
+          "tp": 65,
+          "fp": 9,
+          "fn": 3,
+          "tn": 123,
+          "precision": 0.878,
+          "recall": 0.956,
+          "f1": 0.915
+        },
+        "structural": {
+          "offsetsEvaluable": 200,
+          "offsetsPass": 191,
+          "occurrenceEvaluable": 200,
+          "occurrencePass": 191,
+          "lemmaEvaluable": 200,
+          "lemmaPass": 179,
+          "lookupKeyEvaluable": 200,
+          "lookupKeyPass": 173,
+          "lexicalUnitEvaluable": 200,
+          "lexicalUnitPass": 173,
+          "posEvaluable": 95,
+          "posPass": 95,
+          "polarityEvaluable": 19,
+          "polarityPass": 19,
+          "clozeEvaluable": 200,
+          "clozePass": 195
+        }
+      },
+      "r3Bundled": {
+        "version": "v4.1-r4a1",
+        "total": 119,
+        "coverage": {
+          "available": 103,
+          "total": 119,
+          "ratio": 0.866
+        },
+        "translation": {
+          "evaluable": 119,
+          "available": 103,
+          "correct": 63,
+          "missing": 16,
+          "wrongSense": 11,
+          "mixedIncompatible": 0,
+          "otherTranslation": 29
+        },
+        "definition": {
+          "evaluable": 112,
+          "compatible": 63,
+          "contradicted": 9,
+          "insufficient": 17,
+          "paraphrasePendingReview": 23,
+          "nonEvaluable": 7
+        },
+        "joint": "45/112",
+        "jointCorrect": 45,
+        "jointEvaluable": 112,
+        "glossLeak": 7,
+        "strictJoint": 38,
+        "strictJointTotal": 119,
+        "strictJointRate": 0.319,
+        "clozeExact": {
+          "evaluable": 119,
+          "exact": 119,
+          "ratio": 1
+        },
+        "mwe": {
+          "evaluated": 119,
+          "tp": 20,
+          "fp": 1,
+          "fn": 1,
+          "tn": 97,
+          "precision": 0.952,
+          "recall": 0.952,
+          "f1": 0.952
+        },
+        "structural": {
+          "offsetsEvaluable": 119,
+          "offsetsPass": 119,
+          "occurrenceEvaluable": 119,
+          "occurrencePass": 119,
+          "lemmaEvaluable": 119,
+          "lemmaPass": 104,
+          "lookupKeyEvaluable": 119,
+          "lookupKeyPass": 110,
+          "lexicalUnitEvaluable": 119,
+          "lexicalUnitPass": 110,
+          "posEvaluable": 75,
+          "posPass": 68,
+          "polarityEvaluable": 20,
+          "polarityPass": 20,
+          "clozeEvaluable": 119,
+          "clozePass": 119
+        }
+      }
+    },
+    "r4a1": {
+      "source": [
+        "docs/reports/r4a1-v4-final-bundled-v1.json",
+        "docs/reports/r4a1-v4-final-bundled-r3.json",
+        "docs/reports/r4a1-heldout-bundled.json"
+      ],
+      "evaluator": "v4.1-r4a1",
+      "v1Bundled": {
+        "version": "v4.1-r4a1",
+        "total": 200,
+        "coverage": {
+          "available": 171,
+          "total": 200,
+          "ratio": 0.855
+        },
+        "translation": {
+          "evaluable": 200,
+          "available": 171,
+          "correct": 128,
+          "missing": 29,
+          "wrongSense": 1,
+          "mixedIncompatible": 0,
+          "otherTranslation": 42
+        },
+        "definition": {
+          "evaluable": 65,
+          "compatible": 53,
+          "contradicted": 4,
+          "insufficient": 4,
+          "paraphrasePendingReview": 4,
+          "nonEvaluable": 135
+        },
+        "joint": "53/65",
+        "jointCorrect": 53,
+        "jointEvaluable": 65,
+        "glossLeak": 12,
+        "strictJoint": 53,
+        "strictJointTotal": 200,
+        "strictJointRate": 0.265,
+        "clozeExact": {
+          "evaluable": 200,
+          "exact": 173,
+          "ratio": 0.865
+        },
+        "mwe": {
+          "evaluated": 200,
+          "tp": 65,
+          "fp": 9,
+          "fn": 3,
+          "tn": 123,
+          "precision": 0.878,
+          "recall": 0.956,
+          "f1": 0.915
+        },
+        "structural": {
+          "offsetsEvaluable": 200,
+          "offsetsPass": 191,
+          "occurrenceEvaluable": 200,
+          "occurrencePass": 191,
+          "lemmaEvaluable": 200,
+          "lemmaPass": 179,
+          "lookupKeyEvaluable": 200,
+          "lookupKeyPass": 173,
+          "lexicalUnitEvaluable": 200,
+          "lexicalUnitPass": 173,
+          "posEvaluable": 95,
+          "posPass": 95,
+          "polarityEvaluable": 19,
+          "polarityPass": 19,
+          "clozeEvaluable": 200,
+          "clozePass": 195
+        }
+      },
+      "r3Bundled": {
+        "version": "v4.1-r4a1",
+        "total": 119,
+        "coverage": {
+          "available": 103,
+          "total": 119,
+          "ratio": 0.866
+        },
+        "translation": {
+          "evaluable": 119,
+          "available": 103,
+          "correct": 67,
+          "missing": 16,
+          "wrongSense": 7,
+          "mixedIncompatible": 0,
+          "otherTranslation": 29
+        },
+        "definition": {
+          "evaluable": 112,
+          "compatible": 71,
+          "contradicted": 10,
+          "insufficient": 16,
+          "paraphrasePendingReview": 15,
+          "nonEvaluable": 7
+        },
+        "joint": "52/112",
+        "jointCorrect": 52,
+        "jointEvaluable": 112,
+        "glossLeak": 14,
+        "strictJoint": 42,
+        "strictJointTotal": 119,
+        "strictJointRate": 0.353,
+        "clozeExact": {
+          "evaluable": 119,
+          "exact": 119,
+          "ratio": 1
+        },
+        "mwe": {
+          "evaluated": 119,
+          "tp": 20,
+          "fp": 1,
+          "fn": 1,
+          "tn": 97,
+          "precision": 0.952,
+          "recall": 0.952,
+          "f1": 0.952
+        },
+        "structural": {
+          "offsetsEvaluable": 119,
+          "offsetsPass": 119,
+          "occurrenceEvaluable": 119,
+          "occurrencePass": 119,
+          "lemmaEvaluable": 119,
+          "lemmaPass": 104,
+          "lookupKeyEvaluable": 119,
+          "lookupKeyPass": 110,
+          "lexicalUnitEvaluable": 119,
+          "lexicalUnitPass": 110,
+          "posEvaluable": 75,
+          "posPass": 68,
+          "polarityEvaluable": 20,
+          "polarityPass": 20,
+          "clozeEvaluable": 119,
+          "clozePass": 119
+        }
+      },
+      "heldout": {
+        "version": "v4.1-r4a1",
+        "total": 21,
+        "coverage": {
+          "available": 21,
+          "total": 21,
+          "ratio": 1
+        },
+        "translation": {
+          "evaluable": 21,
+          "available": 21,
+          "correct": 21,
+          "missing": 0,
+          "wrongSense": 0,
+          "mixedIncompatible": 0,
+          "otherTranslation": 0
+        },
+        "definition": {
+          "evaluable": 21,
+          "compatible": 21,
+          "contradicted": 0,
+          "insufficient": 0,
+          "paraphrasePendingReview": 0,
+          "nonEvaluable": 0
+        },
+        "joint": "21/21",
+        "jointCorrect": 21,
+        "jointEvaluable": 21,
+        "glossLeak": 0,
+        "strictJoint": 21,
+        "strictJointTotal": 21,
+        "strictJointRate": 1,
+        "clozeExact": {
+          "evaluable": 21,
+          "exact": 21,
+          "ratio": 1
+        },
+        "mwe": {
+          "evaluated": 21,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 19,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "structural": {
+          "offsetsEvaluable": 21,
+          "offsetsPass": 21,
+          "occurrenceEvaluable": 21,
+          "occurrencePass": 21,
+          "lemmaEvaluable": 21,
+          "lemmaPass": 21,
+          "lookupKeyEvaluable": 21,
+          "lookupKeyPass": 21,
+          "lexicalUnitEvaluable": 21,
+          "lexicalUnitPass": 21,
+          "posEvaluable": 21,
+          "posPass": 21,
+          "polarityEvaluable": 3,
+          "polarityPass": 3,
+          "clozeEvaluable": 21,
+          "clozePass": 21
+        }
+      }
+    }
+  },
+  "deltas": {
+    "r4aToR4a1": {
+      "v1Bundled": {
+        "coverageAvailable": 0,
+        "translationCorrect": 0,
+        "definitionCompatible": 0,
+        "jointCorrect": 0,
+        "strictJoint": 0,
+        "glossLeak": 0,
+        "mweTp": 0,
+        "mweFp": 0,
+        "mweFn": 0,
+        "clozeExact": 0
+      },
+      "r3Bundled": {
+        "coverageAvailable": 0,
+        "translationCorrect": 4,
+        "definitionCompatible": 8,
+        "jointCorrect": 7,
+        "strictJoint": 4,
+        "glossLeak": 7,
+        "mweTp": 0,
+        "mweFp": 0,
+        "mweFn": 0,
+        "clozeExact": 0
+      },
+      "heldout": {
+        "coverageAvailable": -150,
+        "translationCorrect": -107,
+        "definitionCompatible": -32,
+        "jointCorrect": -32,
+        "strictJoint": -32,
+        "glossLeak": -12,
+        "mweTp": -63,
+        "mweFp": -9,
+        "mweFn": -3,
+        "clozeExact": -152
+      }
+    },
+    "baselineToR4a1": {
+      "v1Bundled": {
+        "coverageAvailable": 1,
+        "translationCorrect": 0,
+        "definitionCompatible": -1,
+        "jointCorrect": -1,
+        "strictJoint": 53,
+        "glossLeak": 12,
+        "mweTp": -3,
+        "mweFp": 0,
+        "mweFn": 3,
+        "clozeExact": null
+      },
+      "r3Bundled": {
+        "coverageAvailable": 4,
+        "translationCorrect": 9,
+        "definitionCompatible": 18,
+        "jointCorrect": 13,
+        "strictJoint": 42,
+        "glossLeak": 14,
+        "mweTp": -1,
+        "mweFp": -2,
+        "mweFn": 1,
+        "clozeExact": null
+      }
+    }
+  }
+}

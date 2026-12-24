@@ -1,7 +1,7 @@
 {
   "version": "v4.1-r4a1-final",
   "generator": "tests/probes/r4a-v4-final.probe.ts",
-  "generatedAt": "2026-12-23T20:36:06.131Z",
+  "generatedAt": "2026-12-24T00:13:54.761Z",
   "evaluatorVersion": "v4.1-r4a1",
   "mode": "bundled",
   "corpusPath": "tests/golden/subtitles-corpus.json",
@@ -248,9 +248,9 @@
   },
   "latencyMs": {
     "samples": 200,
-    "p50": 3,
-    "p95": 6,
-    "mean": 3.37
+    "p50": 2,
+    "p95": 5,
+    "mean": 3.05
   },
   "observations": [
     {
@@ -281,7 +281,7 @@
         }
       ],
       "clozeHtml": "Give me a <b>ring</b> tonight.",
-      "latencyMs": 80,
+      "latencyMs": 86,
       "abstained": false
     },
     {
@@ -462,7 +462,7 @@
         }
       ],
       "clozeHtml": "She <b>runs</b> the company.",
-      "latencyMs": 9,
+      "latencyMs": 12,
       "abstained": false
     },
     {
@@ -495,7 +495,7 @@
         }
       ],
       "clozeHtml": "He <b>runs</b> every morning.",
-      "latencyMs": 5,
+      "latencyMs": 6,
       "abstained": false
     },
     {
@@ -527,7 +527,7 @@
         }
       ],
       "clozeHtml": "The engine is <b>running</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -554,7 +554,7 @@
         }
       ],
       "clozeHtml": "We <b>ran out</b> of time.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -585,7 +585,7 @@
         }
       ],
       "clozeHtml": "That ain&#39;t <b>right</b>.",
-      "latencyMs": 5,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -728,7 +728,7 @@
         }
       ],
       "clozeHtml": "Can you <b>turn</b> it <b>off</b>?",
-      "latencyMs": 5,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -772,7 +772,7 @@
         }
       ],
       "clozeHtml": "His attitude really <b>turns</b> me <b>off</b>.",
-      "latencyMs": 10,
+      "latencyMs": 7,
       "abstained": false
     },
     {
@@ -802,7 +802,7 @@
         }
       ],
       "clozeHtml": "<b>Turn off</b> the main road.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -832,7 +832,7 @@
         }
       ],
       "clozeHtml": "Turn on the <b>light</b>.",
-      "latencyMs": 6,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -891,7 +891,7 @@
         }
       ],
       "clozeHtml": "What is the <b>date</b> today?",
-      "latencyMs": 6,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -920,7 +920,7 @@
         }
       ],
       "clozeHtml": "They went on a <b>date</b>.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -949,7 +949,7 @@
         }
       ],
       "clozeHtml": "My local team are playing a <b>match</b>.",
-      "latencyMs": 5,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -980,7 +980,7 @@
         }
       ],
       "clozeHtml": "These shoes <b>match</b> your dress.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -1007,7 +1007,7 @@
         }
       ],
       "clozeHtml": "<b>Close</b> the door.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1036,7 +1036,7 @@
         }
       ],
       "clozeHtml": "The store is <b>close</b> to my house.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -1065,7 +1065,7 @@
         }
       ],
       "clozeHtml": "She <b>looked</b> closely at the letter.",
-      "latencyMs": 6,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -1095,7 +1095,7 @@
         }
       ],
       "clozeHtml": "She <b>looks</b> tired today.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1122,7 +1122,7 @@
         }
       ],
       "clozeHtml": "<b>Wait</b> &#39;til tomorrow.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1151,7 +1151,7 @@
         }
       ],
       "clozeHtml": "I <b>watch</b> the news every evening.",
-      "latencyMs": 8,
+      "latencyMs": 6,
       "abstained": false
     },
     {
@@ -1181,7 +1181,7 @@
         }
       ],
       "clozeHtml": "He looked at his <b>watch</b>.",
-      "latencyMs": 4,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1210,7 +1210,7 @@
         }
       ],
       "clozeHtml": "I will <b>call</b> you tonight.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -1239,7 +1239,7 @@
         }
       ],
       "clozeHtml": "They <b>call</b> him Lucky.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -1266,7 +1266,7 @@
         }
       ],
       "clozeHtml": "Please <b>hold</b> the door.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1322,7 +1322,7 @@
         }
       ],
       "clozeHtml": "<b>Catch</b> the ball!",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1376,7 +1376,7 @@
         }
       ],
       "clozeHtml": "Never <b>give up</b> on your dreams.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1403,7 +1403,7 @@
         }
       ],
       "clozeHtml": "The plane will <b>take off</b> soon.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -1484,7 +1484,7 @@
         }
       ],
       "clozeHtml": "Please <b>carry on</b> with your story.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1511,7 +1511,7 @@
         }
       ],
       "clozeHtml": "I want to <b>find out</b> the truth.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -1538,7 +1538,7 @@
         }
       ],
       "clozeHtml": "<b>Come back</b> before midnight.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1565,7 +1565,7 @@
         }
       ],
       "clozeHtml": "<b>Go on</b>, tell me what happened.",
-      "latencyMs": 6,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -1592,7 +1592,7 @@
         }
       ],
       "clozeHtml": "I will <b>pick up</b> the package later.",
-      "latencyMs": 5,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -1673,7 +1673,7 @@
         }
       ],
       "clozeHtml": "She <b>brought up</b> an interesting point.",
-      "latencyMs": 5,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -1808,7 +1808,7 @@
         }
       ],
       "clozeHtml": "We need to <b>figure out</b> a solution.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -1862,7 +1862,7 @@
         }
       ],
       "clozeHtml": "He finally <b>gave in</b> to the pressure.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1889,7 +1889,7 @@
         }
       ],
       "clozeHtml": "We <b>hang out</b> every weekend.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -1943,7 +1943,7 @@
         }
       ],
       "clozeHtml": "She <b>made up</b> an excuse.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1970,7 +1970,7 @@
         }
       ],
       "clozeHtml": "He <b>passed out</b> from the heat.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1997,7 +1997,7 @@
         }
       ],
       "clozeHtml": "He did not <b>show up</b> for dinner.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -2041,7 +2041,7 @@
         }
       ],
       "clozeHtml": "Can you <b>turn</b> it <b>off</b>?",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -2082,7 +2082,7 @@
         }
       ],
       "clozeHtml": "<b>Pick</b> him <b>up</b> at eight.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -2164,7 +2164,7 @@
         }
       ],
       "clozeHtml": "<b>Figure</b> this <b>out</b> before noon.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -2262,7 +2262,7 @@
         }
       ],
       "clozeHtml": "<b>Take</b> it off the shelf.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -2303,7 +2303,7 @@
         }
       ],
       "clozeHtml": "<b>Give</b> it <b>back</b> to me.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -2344,7 +2344,7 @@
         }
       ],
       "clozeHtml": "<b>Wake</b> me <b>up</b> at seven.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -2549,7 +2549,7 @@
         }
       ],
       "clozeHtml": "<b>Hand</b> it <b>in</b> to the teacher.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -2713,7 +2713,7 @@
         }
       ],
       "clozeHtml": "<b>Call</b> them <b>back</b> tomorrow.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -2795,7 +2795,7 @@
         }
       ],
       "clozeHtml": "<b>Switch</b> the light <b>off</b>, please.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -2822,7 +2822,7 @@
         }
       ],
       "clozeHtml": "The exam was a <b>piece of cake</b>.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -2849,7 +2849,7 @@
         }
       ],
       "clozeHtml": "Old Tom finally <b>kicked the bucket</b>.",
-      "latencyMs": 6,
+      "latencyMs": 5,
       "abstained": false
     },
     {
@@ -2903,7 +2903,7 @@
         }
       ],
       "clozeHtml": "I am exhausted, time to <b>hit the sack</b>.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -2930,7 +2930,7 @@
         }
       ],
       "clozeHtml": "I feel a bit <b>under the weather</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -2957,7 +2957,7 @@
         }
       ],
       "clozeHtml": "He visits <b>once in a blue moon</b>.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -2984,7 +2984,7 @@
         }
       ],
       "clozeHtml": "Do not <b>spill the beans</b> about the party.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -3038,7 +3038,7 @@
         }
       ],
       "clozeHtml": "He <b>let the cat out of the bag</b> by mistake.",
-      "latencyMs": 1,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -3065,7 +3065,7 @@
         }
       ],
       "clozeHtml": "That car <b>cost an arm and a leg</b>.",
-      "latencyMs": 2,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -3119,7 +3119,7 @@
         }
       ],
       "clozeHtml": "We are finally <b>on the same page</b>.",
-      "latencyMs": 2,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -3173,7 +3173,7 @@
         }
       ],
       "clozeHtml": "Let&#39;s <b>call it a day</b> and go home.",
-      "latencyMs": 3,
+      "latencyMs": 5,
       "abstained": false
     },
     {
@@ -3200,7 +3200,7 @@
         }
       ],
       "clozeHtml": "Do not <b>cut corners</b> on safety.",
-      "latencyMs": 4,
+      "latencyMs": 5,
       "abstained": false
     },
     {
@@ -4067,7 +4067,7 @@
         }
       ],
       "clozeHtml": "He <b>bought</b> a car.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -4094,7 +4094,7 @@
         }
       ],
       "clozeHtml": "She <b>brought</b> a gift.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -4212,7 +4212,7 @@
         }
       ],
       "clozeHtml": "She <b>left</b> early.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -4325,7 +4325,7 @@
         }
       ],
       "clozeHtml": "<b>The</b> book is on the table.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -4613,7 +4613,7 @@
         }
       ],
       "clozeHtml": "He wrote <b>about</b> the war.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -4797,7 +4797,7 @@
         }
       ],
       "clozeHtml": "Turn off the <b>TV</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -5272,7 +5272,7 @@
         }
       ],
       "clozeHtml": "He never said he&#39;d <b>come</b>.",
-      "latencyMs": 5,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -5303,7 +5303,7 @@
         }
       ],
       "clozeHtml": "That ain&#39;t <b>right</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -5330,7 +5330,7 @@
         }
       ],
       "clozeHtml": "I cannot <b>wait</b> any longer.",
-      "latencyMs": 6,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -5357,7 +5357,7 @@
         }
       ],
       "clozeHtml": "That movie was <b>bad</b>.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -5383,7 +5383,7 @@
         }
       ],
       "clozeHtml": "Nothing <b>matters</b> anymore.",
-      "latencyMs": 6,
+      "latencyMs": 5,
       "abstained": false
     },
     {
@@ -5409,7 +5409,7 @@
         }
       ],
       "clozeHtml": "No one <b>called</b> last night.",
-      "latencyMs": 6,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -5436,7 +5436,7 @@
         }
       ],
       "clozeHtml": "She hardly <b>spoke</b> all evening.",
-      "latencyMs": 5,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -5516,7 +5516,7 @@
         }
       ],
       "clozeHtml": "<b>ring</b> tonight.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -5560,7 +5560,7 @@
         }
       ],
       "clozeHtml": "<b>turn</b> it <b>off</b>?",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -5587,7 +5587,7 @@
         }
       ],
       "clozeHtml": "<b>piece of cake</b>.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -5616,7 +5616,7 @@
         }
       ],
       "clozeHtml": "river <b>bank</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -5675,7 +5675,7 @@
         }
       ],
       "clozeHtml": "<b>wait</b> &#39;til tomorrow.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -5702,7 +5702,7 @@
         }
       ],
       "clozeHtml": "<b>looked at</b> the letter.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -5755,7 +5755,7 @@
         }
       ],
       "clozeHtml": "<b>close</b> the door.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -5781,7 +5781,7 @@
         }
       ],
       "clozeHtml": "<b>call</b> you tonight.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -5872,7 +5872,7 @@
         }
       ],
       "clozeHtml": "MAN: Meet me by the river <b>bank</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -5932,7 +5932,7 @@
         }
       ],
       "clozeHtml": "♪ ♪\nShe <b>runs</b> the company.",
-      "latencyMs": 5,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -5959,7 +5959,7 @@
         }
       ],
       "clozeHtml": "WOMAN: <b>Close</b> the door, please.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -6059,7 +6059,7 @@
         }
       ],
       "clozeHtml": "[APPLAUSE] <b>Turn</b> it <b>off</b> now.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -13372,7 +13372,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 80
+      "latencyMs": 86
     },
     {
       "id": "polysemy-02-ring",
@@ -13858,7 +13858,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 9
+      "latencyMs": 12
     },
     {
       "id": "polysemy-08-run",
@@ -13939,7 +13939,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 6
     },
     {
       "id": "polysemy-09-run",
@@ -14020,7 +14020,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "polysemy-10-run-out",
@@ -14101,7 +14101,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "polysemy-11-right",
@@ -14182,7 +14182,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "polysemy-12-right",
@@ -14510,7 +14510,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "polysemy-16-turn-off",
@@ -14595,7 +14595,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 10
+      "latencyMs": 7
     },
     {
       "id": "polysemy-17-turn-off",
@@ -14676,7 +14676,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "polysemy-18-light",
@@ -14757,7 +14757,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 4
     },
     {
       "id": "polysemy-19-light",
@@ -14919,7 +14919,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 4
     },
     {
       "id": "polysemy-21-date",
@@ -15000,7 +15000,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "polysemy-22-match",
@@ -15081,7 +15081,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 3
     },
     {
       "id": "polysemy-23-match",
@@ -15162,7 +15162,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "polysemy-24-close",
@@ -15243,7 +15243,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "polysemy-25-close",
@@ -15324,7 +15324,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "polysemy-26-look",
@@ -15405,7 +15405,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 4
     },
     {
       "id": "polysemy-27-look",
@@ -15486,7 +15486,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "polysemy-28-wait",
@@ -15567,7 +15567,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "polysemy-29-watch",
@@ -15648,7 +15648,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 8
+      "latencyMs": 6
     },
     {
       "id": "polysemy-30-watch",
@@ -15729,7 +15729,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 2
     },
     {
       "id": "polysemy-31-call",
@@ -15810,7 +15810,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "polysemy-32-call",
@@ -15891,7 +15891,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "polysemy-33-hold",
@@ -15972,7 +15972,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "polysemy-34-hold",
@@ -16134,7 +16134,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "phrasal-01-look-up",
@@ -16296,7 +16296,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "phrasal-03-take-off",
@@ -16377,7 +16377,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "phrasal-04-get-over",
@@ -16620,7 +16620,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "phrasal-07-find-out",
@@ -16701,7 +16701,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "phrasal-08-come-back",
@@ -16782,7 +16782,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "phrasal-09-go-on",
@@ -16863,7 +16863,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 4
     },
     {
       "id": "phrasal-10-pick-up",
@@ -16944,7 +16944,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 3
     },
     {
       "id": "phrasal-11-turn-on",
@@ -17187,7 +17187,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 3
     },
     {
       "id": "phrasal-14-call-off",
@@ -17592,7 +17592,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "phrasal-19-get-along",
@@ -17754,7 +17754,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "phrasal-21-hang-out",
@@ -17835,7 +17835,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "phrasal-22-keep-up",
@@ -17997,7 +17997,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "phrasal-24-pass-out",
@@ -18078,7 +18078,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "phrasal-25-show-up",
@@ -18159,7 +18159,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "separable-01-turn-off",
@@ -18244,7 +18244,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "separable-02-pick-up",
@@ -18329,7 +18329,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "separable-03-let-down",
@@ -18499,7 +18499,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "separable-05-turn-off",
@@ -18746,7 +18746,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "separable-08-give-back",
@@ -18831,7 +18831,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "separable-09-wake-up",
@@ -18916,7 +18916,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "separable-10-calm-down",
@@ -19341,7 +19341,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "separable-15-throw-away",
@@ -19681,7 +19681,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "separable-19-bring-up",
@@ -19851,7 +19851,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "idiom-01-piece-of-cake",
@@ -19932,7 +19932,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "idiom-02-kick-the-bucket",
@@ -20013,7 +20013,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 5
     },
     {
       "id": "idiom-03-break-a-leg",
@@ -20175,7 +20175,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "idiom-05-under-the-weather",
@@ -20256,7 +20256,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "idiom-06-once-in-a-blue-moon",
@@ -20337,7 +20337,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "idiom-07-spill-the-beans",
@@ -20418,7 +20418,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "idiom-08-bite-the-bullet",
@@ -20580,7 +20580,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "idiom-10-cost-an-arm-and-a-leg",
@@ -20661,7 +20661,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 3
     },
     {
       "id": "idiom-11-hit-the-nail-on-the-head",
@@ -20823,7 +20823,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 3
     },
     {
       "id": "idiom-13-hot-water",
@@ -20985,7 +20985,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 5
     },
     {
       "id": "idiom-15-cut-corners",
@@ -21066,7 +21066,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 5
     },
     {
       "id": "idiom-16-break-the-ice",
@@ -23646,7 +23646,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "irregular-08-brought",
@@ -23727,7 +23727,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "irregular-09-caught",
@@ -24051,7 +24051,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "irregular-13-felt",
@@ -24374,7 +24374,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "function-02-a",
@@ -25256,7 +25256,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "function-13-as",
@@ -25818,7 +25818,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "abbrev-05-fbi",
@@ -27265,7 +27265,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "negation-03",
@@ -27346,7 +27346,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "negation-04",
@@ -27427,7 +27427,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 4
     },
     {
       "id": "negation-05",
@@ -27508,7 +27508,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "negation-06",
@@ -27588,7 +27588,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 5
     },
     {
       "id": "negation-07",
@@ -27668,7 +27668,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 4
     },
     {
       "id": "negation-08",
@@ -27749,7 +27749,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "negation-09",
@@ -27991,7 +27991,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "split-cue-02-turn",
@@ -28076,7 +28076,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "split-cue-03-piece",
@@ -28157,7 +28157,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "split-cue-04-bank",
@@ -28237,7 +28237,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "split-cue-05-run",
@@ -28399,7 +28399,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "split-cue-07-look",
@@ -28480,7 +28480,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "split-cue-08-light",
@@ -28641,7 +28641,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "split-cue-10-call",
@@ -28721,7 +28721,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "sdh-01-ring",
@@ -28964,7 +28964,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "sdh-04-wait",
@@ -29125,7 +29125,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "sdh-06-close",
@@ -29206,7 +29206,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "sdh-07-call",
@@ -29453,7 +29453,7 @@
       },
       "clozeExact": "fail",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "sdh-10-date",

@@ -1,6 +1,6 @@
 {
   "version": "r4a-occurrence-matrix-v2-r4a1",
-  "generatedAt": "2026-12-23T20:36:05.386Z",
+  "generatedAt": "2026-12-24T00:13:54.133Z",
   "generator": "tests/probes/r4a-occurrence-matrix.probe.ts",
   "contract": {
     "target": "surface + lookupKey + lemma + lexicalUnit + startOffset/endOffset UTF-16 + occurrenceIndex + optional discontinuous spans + polarity",

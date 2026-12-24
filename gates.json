@@ -1,0 +1,108 @@
+{
+  "version": "r4a1-gates-v1",
+  "generatedAt": "2026-12-24T00:19:10.161790+00:00",
+  "branch": "feat/r4a-lexical-foundations",
+  "head": "1f7fdba8209c1250cff134b1c57219f8b594c66a",
+  "baseR4A": "1549e3bc24ff752acebb32e2168231ee5b2f13d7",
+  "main": "929798893929dc32c3c116b37f1527094684fdd5",
+  "commands": {
+    "unit": {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "testFilesPassed": 378,
+      "testsPassed": 3071,
+      "failures": 0,
+      "log": "final-gates/unit.log (local)"
+    },
+    "typecheck": {
+      "command": "pnpm typecheck",
+      "exitCode": 0,
+      "log": "final-gates/typecheck.log (local)"
+    },
+    "eslintStrict": {
+      "command": "npx eslint --max-warnings=0 \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.{ts,mts,cjs,mjs}\"",
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0,
+      "log": "final-gates/eslint.log (local)"
+    },
+    "knip": {
+      "command": "pnpm knip",
+      "exitCode": 0,
+      "note": "Salida con avisos preexistentes de tipos exportados; sin exports funcionales nuevos sin usar.",
+      "log": "final-gates/knip.log (local)"
+    },
+    "build": {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "swNonDictionaryBytes": 449051,
+      "swBudgetBytes": 449248,
+      "log": "final-gates/build.log (local)"
+    },
+    "probes": {
+      "command": "pnpm test:probe",
+      "exitCode": 0,
+      "testFilesPassed": 8,
+      "testsPassed": 68,
+      "note": "Evaluador v4.1 sobre V1/R3/held-out, matriz de ocurrencias y contracciones; script standalone all-enrichment-providers excluido de Vitest (script manual tsx).",
+      "log": "final-gates/probe.log (local)"
+    },
+    "e2eAudio": {
+      "command": "pnpm test:e2e:audio",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "flaky": 0,
+      "minutes": null,
+      "log": "final-gates/audio.log (local)"
+    },
+    "e2eFull": {
+      "command": "KIVARA_E2E=1 pnpm test:e2e (build KIVARA_E2E=1 + Playwright completo)",
+      "exitCode": 0,
+      "skipped": 1,
+      "passed": 120,
+      "failed": 0,
+      "flaky": 0,
+      "minutes": 29.2,
+      "log": "final-gates/e2e.log (local)"
+    },
+    "ankiRealQA": {
+      "command": "KIVARA_E2E=1 KIVARA_R3_REAL_ANKI=1 pnpm exec playwright test tests/e2e/r3-deck.spec.ts",
+      "exitCode": 0,
+      "executed": true,
+      "passed": true,
+      "runId": "r4a-1798070651050-si8n2n",
+      "deckName": "KivaraQA-r4a-1798070651050-si8n2n",
+      "newCardsCreated": 16,
+      "expectedSenseReuse": 2,
+      "deletedNotes": 0,
+      "deletedDecks": 0,
+      "manifestPersistedExternally": true,
+      "summary": "AnkiConnect v6 real sobre el árbol final: mazo único KivaraQA-r4a-1798070651050-si8n2n nacido vacío; 16 tarjetas nuevas verificadas por notesInfo (word/sentence/cloze/bilingual/monolingual/sense tag) + 2 objetivos run reutilizados por deduplicación por sentido (forcedMatch, sin duplicar); 18/18 objetivos OK; 0 borrados. Manifiesto persistido inmediatamente en qa-manifests/r4a-1798070651050-si8n2n.json (fuera de test-results y de los ZIPs).",
+      "log": "final-gates/anki.log (local)"
+    },
+    "lineEndings": {
+      "command": "node scripts/check-line-endings.mjs",
+      "exitCode": 0,
+      "output": "line-endings: 906 tracked text files clean (LF, one final newline)."
+    }
+  },
+  "artifacts": {
+    "evaluatorVersion": "v4.1-r4a1",
+    "v1": "docs/reports/r4a1-v4-final-bundled-v1.json",
+    "r3": "docs/reports/r4a1-v4-final-bundled-r3.json",
+    "heldout": "docs/reports/r4a1-heldout-bundled.json",
+    "comparison": "docs/reports/r4a1-v4-comparison.json",
+    "linguisticAudit": "docs/reports/r4a1-linguistic-audit.json",
+    "occurrenceMatrix": "docs/reports/r4a-occurrence-matrix.json",
+    "contractionsMatrix": "docs/reports/r4a-contractions-matrix.json"
+  },
+  "limitations": [
+    "E2E en Chromium/Playwright con fixtures locales; no prueba manual en Chrome de escritorio ni sitios reales.",
+    "Corpus V1/R3 con anotaciones históricas imperfectas; strictJoint V1 53/200 explicado por definiciones no evaluables (135) y anotaciones superficiales.",
+    "Held-out construido por el mismo agente; requiere revisión humana independiente.",
+    "Confianza/generalización heurísticas de dominio/POS/evidencia, no juez semántico.",
+    "QA real Anki crea notas/mazos QA únicos y no los borra por diseño."
+  ]
+}
