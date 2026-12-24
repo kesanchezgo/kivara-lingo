@@ -25,7 +25,7 @@
  *
  * Reference: https://github.com/yomidevs/yomitan/blob/master/docs/dictionaries.md
  */
-import { getDB, TEMP_DICT_PACK_PREFIX, tempDictPackId } from '../../shared/db';
+import { deleteDictTermGeneration, getDB, nextDictPackGenerationId, TEMP_DICT_PACK_PREFIX, tempDictPackId } from '../../shared/db';
 import { readZipDirectory, readZipEntryBytes, streamZipEntryBytes, type ZipDirectoryEntry } from './yomitan-zip';
 import type { DictPackRow, DictTermRow } from '../../shared/dict-types';
 import type { DictionaryEntry } from '../../shared/types';
@@ -189,30 +189,6 @@ async function storageQuotaError(requiredBytes: number): Promise<string | null> 
 
 /** Conservative IndexedDB overhead multiplier for quota estimation. */
 const INDEXEDDB_STORAGE_MULTIPLIER = 1.8;
-/** Rows removed per key batch when dropping a superseded generation. */
-const OLD_GENERATION_DELETE_BATCH = 20_000;
-/** Monotonic stamp so two re-imports in the same ms still get a unique generation key. */
-let lastGenerationMs = 0;
-
-function nextGenerationId(id: string): string {
-  lastGenerationMs = Math.max(Date.now(), lastGenerationMs + 1);
-  return `${id}@${lastGenerationMs.toString(36)}`;
-}
-
-/** Delete one superseded term generation in bounded batches, yielding to the event loop. */
-async function deleteTermGeneration(termKey: string): Promise<void> {
-  const db = getDB();
-  for (;;) {
-    const keys = await db.dict_terms
-      .where('packId')
-      .equals(termKey)
-      .limit(OLD_GENERATION_DELETE_BATCH)
-      .primaryKeys();
-    if (keys.length === 0) break;
-    await db.dict_terms.bulkDelete(keys);
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-  }
-}
 
 /**
  * Streaming importer for very large archives.
@@ -244,10 +220,13 @@ export async function importYomitanPackStreaming(
     const termKey = genId ?? stagingId;
     if (!termKey) return;
     try {
-      await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-        await db.dict_terms.where('packId').equals(termKey).delete();
-        if (stagingId) await db.dict_packs.delete(stagingId);
-      });
+      if (stagingId) {
+        const stagingKey = stagingId;
+        await db.transaction('rw', db.dict_packs, async () => {
+          await db.dict_packs.delete(stagingKey);
+        });
+      }
+      await deleteDictTermGeneration(termKey);
     } catch {
       // Best-effort cleanup; the startup orphan sweep also removes tmp-*.
     }
@@ -306,7 +285,7 @@ export async function importYomitanPackStreaming(
     const quotaError = await storageQuotaError(requiredBytes);
     if (quotaError) return { ok: false, error: quotaError };
 
-    genId = nextGenerationId(id);
+    genId = nextDictPackGenerationId(id);
     stagingId = tempDictPackId(genId);
     const packBase = {
       id,
@@ -428,7 +407,7 @@ export async function importYomitanPackStreaming(
     if (committed.previousTermsKey && committed.previousTermsKey !== committed.pack.termsPackId) {
       // After the O(1) metadata swap, drop the superseded generation in
       // 20k-key batches so IndexedDB never blocks the MV3 worker for 30 s.
-      await deleteTermGeneration(committed.previousTermsKey).catch(() => undefined);
+      await deleteDictTermGeneration(committed.previousTermsKey).catch(() => undefined);
     }
 
     const committedPack = committed.pack;
@@ -458,10 +437,12 @@ export async function deleteYomitanPack(id: string): Promise<void> {
   const db = getDB();
   const pack = await db.dict_packs.get(id);
   const termKey = pack?.termsPackId ?? id;
-  await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    await db.dict_terms.where('packId').equals(termKey).delete();
+  // Hide the pack in O(1) first; if the worker dies mid-cleanup the startup
+  // sweep removes the remaining generation rows as orphans.
+  await db.transaction('rw', db.dict_packs, async () => {
     await db.dict_packs.delete(id);
   });
+  await deleteDictTermGeneration(termKey);
   // Drop any telemetry row so the coverage widget doesn't keep showing the
   // pack as a phantom "0 hits" row. Best-effort.
   void deletePackStats(id);

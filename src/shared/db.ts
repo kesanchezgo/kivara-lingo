@@ -259,6 +259,39 @@ export function tempDictPackId(finalId: string): string {
   return `${TEMP_DICT_PACK_PREFIX}${finalId}`;
 }
 
+let lastDictPackGenerationMs = 0;
+
+/** Monotonic generation key for one dictionary-pack install (`id@<base36>`). */
+export function nextDictPackGenerationId(id: string): string {
+  lastDictPackGenerationMs = Math.max(Date.now(), lastDictPackGenerationMs + 1);
+  return `${id}@${lastDictPackGenerationMs.toString(36)}`;
+}
+
+/**
+ * Delete one generation of `dict_terms` rows in bounded primary-key batches,
+ * yielding to the event loop between batches. Returns the exact row count.
+ */
+export async function deleteDictTermGeneration(
+  termKey: string,
+  batchSize = 20_000,
+): Promise<number> {
+  const db = getDB();
+  const size = Math.max(1, Math.floor(batchSize));
+  let deleted = 0;
+  for (;;) {
+    const keys = await db.dict_terms
+      .where('packId')
+      .equals(termKey)
+      .limit(size)
+      .primaryKeys();
+    if (keys.length === 0) break;
+    await db.dict_terms.bulkDelete(keys);
+    deleted += keys.length;
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+  return deleted;
+}
+
 export function translationCacheKey(
   provider: string,
   source: string,

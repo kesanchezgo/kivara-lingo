@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
-import { getDB, tempDictPackId } from '../../src/shared/db';
+import { deleteDictTermGeneration, getDB, tempDictPackId } from '../../src/shared/db';
 import { deleteYomitanPack, getYomitanHeadwords, importYomitanPackStreaming, listYomitanPacks, lookupYomitanTerm } from '../../src/content/nlp/yomitan';
 import { isRecommendedPackInstalled, recommendedPackBasename } from '../../src/shared/dict-pack-installed';
 import { isPacksCdnGranted } from '../../src/shared/dict-progress';
@@ -208,6 +208,79 @@ describe('R4A.1 Bloque A — instalación fiable de diccionarios', () => {
     const db = getDB();
     expect(await db.dict_terms.where('packId').equals(key).count()).toBe(0);
     expect(await db.dict_packs.get(res.pack.id)).toBeUndefined();
+  });
+
+  it('deleteYomitanPack hides the pack row first and removes 20k+ term rows in bounded batches', async () => {
+    const db = getDB();
+    const id = 'pack-batch-delete';
+    const termKey = `${id}@gen`;
+    await db.dict_packs.put({
+      id, title: 'Batch delete pack', revision: '1', format: 3,
+      sourceLang: 'en', targetLang: 'es', termCount: 20_005,
+      enabled: true, createdAt: 1, termsPackId: termKey,
+    });
+    const rows = Array.from({ length: 20_005 }, (_, i) => ({
+      packId: termKey, expression: `w${i}`, definitions: [], popularity: 0,
+    }));
+    for (let i = 0; i < rows.length; i += 5000) await db.dict_terms.bulkAdd(rows.slice(i, i + 5000));
+
+    const order: string[] = [];
+    const monolithic: unknown[] = [];
+    const originalWhere = db.dict_terms.where.bind(db.dict_terms);
+    const whereSpy = vi.spyOn(db.dict_terms, 'where').mockImplementation((selector: Parameters<typeof db.dict_terms.where>[0]) => {
+      const collection = originalWhere(selector) as unknown as { delete?: (...args: unknown[]) => unknown };
+      if (collection && typeof collection.delete === 'function') {
+        const realDelete = collection.delete.bind(collection);
+        collection.delete = (...args: unknown[]) => {
+          monolithic.push(args);
+          return realDelete(...args);
+        };
+      }
+      return collection as unknown as ReturnType<typeof db.dict_terms.where>;
+    });
+    const originalPackDelete = db.dict_packs.delete.bind(db.dict_packs);
+    const packSpy = vi.spyOn(db.dict_packs, 'delete').mockImplementation((key: string) => {
+      order.push('pack-row');
+      return originalPackDelete(key);
+    });
+    const originalBulkDelete = db.dict_terms.bulkDelete.bind(db.dict_terms);
+    const bulkSpy = vi.spyOn(db.dict_terms, 'bulkDelete').mockImplementation((keys) => {
+      order.push(`terms:${keys.length}`);
+      return originalBulkDelete(keys);
+    });
+    try {
+      await deleteYomitanPack(id);
+    } finally {
+      whereSpy.mockRestore();
+      packSpy.mockRestore();
+      bulkSpy.mockRestore();
+    }
+    expect(order[0], 'pack row disappears first').toBe('pack-row');
+    expect(order).toEqual(['pack-row', 'terms:20000', 'terms:5']);
+    expect(monolithic, 'no monolithic where(...).delete()').toEqual([]);
+    expect(await db.dict_packs.get(id)).toBeUndefined();
+    expect(await db.dict_terms.where('packId').equals(termKey).count()).toBe(0);
+  });
+
+  it('deleteDictTermGeneration honours caller batchSize and returns the exact deleted count', async () => {
+    const db = getDB();
+    const termKey = 'pack-helper@gen';
+    await db.dict_terms.bulkAdd(Array.from({ length: 5 }, (_, i) => ({
+      packId: termKey, expression: `h${i}`, definitions: [], popularity: 0,
+    })));
+    const batchSizes: number[] = [];
+    const originalBulkDelete = db.dict_terms.bulkDelete.bind(db.dict_terms);
+    const bulkSpy = vi.spyOn(db.dict_terms, 'bulkDelete').mockImplementation((keys) => {
+      batchSizes.push(keys.length);
+      return originalBulkDelete(keys);
+    });
+    try {
+      expect(await deleteDictTermGeneration(termKey, 2)).toBe(5);
+    } finally {
+      bulkSpy.mockRestore();
+    }
+    expect(batchSizes).toEqual([2, 2, 1]);
+    expect(await db.dict_terms.where('packId').equals(termKey).count()).toBe(0);
   });
 
   it('rejects up-front with a clear quota error before writing anything', async () => {

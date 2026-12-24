@@ -15,35 +15,13 @@
  * `cleanupDictPackOrphans()` removes on the next worker start; a failed import
  * never shows up as an installed pack.
  */
-import { getDB, TEMP_DICT_PACK_PREFIX, tempDictPackId } from '../shared/db';
+import { deleteDictTermGeneration, getDB, nextDictPackGenerationId, TEMP_DICT_PACK_PREFIX, tempDictPackId } from '../shared/db';
 import { t } from '../shared/i18n/sw';
 import type { DictPackRow, DictTermRow } from '../shared/dict-types';
 import { recordPackInstall } from '../shared/telemetry';
 
 /** Rows per `bulkAdd`. IndexedDB throws on single batches that get too big. */
 const TERM_CHUNK = 5000;
-/** Rows removed per key batch when dropping a superseded generation. */
-const OLD_GENERATION_DELETE_BATCH = 20_000;
-let lastGenerationMs = 0;
-
-function nextGenerationId(id: string): string {
-  lastGenerationMs = Math.max(Date.now(), lastGenerationMs + 1);
-  return `${id}@${lastGenerationMs.toString(36)}`;
-}
-
-async function deleteTermGeneration(termKey: string): Promise<void> {
-  const db = getDB();
-  for (;;) {
-    const keys = await db.dict_terms
-      .where('packId')
-      .equals(termKey)
-      .limit(OLD_GENERATION_DELETE_BATCH)
-      .primaryKeys();
-    if (keys.length === 0) break;
-    await db.dict_terms.bulkDelete(keys);
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
-  }
-}
 
 /** Upper bound on a single `TERMS` message; the client sends 2000. */
 const MAX_TERMS_PER_MESSAGE = 20_000;
@@ -133,7 +111,7 @@ export async function beginDictPackImport(pack: DictPackRow): Promise<void> {
   await settleOrphanCleanup();
   const db = getDB();
   const stagingId = tempDictPackId(pack.id);
-  const genId = nextGenerationId(pack.id);
+  const genId = nextDictPackGenerationId(pack.id);
   await db.transaction('rw', db.dict_packs, async () => {
     await db.dict_packs.put({ ...pack, id: stagingId, termCount: 0, termsPackId: genId });
   });
@@ -200,7 +178,7 @@ export async function commitDictPackImport(pack: DictPackRow): Promise<number> {
     return previous;
   });
   if (previousTermsKey && previousTermsKey !== genId) {
-    await deleteTermGeneration(previousTermsKey).catch(() => undefined);
+    await deleteDictTermGeneration(previousTermsKey).catch(() => undefined);
   }
   void recordPackInstall(pack.id, pack.title);
   return written;
@@ -212,10 +190,10 @@ export async function abortDictPackImport(packId: string): Promise<void> {
   const stagingId = tempDictPackId(packId);
   const staging = await db.dict_packs.get(stagingId);
   const termsKey = staging?.termsPackId ?? stagingId;
-  await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    await db.dict_terms.where('packId').equals(termsKey).delete();
+  await db.transaction('rw', db.dict_packs, async () => {
     await db.dict_packs.delete(stagingId);
   });
+  await deleteDictTermGeneration(termsKey);
 }
 
 export interface DictOrphanCleanup {
@@ -234,7 +212,6 @@ export interface DictOrphanCleanup {
 export async function cleanupDictPackOrphans(): Promise<DictOrphanCleanup> {
   const db = getDB();
   const packs = await db.dict_packs.toArray();
-  const knownPacks = new Set(packs.map((p) => p.id));
   const stagingPacks = packs.filter(
     (p) => typeof p.id === 'string' && p.id.startsWith(TEMP_DICT_PACK_PREFIX),
   );
@@ -257,16 +234,13 @@ export async function cleanupDictPackOrphans(): Promise<DictOrphanCleanup> {
     return { packs: 0, terms: 0 };
   }
 
+  if (stagingPacks.length > 0) {
+    await db.transaction('rw', db.dict_packs, async () => {
+      for (const pack of stagingPacks) await db.dict_packs.delete(pack.id);
+    });
+  }
   let terms = 0;
-  await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    for (const id of orphanTermKeys) {
-      terms += await db.dict_terms.where('packId').equals(id).count();
-      await db.dict_terms.where('packId').equals(id).delete();
-    }
-    for (const pack of stagingPacks) {
-      if (knownPacks.has(pack.id)) await db.dict_packs.delete(pack.id);
-    }
-  });
+  for (const id of orphanTermKeys) terms += await deleteDictTermGeneration(id);
   return { packs: stagingPacks.length, terms };
 }
 
