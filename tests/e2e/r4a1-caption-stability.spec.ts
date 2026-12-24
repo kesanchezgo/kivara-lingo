@@ -1,6 +1,6 @@
 import { expect, test, type Page } from './fixtures';
 import {
-  boxesOf, hitsOf, LABEL, openPlayer as openFixture, readFixture, VIDEO_HOST,
+  boxesOf, hitsOf, inClosedRoot, LABEL, openPlayer as openFixture, readFixture, VIDEO_HOST, VIDEO_REACT_ROOT_ID,
 } from './helpers';
 
 const TTML = `<?xml version="1.0" encoding="utf-8"?>
@@ -40,6 +40,17 @@ async function openNetflix(context: import('@playwright/test').BrowserContext): 
     { timeout: 15_000 },
   ).toBe(true);
   await expect.poll(async () => (await boxesOf(page, VIDEO_HOST)).plate ?? null, { timeout: 10_000 }).not.toBeNull();
+  // The machine-translation fallback reserves a blank second row until the
+  // provider answers or the hang guard releases it; that unrelated height
+  // change must settle before measuring stability across chrome toggles.
+  await expect
+    .poll(
+      () => inClosedRoot(page, VIDEO_REACT_ROOT_ID, function () {
+        return this.querySelector('[data-kivara-dual-pending]') === null;
+      }),
+      { timeout: 12_000, message: 'the reserved translation row settled' },
+    )
+    .toBe(true);
   return page;
 }
 
