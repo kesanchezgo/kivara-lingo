@@ -119,6 +119,7 @@ export function DictPacksSection({
   const [loading, setLoading] = useState(true);
   const [importing, setImporting] = useState(false);
   const [importingUrl, setImportingUrl] = useState<string | null>(null);
+  const importingUrlRef = useRef<string | null>(null);
   const [feedback, setFeedback] = useState<ImportFeedback | null>(null);
   const [progress, setProgress] = useState<DictPackProgressEvent | null>(null);
   const [urlInput, setUrlInput] = useState('');
@@ -151,6 +152,7 @@ export function DictPacksSection({
     });
   }, []);
   useEffect(() => subscribeDictPackProgress((event) => {
+    if (event.url !== importingUrlRef.current) return;
     setProgress(event);
     if (event.stage === 'error' && event.error) {
       setFeedback({ kind: 'err', message: event.error });
@@ -350,6 +352,7 @@ export function DictPacksSection({
           return;
         }
       }
+      importingUrlRef.current = trimmed;
       setImportingUrl(trimmed);
       setProgress(null);
 
@@ -401,6 +404,7 @@ export function DictPacksSection({
       } catch (err) {
         setFeedback({ kind: 'err', message: t('dict.unexpectedError', { msg: (err as Error).message }) });
       } finally {
+        importingUrlRef.current = null;
         setImportingUrl(null);
         setProgress(null);
       }

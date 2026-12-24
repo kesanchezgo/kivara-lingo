@@ -78,6 +78,7 @@ import {
   captionRect,
   hostOf,
   notifyCaptionGeometryChange,
+  captionBottomCss,
   captionSafeBottomPx,
   oppositeSide,
   placeBadgeGroup,
@@ -1326,7 +1327,7 @@ export function SubtitleOverlay({
       // -Npx clears the owned bar. The transition makes it smooth as the bar
       // fades in/out, and it is 0 during a capture.
       style={anchorBottom
-        ? { bottom: `${safeBottomPx}px` }
+        ? { bottom: captionBottomCss(safeBottomPx, verticalPercent) }
         : { top: `${verticalPercent}%`, transform: 'translateY(-50%)' }}
     >
       {/* Extension badge + study toggles. Placed OUTSIDE the caption plate:

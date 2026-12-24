@@ -183,7 +183,7 @@ export interface TranscriptRailProps {
   /** Save a word through the overlay's capture flow, WITH its episode cue
    * index, the gloss shown, and the visible native line — every surface
    * in the rail has these; dropping them saved cards from the wrong line. */
-  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string, glossSource?: 'contextual' | 'local-default', identityKey?: string, target?: LexicalTarget, decision?: ContextDecision, nativeHintKind?: NativeHintKind): void;
+  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string, glossSource?: 'contextual' | 'local-default', identityKey?: string, target?: LexicalTarget, decision?: ContextDecision, nativeHintKind?: NativeHintKind, forceNewSense?: boolean): void;
   /** Panel is docked: move focus to its first control instead of closing it. */
   media: MediaInfo | null;
   view: RailView;
@@ -1007,14 +1007,18 @@ export function TranscriptRail(props: TranscriptRailProps) {
           parentMWE={null}
           onToggleExpand={() => {}}
           onRejoinParent={() => {}}
-          onSave={(event, value, gloss, _glossSource, decision) => {
+          onSave={(event, value, gloss, _glossSource, decision, forceNewSense) => {
             event.stopPropagation();
             const req = openWord;
             const sentence = sentenceFor(req);
             const target = openTarget;
             const nativeHintKind: NativeHintKind = platformNative[req.line] ? 'native-track' : 'machine-translation';
             setOpenWord(null);
-            onSaveWord?.(value, sentence, req.line, gloss, glossLines[req.line] ?? undefined, gloss ? 'contextual' : undefined, req.lemma ?? req.key, target, decision, nativeHintKind);
+            if (forceNewSense) {
+              onSaveWord?.(value, sentence, req.line, gloss, glossLines[req.line] ?? undefined, gloss ? 'contextual' : undefined, req.lemma ?? req.key, target, decision, nativeHintKind, true);
+            } else {
+              onSaveWord?.(value, sentence, req.line, gloss, glossLines[req.line] ?? undefined, gloss ? 'contextual' : undefined, req.lemma ?? req.key, target, decision, nativeHintKind);
+            }
           }}
           status={study.statusOf(openWord.lemma ?? openWord.key)}
           statusDetail={study.detailOf(openWord.lemma ?? openWord.key)}
@@ -1493,7 +1497,7 @@ interface CueRowProps {
   peekActive: boolean;
   /** The only new word of this line, when there is exactly one. */
   saveWord: string | undefined;
-  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string, glossSource?: 'contextual' | 'local-default', identityKey?: string, target?: LexicalTarget, decision?: ContextDecision, nativeHintKind?: NativeHintKind): void;
+  onSaveWord?(word: string, sentence: string, cueIndex?: number, contextGloss?: string, sentenceTranslation?: string, glossSource?: 'contextual' | 'local-default', identityKey?: string, target?: LexicalTarget, decision?: ContextDecision, nativeHintKind?: NativeHintKind, forceNewSense?: boolean): void;
   /** Save one expression the explanation detected, through the rail's save path. */
   onSaveExpr?(index: number, text: string, gloss?: string): void;
   /** Whether an expression already has a card (deck set + F5 cache). */

@@ -32,7 +32,7 @@
  * license texts under src/assets/wordnet/.
  */
 
-import { lemmaCandidates } from '../../../content/nlp/lemma';
+import { lemmaCandidates } from '../../../shared/lemma';
 import { mweLemmaCandidates } from '../../../content/nlp/mwe-lemma';
 import type { EnrichmentSource, SourcePartial } from '../types';
 

@@ -32,7 +32,7 @@ import type {
 import { sourceTierRank } from './source-tiers';
 import { normalizeDefinition } from './normalize-definition';
 import { lookupDictionary } from '../../content/nlp/dictionary';
-import { IRREGULAR_LEMMAS } from '../../content/nlp/lemma';
+import { IRREGULAR_LEMMAS } from '../../shared/lemma';
 import { dbg } from '../../shared/logger';
 
 /* ─── Merge logic ─────────────────────────────────────────────────────── */
@@ -454,7 +454,8 @@ function hasNegativePolarity(sentence: string): boolean {
 // content script's save path). Imported for local use + re-exported for
 // this module's existing external callers.
 import { sentencePosHint } from '../../shared/pos-hint';
-import { applyDecisionToSense, decisionDomains, decisionMatchesTarget, isStrongDecision } from '../../shared/context-decision';
+import { decisionMatchesTarget, isStrongDecision } from '../../shared/context-decision';
+import { applyDecisionToSense, decisionDomains } from './decision-sense';
 export { sentencePosHint };
 import {
   buildResolvedSense,

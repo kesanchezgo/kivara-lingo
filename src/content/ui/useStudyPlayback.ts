@@ -446,12 +446,30 @@ export function useStudyPlayback({
     return () => video.removeEventListener('play', onPlay);
   }, [video, clearHeld]);
 
-  // A new episode/track starts with no held phrase. Switching the extension
-  // off releases it too; a temporary capture only freezes the ticks/rate so
-  // the AutoPause phrase survives saving a card.
+  // A different video always starts with no held phrase. A new cues array
+  // alone (segmented HLS/DASH tracks append a segment while paused) keeps the
+  // held phrase when it is still present; a completely different track clears
+  // it. Switching the extension off releases it too; a temporary capture only
+  // freezes the ticks/rate so the AutoPause phrase survives saving a card.
   useEffect(() => {
     clearHeld();
-  }, [cues, video, clearHeld]);
+  }, [video, clearHeld]);
+  useEffect(() => {
+    const held = heldCueRef.current;
+    if (!held) return;
+    const nextIndex = cues.findIndex((cue) => (
+      cue.id === held.id
+      || (cue.start === held.start && cue.end === held.end && cue.text === held.text)
+    ));
+    if (nextIndex < 0) {
+      clearHeld();
+      return;
+    }
+    if (heldCueIndexRef.current !== nextIndex) {
+      heldCueIndexRef.current = nextIndex;
+      setHeldCueIndex(nextIndex);
+    }
+  }, [cues, clearHeld]);
   useEffect(() => {
     if (disabled) clearHeld();
   }, [disabled, clearHeld]);

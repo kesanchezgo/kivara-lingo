@@ -99,7 +99,10 @@ describe('atomic dict-pack import', () => {
     expect(packs[0].id).toBe(PACK.id);
     expect(packs[0].termCount).toBe(5);
 
-    expect(await db.dict_terms.where('packId').equals(PACK.id).count()).toBe(5);
+    const committed = (await db.dict_packs.get(PACK.id))!;
+    const termKey = committed.termsPackId ?? committed.id;
+    expect(termKey).toContain('@');
+    expect(await db.dict_terms.where('packId').equals(termKey).count()).toBe(5);
     expect(await db.dict_terms.where('packId').equals(tempDictPackId(PACK.id)).count()).toBe(0);
   });
 
@@ -114,9 +117,35 @@ describe('atomic dict-pack import', () => {
 
     const db = getDB();
     expect(await db.dict_packs.count()).toBe(1);
-    expect(await db.dict_terms.where('packId').equals(PACK.id).count()).toBe(2);
-    const rows = await db.dict_terms.where('packId').equals(PACK.id).toArray();
+    const committed = (await db.dict_packs.get(PACK.id))!;
+    const termKey = committed.termsPackId ?? committed.id;
+    expect(await db.dict_terms.where('packId').equals(termKey).count()).toBe(2);
+    const rows = await db.dict_terms.where('packId').equals(termKey).toArray();
     expect(rows.map((r) => r.expression).sort()).toEqual(['new0', 'new1']);
+  });
+
+  it('resolves termsPackId to clean stale generations and staging sentinels without touching the active generation', async () => {
+    const db = getDB();
+    const activeKey = `${PACK.id}@new`;
+    const oldKey = `${PACK.id}@old`;
+    await db.dict_packs.put({ ...PACK, termsPackId: activeKey, termCount: 1 });
+    await db.dict_terms.bulkAdd([
+      { packId: oldKey, expression: 'stale', definitions: [], popularity: 0 },
+      { packId: activeKey, expression: 'keep', definitions: [], popularity: 0 },
+    ]);
+    await db.dict_packs.put({
+      ...PACK, id: `tmp-${PACK.id}@crashed`, termsPackId: `${PACK.id}@crashed`, termCount: 1,
+    });
+    await db.dict_terms.add({
+      packId: `${PACK.id}@crashed`, expression: 'orphan', definitions: [], popularity: 0,
+    });
+    const cleaned = await cleanupDictPackOrphans();
+    expect(cleaned).toEqual({ packs: 1, terms: 2 });
+    expect(await db.dict_terms.where('packId').equals(activeKey).count()).toBe(1);
+    expect(await db.dict_terms.where('packId').equals(oldKey).count()).toBe(0);
+    expect(await db.dict_terms.where('packId').equals(`${PACK.id}@crashed`).count()).toBe(0);
+    expect(await db.dict_packs.get(PACK.id)).toBeTruthy();
+    expect(await db.dict_packs.get(`tmp-${PACK.id}@crashed`)).toBeUndefined();
   });
 
   it('never deletes a committed pack during the start-up sweep', async () => {
@@ -131,6 +160,7 @@ describe('atomic dict-pack import', () => {
     const packs = await listYomitanPacks();
     expect(packs).toHaveLength(1);
     expect(packs[0].id).toBe(PACK.id);
-    expect(await db.dict_terms.where('packId').equals(PACK.id).count()).toBe(3);
+    const termKey = packs[0].termsPackId ?? packs[0].id;
+    expect(await db.dict_terms.where('packId').equals(termKey).count()).toBe(3);
   });
 });

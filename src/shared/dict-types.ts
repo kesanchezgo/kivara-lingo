@@ -18,6 +18,13 @@
 export interface DictPackRow {
   /** Stable string id — sha1(title + revision) so re-imports overwrite. */
   id: string;
+  /**
+   * R4A.3: key under which the current generation of `dict_terms` rows lives.
+   * Optional for backward compatibility — older packs have no field and keep
+   * their rows under `id`. Re-imports write a new generation key and swap the
+   * pack row in O(1), deleting the superseded rows afterwards in batches.
+   */
+  termsPackId?: string;
   /** Yomitan dictionary `title` field. */
   title: string;
   /** Yomitan dictionary `revision` field (free-form, often a date). */
@@ -57,7 +64,7 @@ export interface DictPackRow {
  */
 export interface DictTermRow {
   id?: number;
-  /** Pack this row belongs to. */
+  /** Pack row id or its generation key (`termsPackId ?? pack.id`). */
   packId: string;
   /** Lowercased headword for lookups. */
   expression: string;

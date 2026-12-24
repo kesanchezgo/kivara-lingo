@@ -94,7 +94,7 @@ const WORKLET_PLACEHOLDER = '/__PCM_WORKLET_URL__';
  * conscious budget decision this test exists to force.
  */
 const CONTENT_SCRIPT_BASELINE_BYTES = 1_280_500;
-const SERVICE_WORKER_BASELINE_BYTES = 396_000;
+const SERVICE_WORKER_BASELINE_BYTES = 405_000;
 
 // The baseline above moved by +2 249 bytes for the Netflix household unlock:
 // the content script now carries the suppressor (netflix-unlock.ts), the
@@ -177,6 +177,17 @@ const SERVICE_WORKER_BASELINE_BYTES = 396_000;
 // (+404 — the `--sl-fill` inline style and the re-chunked modules); the ceiling
 // is unchanged (1 536 500), ~4.3 KB cushion, and the baseline is not
 // re-anchored.
+
+// R4A.3 closure: `shared/context-decision.ts` no longer imports background
+// sense or content lexical-target (the pure target helpers moved to
+// `shared/lexical-target.ts`, lemmatizer to `shared/lemma.ts`). CONTENT
+// measured 1 394 553 bytes (budget 1 536 500, ~138.6 KB cushion) — the layer
+// split removed ~25.8 KB from the content closure. SW measured 450 033 bytes
+// after the legitimate R4A.3 capabilities (generation-keyed O(1) dictionary
+// commits + batch cleanup, streaming ZIP CRC-32/size validation, directory
+// pack store generation keys). The SW baseline is re-anchored from 396 000
+// to 405 000 (same +250 KB/+52 KB allowances), ceiling 458 248 =
+// ~8.0 KB cushion, matching the documented re-anchor rule above.
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;

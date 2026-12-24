@@ -6,6 +6,8 @@ import {
   CAPTION_BAR_CLEARANCE_PX,
   NATIVE_CONTROLS_SAFE_BOTTOM_PX,
   OWNED_BAR_NOMINAL_HEIGHT_PX,
+  captionBottomCss,
+  captionBottomPxAtHeight,
   captionSafeBottomPx,
   isLowerCaptionZone,
 } from '../../src/content/ui/overlay-geometry';
@@ -110,6 +112,53 @@ describe('R4A.1 Bloque C — geometría estable de subtítulos', () => {
       );
       expect(layer().style.bottom).toBe(bottom);
     }
+  });
+
+  it('R4A.3: controls show/hide keeps 0px jump at 70/80/85/90 and lower offsets move monotonically', () => {
+    const stylesFor = (verticalOffset: number) => ({
+      keepNativeLineBreaks: false, fontSize: 20, color: '#fff',
+      backgroundColor: '#000000', backgroundOpacity: 60,
+      position: 'bottom', verticalOffset, fontWeight: 500,
+    }) as never;
+    for (const offset of [70, 80, 85, 90]) {
+      const view = renderOverlay({ subtitleStyles: stylesFor(offset), platform: 'netflix', barHeightPx: 98 });
+      const shown = layer().style.bottom;
+      expect(shown, `offset ${offset}`).toBe(captionBottomCss(110, offset));
+      expect(layer().getAttribute('data-kvl-caption-anchor')).toBe('bottom');
+      view.rerender(
+        <div data-popover-boundary style={{ height: 360 }}>
+          <SubtitleOverlay
+            subtitleStyles={stylesFor(offset)}
+            cue={CUE} altCue={null} mode="learning" saveRequestKey={null}
+            onSaveCard={async () => ({ ok: true })} onTokenHoverChange={() => {}}
+            initialSavedWords={new Set()} playing={false} study={study}
+            platform="netflix" barHeightPx={0}
+          />
+        </div>,
+      );
+      expect(layer().style.bottom, `offset ${offset} while controls hidden`).toBe(shown);
+      view.unmount();
+    }
+    // 70% > 78% > 85% bottom (strictly higher plate at lower offset).
+    const at70 = captionBottomPxAtHeight(110, 70, 720);
+    const at78 = captionBottomPxAtHeight(110, 78, 720);
+    const at85 = captionBottomPxAtHeight(110, 85, 720);
+    expect(at70).toBeGreaterThan(at78);
+    expect(at78).toBeGreaterThan(at85);
+    expect(at85).toBe(110);
+    expect(captionBottomPxAtHeight(110, 90, 720)).toBe(110);
+    // 65↔66 stays in the same lower branch and moves by one slider step (1%).
+    expect(isLowerCaptionZone({ position: 'middle', verticalOffset: 65 })).toBe(true);
+    expect(isLowerCaptionZone({ position: 'middle', verticalOffset: 66 })).toBe(true);
+    const at65 = captionBottomPxAtHeight(110, 65, 720);
+    const at66 = captionBottomPxAtHeight(110, 66, 720);
+    expect(at65 - at66).toBeCloseTo(7.2, 5);
+    expect(captionBottomCss(110, 85)).toBe('110px');
+    expect(captionBottomCss(110, 70)).toBe('calc(110px + 15%)');
+    expect(captionBottomCss(110, 90)).toBe('110px');
+    // Default 85% rests on the safe floor above the 98px bar + 12px clearance.
+    const safeDefault = captionSafeBottomPx({ platform: 'netflix', barHeightPx: 98, position: 'bottom', verticalOffset: 85 });
+    expect(safeDefault).toBeGreaterThanOrEqual(OWNED_BAR_NOMINAL_HEIGHT_PX + CAPTION_BAR_CLEARANCE_PX);
   });
 
   it('native platforms use a constant reserve and top/middle/custom stay centered without jump', () => {

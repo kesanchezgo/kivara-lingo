@@ -113,7 +113,7 @@ const NEW_IN_V2: Array<[RegExp, FieldSource]> = [
 export function migrateFieldSources(m: AnkiMapping): AnkiMapping {
   if (!fieldRulesOutdated(m)) return m;
   const fieldSources = { ...m.fieldSources };
-  for (const [field, src] of Object.entries(m.fieldSources)) {
+  for (const [field, src] of Object.entries(m.fieldSources ?? {})) {
     if (src !== 'manual') continue;
     const n = field.toLowerCase().trim();
     const rule = NEW_IN_V2.find(([re, to]) => re.test(n) && detectFieldSource(field, m.modelName) === to);

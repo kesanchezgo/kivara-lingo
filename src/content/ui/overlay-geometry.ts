@@ -181,7 +181,9 @@ export interface CaptionSafeBottomInput {
  *  An explicit vertical offset wins over the stored position preset: a user
  *  who set 15% is in the top zone even if the preset still says 'bottom'. */
 export function isLowerCaptionZone(input: Pick<CaptionSafeBottomInput, 'position' | 'verticalOffset'>): boolean {
-  if (typeof input.verticalOffset === 'number') return input.verticalOffset > 65;
+  // `>= 65` keeps the slider's 65% ↔ 66% crossing inside the same anchored
+  // branch (no jump) and matches the old default threshold's neighbourhood.
+  if (typeof input.verticalOffset === 'number') return input.verticalOffset >= 65;
   return (input.position ?? 'bottom') === 'bottom';
 }
 
@@ -212,6 +214,37 @@ export function captionSafeBottomPx(input: CaptionSafeBottomInput): number {
     return Math.round(input.barHeightPx + CAPTION_BAR_CLEARANCE_PX);
   }
   return 0;
+}
+
+/** The lower-zone preset where the caption rests on the safe bottom floor. */
+const CAPTION_OFFSET_REST_PERCENT = 85;
+
+/**
+ * CSS `bottom` for a lower-zone caption. `safeBottomPx` is the constant safe
+ * FLOOR: at the 85% rest preset the plate sits on it; lower offsets (70, 78…)
+ * lift proportionally above it; offsets above 85% never go below it. The
+ * expression is continuous and independent of controls visibility, so showing
+ * or hiding the player bar never moves the plate.
+ */
+export function captionBottomCss(safeBottomPx: number, verticalPercent: number): string {
+  const safe = Math.max(0, Math.round(safeBottomPx));
+  const extra = Math.max(0, CAPTION_OFFSET_REST_PERCENT - verticalPercent);
+  return extra > 0 ? `calc(${safe}px + ${extra}%)` : `${safe}px`;
+}
+
+/**
+ * Numeric resolution of `captionBottomCss` for a known frame height (used by
+ * unit tests and geometry checks). At 85% it equals safeBottomPx; below 85
+ * it rises monotonically; above 85 it stays clamped at the floor.
+ */
+export function captionBottomPxAtHeight(
+  safeBottomPx: number,
+  verticalPercent: number,
+  containerHeightPx: number,
+): number {
+  const safe = Math.max(0, Math.round(safeBottomPx));
+  const extra = Math.max(0, CAPTION_OFFSET_REST_PERCENT - verticalPercent);
+  return safe + (extra / 100) * Math.max(0, containerHeightPx);
 }
 
 /** The two signals that can hide/show native player chrome. */

@@ -21,7 +21,7 @@
  * touches that concept, in English and Spanish alike.
  */
 import { maskOtherOccurrences, sentencePosHint } from '../../shared/pos-hint';
-import { lemmaCandidates } from '../../content/nlp/lemma';
+import { lemmaCandidates } from '../../shared/lemma';
 import type { LexicalTarget, NativeHintKind, ResolvedSense, SenseEvidence } from '../../shared/types';
 
 export type { ResolvedSense, SenseEvidence };

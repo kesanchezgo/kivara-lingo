@@ -31,6 +31,29 @@ import type {
 } from '../../src/content/platform-adapters/types';
 import type { StudySettings } from '../../src/shared/types';
 
+vi.mock('../../src/content/nlp/dictionary', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../src/content/nlp/dictionary')>();
+  return {
+    ...actual,
+    lookupDictionary: (token: string, lang?: string) => {
+      if (token.toLowerCase() === 'crumb') {
+        return {
+          token: 'crumb', type: 'word', translation: 'migaja',
+          vip: {
+            sense: {
+              lexicalUnit: 'crumb', lemma: 'crumb', surface: 'crumb', pos: 'noun',
+              senseId: 'crumb::food', contextualGloss: 'migaja',
+              compatibleTranslations: ['migaja'], alternativeTranslations: [],
+              confidence: 'high', evidence: [],
+            },
+          },
+        } as never;
+      }
+      return actual.lookupDictionary(token, lang);
+    },
+  };
+});
+
 const CUES: SubtitleCue[] = [
   { id: 'a', start: 0, end: 3000, text: 'Hello there.', language: 'en' },
   {
@@ -145,6 +168,25 @@ describe('rail word lookup', () => {
       'machine-translation',
     );
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('R4A.3: Guardar otra acepción forwards forceNewSense, target and decision from the rail popover', async () => {
+    const onSaveWord = vi.fn();
+    const { container } = render(<TranscriptRail {...props({ onSaveWord, savedWords: new Set(['crumb']) })} />);
+    fireEvent.click(token(container, 'crumb'));
+    const dialog = screen.getByRole('dialog');
+    const other = within(dialog).getByRole('button', { name: /Guardar otra acepción|Save another sense/i });
+    fireEvent.click(other);
+    expect(onSaveWord).toHaveBeenCalledTimes(1);
+    const call = onSaveWord.mock.calls[0]!;
+    expect(call[7], 'target').toEqual(expect.objectContaining({
+      surface: 'crumb', lookupKey: 'crumb', lemma: 'crumb', sentence: 'Every crumb gets gnawed.',
+    }));
+    expect(call[8], 'decision').toEqual(expect.objectContaining({
+      version: 1, mainGloss: 'migaja',
+      target: expect.objectContaining({ surface: 'crumb' }),
+    }));
+    expect(call[10], 'forceNewSense').toBe(true);
   });
 
   it('closes on Escape and on an outside click', () => {

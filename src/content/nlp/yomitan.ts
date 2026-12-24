@@ -187,6 +187,33 @@ async function storageQuotaError(requiredBytes: number): Promise<string | null> 
   return null;
 }
 
+/** Conservative IndexedDB overhead multiplier for quota estimation. */
+const INDEXEDDB_STORAGE_MULTIPLIER = 1.8;
+/** Rows removed per key batch when dropping a superseded generation. */
+const OLD_GENERATION_DELETE_BATCH = 20_000;
+/** Monotonic stamp so two re-imports in the same ms still get a unique generation key. */
+let lastGenerationMs = 0;
+
+function nextGenerationId(id: string): string {
+  lastGenerationMs = Math.max(Date.now(), lastGenerationMs + 1);
+  return `${id}@${lastGenerationMs.toString(36)}`;
+}
+
+/** Delete one superseded term generation in bounded batches, yielding to the event loop. */
+async function deleteTermGeneration(termKey: string): Promise<void> {
+  const db = getDB();
+  for (;;) {
+    const keys = await db.dict_terms
+      .where('packId')
+      .equals(termKey)
+      .limit(OLD_GENERATION_DELETE_BATCH)
+      .primaryKeys();
+    if (keys.length === 0) break;
+    await db.dict_terms.bulkDelete(keys);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+}
+
 /**
  * Streaming importer for very large archives.
  *
@@ -212,12 +239,14 @@ export async function importYomitanPackStreaming(
 ): Promise<ImportResult | ImportError> {
   const db = getDB();
   let stagingId: string | null = null;
+  let genId: string | null = null;
   const abortStaging = async () => {
-    if (!stagingId) return;
+    const termKey = genId ?? stagingId;
+    if (!termKey) return;
     try {
       await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-        await db.dict_terms.where('packId').equals(stagingId!).delete();
-        await db.dict_packs.delete(stagingId!);
+        await db.dict_terms.where('packId').equals(termKey).delete();
+        if (stagingId) await db.dict_packs.delete(stagingId);
       });
     } catch {
       // Best-effort cleanup; the startup orphan sweep also removes tmp-*.
@@ -270,12 +299,15 @@ export async function importYomitanPackStreaming(
     }
 
     const filesTotal = termEntries.length + metaEntries.length;
-    const requiredBytes = [...termEntries, ...metaEntries]
-      .reduce((sum, e) => sum + (e.uncompressedSize || 0), 0);
+    const requiredBytes = Math.ceil(
+      [...termEntries, ...metaEntries]
+        .reduce((sum, e) => sum + (e.uncompressedSize || 0), 0) * INDEXEDDB_STORAGE_MULTIPLIER,
+    );
     const quotaError = await storageQuotaError(requiredBytes);
     if (quotaError) return { ok: false, error: quotaError };
 
-    stagingId = tempDictPackId(id);
+    genId = nextGenerationId(id);
+    stagingId = tempDictPackId(genId);
     const packBase = {
       id,
       title,
@@ -288,9 +320,8 @@ export async function importYomitanPackStreaming(
       description: index.description,
       createdAt: Date.now(),
     };
-    await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-      await db.dict_terms.where('packId').equals(stagingId!).delete();
-      await db.dict_packs.put({ ...packBase, id: stagingId!, termCount: 0 });
+    await db.transaction('rw', db.dict_packs, async () => {
+      await db.dict_packs.put({ ...packBase, id: stagingId!, termCount: 0, termsPackId: genId! });
     });
 
     let termsParsed = 0;
@@ -336,14 +367,14 @@ export async function importYomitanPackStreaming(
         for (const raw of items) {
           const parsed = JSON.parse(raw) as unknown;
           if (kind === 'term') {
-            const out = termTupleToRow(parsed, stagingId!);
+            const out = termTupleToRow(parsed, genId!);
             if (out) {
               if (out.hasDefinitions) hasDefinitions = true;
               if (isPhoneticTermRow(out.row)) hasPhonetic = true;
               batch.push(out.row);
             }
           } else {
-            const row = metaEntryToRow(parsed, stagingId!);
+            const row = metaEntryToRow(parsed, genId!);
             if (row) {
               hasPhonetic = true;
               batch.push(row);
@@ -378,31 +409,37 @@ export async function importYomitanPackStreaming(
     const packType = !hasDefinitions && hasPhonetic
       ? 'phonetic' as const
       : src2 === tgt2 ? 'monolingual' as const : 'bilingual' as const;
-    const committed = await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-      const staged = await db.dict_terms.where('packId').equals(stagingId!).count();
-      if (staged === 0) throw new Error('Pack contains zero usable terms');
-      await db.dict_terms.where('packId').equals(id).delete();
-      await db.dict_terms.where('packId').equals(stagingId!).modify({ packId: id });
-      await db.dict_packs.delete(stagingId!);
+    const committed = await db.transaction('rw', db.dict_packs, async () => {
+      const prevPack = await db.dict_packs.get(id);
+      const previousTermsKey = prevPack?.termsPackId ?? prevPack?.id;
       const pack: DictPackRow = {
         ...packBase,
         id,
-        termCount: staged,
+        termCount: termsParsed,
         packType,
+        termsPackId: genId!,
       };
       await db.dict_packs.put(pack);
-      return pack;
+      await db.dict_packs.delete(stagingId!);
+      return { pack, previousTermsKey };
     });
     stagingId = null;
+    genId = null;
+    if (committed.previousTermsKey && committed.previousTermsKey !== committed.pack.termsPackId) {
+      // After the O(1) metadata swap, drop the superseded generation in
+      // 20k-key batches so IndexedDB never blocks the MV3 worker for 30 s.
+      await deleteTermGeneration(committed.previousTermsKey).catch(() => undefined);
+    }
 
-    void recordPackInstall(id, committed.title);
+    const committedPack = committed.pack;
+    void recordPackInstall(id, committedPack.title);
     onProgress?.({
       stage: 'done',
       filesDone,
       filesTotal,
       termsParsed,
     });
-    return { ok: true, pack: committed, termsImported: termsParsed };
+    return { ok: true, pack: committedPack, termsImported: termsParsed };
   } catch (err) {
     await abortStaging();
     stagingId = null;
@@ -419,8 +456,10 @@ export async function importYomitanPackStreaming(
 /** Delete a pack and all of its term rows. */
 export async function deleteYomitanPack(id: string): Promise<void> {
   const db = getDB();
+  const pack = await db.dict_packs.get(id);
+  const termKey = pack?.termsPackId ?? id;
   await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    await db.dict_terms.where('packId').equals(id).delete();
+    await db.dict_terms.where('packId').equals(termKey).delete();
     await db.dict_packs.delete(id);
   });
   // Drop any telemetry row so the coverage widget doesn't keep showing the
@@ -463,7 +502,7 @@ export async function getYomitanHeadwords(lang = 'en'): Promise<string[]> {
       (p.sourceLang === lang || p.sourceLang.startsWith(lang)),
   );
   if (packs.length === 0) return [];
-  const packIds = new Set(packs.map((p) => p.id));
+  const packIds = new Set(packs.map((p) => p.termsPackId ?? p.id));
 
   // Pull every distinct headword from the enabled packs in one pass.
   // Using `dict_terms.where('packId').equals(id).uniqueKeys()` would scan
@@ -516,17 +555,18 @@ export async function lookupYomitanTerm(
       (p.sourceLang === lang || p.sourceLang.startsWith(lang)),
   );
   if (packs.length === 0) return undefined;
-  const packIds = new Set(packs.map((p) => p.id));
+  const packByTermKey = new Map(packs.map((p) => [p.termsPackId ?? p.id, p]));
+  const packOrder = new Map([...packByTermKey.keys()].map((key, index) => [key, index]));
   // Convenience map for kind lookup. A pack is *bilingual* when its
   // source ≠ target (EN→ES) and *monolingual* when source == target
   // (EN→EN). The popover renders the translation from the bilingual
   // hit and the long-form definition from the monolingual hit.
   const packKind = new Map<string, 'bilingual' | 'monolingual' | 'phonetic'>();
-  for (const p of packs) {
+  for (const [termKey, p] of packByTermKey) {
     const src = (p.sourceLang || '').slice(0, 2).toLowerCase();
     const tgt = (p.targetLang || '').slice(0, 2).toLowerCase();
     packKind.set(
-      p.id,
+      termKey,
       p.packType ?? (src === tgt ? 'monolingual' : 'bilingual'),
     );
   }
@@ -542,7 +582,7 @@ export async function lookupYomitanTerm(
     const exp = candidates[i];
     if (!exp) continue;
     const rows = await db.dict_terms.where('expression').equals(exp).toArray();
-    const filtered = rows.filter((r) => packIds.has(r.packId));
+    const filtered = rows.filter((r) => packByTermKey.has(r.packId));
     if (filtered.length === 0) continue;
     // IPA / pronunciation rows are NEVER a bilingual/monolingual primary
     // source: they only carry a reading and empty definitions. This also
@@ -572,12 +612,12 @@ export async function lookupYomitanTerm(
       const kb = packKind.get(b.packId) === 'bilingual' ? 0 : 1;
       if (ka !== kb) return ka - kb;
       if (a.popularity !== b.popularity) return b.popularity - a.popularity;
-      const pa = packs.findIndex((p) => p.id === a.packId);
-      const pb = packs.findIndex((p) => p.id === b.packId);
+      const pa = packOrder.get(a.packId) ?? 0;
+      const pb = packOrder.get(b.packId) ?? 0;
       return pa - pb;
     });
     const hit = sorted[0]!;
-    const pack = packs.find((p) => p.id === hit.packId)!;
+    const pack = packByTermKey.get(hit.packId)!;
     const hitKind = (packKind.get(hit.packId) ?? 'bilingual') as 'bilingual' | 'monolingual';
     const entry = dictTermToEntry(token, hit, hitKind, i > 0 ? exp : undefined);
 
@@ -607,7 +647,7 @@ export async function lookupYomitanTerm(
   }
   if (fallbackIpa) {
     return {
-      pack: packs.find((p) => p.id === fallbackIpa!.packId)!,
+      pack: packByTermKey.get(fallbackIpa!.packId)!,
       entry: dictTermToEntry(token, fallbackIpa, 'phonetic', fallbackIpaLemma),
     };
   }

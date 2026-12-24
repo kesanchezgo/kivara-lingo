@@ -3,7 +3,8 @@ import { mergeFields } from '../../src/background/enrichment/merge';
 import { collectContextDomains, buildResolvedSense } from '../../src/background/enrichment/sense';
 import type { ContextDecision, LexicalTarget } from '../../src/shared/types';
 import type { EnrichmentContext, EnrichmentSource, SourcePartial } from '../../src/background/enrichment/types';
-import { applyDecisionToSense, buildContextDecision, decisionMatchesTarget, isStrongDecision } from '../../src/shared/context-decision';
+import { buildContextDecision, decisionMatchesTarget, isStrongDecision } from '../../src/shared/context-decision';
+import { applyDecisionToSense } from '../../src/background/enrichment/decision-sense';
 import { makeLexicalTarget } from '../../src/content/nlp/lexical-target';
 
 const BANK_SENTENCE = 'She went to the bank.';

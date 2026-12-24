@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mergeFields } from '../../src/background/enrichment/merge';
 import type { EnrichmentContext, EnrichmentSource, SourcePartial } from '../../src/background/enrichment/types';
 import type { ContextDecision, LexicalTarget, ResolvedSense } from '../../src/shared/types';
-import { applyDecisionToSense, buildContextDecision } from '../../src/shared/context-decision';
+import { buildContextDecision } from '../../src/shared/context-decision';
+import { applyDecisionToSense } from '../../src/background/enrichment/decision-sense';
 import { makeLexicalTarget } from '../../src/content/nlp/lexical-target';
 import { senseTag } from '../../src/shared/word-identity';
 
@@ -265,6 +266,70 @@ describe('R4A.1 Bloque D — deduplicación, coherencia y caché', () => {
     expect(payload.fields.Meaning ?? '').toBe('');
     expect(payload.fields.Definition ?? '').toBe('');
     expect(payload.tags.some((t: string) => t.startsWith('kivara::sense::'))).toBe(false);
+  });
+
+  it('R4A.3: publishedPrimaryGloss derives the sense tag from a lexical translation-only model', async () => {
+    const m = setupCaptureMocks({ existingFee: false });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const translationMapping = {
+      ...MAPPING,
+      modelName: 'CustomTranslation',
+      fieldSources: { Front: 'selection', Translation: 'translation' },
+    };
+    await createCardFromRequest({
+      token: 'run', sentence: 'She runs the company.', language: 'en', deck: 'QA',
+      contextGloss: 'dirigir', sentenceTranslation: 'correr',
+    } as never, translationMapping as never, undefined as never);
+    const payload = m.addNote.mock.calls[0]![0] as any;
+    expect(payload.fields.Translation).toBe('correr');
+    expect(payload.tags).toContain(senseTag('correr'));
+    expect(payload.tags).not.toContain(senseTag('dirigir'));
+  });
+
+  it('R4A.3: Basic model without fieldSources uses ctx.translation for the published sense tag', async () => {
+    const m = setupCaptureMocks({ existingFee: false });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const basicMapping = {
+      ankiUrl: MAPPING.ankiUrl, deckName: 'QA', modelName: 'Basic',
+    };
+    await createCardFromRequest({
+      token: 'run', sentence: 'She runs the company.', language: 'en', deck: 'QA',
+      contextGloss: 'correr',
+    } as never, basicMapping as never, undefined as never);
+    const payload = m.addNote.mock.calls[0]![0] as any;
+    expect(payload.fields.Front).toBe('run');
+    expect(payload.fields.Back).toContain('dirigir');
+    expect(payload.tags).toContain(senseTag('dirigir'));
+    expect(payload.tags).not.toContain(senseTag('correr'));
+  });
+
+  it('R4A.3: a sentence translation and a rejected bilingual field never emit a sense tag', async () => {
+    const m = setupCaptureMocks({
+      existingFee: false,
+      enrich: {
+        entry: { token: 'run', type: 'word', translation: '', bilingual: '' },
+        vip: { sense: null, definitions: [], translations: [], provenance: [] },
+        fieldStates: {
+          translation: 'rejected', bilingual: 'rejected', monolingual: 'rejected',
+          examples: 'rejected', synonyms: 'rejected', antonyms: 'rejected', collocations: 'rejected',
+        },
+        successfulSources: [], failedSources: [],
+      },
+    });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const translationMapping = {
+      ...MAPPING,
+      modelName: 'CustomTranslationRejected',
+      fieldSources: { Front: 'selection', Translation: 'translation', Meaning: 'bilingual' },
+    };
+    await createCardFromRequest({
+      token: 'run', sentence: 'She runs the company.', language: 'en', deck: 'QA',
+      contextGloss: 'dirigir', sentenceTranslation: 'Ella dirige la empresa.',
+    } as never, translationMapping as never, undefined as never);
+    const payload = m.addNote.mock.calls[0]![0] as any;
+    expect(payload.fields.Meaning ?? '').toBe('');
+    expect(payload.fields.Translation).toBe('Ella dirige la empresa.');
+    expect(payload.tags.some((tag: string) => tag.startsWith('kivara::sense::'))).toBe(false);
   });
 
   it('D5: cache key includes decision signature and version was bumped', async () => {

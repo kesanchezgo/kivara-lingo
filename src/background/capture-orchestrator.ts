@@ -758,12 +758,21 @@ function unescapeCapturedField(value: string): string {
 function publishedPrimaryGloss(
   fields: Record<string, string>,
   mapping: AnkiMapping,
+  ctx?: { translation?: string },
 ): string | undefined {
   const entries = Object.entries(mapping.fieldSources ?? {});
+  // Basic / unmapped model: the visible fallback Back field carries the
+  // lexical word translation (ctx.translation), never the sentence.
+  if (entries.length === 0) {
+    return ctx?.translation && isLexicalGloss(ctx.translation)
+      ? usable(ctx.translation)
+      : undefined;
+  }
   const ordered = [
     ...entries.filter(([, source]) => source === 'bilingual'),
     ...entries.filter(([field, source]) =>
       source === 'dictionary' && /biling|meaning|significado/i.test(field)),
+    ...entries.filter(([, source]) => source === 'translation' || source === 'translate'),
   ];
   for (const [field] of ordered) {
     const raw = fields[field];
@@ -1761,7 +1770,7 @@ export async function createCardFromRequest(
   // → no stale kivara::sense:: tag.
   if (!phraseSave) {
     const withoutSense = tags.filter((tag) => !tag.startsWith('kivara::sense::'));
-    const publishedGloss = publishedPrimaryGloss(fields, mapping);
+    const publishedGloss = publishedPrimaryGloss(fields, mapping, ctx);
     tags = publishedGloss
       ? [...withoutSense, senseTag(publishedGloss)]
       : withoutSense;

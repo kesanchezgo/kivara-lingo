@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
 import { getDB, tempDictPackId } from '../../src/shared/db';
-import { importYomitanPackStreaming, listYomitanPacks, lookupYomitanTerm } from '../../src/content/nlp/yomitan';
+import { deleteYomitanPack, getYomitanHeadwords, importYomitanPackStreaming, listYomitanPacks, lookupYomitanTerm } from '../../src/content/nlp/yomitan';
 import { isRecommendedPackInstalled, recommendedPackBasename } from '../../src/shared/dict-pack-installed';
 import { isPacksCdnGranted } from '../../src/shared/dict-progress';
 import { originsForPackUrl } from '../../src/shared/host-permissions';
@@ -87,7 +87,9 @@ describe('R4A.1 Bloque A — instalación fiable de diccionarios', () => {
     expect(packs).toHaveLength(1);
     expect(packs[0]!.id).toBe(res.pack.id);
     const db = getDB();
-    expect(await db.dict_terms.where('packId').equals(res.pack.id).count()).toBe(4);
+    const termKey = res.pack.termsPackId ?? res.pack.id;
+    expect(termKey).toContain('@');
+    expect(await db.dict_terms.where('packId').equals(termKey).count()).toBe(4);
     expect(await db.dict_terms.where('packId').equals(tempDictPackId(res.pack.id)).count()).toBe(0);
     expect(await db.dict_packs.get(tempDictPackId(res.pack.id))).toBeUndefined();
     expect(progress.some((p) => p.stage === 'parsing')).toBe(true);
@@ -121,11 +123,91 @@ describe('R4A.1 Bloque A — instalación fiable de diccionarios', () => {
     const packs = await listYomitanPacks();
     expect(packs).toHaveLength(1);
     expect(packs[0]!.id).toBe(oldId);
-    expect(await db.dict_terms.where('packId').equals(oldId).count()).toBe(1);
-    const oldRow = await db.dict_terms.where('packId').equals(oldId).first();
+    const oldTermKey = packs[0]!.termsPackId ?? packs[0]!.id;
+    expect(await db.dict_terms.where('packId').equals(oldTermKey).count()).toBe(1);
+    const oldRow = await db.dict_terms.where('packId').equals(oldTermKey).first();
     expect(oldRow?.expression).toBe('old');
     expect(await db.dict_terms.where('packId').equals(tempDictPackId(oldId)).count()).toBe(0);
     expect(await db.dict_packs.get(tempDictPackId(oldId))).toBeUndefined();
+  });
+
+  it('reinstalling the same title+revision swaps metadata O(1) and removes the previous generation', async () => {
+    const firstZip = packZip({
+      'index.json': { title: 'Generation Pack', revision: '1', format: 3, sourceLanguage: 'en', targetLanguage: 'es' },
+      'term_bank_1.json': [row('oldword', ['viejo']), row('oldword2', ['viejo2'])],
+    });
+    const first = await importYomitanPackStreaming(firstZip);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.pack.termsPackId).toMatch(/^.+@[a-z0-9]+$/);
+    const oldKey = first.pack.termsPackId!;
+    const db = getDB();
+    const modifyCalls: unknown[] = [];
+    const originalWhere = db.dict_terms.where.bind(db.dict_terms);
+    const whereSpy = vi.spyOn(db.dict_terms, 'where').mockImplementation((selector: Parameters<typeof db.dict_terms.where>[0]) => {
+      const collection = originalWhere(selector) as unknown as {
+        modify?: (...args: unknown[]) => unknown;
+      };
+      if (collection && typeof collection.modify === 'function') {
+        const realModify = collection.modify.bind(collection);
+        collection.modify = (...args: unknown[]) => {
+          modifyCalls.push(args);
+          return realModify(...args);
+        };
+      }
+      return collection as unknown as ReturnType<typeof db.dict_terms.where>;
+    });
+
+    const secondZip = packZip({
+      'index.json': { title: 'Generation Pack', revision: '1', format: 3, sourceLanguage: 'en', targetLanguage: 'es' },
+      'term_bank_1.json': [row('newword', ['nuevo'])],
+    });
+    const second = await importYomitanPackStreaming(secondZip);
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect(second.pack.id).toBe(first.pack.id);
+    expect(second.pack.termsPackId).not.toBe(oldKey);
+    expect(modifyCalls).toEqual([]);
+    expect(await db.dict_terms.where('packId').equals(oldKey).count()).toBe(0);
+    expect(await db.dict_terms.where('packId').equals(second.pack.termsPackId!).count()).toBe(1);
+    const hit = await lookupYomitanTerm('newword', 'en');
+    expect(hit?.entry.translation).toBe('nuevo');
+    whereSpy.mockRestore();
+  });
+
+  it('counts IndexedDB overhead in the quota check (1.8x multiplier)', async () => {
+    const bank = JSON.stringify([row('run', ['correr'])]);
+    const rawBytes = strToU8(bank).length;
+    vi.stubGlobal('navigator', {
+      storage: { estimate: async () => ({ quota: Math.floor(rawBytes * 1.5), usage: 0 }) },
+    });
+    const zip = packZip({
+      'index.json': { title: 'Quota Overhead', revision: '1', format: 3 },
+      'term_bank_1.json': [row('run', ['correr'])],
+    });
+    const res = await importYomitanPackStreaming(zip);
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toMatch(/Espacio insuficiente|Not enough storage/i);
+    expect(await getDB().dict_packs.count()).toBe(0);
+  });
+
+  it('headwords, lookup and delete resolve the pack termsPackId generation key', async () => {
+    const zip = packZip({
+      'index.json': { title: 'Generation Lookup', revision: '1', format: 3, sourceLanguage: 'en', targetLanguage: 'es' },
+      'term_bank_1.json': [row('run', ['correr'])],
+    });
+    const res = await importYomitanPackStreaming(zip);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const key = res.pack.termsPackId!;
+    expect(key).toContain('@');
+    expect(await getYomitanHeadwords('en')).toContain('run');
+    expect((await lookupYomitanTerm('run', 'en'))?.entry.translation).toBe('correr');
+    await deleteYomitanPack(res.pack.id);
+    const db = getDB();
+    expect(await db.dict_terms.where('packId').equals(key).count()).toBe(0);
+    expect(await db.dict_packs.get(res.pack.id)).toBeUndefined();
   });
 
   it('rejects up-front with a clear quota error before writing anything', async () => {

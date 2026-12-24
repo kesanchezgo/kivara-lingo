@@ -22,6 +22,28 @@ import { recordPackInstall } from '../shared/telemetry';
 
 /** Rows per `bulkAdd`. IndexedDB throws on single batches that get too big. */
 const TERM_CHUNK = 5000;
+/** Rows removed per key batch when dropping a superseded generation. */
+const OLD_GENERATION_DELETE_BATCH = 20_000;
+let lastGenerationMs = 0;
+
+function nextGenerationId(id: string): string {
+  lastGenerationMs = Math.max(Date.now(), lastGenerationMs + 1);
+  return `${id}@${lastGenerationMs.toString(36)}`;
+}
+
+async function deleteTermGeneration(termKey: string): Promise<void> {
+  const db = getDB();
+  for (;;) {
+    const keys = await db.dict_terms
+      .where('packId')
+      .equals(termKey)
+      .limit(OLD_GENERATION_DELETE_BATCH)
+      .primaryKeys();
+    if (keys.length === 0) break;
+    await db.dict_terms.bulkDelete(keys);
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+}
 
 /** Upper bound on a single `TERMS` message; the client sends 2000. */
 const MAX_TERMS_PER_MESSAGE = 20_000;
@@ -75,6 +97,7 @@ export function sanitizePackRow(raw: unknown): DictPackRow | null {
     ...(r.packType === 'bilingual' || r.packType === 'monolingual' || r.packType === 'phonetic'
       ? { packType: r.packType }
       : {}),
+    ...(text(r.termsPackId, 160) ? { termsPackId: text(r.termsPackId, 160)! } : {}),
     createdAt,
   };
 }
@@ -110,9 +133,9 @@ export async function beginDictPackImport(pack: DictPackRow): Promise<void> {
   await settleOrphanCleanup();
   const db = getDB();
   const stagingId = tempDictPackId(pack.id);
-  await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    await db.dict_terms.where('packId').equals(stagingId).delete();
-    await db.dict_packs.put({ ...pack, id: stagingId, termCount: 0 });
+  const genId = nextGenerationId(pack.id);
+  await db.transaction('rw', db.dict_packs, async () => {
+    await db.dict_packs.put({ ...pack, id: stagingId, termCount: 0, termsPackId: genId });
   });
 }
 
@@ -126,18 +149,26 @@ export async function appendDictPackTerms(
   if (rawTerms.length > MAX_TERMS_PER_MESSAGE) {
     throw new Error(t('dictpack.tooManyTerms', { count: rawTerms.length, max: MAX_TERMS_PER_MESSAGE }));
   }
+  const db = getDB();
   const stagingId = tempDictPackId(packId);
+  const staging = await db.dict_packs.get(stagingId);
+  const termsKey = staging?.termsPackId ?? stagingId;
   const rows: DictTermRow[] = [];
   for (const raw of rawTerms) {
-    const row = sanitizeTermRow(raw, stagingId);
+    const row = sanitizeTermRow(raw, termsKey);
     if (row) rows.push(row);
   }
   if (rows.length === 0) return 0;
 
-  const db = getDB();
-  for (let i = 0; i < rows.length; i += TERM_CHUNK) {
-    await db.dict_terms.bulkAdd(rows.slice(i, i + TERM_CHUNK));
-  }
+  await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
+    for (let i = 0; i < rows.length; i += TERM_CHUNK) {
+      await db.dict_terms.bulkAdd(rows.slice(i, i + TERM_CHUNK));
+    }
+    const current = await db.dict_packs.get(stagingId);
+    if (current) {
+      await db.dict_packs.put({ ...current, termCount: (current.termCount ?? 0) + rows.length });
+    }
+  });
   return rows.length;
 }
 
@@ -155,19 +186,22 @@ export async function commitDictPackImport(pack: DictPackRow): Promise<number> {
   await settleOrphanCleanup();
   const db = getDB();
   const stagingId = tempDictPackId(pack.id);
+  const staging = await db.dict_packs.get(stagingId);
+  const genId = staging?.termsPackId ?? stagingId;
+  let written = staging?.termCount ?? 0;
+  if (!written) written = await db.dict_terms.where('packId').equals(genId).count();
+  if (written === 0) throw new Error(t('dictpack.noRowsWritten'));
 
-  const written = await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    const staged = await db.dict_terms.where('packId').equals(stagingId).count();
-    if (staged === 0) throw new Error(t('dictpack.noRowsWritten'));
-
-    // Replace semantics: the old install only disappears with the swap, so a
-    // failed commit leaves the previous pack intact.
-    await db.dict_terms.where('packId').equals(pack.id).delete();
-    await db.dict_terms.where('packId').equals(stagingId).modify({ packId: pack.id });
+  const previousTermsKey = await db.transaction('rw', db.dict_packs, async () => {
+    const prevPack = await db.dict_packs.get(pack.id);
+    const previous = prevPack?.termsPackId ?? prevPack?.id;
+    await db.dict_packs.put({ ...pack, termCount: written, termsPackId: genId });
     await db.dict_packs.delete(stagingId);
-    await db.dict_packs.put({ ...pack, termCount: staged });
-    return staged;
+    return previous;
   });
+  if (previousTermsKey && previousTermsKey !== genId) {
+    await deleteTermGeneration(previousTermsKey).catch(() => undefined);
+  }
   void recordPackInstall(pack.id, pack.title);
   return written;
 }
@@ -176,8 +210,10 @@ export async function commitDictPackImport(pack: DictPackRow): Promise<number> {
 export async function abortDictPackImport(packId: string): Promise<void> {
   const db = getDB();
   const stagingId = tempDictPackId(packId);
+  const staging = await db.dict_packs.get(stagingId);
+  const termsKey = staging?.termsPackId ?? stagingId;
   await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    await db.dict_terms.where('packId').equals(stagingId).delete();
+    await db.dict_terms.where('packId').equals(termsKey).delete();
     await db.dict_packs.delete(stagingId);
   });
 }
@@ -197,26 +233,39 @@ export interface DictOrphanCleanup {
  */
 export async function cleanupDictPackOrphans(): Promise<DictOrphanCleanup> {
   const db = getDB();
-  const packIds = (await db.dict_packs.toCollection().primaryKeys()) as string[];
-  const knownPacks = new Set(packIds);
-  const stagingPacks = packIds.filter(
-    (id) => typeof id === 'string' && id.startsWith(TEMP_DICT_PACK_PREFIX),
+  const packs = await db.dict_packs.toArray();
+  const knownPacks = new Set(packs.map((p) => p.id));
+  const stagingPacks = packs.filter(
+    (p) => typeof p.id === 'string' && p.id.startsWith(TEMP_DICT_PACK_PREFIX),
+  );
+  const activeTermKeys = new Set(
+    packs
+      .filter((p) => !p.id.startsWith(TEMP_DICT_PACK_PREFIX))
+      .map((p) => p.termsPackId ?? p.id),
   );
   const termPackIds = (await db.dict_terms.orderBy('packId').uniqueKeys()) as unknown as string[];
-  const orphanTermPacks = termPackIds.filter(
-    (id) => typeof id === 'string' && !knownPacks.has(id),
+  const orphanTermKeys = new Set<string>(
+    termPackIds.filter(
+      (id): id is string => typeof id === 'string' && !activeTermKeys.has(id),
+    ),
   );
-  if (stagingPacks.length === 0 && orphanTermPacks.length === 0) {
+  for (const pack of stagingPacks) {
+    const key = pack.termsPackId ?? pack.id;
+    if (!activeTermKeys.has(key)) orphanTermKeys.add(key);
+  }
+  if (stagingPacks.length === 0 && orphanTermKeys.size === 0) {
     return { packs: 0, terms: 0 };
   }
 
   let terms = 0;
   await db.transaction('rw', db.dict_packs, db.dict_terms, async () => {
-    for (const id of new Set([...stagingPacks, ...orphanTermPacks])) {
+    for (const id of orphanTermKeys) {
       terms += await db.dict_terms.where('packId').equals(id).count();
       await db.dict_terms.where('packId').equals(id).delete();
     }
-    for (const id of stagingPacks) await db.dict_packs.delete(id);
+    for (const pack of stagingPacks) {
+      if (knownPacks.has(pack.id)) await db.dict_packs.delete(pack.id);
+    }
   });
   return { packs: stagingPacks.length, terms };
 }

@@ -3331,11 +3331,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onTranslationChange={(next) => setStudy((prev) => ({ ...prev, translation: next }))}
               listenFirst={study.listenFirst}
               peekActive={peekActive}
-              onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine, glossSource, railIdentityKey, target, decision, railNativeHintKind) => {
+              onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine, glossSource, railIdentityKey, target, decision, railNativeHintKind, forceNewSense) => {
                 // Word path: phrase-level only above four words. Phrase-level
                 // saves carry no gloss — no sense identity. The rail passes
                 // the gloss its card showed, the episode index of the word's
-                // line, and the visible native line — all travel.
+                // line, the visible native line and forceNewSense — all travel.
                 const phrase = isPhraseLevelSave(word, sentence, 'word');
                 const gloss = phrase
                   ? undefined
@@ -3343,7 +3343,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                     ?? resolveContextGloss(word, sentence, cueLanguageRef.current)
                       .then(({ gloss: g }) => g);
                 void Promise.resolve(gloss).then((g) =>
-                  handleSaveCard(word, sentence, undefined, g, nativeLine, undefined, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence), glossSource ?? (shownGloss ? 'contextual' : 'local-default'), railIdentityKey, target, decision, nativeLine, railNativeHintKind));
+                  handleSaveCard(word, sentence, undefined, g, nativeLine, forceNewSense, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence), glossSource ?? (shownGloss ? 'contextual' : 'local-default'), railIdentityKey, target, decision, nativeLine, railNativeHintKind));
               }}
               onSeeInAnki={handleSeeInAnki}
               onAddContext={handleAddContext}

@@ -20,6 +20,7 @@ export interface ZipDirectoryEntry {
   method: number;
   compressedSize: number;
   uncompressedSize: number;
+  crc32: number;
   localHeaderOffset: number;
 }
 
@@ -34,6 +35,34 @@ function u32(bytes: Uint8Array, offset: number): number {
       (bytes[offset + 2]! << 16) |
       (bytes[offset + 3]! << 24)) >>> 0
   );
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    let c = i;
+    for (let k = 0; k < 8; k += 1) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32Update(state: number, chunk: Uint8Array): number {
+  let c = state;
+  for (let i = 0; i < chunk.length; i += 1) {
+    c = CRC32_TABLE[(c ^ chunk[i]!) & 0xff]! ^ (c >>> 8);
+  }
+  return c >>> 0;
+}
+
+function validateZipEntry(entry: ZipDirectoryEntry, bytesOut: number, crcState: number): void {
+  if (entry.uncompressedSize > 0 && bytesOut !== entry.uncompressedSize) {
+    throw new Error('ZIP entry size mismatch for ' + entry.name);
+  }
+  if (entry.crc32 !== 0) {
+    const computed = (crcState ^ 0xffffffff) >>> 0;
+    if (computed !== entry.crc32) throw new Error('ZIP entry CRC-32 mismatch for ' + entry.name);
+  }
 }
 
 function u64(bytes: Uint8Array, offset: number): number {
@@ -129,6 +158,7 @@ export function readZipDirectory(zipBytes: Uint8Array): ZipDirectoryEntry[] {
     }
     const flags = u16(zipBytes, p + 8);
     const method = u16(zipBytes, p + 10);
+    const crc32 = u32(zipBytes, p + 16);
     let compressedSize = u32(zipBytes, p + 20);
     let uncompressedSize = u32(zipBytes, p + 24);
     const nameLen = u16(zipBytes, p + 28);
@@ -165,6 +195,7 @@ export function readZipDirectory(zipBytes: Uint8Array): ZipDirectoryEntry[] {
       method,
       compressedSize,
       uncompressedSize,
+      crc32,
       localHeaderOffset,
     });
     p = commentStart + commentLen;
@@ -197,9 +228,8 @@ export function readZipEntryBytes(zipBytes: Uint8Array, entry: ZipDirectoryEntry
   } else {
     out = inflateSync(slice);
   }
-  if (entry.uncompressedSize > 0 && out.length !== entry.uncompressedSize) {
-    throw new Error('ZIP entry size mismatch for ' + entry.name);
-  }
+  const state = crc32Update(0xffffffff, out);
+  validateZipEntry(entry, out.length, state);
   return out;
 }
 
@@ -217,11 +247,19 @@ export async function streamZipEntryBytes(
   onChunk: (chunk: Uint8Array) => Promise<void> | void,
 ): Promise<void> {
   const slice = zipEntrySlice(zipBytes, entry);
+  let bytesOut = 0;
+  let crcState = 0xffffffff;
+  const emit = async (chunk: Uint8Array) => {
+    bytesOut += chunk.length;
+    crcState = crc32Update(crcState, chunk);
+    await onChunk(chunk);
+  };
   if (entry.method === 0) {
     for (let off = 0; off < slice.length; off += STREAM_CHUNK) {
-      await onChunk(slice.subarray(off, Math.min(off + STREAM_CHUNK, slice.length)));
+      await emit(slice.subarray(off, Math.min(off + STREAM_CHUNK, slice.length)));
       if (off + STREAM_CHUNK < slice.length) await yieldToEventLoop();
     }
+    validateZipEntry(entry, bytesOut, crcState);
     return;
   }
 
@@ -240,7 +278,7 @@ export async function streamZipEntryBytes(
   const flush = async () => {
     while (queue.length > 0) {
       const chunk = queue.shift()!;
-      await onChunk(chunk);
+      await emit(chunk);
     }
   };
   for (let off = 0; off < slice.length; off += STREAM_CHUNK) {
@@ -260,4 +298,5 @@ export async function streamZipEntryBytes(
   if (!finalSeen && slice.length > 0) {
     throw new Error('Truncated DEFLATE stream for ' + entry.name);
   }
+  validateZipEntry(entry, bytesOut, crcState);
 }

@@ -211,14 +211,42 @@ describe('R4A.1 Bloque B — heldCue en useStudyPlayback', () => {
     expect(m5b.result.current.heldCue).toBeNull();
     m5b.unmount();
 
-    // new cues/track array clears
+    // a completely different track clears
     nowMs = 0;
     const c6 = fakeController();
     const m6 = mount(c6);
     tick(c6, 1000, 1000);
-    m6.rerender({ suspended: false, cues: CUES.map((x) => ({ ...x })) });
+    m6.rerender({
+      suspended: false,
+      cues: [{ id: 'other-1', start: 0, end: 1000, text: 'another track line', language: 'fr' }],
+    });
     expect(m6.result.current.heldCue).toBeNull();
     m6.unmount();
+  });
+
+  it('keeps heldCue when a segmented track appends a new cues array during AutoPause', () => {
+    const c = fakeController();
+    const m = mount(c);
+    tick(c, 1000, 1000);
+    expect(m.result.current.heldCue?.id).toBe('a');
+    expect(m.result.current.heldCueIndex).toBe(0);
+
+    const nextSegment = { id: 'b', start: 1000, end: 2000, text: 'line B', language: 'en' };
+    const grown = [...CUES, { id: 'seg-3', start: 2000, end: 4000, text: 'next HLS segment', language: 'en' }];
+    act(() => { m.rerender({ cues: grown }); });
+    expect(m.result.current.heldCue?.id).toBe('a');
+    expect(m.result.current.heldCueIndex).toBe(0);
+    expect(m.result.current.heldCueRef.current?.id).toBe('a');
+
+    // If the same held cue moves to another index, only the index is updated.
+    act(() => { m.rerender({ cues: [{ id: 'pre', start: -1000, end: -1, text: 'prefix', language: 'en' }, ...CUES, nextSegment] }); });
+    expect(m.result.current.heldCue?.id).toBe('a');
+    expect(m.result.current.heldCueIndex).toBe(1);
+
+    // A genuinely different track clears the held phrase.
+    act(() => { m.rerender({ cues: [{ id: 'x', start: 0, end: 500, text: 'different language track', language: 'de' }] }); });
+    expect(m.result.current.heldCue).toBeNull();
+    m.unmount();
   });
 
   it('saving a card during AutoPause keeps heldCue; switching off clears it', () => {
