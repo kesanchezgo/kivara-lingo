@@ -1,7 +1,7 @@
 {
   "version": "v4.1-r4a1-final",
   "generator": "tests/probes/r4a-v4-final.probe.ts",
-  "generatedAt": "2026-12-24T00:13:55.071Z",
+  "generatedAt": "2026-12-24T06:31:55.887Z",
   "evaluatorVersion": "v4.1-r4a1",
   "mode": "bundled",
   "corpusPath": "tests/golden/independent-corpus-r3.json",
@@ -176,10 +176,10 @@
     },
     "jointCorrect": 52,
     "jointEvaluable": 112,
-    "strictJoint": 42,
+    "strictJoint": 45,
     "strictJointTotal": 119,
-    "strictJointRate": 0.353,
-    "glossLeak": 14,
+    "strictJointRate": 0.378,
+    "glossLeak": 1,
     "glossLeakEvaluated": 119,
     "coverage": {
       "available": 103,
@@ -232,8 +232,8 @@
   "latencyMs": {
     "samples": 119,
     "p50": 1,
-    "p95": 5,
-    "mean": 1.82
+    "p95": 4,
+    "mean": 1.74
   },
   "observations": [
     {
@@ -368,7 +368,7 @@
         }
       ],
       "clozeHtml": "Can you <b>lend</b> me ten dollars?",
-      "latencyMs": 5,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -449,7 +449,7 @@
         }
       ],
       "clozeHtml": "Hurry, or we will <b>miss</b> the bus.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -503,7 +503,7 @@
         }
       ],
       "clozeHtml": "I&#39;m <b>meeting</b> a friend for coffee tomorrow.",
-      "latencyMs": 3,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -694,7 +694,7 @@
         }
       ],
       "clozeHtml": "He <b>parked</b> the car outside the hotel.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -721,7 +721,7 @@
         }
       ],
       "clozeHtml": "Turn to the <b>left</b> at the corner.",
-      "latencyMs": 2,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -767,7 +767,7 @@
       "polarity": "affirmative",
       "pos": "noun",
       "senseId": null,
-      "mainGloss": "actual · regalo · presente · presentar",
+      "mainGloss": "actual · regalo · presente",
       "translation": "actual",
       "definition": "A gift.",
       "alternativeTranslations": [
@@ -781,7 +781,7 @@
         }
       ],
       "clozeHtml": "He gave her a <b>present</b> for her birthday.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -823,7 +823,7 @@
       "polarity": "affirmative",
       "pos": "noun",
       "senseId": null,
-      "mainGloss": "malo · media · significar",
+      "mainGloss": "malo · media",
       "translation": "malo",
       "definition": "To intend.",
       "alternativeTranslations": [
@@ -837,7 +837,7 @@
         }
       ],
       "clozeHtml": "It was a <b>mean</b> comment.",
-      "latencyMs": 2,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -866,7 +866,7 @@
         }
       ],
       "clozeHtml": "The weather is <b>fine</b> today.",
-      "latencyMs": 4,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -893,7 +893,7 @@
         }
       ],
       "clozeHtml": "He got a <b>fine</b> for parking there.",
-      "latencyMs": 5,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -908,7 +908,7 @@
       "polarity": "affirmative",
       "pos": "verb",
       "senseId": null,
-      "mainGloss": "combinar · coincidir · hacer juego · partido · cerilla · coincidencia",
+      "mainGloss": "combinar · coincidir · hacer juego",
       "translation": "combinar",
       "definition": "A competitive sporting event such as a boxing meet (commonly called a \"bout\"), a baseball game, or a cricket match.",
       "alternativeTranslations": [
@@ -924,7 +924,7 @@
         }
       ],
       "clozeHtml": "These shoes <b>match</b> your dress.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -994,7 +994,7 @@
       "polarity": "affirmative",
       "pos": "noun",
       "senseId": null,
-      "mainGloss": "resorte · primavera · manantial · saltar",
+      "mainGloss": "resorte · primavera · manantial",
       "translation": "resorte",
       "definition": "A coil.",
       "alternativeTranslations": [
@@ -1023,7 +1023,7 @@
       "polarity": "affirmative",
       "pos": "noun",
       "senseId": null,
-      "mainGloss": "resorte · primavera · manantial · saltar",
+      "mainGloss": "resorte · primavera · manantial",
       "translation": "resorte",
       "definition": "A coil.",
       "alternativeTranslations": [
@@ -1037,7 +1037,7 @@
         }
       ],
       "clozeHtml": "We drank water from a mountain <b>spring</b>.",
-      "latencyMs": 1,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1091,7 +1091,7 @@
         }
       ],
       "clozeHtml": "We visited the county <b>fair</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1198,7 +1198,7 @@
       "polarity": "affirmative",
       "pos": "verb",
       "senseId": null,
-      "mainGloss": "señalar · punto",
+      "mainGloss": "señalar",
       "translation": "señalar",
       "definition": "Something tiny, as a pinprick.",
       "alternativeTranslations": [
@@ -1227,7 +1227,7 @@
       "polarity": "affirmative",
       "pos": "noun",
       "senseId": null,
-      "mainGloss": "punto · señalar",
+      "mainGloss": "punto",
       "translation": "punto",
       "definition": "A very small mark.",
       "alternativeTranslations": [
@@ -1241,7 +1241,7 @@
         }
       ],
       "clozeHtml": "That is a good <b>point</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1256,7 +1256,7 @@
       "polarity": "affirmative",
       "pos": "noun",
       "senseId": null,
-      "mainGloss": "tren · entrenar · capacitar",
+      "mainGloss": "tren",
       "translation": "tren",
       "definition": "A railway vehicle.",
       "alternativeTranslations": [
@@ -1286,7 +1286,7 @@
       "polarity": "affirmative",
       "pos": "verb",
       "senseId": null,
-      "mainGloss": "entrenar · capacitar · tren",
+      "mainGloss": "entrenar · capacitar",
       "translation": "entrenar",
       "definition": "To teach or prepare someone for a skill or sport.",
       "alternativeTranslations": [
@@ -1354,7 +1354,7 @@
         }
       ],
       "clozeHtml": "He swung the <b>bat</b> and hit the ball.",
-      "latencyMs": 1,
+      "latencyMs": 0,
       "abstained": false
     },
     {
@@ -1423,7 +1423,7 @@
       "polarity": "affirmative",
       "pos": "noun",
       "senseId": null,
-      "mainGloss": "uña · clavo · clavar",
+      "mainGloss": "uña · clavo",
       "translation": "uña",
       "definition": "A small metal spike.",
       "alternativeTranslations": [
@@ -1452,7 +1452,7 @@
       "polarity": "affirmative",
       "pos": "noun",
       "senseId": null,
-      "mainGloss": "uña · clavo · clavar",
+      "mainGloss": "uña · clavo",
       "translation": "uña",
       "definition": "A small metal spike.",
       "alternativeTranslations": [
@@ -1547,7 +1547,7 @@
         }
       ],
       "clozeHtml": "She <b>waved</b> from the platform.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -1604,7 +1604,7 @@
         }
       ],
       "clozeHtml": "The room was painted <b>light</b> blue.",
-      "latencyMs": 3,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -1739,7 +1739,7 @@
         }
       ],
       "clozeHtml": "She only calls <b>once in a blue moon</b>.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1766,7 +1766,7 @@
         }
       ],
       "clozeHtml": "I&#39;m feeling <b>under the weather</b> today.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -2253,7 +2253,7 @@
         }
       ],
       "clozeHtml": "He&#39;s <b>kinda</b> tired.",
-      "latencyMs": 4,
+      "latencyMs": 5,
       "abstained": false
     },
     {
@@ -2359,7 +2359,7 @@
         }
       ],
       "clozeHtml": "I <b>dunno</b> where he went.",
-      "latencyMs": 1,
+      "latencyMs": 0,
       "abstained": false
     },
     {
@@ -2386,7 +2386,7 @@
         }
       ],
       "clozeHtml": "That <b>ain&#39;t</b> fair.",
-      "latencyMs": 1,
+      "latencyMs": 0,
       "abstained": false
     },
     {
@@ -2599,7 +2599,7 @@
         }
       ],
       "clozeHtml": "I <b>can&#39;t</b> hear you.",
-      "latencyMs": 2,
+      "latencyMs": 1,
       "abstained": false
     },
     {
@@ -2626,7 +2626,7 @@
         }
       ],
       "clozeHtml": "He <b>won&#39;t</b> answer the phone.",
-      "latencyMs": 5,
+      "latencyMs": 6,
       "abstained": false
     },
     {
@@ -2652,7 +2652,7 @@
         }
       ],
       "clozeHtml": "<b>Let&#39;s</b> go now.",
-      "latencyMs": 5,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -2739,7 +2739,7 @@
         }
       ],
       "clozeHtml": "The <b>bank</b> manager walked along the river.",
-      "latencyMs": 3,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -2860,7 +2860,7 @@
         }
       ],
       "clozeHtml": "He <b>turned off</b> the TV because the show turned him off.",
-      "latencyMs": 1,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -2904,7 +2904,7 @@
       "polarity": "affirmative",
       "pos": "verb",
       "senseId": null,
-      "mainGloss": "creer · pensar · idea · pensamiento",
+      "mainGloss": "creer · pensar",
       "translation": "creer",
       "definition": "Have a particular opinion, belief, or idea about someone or something.",
       "alternativeTranslations": [
@@ -3065,7 +3065,7 @@
         }
       ],
       "clozeHtml": "Can you <b>hand</b> me the hand towel?",
-      "latencyMs": 1,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -3175,7 +3175,7 @@
         }
       ],
       "clozeHtml": "I love the smell of <b>coffee</b>; coffee wakes me up.",
-      "latencyMs": 3,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -3190,7 +3190,7 @@
       "polarity": "affirmative",
       "pos": "verb",
       "senseId": null,
-      "mainGloss": "salir · dejar · dejó · dejado · izquierda · izquierdo · irse",
+      "mainGloss": "salir · dejar",
       "translation": "salir",
       "definition": "To go away from a place.",
       "alternativeTranslations": [
@@ -3268,7 +3268,7 @@
         }
       ],
       "clozeHtml": "The <b>right</b> answer is on the right side of the page.",
-      "latencyMs": 1,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -3349,7 +3349,7 @@
         }
       ],
       "clozeHtml": "The findings were <b>corroborated</b> by two independent studies.",
-      "latencyMs": 6,
+      "latencyMs": 5,
       "abstained": false
     },
     {
@@ -3430,7 +3430,7 @@
         }
       ],
       "clozeHtml": "The old <b>lighthouse</b> stood at the edge of the cliff.",
-      "latencyMs": 3,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -4222,9 +4222,9 @@
       "expectedCloze": "He gave her a <b>present</b> for her birthday.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "actual",
-      "entryBilingual": "actual · regalo · presente · presentar",
+      "entryBilingual": "actual · regalo · presente",
       "entryMonolingual": "A gift.",
       "senseId": null,
       "senseGloss": "actual",
@@ -4292,9 +4292,9 @@
       "expectedCloze": "It was a <b>mean</b> comment.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "malo",
-      "entryBilingual": "malo · media · significar",
+      "entryBilingual": "malo · media",
       "entryMonolingual": "To intend.",
       "senseId": null,
       "senseGloss": "malo",
@@ -4397,9 +4397,9 @@
       "expectedCloze": "These shoes <b>match</b> your dress.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "combinar",
-      "entryBilingual": "combinar · coincidir · hacer juego · partido · cerilla · coincidencia",
+      "entryBilingual": "combinar · coincidir · hacer juego",
       "entryMonolingual": "A competitive sporting event such as a boxing meet (commonly called a \"bout\"), a baseball game, or a cricket match.",
       "senseId": null,
       "senseGloss": "combinar",
@@ -4501,10 +4501,10 @@
       "clozeHtml": "The <b>spring</b> in the toy broke.",
       "expectedCloze": "The <b>spring</b> in the toy broke.",
       "clozeExact": "pass",
-      "strictJoint": false,
-      "glossLeak": true,
+      "strictJoint": true,
+      "glossLeak": false,
       "entryTranslation": "resorte",
-      "entryBilingual": "resorte · primavera · manantial · saltar",
+      "entryBilingual": "resorte · primavera · manantial",
       "entryMonolingual": "A coil.",
       "senseId": null,
       "senseGloss": "resorte",
@@ -4537,9 +4537,9 @@
       "expectedCloze": "We drank water from a mountain <b>spring</b>.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "resorte",
-      "entryBilingual": "resorte · primavera · manantial · saltar",
+      "entryBilingual": "resorte · primavera · manantial",
       "entryMonolingual": "A coil.",
       "senseId": null,
       "senseGloss": "resorte",
@@ -4747,9 +4747,9 @@
       "expectedCloze": "She <b>pointed</b> at the sign.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "señalar",
-      "entryBilingual": "señalar · punto",
+      "entryBilingual": "señalar",
       "entryMonolingual": "Something tiny, as a pinprick.",
       "senseId": null,
       "senseGloss": "señalar",
@@ -4782,9 +4782,9 @@
       "expectedCloze": "That is a good <b>point</b>.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "punto",
-      "entryBilingual": "punto · señalar",
+      "entryBilingual": "punto",
       "entryMonolingual": "A very small mark.",
       "senseId": null,
       "senseGloss": "punto",
@@ -4816,10 +4816,10 @@
       "clozeHtml": "The <b>train</b> arrives at noon.",
       "expectedCloze": "The <b>train</b> arrives at noon.",
       "clozeExact": "pass",
-      "strictJoint": false,
-      "glossLeak": true,
+      "strictJoint": true,
+      "glossLeak": false,
       "entryTranslation": "tren",
-      "entryBilingual": "tren · entrenar · capacitar",
+      "entryBilingual": "tren",
       "entryMonolingual": "A railway vehicle.",
       "senseId": null,
       "senseGloss": "tren",
@@ -4851,10 +4851,10 @@
       "clozeHtml": "Athletes <b>train</b> every day.",
       "expectedCloze": "Athletes <b>train</b> every day.",
       "clozeExact": "pass",
-      "strictJoint": false,
-      "glossLeak": true,
+      "strictJoint": true,
+      "glossLeak": false,
       "entryTranslation": "entrenar",
-      "entryBilingual": "entrenar · capacitar · tren",
+      "entryBilingual": "entrenar · capacitar",
       "entryMonolingual": "To teach or prepare someone for a skill or sport.",
       "senseId": null,
       "senseGloss": "entrenar",
@@ -5027,9 +5027,9 @@
       "expectedCloze": "She painted her <b>nails</b> red.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "uña",
-      "entryBilingual": "uña · clavo · clavar",
+      "entryBilingual": "uña · clavo",
       "entryMonolingual": "A small metal spike.",
       "senseId": null,
       "senseGloss": "uña",
@@ -5062,9 +5062,9 @@
       "expectedCloze": "He hammered a <b>nail</b> into the wall.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "uña",
-      "entryBilingual": "uña · clavo · clavar",
+      "entryBilingual": "uña · clavo",
       "entryMonolingual": "A small metal spike.",
       "senseId": null,
       "senseGloss": "uña",
@@ -6917,9 +6917,9 @@
       "expectedCloze": "She <b>thought</b> it was a strange thought.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "creer",
-      "entryBilingual": "creer · pensar · idea · pensamiento",
+      "entryBilingual": "creer · pensar",
       "entryMonolingual": "Have a particular opinion, belief, or idea about someone or something.",
       "senseId": null,
       "senseGloss": "creer",
@@ -7267,9 +7267,9 @@
       "expectedCloze": "She <b>left</b> early and left her keys on the table.",
       "clozeExact": "pass",
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "entryTranslation": "salir",
-      "entryBilingual": "salir · dejar · dejó · dejado · izquierda · izquierdo · irse",
+      "entryBilingual": "salir · dejar",
       "entryMonolingual": "To go away from a place.",
       "senseId": null,
       "senseGloss": "salir",
@@ -8112,7 +8112,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "everyday-dialogue-06",
@@ -8355,7 +8355,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "everyday-dialogue-09",
@@ -8517,7 +8517,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 4
     },
     {
       "id": "everyday-dialogue-11",
@@ -9084,7 +9084,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "everyday-dialogue-18",
@@ -9165,7 +9165,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 3
     },
     {
       "id": "everyday-dialogue-19",
@@ -9309,7 +9309,7 @@
       },
       "jointCorrect": false,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -9327,7 +9327,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "everyday-dialogue-21",
@@ -9471,7 +9471,7 @@
       },
       "jointCorrect": null,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -9489,7 +9489,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 3
     },
     {
       "id": "everyday-dialogue-23",
@@ -9570,7 +9570,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 3
     },
     {
       "id": "everyday-dialogue-24",
@@ -9651,7 +9651,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 3
     },
     {
       "id": "polysemy-unseen-01",
@@ -9714,7 +9714,7 @@
       },
       "jointCorrect": false,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -9732,7 +9732,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "polysemy-unseen-02",
@@ -9955,8 +9955,8 @@
         "text": "A coil."
       },
       "jointCorrect": true,
-      "strictJoint": false,
-      "glossLeak": true,
+      "strictJoint": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -10037,7 +10037,7 @@
       },
       "jointCorrect": false,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -10055,7 +10055,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "polysemy-unseen-06",
@@ -10217,7 +10217,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "polysemy-unseen-08",
@@ -10523,7 +10523,7 @@
       },
       "jointCorrect": false,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -10604,7 +10604,7 @@
       },
       "jointCorrect": null,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -10622,7 +10622,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "polysemy-unseen-13",
@@ -10684,8 +10684,8 @@
         "text": "A railway vehicle."
       },
       "jointCorrect": true,
-      "strictJoint": false,
-      "glossLeak": true,
+      "strictJoint": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -10765,8 +10765,8 @@
         "text": "To teach or prepare someone for a skill or sport."
       },
       "jointCorrect": true,
-      "strictJoint": false,
-      "glossLeak": true,
+      "strictJoint": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -10946,7 +10946,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "polysemy-unseen-17",
@@ -11171,7 +11171,7 @@
       },
       "jointCorrect": false,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -11252,7 +11252,7 @@
       },
       "jointCorrect": false,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -11513,7 +11513,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "polysemy-unseen-24",
@@ -11674,7 +11674,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 1
     },
     {
       "id": "idioms-phrasal-01",
@@ -12079,7 +12079,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "idioms-phrasal-06",
@@ -12160,7 +12160,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "idioms-phrasal-07",
@@ -13616,7 +13616,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 4
+      "latencyMs": 5
     },
     {
       "id": "informal-contractions-05",
@@ -13938,7 +13938,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "informal-contractions-09",
@@ -14019,7 +14019,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 0
     },
     {
       "id": "informal-contractions-10",
@@ -14664,7 +14664,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 1
     },
     {
       "id": "informal-contractions-18",
@@ -14745,7 +14745,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 6
     },
     {
       "id": "informal-contractions-19",
@@ -14825,7 +14825,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 3
     },
     {
       "id": "informal-contractions-20",
@@ -15067,7 +15067,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 4
     },
     {
       "id": "conflicting-signals-03",
@@ -15390,7 +15390,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "conflicting-signals-07",
@@ -15534,7 +15534,7 @@
       },
       "jointCorrect": false,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -15957,7 +15957,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "repeated-lemma-04",
@@ -16281,7 +16281,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 4
     },
     {
       "id": "repeated-lemma-08",
@@ -16344,7 +16344,7 @@
       },
       "jointCorrect": false,
       "strictJoint": false,
-      "glossLeak": true,
+      "glossLeak": false,
       "mwe": {
         "expected": false,
         "detected": false,
@@ -16524,7 +16524,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "register-variation-01",
@@ -16767,7 +16767,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 6
+      "latencyMs": 5
     },
     {
       "id": "register-variation-04",
@@ -17010,7 +17010,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 2
     },
     {
       "id": "register-variation-07",

@@ -1,5 +1,5 @@
 {
-  "version": "r4a1-linguistic-audit-v1",
+  "version": "r4a2-linguistic-audit-v1",
   "evaluatorVersion": "v4.1-r4a1",
   "corpora": {
     "v1": {
@@ -30,7 +30,7 @@
         "strictJoint": 53,
         "strictJointTotal": 200,
         "strictJointRate": 0.265,
-        "glossLeak": 12,
+        "glossLeak": 1,
         "glossLeakEvaluated": 200,
         "coverage": {
           "available": 171,
@@ -122,18 +122,7 @@
           "sdh-09-turn"
         ],
         "glossLeakIds": [
-          "polysemy-23-match",
-          "polysemy-25-close",
-          "elision-20-talkin",
-          "irregular-06-thought",
-          "irregular-07-bought",
-          "irregular-09-caught",
-          "irregular-11-found",
-          "irregular-12-left",
-          "irregular-13-felt",
-          "irregular-14-kept",
-          "irregular-15-told",
-          "sdh-07-call"
+          "polysemy-25-close"
         ],
         "offsetFail": [
           "polysemy-06-bank",
@@ -327,10 +316,10 @@
         },
         "jointCorrect": 52,
         "jointEvaluable": 112,
-        "strictJoint": 42,
+        "strictJoint": 45,
         "strictJointTotal": 119,
-        "strictJointRate": 0.353,
-        "glossLeak": 14,
+        "strictJointRate": 0.378,
+        "glossLeak": 1,
         "glossLeakEvaluated": 119,
         "coverage": {
           "available": 103,
@@ -384,20 +373,7 @@
         ],
         "clozeExactFail": [],
         "glossLeakIds": [
-          "everyday-dialogue-20",
-          "everyday-dialogue-22",
-          "polysemy-unseen-01",
-          "polysemy-unseen-04",
-          "polysemy-unseen-05",
-          "polysemy-unseen-11",
-          "polysemy-unseen-12",
-          "polysemy-unseen-13",
-          "polysemy-unseen-14",
-          "polysemy-unseen-19",
-          "polysemy-unseen-20",
-          "polysemy-unseen-25",
-          "conflicting-signals-08",
-          "repeated-lemma-08"
+          "polysemy-unseen-25"
         ],
         "offsetFail": [],
         "strictJointFalse": [
@@ -422,7 +398,6 @@
           "everyday-dialogue-24",
           "polysemy-unseen-01",
           "polysemy-unseen-03",
-          "polysemy-unseen-04",
           "polysemy-unseen-05",
           "polysemy-unseen-06",
           "polysemy-unseen-07",
@@ -430,8 +405,6 @@
           "polysemy-unseen-10",
           "polysemy-unseen-11",
           "polysemy-unseen-12",
-          "polysemy-unseen-13",
-          "polysemy-unseen-14",
           "polysemy-unseen-15",
           "polysemy-unseen-16",
           "polysemy-unseen-17",
@@ -870,7 +843,7 @@
         "joint": "53/65",
         "jointCorrect": 53,
         "jointEvaluable": 65,
-        "glossLeak": 12,
+        "glossLeak": 1,
         "strictJoint": 53,
         "strictJointTotal": 200,
         "strictJointRate": 0.265,
@@ -936,10 +909,10 @@
         "joint": "52/112",
         "jointCorrect": 52,
         "jointEvaluable": 112,
-        "glossLeak": 14,
-        "strictJoint": 42,
+        "glossLeak": 1,
+        "strictJoint": 45,
         "strictJointTotal": 119,
-        "strictJointRate": 0.353,
+        "strictJointRate": 0.378,
         "clozeExact": {
           "evaluable": 119,
           "exact": 119,

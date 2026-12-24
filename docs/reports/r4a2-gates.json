@@ -1,0 +1,108 @@
+{
+  "version": "r4a2-gates-v1",
+  "generatedAt": "2026-12-24T06:58:45.350312+00:00",
+  "branch": "feat/r4a-lexical-foundations",
+  "baseR4A1": "c4509c04ef2d8d6bb9c2ea43aea5c8e45b358cf3",
+  "codeCommit": "9bf9d0a0c26948a3d8b32749b23d7702a9ce4a6d",
+  "commands": {
+    "unit": {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "testFilesPassed": 379,
+      "testsPassed": 3080,
+      "failures": 0
+    },
+    "typecheck": {
+      "command": "pnpm typecheck",
+      "exitCode": 0
+    },
+    "eslintStrict": {
+      "command": "npx eslint --max-warnings=0 \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.{ts,mts,cjs,mjs}\"",
+      "exitCode": 0,
+      "warnings": 0,
+      "errors": 0
+    },
+    "knip": {
+      "command": "pnpm knip",
+      "exitCode": 0,
+      "note": "Salida con avisos preexistentes de tipos exportados; sin exports funcionales nuevos sin usar."
+    },
+    "build": {
+      "command": "pnpm build",
+      "exitCode": 0,
+      "swNonDictionaryBytes": 449235,
+      "swBudgetBytes": 449248,
+      "swMarginBytes": 13,
+      "contentNonDictionaryBytes": 1420335,
+      "contentBudgetBytes": 1536500
+    },
+    "probes": {
+      "command": "pnpm test:probe",
+      "exitCode": 0,
+      "testFilesPassed": 8,
+      "testsPassed": 68
+    },
+    "e2eAudio": {
+      "command": "pnpm test:e2e:audio",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0
+    },
+    "e2eTouched": {
+      "command": "KIVARA_E2E=1 pnpm exec playwright test tests/e2e/r4a1-caption-stability.spec.ts tests/e2e/study-playback.spec.ts tests/e2e/netflix-owned-chrome.spec.ts",
+      "exitCode": 0,
+      "passed": 22,
+      "failed": 0,
+      "skipped": 0
+    }
+  },
+  "deltas": {
+    "r4a1ToR4a2": {
+      "v1": {
+        "glossLeak": {
+          "from": 12,
+          "to": 1,
+          "delta": -11
+        },
+        "strictJoint": {
+          "from": 53,
+          "to": 53,
+          "delta": 0
+        },
+        "translationCorrect": 128,
+        "definitionCompatible": 53,
+        "joint": "53/65",
+        "clozeExact": "173/200",
+        "mwe": "65/9/3/123"
+      },
+      "r3": {
+        "glossLeak": {
+          "from": 14,
+          "to": 1,
+          "delta": -13
+        },
+        "strictJoint": {
+          "from": 42,
+          "to": 45,
+          "delta": 3
+        },
+        "translationCorrect": 67,
+        "definitionCompatible": 71,
+        "joint": "52/112",
+        "clozeExact": "119/119",
+        "mwe": "20/1/1/97"
+      },
+      "heldout": {
+        "glossLeak": 0,
+        "strictJoint": "21/21",
+        "clozeExact": "21/21"
+      }
+    }
+  },
+  "notes": [
+    "Las puertas se ejecutaron sobre el código de 9bf9d0a; el commit de documentación posterior solo añade informes/artefactos.",
+    "En R4A.2 no se ejecutó QA real de Anki (no se deben tocar datos reales del usuario en este micro-parche); el QA real de R4A.1 está documentado en r4a1-final-report.md.",
+    "E2E ejecutado sobre Chromium/Playwright con extensión compilada y fixtures locales; no es prueba manual en Chrome de escritorio ni sitios reales."
+  ]
+}

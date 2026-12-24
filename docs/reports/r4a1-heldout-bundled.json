@@ -1,7 +1,7 @@
 {
   "version": "v4.1-r4a1-final",
   "generator": "tests/probes/r4a-v4-final.probe.ts",
-  "generatedAt": "2026-12-24T00:13:55.110Z",
+  "generatedAt": "2026-12-24T06:31:55.928Z",
   "evaluatorVersion": "v4.1-r4a1",
   "mode": "bundled",
   "corpusPath": "tests/golden/r4a1-heldout.json",
@@ -223,8 +223,8 @@
   "latencyMs": {
     "samples": 21,
     "p50": 1,
-    "p95": 3,
-    "mean": 1.53
+    "p95": 4,
+    "mean": 1.57
   },
   "observations": [
     {
@@ -256,7 +256,7 @@
         }
       ],
       "clozeHtml": "She <b>runs</b> the bakery but runs five miles each Sunday.",
-      "latencyMs": 5,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -289,7 +289,7 @@
         }
       ],
       "clozeHtml": "She runs the bakery but <b>runs</b> five miles each Sunday.",
-      "latencyMs": 3,
+      "latencyMs": 4,
       "abstained": false
     },
     {
@@ -322,7 +322,7 @@
         }
       ],
       "clozeHtml": "Ana <b>runs</b> at dawn and runs a charity by day.",
-      "latencyMs": 1,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -354,7 +354,7 @@
         }
       ],
       "clozeHtml": "Ana runs at dawn and <b>runs</b> a charity by day.",
-      "latencyMs": 1,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -473,7 +473,7 @@
         }
       ],
       "clozeHtml": "She watches the clock while fixing broken <b>watches</b>.",
-      "latencyMs": 2,
+      "latencyMs": 3,
       "abstained": false
     },
     {
@@ -506,7 +506,7 @@
         }
       ],
       "clozeHtml": "Turn <b>right</b> to find the right address.",
-      "latencyMs": 1,
+      "latencyMs": 2,
       "abstained": false
     },
     {
@@ -1733,7 +1733,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 5
+      "latencyMs": 4
     },
     {
       "id": "ho-runs-miles-motion",
@@ -1814,7 +1814,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 3
+      "latencyMs": 4
     },
     {
       "id": "ho-runs-dawn-motion",
@@ -1895,7 +1895,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "ho-runs-charity-manage",
@@ -1976,7 +1976,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "ho-bank-river",
@@ -2300,7 +2300,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 2
+      "latencyMs": 3
     },
     {
       "id": "ho-right-direction",
@@ -2381,7 +2381,7 @@
       },
       "clozeExact": "pass",
       "abstained": false,
-      "latencyMs": 1
+      "latencyMs": 2
     },
     {
       "id": "ho-right-address-correct",

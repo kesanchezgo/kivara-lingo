@@ -1,6 +1,6 @@
-# Kivara Lingo — R4A.1: auditoría lingüística y evaluador v4.1
+# Kivara Lingo — R4A.2: auditoría lingüística y evaluador v4.1
 
-**Evaluador:** `v4.1-r4a1` · **Generado:** 2026-12-23T20:55:09.121Z
+**Evaluador:** `v4.1-r4a1` · **Generado:** 2026-12-24T06:31:55.614Z
 
 ## 1. Metodología v4.1
 
@@ -13,9 +13,9 @@
 
 | Corpus | Total | Coverage | Traducción correcta | Definición compatible | Joint | GlossLeak | StrictJoint | Cloze exacto | MWE TP/FP/FN/TN |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---|
-| V1 (bundled) | 200 | 171/200 | 128/200 | 53/200 | 53/65 | 12 | 53/200 | 173/200 | 65/9/3/123 |
-| R3 (bundled) | 119 | 103/119 | 67/119 | 71/119 | 52/112 | 14 | 42/119 | 119/119 | 20/1/1/97 |
-| Held-out R4A.1 (bundled) | 21 | 21/21 | 21/21 | 21/21 | 21/21 | 0 | 21/21 | 21/21 | 2/0/0/19 |
+| V1 (bundled) | 200 | 171/200 | 128/200 | 53/200 | 53/65 | 1 | 53/200 | 173/200 | 65/9/3/123 |
+| R3 (bundled) | 119 | 103/119 | 67/119 | 71/119 | 52/112 | 1 | 45/119 | 119/119 | 20/1/1/97 |
+| Held-out R4A.2 (bundled) | 21 | 21/21 | 21/21 | 21/21 | 21/21 | 0 | 21/21 | 21/21 | 2/0/0/19 |
 
 ### Fallos reales y límites de anotación
 
@@ -24,7 +24,7 @@
 - **R3:** MWE FN: idioms-phrasal-20 (anotación histórica `turned on` frente a unidad `turn on`); FP: conflicting-signals-06. Definición no evaluable en 7 filas con conceptos históricos no ingleses.
 - **Cloze exacto V1:** 173/200 (27 discrepancias). La mayoría son separables donde el corpus legado solo marcaba el verbo y v4.1 exige el contrato canónico de spans; 2 se corrigieron en el overlay (`polysemy-15-turn-off`, `separable-01-turn-off`).
 - **StrictJoint V1 bajo (53/200):** incluye las 135 filas históricas con conceptos de definición no ingleses (`definition` no evaluable) y anotaciones superficiales de lema/lookupKey; no se infla el denominador ni se mutan los corpus.
-- **GlossLeak:** V1 12 y R3 14 filas donde el campo bilingüe principal contiene una alternativa incompatible; se reporta como métrica propia.
+- **GlossLeak:** V1 1 y R3 1 filas donde el campo bilingüe principal contiene una alternativa incompatible; se reporta como métrica propia.
 
 ## 3. Matriz de ocurrencias sin mocks trampa
 
@@ -39,11 +39,11 @@
 
 ## 5. Generalización semántica y confianza
 
-- Casos de generalización (sin reglas por frase literal) verificados en `tests/unit/r4a1-block-g.test.ts`: `runs the bakery` vs `runs five miles each Sunday`; `runs at dawn` vs `runs a charity by day`; `river bank` vs `bank that offered loans`; `watches the clock` vs `fixing broken watches`; `Turn right` vs `right address`; más frases nuevas `bookstore/every evening`, `right path/turn right`, `repairs old watches/watch films`.
+- Casos de generalización (sin reglas por frase literal) verificados en `tests/unit/r4a1-block-g.test.ts`: `runs the bakery` vs `runs five miles each Sunday`; `runs at dawn` vs `runs a charity by day`; `river bank` vs `bank that offered loans`; `watches the clock` vs `fixing broken watches`; `Turn right` vs `right address`; más frases nuevas `bookstore/every evening`, `right path/turn right`, `repairs old watches/watch films`; `Stay in the right lane` no activa el dominio `correct` y conserva confianza `low`.
 - Confianza: `high` exige dominio positivo en glosa y definición, acuerdo de POS con la forma de glosa/definición y ninguna contradicción; un POS en desacuerdo o definición contradictoria degrada a `low`.
 - Limitación: la calibración es heurística (dominio/POS/evidencia), no un juez semántico humano; el held-out fue construido por el mismo agente y requiere revisión humana independiente.
 
-## 6. Comparativa baseline vs R4A vs R4A.1
+## 6. Comparativa baseline vs R4A vs R4A.2
 
-Ver `docs/reports/r4a1-v4-comparison.md` y `.json`. R4A se re-evaluó con v4.1 sobre sus observaciones guardadas; baseline R3 es v4.0 sobre salidas registradas (offsets/cloze no registrados quedan no evaluables).
+Ver `docs/reports/r4a1-v4-comparison.md` y `.json`. R4A se re-evaluó con v4.1 sobre sus observaciones guardadas; baseline R3 es v4.0 sobre salidas registradas (offsets/cloze no registrados quedan no evaluables). Delta R4A.2 vs R4A.1: V1 glossLeak 12→1 (-11), strictJoint 53→53; R3 glossLeak 14→1 (-13), strictJoint 42→45 (+3).
 

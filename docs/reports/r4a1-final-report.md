@@ -1,5 +1,7 @@
 # Kivara Lingo — R4A.1: informe final de ronda
 
+> Nota: el micro-parche posterior R4A.2 actualiza métricas lingüísticas (glossLeak/strictJoint) y puertas; ver `docs/reports/r4a2-report.md`.
+
 **Rama local:** `feat/r4a-lexical-foundations` (sin push, sin merge a `main`, sin rebase/amend/reset --hard, sin reescritura de historial).
 **Base R4A:** `1549e3bc24ff752acebb32e2168231ee5b2f13d7` (`feat(r4a): fundamentos léxicos, protección Anki y evaluación v4`).
 **Commits R4A.1:** `ea66d2f` (A), `76400fd` (B), `18738c0` (C), `b0c962d` (D), `71eb4ae` (E), `d5d6f9e` (F), `9a1405c` (G), `3dd0e2d` (puertas/typecheck/E2E), `b593b44` (pista nativa por ocurrencia y QA Anki real), `0f30cb9` (verticalOffset explícito y altura reservada del popover), `1f7fdba` (acciones dentro de la tarjeta acotada y espera determinista de la traducción). El commit de cierre de documentación se referencia en el manifiesto de entrega (`MANIFEST.json` del ZIP) y en la respuesta final.
