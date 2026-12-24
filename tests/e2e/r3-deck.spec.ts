@@ -325,7 +325,7 @@ test('R4A.1: 18 tarjetas reales en mazo QA único, sin borrado y verificadas por
     }
   }
   const expectedNew = TARGETS.filter((t) => !t.expectReuse).length;
-  expect(changedTargetsGuard(reusedExpected, TARGETS));
+  expect(changedTargetsGuard(reusedExpected, TARGETS)).toBe(true);
   expect(created).toHaveLength(expectedNew);
   expect(created.length + reusedExpected.length).toBe(TARGETS.length);
   writeManifest();

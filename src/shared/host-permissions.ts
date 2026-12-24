@@ -178,19 +178,28 @@ export async function revokeHosts(origins: string[]): Promise<string[]> {
  * list when the user declined (callers then show the "needs access" hint).
  */
 /** Match-pattern origins needed to download a pack URL. R2 packs use the
- * shared `packs:cdn` wildcard; manual URLs request only their own HTTPS origin. */
+ * shared `packs:cdn` wildcard; a manual URL is asked for only when its host is
+ * covered by `optional_host_permissions` (or the R2 wildcard). External HTTPS
+ * hosts outside that list are left to their own CORS instead of passing an
+ * undeclared origin to `chrome.permissions.request` (which rejects the call). */
 export function originsForPackUrl(url: string): string[] {
   const cdn = providerHosts('packs:cdn');
   try {
     const parsed = new URL(url);
-    if (parsed.protocol !== 'https:') return cdn;
-    if (parsed.hostname === 'r2.dev' || parsed.hostname.endsWith('.r2.dev')) return cdn;
-    return [`https://${parsed.host}/*`];
+    if (parsed.protocol !== 'https:') return [];
+    if (/(^|\.)r2\.dev$/.test(parsed.hostname)) return cdn;
+    let optional: string[] = [];
+    try {
+      optional = (chrome.runtime.getManifest() as { optional_host_permissions?: string[] }).optional_host_permissions ?? [];
+    } catch {
+      /* no extension runtime: only the catalog wildcard applies */
+    }
+    const origin = `https://${parsed.host}/*`;
+    return coveredBy(origin, [...cdn, ...optional]) ? [origin] : [];
   } catch {
-    return cdn;
+    return [];
   }
 }
-
 export async function ensureProviderHosts(providerId: string): Promise<string[] | null> {
   const missing = await requestHosts(providerHosts(providerId));
   return missing.length === 0 ? null : missing;

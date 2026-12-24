@@ -718,8 +718,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     pausedByKivara: kivaraPausedRef,
     // PR #170: OFF is the strongest suspension — no loop, no auto-pause, no
     // rate — so switching the extension off leaves the video exactly as the
-    // platform had it.
-    suspended: !enabled || captureView !== null,
+    // platform had it. A temporary capture only freezes playback; it keeps
+    // the AutoPause held cue visible while the card saves.
+    disabled: !enabled,
+    capturing: captureView !== null,
     loopRange: studyLoopRange,
   });
   // Visible scene: while AutoPause/replaySlow holds the line, the exact held

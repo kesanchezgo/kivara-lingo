@@ -2863,7 +2863,8 @@ export function mergeFields(
   // never blanks the card; with no evidence at all (monosemous/no sentence)
   // behaviour stays as before.
   const senseLedMain = resolvedSense.compatibleTranslations.length > 0 &&
-    (contextDomains.size > 0 || resolvedSense.confidence !== 'low');
+    (contextDomains.size > 0 || resolvedSense.confidence !== 'low'
+      || resolvedSense.alternativeTranslations.length > 0);
   const mainTranslations = senseLedMain ? resolvedSense.compatibleTranslations : lexicalTranslations;
   if (mainTranslations.length) {
     entry.translation = mainTranslations[0];

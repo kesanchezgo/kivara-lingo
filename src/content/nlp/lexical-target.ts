@@ -30,7 +30,7 @@ function spanTextMatchesPiece(text: string, piece: string): boolean {
   if (!t || !p) return false;
   if (t === p) return true;
   if (t.startsWith(p) && t.length - p.length <= 4) return true;
-  if (p.startsWith(t) && p.length - t.length <= 4) return true;
+  if (t.length >= 3 && p.startsWith(t) && p.length - t.length <= 4) return true;
   return lemmaCandidates(text).some((candidate) => candidate.toLowerCase() === p);
 }
 

@@ -124,9 +124,23 @@ export function attachGenericHtml5(video: HTMLVideoElement): SubtitleSource {
       bindTrack(track);
     }
   };
+  const handleSeeked = () => {
+    if (!activeTrack) return;
+    if (!video.paused) {
+      handleCueChange();
+      return;
+    }
+    const destination = lastStartedCue(fullTrack(), video.currentTime * 1000);
+    const changed = destination
+      ? (!currentActiveCue || currentActiveCue.id !== destination.id || currentActiveCue.text !== destination.text)
+      : currentActiveCue !== null;
+    currentActiveCue = destination;
+    if (changed) listeners.forEach(l => l(destination ? [destination] : []));
+  };
+
   video.textTracks.addEventListener('addtrack', onAddTrack);
   video.addEventListener('pause', handleCueChange);
-  video.addEventListener('seeked', handleCueChange);
+  video.addEventListener('seeked', handleSeeked);
 
   return {
     platform: 'generic',
@@ -174,7 +188,7 @@ export function attachGenericHtml5(video: HTMLVideoElement): SubtitleSource {
       // cues into a React tree that no longer exists.
       video.textTracks.removeEventListener('addtrack', onAddTrack);
       video.removeEventListener('pause', handleCueChange);
-      video.removeEventListener('seeked', handleCueChange);
+      video.removeEventListener('seeked', handleSeeked);
       if (activeTrack) {
         activeTrack.removeEventListener('cuechange', handleCueChange);
         activeTrack = null;

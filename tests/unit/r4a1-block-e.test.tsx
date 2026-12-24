@@ -25,6 +25,8 @@ describe('R4A.1 Bloque E — spans, remapeo y nueva acepción', () => {
 
     // Turn + it (wrong second piece)
     expect(validateTargetSpans(sentence, [{ start: 8, end: 12 }, { start: 13, end: 15 }], 8, 12, 'turn off', 'turn off')).toBe(false);
+    // Turn + of (short token must not prefix-match "off")
+    expect(validateTargetSpans('Can you turn of it?', [{ start: 8, end: 12 }, { start: 13, end: 15 }], 8, 12, 'turn off', 'turn off')).toBe(false);
     // Turn + off + it (too many spans)
     expect(validateTargetSpans(sentence, [{ start: 8, end: 12 }, { start: 16, end: 19 }, { start: 13, end: 15 }], 8, 12, 'turn off', 'turn off')).toBe(false);
     // Turn + off + off (duplicate / wrong order)

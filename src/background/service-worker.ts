@@ -1638,14 +1638,14 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
           url,
           ...info,
         };
-        if (tabId !== undefined) {
+        if (tabId !== undefined && !_sender.url?.startsWith('chrome-extension://')) {
           void chrome.tabs.sendMessage(tabId, payload).catch(() => {
             // sender tab gone — fine, the install still completes.
           });
         } else if (typeof chrome.runtime.sendMessage === 'function') {
-          // Onboarding/options are extension pages: runtime.sendMessage
-          // reaches their chrome.runtime.onMessage listeners (tabs.sendMessage
-          // has no tabId for these senders).
+          // Onboarding/options are extension pages even when Chrome fills
+          // _sender.tab: tabs.sendMessage would target content scripts, so
+          // runtime.sendMessage reaches their onMessage listeners.
           try {
             void Promise.resolve(chrome.runtime.sendMessage(payload)).catch(() => {
               // page closed — the install still completes.

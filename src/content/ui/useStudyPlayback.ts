@@ -112,6 +112,10 @@ export interface StudyPlaybackOptions {
   pausedByKivara: MutableRefObject<boolean>;
   /** True while a capture is recording: no loop, no auto-pause, speed 1×. */
   suspended?: boolean;
+  /** True while the extension is switched off: freezes and releases heldCue. */
+  disabled?: boolean;
+  /** True during a temporary capture: freezes but keeps heldCue. */
+  capturing?: boolean;
   /**
    * Multi-line A–B loop, as cue indices. When set, crossing the END of the
    * range's last cue jumps back to its first one; the single-cue loop is
@@ -180,8 +184,11 @@ export function useStudyPlayback({
   video = null,
   pausedByKivara,
   suspended = false,
+  disabled = false,
+  capturing = false,
   loopRange = null,
 }: StudyPlaybackOptions): StudyPlayback {
+  const frozen = disabled || capturing || suspended;
   const autoPause = useKivaraStore((state) => state.study.autoPauseCue);
   const loop = useChromeLocal(loopStore);
   const speed = useChromeLocal(speedStore);
@@ -231,21 +238,21 @@ export function useStudyPlayback({
   };
   const autoPauseRef = useRef(autoPause);
   autoPauseRef.current = autoPause;
-  const suspendedRef = useRef(suspended);
-  suspendedRef.current = suspended;
+  const suspendedRef = useRef(frozen);
+  suspendedRef.current = frozen;
   // PR #170: suspension (a capture, or the extension switched off) has to
   // leave the MEDIA as the platform had it — the tick below already stops
   // crossing cue ends, but a rate we applied used to outlive us: Netflix kept
   // playing at 0.75× after "apagar" and nothing put it back. And when the
   // suspension ENDS with the extension still on (a card capture finished) the
   // user's own study speed must come back, or the next cue plays at 1×.
-  const wasSuspendedRef = useRef(suspended);
+  const wasSuspendedRef = useRef(frozen);
   useEffect(() => {
     const was = wasSuspendedRef.current;
-    wasSuspendedRef.current = suspended;
-    if (was === suspended) return;
-    applyRateRef.current(rateOnSuspensionChange(suspended, speedRef.current));
-  }, [suspended]);
+    wasSuspendedRef.current = frozen;
+    if (was === frozen) return;
+    applyRateRef.current(rateOnSuspensionChange(frozen, speedRef.current));
+  }, [frozen]);
   const slowOnceRef = useRef(false);
   const lastTimeRef = useRef(0);
   /** Wall clock at the previous tick. The jump guard compares the video
@@ -439,13 +446,15 @@ export function useStudyPlayback({
     return () => video.removeEventListener('play', onPlay);
   }, [video, clearHeld]);
 
-  // A new episode/track or a suspension starts with no held phrase.
+  // A new episode/track starts with no held phrase. Switching the extension
+  // off releases it too; a temporary capture only freezes the ticks/rate so
+  // the AutoPause phrase survives saving a card.
   useEffect(() => {
     clearHeld();
   }, [cues, video, clearHeld]);
   useEffect(() => {
-    if (suspended) clearHeld();
-  }, [suspended, clearHeld]);
+    if (disabled) clearHeld();
+  }, [disabled, clearHeld]);
 
   // Switching the study speed sets the live rate, except during a slow pass.
   useEffect(() => {

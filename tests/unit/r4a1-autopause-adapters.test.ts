@@ -28,13 +28,17 @@ function videoWithPaused(paused: () => boolean, atSeconds: number): HTMLVideoEle
   return video;
 }
 
-function fakeTrack(active: Array<{ text: string; startTime: number; endTime: number }>) {
+function fakeTrack(
+  active: Array<{ text: string; startTime: number; endTime: number }>,
+  allCues: Array<{ text: string; startTime: number; endTime: number }> = [],
+) {
   const handlers: Array<() => void> = [];
   const track = {
     mode: 'disabled' as string,
     kind: 'subtitles' as const,
     language: 'en',
     activeCues: active,
+    cues: allCues,
     addEventListener: (_t: string, cb: () => void) => handlers.push(cb),
     removeEventListener: (_t: string, cb: () => void) => {
       const i = handlers.indexOf(cb);
@@ -103,6 +107,27 @@ describe('R4A.1 Bloque B — retención en pausa en adaptadores', () => {
     paused = false;
     track.fire();
     expect(adapter.getActiveCue()).toBeNull();
+    adapter.destroy!();
+  });
+
+  it('generic-html5: un seek manual en pausa actualiza al cue del destino', () => {
+    const first = { text: 'first line', startTime: 0, endTime: 1 };
+    const second = { text: 'destination line', startTime: 4, endTime: 6 };
+    const track = fakeTrack([first], [first, second]);
+    let paused = true;
+    const video = withTrack(track, videoWithPaused(() => paused, 0.5));
+    const adapter = attachGenericHtml5(video);
+    expect(adapter.getActiveCue()?.text).toBe('first line');
+
+    // Pause after the first cue ends: the paused plate retains first line.
+    track.activeCues = [];
+    track.fire();
+    expect(adapter.getActiveCue()?.text).toBe('first line');
+
+    // A manual seek while paused must recompute at the destination.
+    video.currentTime = 4.5;
+    video.dispatchEvent(new Event('seeked'));
+    expect(adapter.getActiveCue()?.text).toBe('destination line');
     adapter.destroy!();
   });
 });

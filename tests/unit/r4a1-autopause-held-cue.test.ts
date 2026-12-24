@@ -77,15 +77,25 @@ function tick(c: FakeController, videoMs: number, wallMs: number): void {
   });
 }
 
-function mount(c: FakeController, video?: HTMLVideoElement, suspended = false) {
+function mount(
+  c: FakeController,
+  video?: HTMLVideoElement,
+  initial: { suspended?: boolean; capturing?: boolean; disabled?: boolean } = {},
+) {
   const pausedByKivara = { current: false };
+  type Props = {
+    suspended?: boolean;
+    capturing?: boolean;
+    disabled?: boolean;
+    cues?: SubtitleCue[];
+    vid?: HTMLVideoElement | null;
+  };
   const hook = renderHook(
-    ({ isSuspended = suspended, cues = CUES, vid = video }: {
-      isSuspended?: boolean; cues?: SubtitleCue[]; vid?: HTMLVideoElement | null;
-    }) => useStudyPlayback({
-      controller: c.api, cues, video: vid ?? null, pausedByKivara, suspended: isSuspended,
+    ({ suspended = initial.suspended ?? false, capturing = initial.capturing ?? false,
+      disabled = initial.disabled ?? false, cues = CUES, vid = video }: Props) => useStudyPlayback({
+      controller: c.api, cues, video: vid ?? null, pausedByKivara, suspended, capturing, disabled,
     }),
-    { initialProps: { isSuspended: suspended, cues: CUES, vid: video } as { isSuspended?: boolean; cues?: SubtitleCue[]; vid?: HTMLVideoElement | null } },
+    { initialProps: { ...initial, cues: CUES, vid: video } as Props },
   );
   return { ...hook, pausedByKivara };
 }
@@ -139,7 +149,7 @@ describe('R4A.1 Bloque B — heldCue en useStudyPlayback', () => {
     m3.unmount();
   });
 
-  it('resume, seekCue, manual scrub/seeking, suspend and cues change all clear heldCue', () => {
+  it('resume, seekCue, manual scrub/seeking, disabled and cues change clear heldCue', () => {
     // resume while paused
     const c1 = fakeController();
     const m1 = mount(c1);
@@ -178,24 +188,53 @@ describe('R4A.1 Bloque B — heldCue en useStudyPlayback', () => {
     expect(m4.result.current.heldCue).toBeNull();
     m4.unmount();
 
-    // suspended=true clears
+    // temporary capture keeps the held phrase (ticks are frozen)
     nowMs = 0;
     const c5 = fakeController();
     const m5 = mount(c5);
     tick(c5, 1000, 1000);
     expect(m5.result.current.heldCue?.id).toBe('a');
-    m5.rerender({ isSuspended: true, cues: CUES });
-    expect(m5.result.current.heldCue).toBeNull();
+    m5.rerender({ capturing: true, cues: CUES });
+    expect(m5.result.current.heldCue?.id).toBe('a');
+    expect(m5.result.current.heldCueIndex).toBe(0);
+    tick(c5, 1100, 1100);
+    expect(m5.result.current.heldCue?.id).toBe('a');
     m5.unmount();
+
+    // switching the extension off clears it
+    nowMs = 0;
+    const c5b = fakeController();
+    const m5b = mount(c5b);
+    tick(c5b, 1000, 1000);
+    expect(m5b.result.current.heldCue?.id).toBe('a');
+    m5b.rerender({ disabled: true, cues: CUES });
+    expect(m5b.result.current.heldCue).toBeNull();
+    m5b.unmount();
 
     // new cues/track array clears
     nowMs = 0;
     const c6 = fakeController();
     const m6 = mount(c6);
     tick(c6, 1000, 1000);
-    m6.rerender({ isSuspended: false, cues: CUES.map((x) => ({ ...x })) });
+    m6.rerender({ suspended: false, cues: CUES.map((x) => ({ ...x })) });
     expect(m6.result.current.heldCue).toBeNull();
     m6.unmount();
+  });
+
+  it('saving a card during AutoPause keeps heldCue; switching off clears it', () => {
+    const c = fakeController();
+    const m = mount(c);
+    tick(c, 1000, 1000);
+    expect(m.result.current.heldCue?.id).toBe('a');
+    // The capture overlay starts on save: temporary suspension, held phrase preserved.
+    act(() => { m.rerender({ capturing: true, cues: CUES }); });
+    expect(m.result.current.heldCue?.id).toBe('a');
+    expect(m.result.current.heldCueIndex).toBe(0);
+    act(() => { m.rerender({ capturing: false, cues: CUES }); });
+    expect(m.result.current.heldCue?.id).toBe('a');
+    act(() => { m.rerender({ disabled: true, cues: CUES }); });
+    expect(m.result.current.heldCue).toBeNull();
+    m.unmount();
   });
 
   it('replaySlow ending at cue end also holds that exact cue and restores normal rate', () => {

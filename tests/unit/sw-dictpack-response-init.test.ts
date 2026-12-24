@@ -27,8 +27,12 @@ vi.mock('../../src/shared/net-guard', async (original) => {
 const noop = () => {};
 const asyncNoop = async () => undefined;
 const event = () => ({ addListener: noop, removeListener: noop, hasListener: () => false });
+let runtimeSendMessage: ReturnType<typeof vi.fn>;
+let tabsSendMessage: ReturnType<typeof vi.fn>;
 
 function installChrome(): void {
+  runtimeSendMessage = vi.fn(asyncNoop);
+  tabsSendMessage = vi.fn(asyncNoop);
   const store = new Map<string, unknown>();
   const localGet = vi.fn(async (keys?: unknown) => {
     if (typeof keys === 'string') return { [keys]: store.get(keys) };
@@ -44,7 +48,7 @@ function installChrome(): void {
       onInstalled: event(),
       onStartup: event(),
       onSuspend: event(),
-      sendMessage: asyncNoop,
+      sendMessage: runtimeSendMessage,
       lastError: null,
     },
     storage: {
@@ -53,7 +57,7 @@ function installChrome(): void {
       session: { get: async () => ({}), set: asyncNoop },
       onChanged: event(),
     },
-    tabs: { query: async () => [], sendMessage: asyncNoop, onUpdated: event(), onRemoved: event(), get: asyncNoop },
+    tabs: { query: async () => [], sendMessage: tabsSendMessage, onUpdated: event(), onRemoved: event(), get: asyncNoop },
     declarativeNetRequest: { updateSessionRules: asyncNoop, updateEnabledRulesets: asyncNoop, getSessionRules: async () => [] },
     alarms: { create: asyncNoop, clear: asyncNoop, onAlarm: event() },
     i18n: { getUILanguage: () => 'es', getMessage: (k: string) => k },
@@ -117,5 +121,47 @@ describe('INSTALL_DICT_PACK_FROM_URL', () => {
     // The FETCH's own message, not a validation refusal: the handler got past
     // the placeholder AND the URL check, which is exactly what used to throw.
     expect(answer.error).toContain('Failed to fetch');
+  });
+
+  it('emits DICT_PACK_PROGRESS through runtime.sendMessage for chrome-extension:// senders with a tabId', async () => {
+    await import('../../src/background/service-worker');
+    const listener = listeners.at(-1);
+    expect(listener).toBeTypeOf('function');
+    runtimeSendMessage.mockClear();
+    tabsSendMessage.mockClear();
+    const respond = vi.fn();
+    listener!(
+      { type: 'INSTALL_DICT_PACK_FROM_URL', url: PACK_URL },
+      {
+        id: 'test-extension-id',
+        url: 'chrome-extension://test-extension-id/src/onboarding/index.html',
+        tab: { id: 7 },
+      },
+      respond,
+    );
+    await waitFor(() => respond.mock.calls.length > 0);
+    expect(runtimeSendMessage).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'DICT_PACK_PROGRESS', url: PACK_URL, stage: 'downloading',
+    }));
+    expect(tabsSendMessage).not.toHaveBeenCalled();
+  });
+
+  it('emits DICT_PACK_PROGRESS through tabs.sendMessage for content-script senders', async () => {
+    await import('../../src/background/service-worker');
+    const listener = listeners.at(-1);
+    expect(listener).toBeTypeOf('function');
+    runtimeSendMessage.mockClear();
+    tabsSendMessage.mockClear();
+    const respond = vi.fn();
+    listener!(
+      { type: 'INSTALL_DICT_PACK_FROM_URL', url: PACK_URL },
+      { id: 'test-extension-id', url: 'https://www.netflix.com/watch/1', tab: { id: 7 } },
+      respond,
+    );
+    await waitFor(() => respond.mock.calls.length > 0);
+    expect(tabsSendMessage).toHaveBeenCalledWith(7, expect.objectContaining({
+      type: 'DICT_PACK_PROGRESS', url: PACK_URL, stage: 'downloading',
+    }));
+    expect(runtimeSendMessage).not.toHaveBeenCalled();
   });
 });

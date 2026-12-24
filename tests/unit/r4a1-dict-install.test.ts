@@ -6,6 +6,7 @@ import { importYomitanPackStreaming, listYomitanPacks, lookupYomitanTerm } from 
 import { isRecommendedPackInstalled, recommendedPackBasename } from '../../src/shared/dict-pack-installed';
 import { isPacksCdnGranted } from '../../src/shared/dict-progress';
 import { originsForPackUrl } from '../../src/shared/host-permissions';
+import { providerHosts } from '../../src/shared/provider-hosts';
 import { packIdFor } from '../../src/content/nlp/yomitan-parse';
 
 async function resetDb(): Promise<void> {
@@ -50,9 +51,19 @@ describe('R4A.1 Bloque A — instalación fiable de diccionarios', () => {
     )).toBe(true);
   });
 
-  it('prefers packs:cdn for R2 and derives an exact origin pattern for manual URLs', () => {
-    expect(originsForPackUrl('https://pub-abc.r2.dev/releases/kty-en-es.zip')).toContain('https://*.r2.dev/*');
-    expect(originsForPackUrl('https://dict.example.com/packs/a.zip')).toEqual(['https://dict.example.com/*']);
+  it('requests only declared hosts: R2 uses packs:cdn, external manual HTTPS hosts return []', () => {
+    vi.stubGlobal('chrome', {
+      runtime: {
+        getManifest: () => ({
+          optional_host_permissions: ['https://*.r2.dev/*', 'https://raw.githubusercontent.com/*'],
+        }),
+      },
+    });
+    expect(originsForPackUrl('https://pub-abc.r2.dev/releases/kty-en-es.zip')).toEqual(providerHosts('packs:cdn'));
+    expect(originsForPackUrl('https://raw.githubusercontent.com/u/r/main/pack.zip'))
+      .toEqual(['https://raw.githubusercontent.com/*']);
+    expect(originsForPackUrl('https://huggingface.co/datasets/u/d/pack.zip')).toEqual([]);
+    expect(originsForPackUrl('https://dict.example.com/packs/a.zip')).toEqual([]);
     expect(isPacksCdnGranted(['https://*.r2.dev/*'])).toBe(true);
     expect(isPacksCdnGranted(['https://example.com/*'])).toBe(false);
   });
@@ -165,6 +176,36 @@ describe('R4A.1 Bloque A — instalación fiable de diccionarios', () => {
     expect(hit?.entry.phonetic).toBe('/rʌn/');
     const allRows = await db.dict_terms.toArray();
     expect(allRows.some((r) => r.termTags === 'ipa')).toBe(true);
+  });
+
+  it('an IPA row for the inflected surface does not cut the lemma lookup; a disabled IPA pack never contributes', async () => {
+    const ipaZip = packZip({
+      'index.json': { title: 'IPA Running', revision: '1', format: 3 },
+      'term_meta_bank_1.json': [['running', 'ipa', { transcriptions: [{ ipa: '/ˈɹʌnɪŋ/' }] }]],
+    });
+    const ipaRes = await importYomitanPackStreaming(ipaZip);
+    expect(ipaRes.ok).toBe(true);
+    if (!ipaRes.ok) return;
+    const biZip = packZip({
+      'index.json': { title: 'Bilingual Run', revision: '1', format: 3, sourceLanguage: 'en', targetLanguage: 'es' },
+      'term_bank_1.json': [row('run', ['correr'])],
+    });
+    const biRes = await importYomitanPackStreaming(biZip);
+    expect(biRes.ok).toBe(true);
+
+    const hit = await lookupYomitanTerm('running', 'en');
+    expect(hit?.entry.translation).toBe('correr');
+    expect(hit?.entry.phonetic).toBe('/ˈɹʌnɪŋ/');
+    expect(hit?.pack.title).toBe('Bilingual Run');
+
+    const db = getDB();
+    await db.dict_packs.update(ipaRes.pack.id, { enabled: false });
+    const disabled = await lookupYomitanTerm('running', 'en');
+    expect(disabled?.entry.translation).toBe('correr');
+    expect(disabled?.entry.phonetic).toBeUndefined();
+    expect(disabled?.pack).toBeDefined();
+    // A word with only a disabled IPA row returns no hit at all, never `{ pack: undefined }`.
+    expect(await lookupYomitanTerm('walking', 'en')).toBeUndefined();
   });
 
   it('backward-compatible legacy IPA rows (no packType, en→es) are still excluded from primary translation', async () => {

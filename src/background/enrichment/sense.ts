@@ -89,7 +89,7 @@ const CONCEPT_DOMAINS: readonly ConceptDomain[] = [
   },
   {
     id: 'correct',
-    en: /\b(?:correct|correctly|true|wrong|agree|agrees|agreed|exactly|(?:am|is|are|was|were|that'?s|ain'?t|feel|seems|too)\s+right|right (?:thing|answer|choice|way)|all right|right\s+(?!(?:now|away|back|here|there|side|hand|corner|wing|turn|left|at|after|before|to|of|on|in|off)\b)[a-z]+\b)\b/i,
+    en: /\b(?:correct|correctly|true|wrong|agree|agrees|agreed|exactly|(?:am|is|are|was|were|that'?s|ain'?t|feel|seems|too)\s+right|right (?:thing|answer|choice|way|decision|address|path|option|pick|move|call|idea|number|word|name|place)\b|all right)\b/i,
     es: /\b(?:correcto|correcta|bien|cierto|razón|razon|verdad|acertado|equivocado)\b/i,
   },
   {

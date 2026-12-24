@@ -330,16 +330,18 @@ export function DictPacksSection({
     async (url: string) => {
       const trimmed = url.trim();
       if (!trimmed) return;
-      // Content panel without host permission: go straight to the
-      // actionable settings callout; never fire a doomed fetch.
-      if (needsPackPermission) {
+      const origins = originsForPackUrl(trimmed);
+      // Content panel without host permission: only a request that actually
+      // needs an optional origin (e.g. the R2 catalogue) goes to Settings.
+      // Manual external HTTPS URLs are not permission-gated by us.
+      if (needsPackPermission && origins.length > 0) {
         openPermissionSettings();
         return;
       }
       // Start the permission request SYNCHRONOUSLY in the click gesture,
       // before any await, so Chrome keeps the user activation.
       let permissionPromise: Promise<string[]> | null = null;
-      if (canPrompt) permissionPromise = requestHosts(originsForPackUrl(trimmed));
+      if (canPrompt && origins.length > 0) permissionPromise = requestHosts(origins);
       setFeedback(null);
       if (permissionPromise) {
         const missing = await permissionPromise;
@@ -695,10 +697,11 @@ export function DictPacksSection({
               <Button
                 variant="primary"
                 onClick={() => {
-                  if (needsPackPermission) openPermissionSettings();
-                  else void onImportUrl(urlInput);
+                  const trimmed = urlInput.trim();
+                  if (needsPackPermission && originsForPackUrl(trimmed).length > 0) openPermissionSettings();
+                  else void onImportUrl(trimmed);
                 }}
-                disabled={!urlInput.trim() || (!needsPackPermission && !!importingUrl)}
+                disabled={!urlInput.trim() || !!importingUrl}
                 icon={importingUrl && importingUrl === urlInput.trim() ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
               >
                 {importingUrl && importingUrl === urlInput.trim() && progress

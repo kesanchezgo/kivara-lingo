@@ -163,6 +163,20 @@ describe('R4A.1 Bloque D — deduplicación, coherencia y caché', () => {
     expect(merged.fieldStates.monolingual).toBe('rejected');
   });
 
+  it('D2/R4A.2: compatible + alternatives separados por POS nunca vuelcan alternativas en bilingual', () => {
+    const partial: SourcePartial = {
+      translations: ['carrera', 'correr'],
+      definitions: ['Move fast on foot.'],
+    };
+    const merged = mergeFields('run', [{ source: src('bundled'), partial }], {
+      sourceLang: 'en', targetLang: 'es', timeoutMs: 1000, sentence: 'They run.',
+    } as EnrichmentContext);
+    expect(merged.vip.sense?.compatibleTranslations).toContain('correr');
+    expect(merged.vip.sense?.alternativeTranslations).toContain('carrera');
+    expect(merged.entry?.bilingual).toContain('correr');
+    expect(merged.entry?.bilingual).not.toContain('carrera');
+  });
+
   it('D2: a compatible definition candidate survives a strong decision', () => {
     const decision: ContextDecision = {
       version: 1,

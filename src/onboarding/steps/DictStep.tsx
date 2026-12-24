@@ -370,7 +370,15 @@ export interface DictStepRowStatusProps {
   status: InstallState | undefined;
 }
 
-function DictStepRowStatus({ isInstalled, installedTermCount, status }: DictStepRowStatusProps) {
+export function DictStepRowStatus({ isInstalled, installedTermCount, status }: DictStepRowStatusProps) {
+  if (status?.status === 'error') {
+    return (
+      <p className="text-[12px] text-rose-600 dark:text-rose-400 mt-1 inline-flex items-center gap-1">
+        <AlertTriangle size={12} />
+        {status.error || t('common.unexpectedError')}
+      </p>
+    );
+  }
   if (status?.status === 'installed') {
     return (
       <p className="text-[12px] text-emerald-600 dark:text-emerald-400 mt-1 inline-flex items-center gap-1">
@@ -401,14 +409,6 @@ function DictStepRowStatus({ isInstalled, installedTermCount, status }: DictStep
       <p className="text-[12px] text-zinc-500 dark:text-zinc-400 mt-1 inline-flex items-center gap-1">
         <Loader2 size={12} className="opacity-50" />
         {t('onb.queued')}
-      </p>
-    );
-  }
-  if (status?.status === 'error') {
-    return (
-      <p className="text-[12px] text-rose-600 dark:text-rose-400 mt-1 inline-flex items-center gap-1">
-        <AlertTriangle size={12} />
-        {status.error || t('common.unexpectedError')}
       </p>
     );
   }

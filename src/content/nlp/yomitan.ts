@@ -533,6 +533,11 @@ export async function lookupYomitanTerm(
 
   // 2. Try literal then lemma candidates.
   const candidates = lang === 'en' ? lemmaCandidates(token) : [token.trim().toLowerCase()];
+  // A pronunciation row found under an inflected surface ("running") must not
+  // stop the lemma search ("run"): keep it aside and overlay it on the first
+  // primary definition hit from any candidate. Only enabled packs count.
+  let fallbackIpa: DictTermRow | undefined;
+  let fallbackIpaLemma: string | undefined;
   for (let i = 0; i < candidates.length; i += 1) {
     const exp = candidates[i];
     if (!exp) continue;
@@ -547,14 +552,12 @@ export async function lookupYomitanTerm(
       (r) => !isPhoneticTermRow(r) && r.definitions.length > 0
         && packKind.get(r.packId) !== 'phonetic',
     );
-    const ipaRow = filtered.find((r) => isPhoneticTermRow(r) && Boolean(r.reading))
-      ?? rows.find((r) => isPhoneticTermRow(r) && Boolean(r.reading));
+    const ipaRow = filtered.find((r) => isPhoneticTermRow(r) && Boolean(r.reading));
 
     if (primaryRows.length === 0) {
-      if (ipaRow) {
-        const ipaPack = packs.find((p) => p.id === ipaRow.packId)!;
-        const ipaEntry = dictTermToEntry(token, ipaRow, 'phonetic', i > 0 ? exp : undefined);
-        return { pack: ipaPack, entry: ipaEntry };
+      if (ipaRow && !fallbackIpa) {
+        fallbackIpa = ipaRow;
+        if (i > 0) fallbackIpaLemma = exp;
       }
       continue;
     }
@@ -595,12 +598,18 @@ export async function lookupYomitanTerm(
 
     // Overlay IPA from a pronunciation-only pack when the primary hit does
     // not carry phonetic data; never replaces the bilingual translation.
-    if (!entry.phonetic && ipaRow?.reading) {
-      const cleaned = cleanIpa(ipaRow.reading);
-      if (cleaned) entry.phonetic = cleaned;
+    const ipaSource = ipaRow ?? fallbackIpa;
+    if (!entry.phonetic && ipaSource?.reading) {
+      entry.phonetic = cleanIpa(ipaSource.reading) ?? entry.phonetic;
     }
 
     return { pack, entry };
+  }
+  if (fallbackIpa) {
+    return {
+      pack: packs.find((p) => p.id === fallbackIpa!.packId)!,
+      entry: dictTermToEntry(token, fallbackIpa, 'phonetic', fallbackIpaLemma),
+    };
   }
   return undefined;
 }

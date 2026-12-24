@@ -3,7 +3,7 @@ import { tokenizeSentence } from '../../src/content/nlp/tokenize';
 import { targetFromToken } from '../../src/content/nlp/lexical-target';
 import { lookupDictionary } from '../../src/content/nlp/dictionary';
 import { mergeFields } from '../../src/background/enrichment/merge';
-import { buildResolvedSense } from '../../src/background/enrichment/sense';
+import { buildResolvedSense, detectDomains } from '../../src/background/enrichment/sense';
 import type { EnrichmentContext, EnrichmentSource, SourcePartial } from '../../src/background/enrichment/types';
 import { validateCorpusV4, applyV4Overlay, type V4Case, type V4Overlay } from '../helpers/evaluator-v4';
 import { readFileSync } from 'node:fs';
@@ -77,6 +77,15 @@ describe('R4A.1 Bloque G — generalización semántica sin reglas por frase', (
     expect(second.merged.entry?.translation).toMatch(/reloj/i);
     expect(second.merged.entry?.translation).not.toMatch(/ver|mirar/i);
     expect(second.merged.entry?.monolingual ?? '').toMatch(/timepiece/i);
+  });
+
+  it('Stay in the right lane → no dominio correct ni high (sustantivo espacial)', () => {
+    const s = 'Stay in the right lane.';
+    expect([...detectDomains(s, 'en')]).not.toContain('correct');
+    const lane = resolveOccurrence(s, 'right', 1);
+    expect(lane.merged.vip.sense?.confidence).toBe('low');
+    expect(lane.merged.vip.sense?.senseId ?? '').not.toContain('correct');
+    expect([...detectDomains('That is the right answer.', 'en')]).toContain('correct');
   });
 
   it('Turn right to find the right address → derecha vs correcta/correcto', () => {
