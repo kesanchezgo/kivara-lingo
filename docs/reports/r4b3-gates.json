@@ -1,0 +1,135 @@
+{
+  "version": "r4b3-gates-v1",
+  "generatedAt": "2026-12-25T04:55:00Z",
+  "branch": "fix/r4b3-pre-qa-closeout",
+  "base": {
+    "branch": "main",
+    "commit": "1c78b1922d5bf5fcf2fecb307db715ddfd80aa7a"
+  },
+  "verifiedCodeCommit": "7d734a4",
+  "verification": {
+    "cleanCopy": true,
+    "source": "git archive HEAD | tar -x (solo archivos rastreados)",
+    "docsReportsRuntimeAbsent": true,
+    "ignoredProbeJsonAbsent": true
+  },
+  "gates": {
+    "lineEndings": {
+      "command": "node scripts/check-line-endings.mjs",
+      "exitCode": 0,
+      "trackedFilesClean": 942,
+      "note": "Ejecutado en la copia limpia con git init temporal"
+    },
+    "unit": {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "testFiles": 396,
+      "tests": 3210,
+      "passed": 3210,
+      "failed": 0
+    },
+    "typecheck": {
+      "command": "pnpm typecheck",
+      "exitCode": 0
+    },
+    "eslintStrict": {
+      "command": "npx eslint --max-warnings=0 \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.{ts,mts,cjs,mjs}\"",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    "icons": {
+      "command": "pnpm icons:check",
+      "exitCode": 0,
+      "icons": 96,
+      "variants": 118
+    },
+    "knip": {
+      "command": "pnpm knip",
+      "exitCode": 0,
+      "tailwindIgnoreRemoved": true
+    },
+    "qualityAudit": {
+      "command": "pnpm quality:audit",
+      "exitCode": 0,
+      "sourceReport": "tests/fixtures/enrichment-hover-coverage-baseline.json",
+      "evaluatedRows": 30,
+      "primaryCorrect": 30,
+      "expectedMissing": 0,
+      "suspiciousVariantCount": 1,
+      "vipRegressions": 0
+    },
+    "buildDevelopment": {
+      "command": "rm -rf dist && NODE_ENV=development pnpm build && node scripts/measure-dist.mjs",
+      "exitCode": 0,
+      "contentBytes": 1422976,
+      "swBytes": 471649,
+      "fontsBytes": 105912,
+      "dictChunk": "yomitan-Dced3rm1.js (2204.3 KB)"
+    },
+    "buildProduction": {
+      "command": "rm -rf dist && NODE_ENV=production pnpm build && node scripts/measure-dist.mjs",
+      "exitCode": 0,
+      "contentBytes": 1422976,
+      "swBytes": 471649,
+      "fontsBytes": 105912,
+      "dictChunk": "yomitan-Dced3rm1.js (2204.3 KB)",
+      "identicalToDevelopment": true
+    },
+    "budgets": {
+      "content": {
+        "measuredBytes": 1422976,
+        "budgetBytes": 1536500,
+        "underKB": 110.9,
+        "baselineBytes": 1280500,
+        "baselineChanged": false
+      },
+      "sw": {
+        "measuredBytes": 471649,
+        "budgetBytes": 473248,
+        "underBytes": 1599,
+        "underKB": 1.6,
+        "baselineBytes": 420000,
+        "baselineChanged": false
+      },
+      "fonts": {
+        "measuredBytes": 105912,
+        "budgetBytes": 112640,
+        "baselineChanged": false
+      }
+    },
+    "distArtifacts": {
+      "command": "pnpm exec vitest run tests/unit/dist-artifacts.test.ts",
+      "exitCode": 0,
+      "passed": 15,
+      "failed": 0
+    },
+    "e2eAudio": {
+      "command": "pnpm test:e2e:audio",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0
+    },
+    "e2eFocal": {
+      "command": "npx playwright test tests/e2e/reused-note.spec.ts tests/e2e/overlap-save.spec.ts tests/e2e/looking-into-save.spec.ts tests/e2e/popover-human-path.spec.ts tests/e2e/popover-stability.spec.ts tests/e2e/r4a1-caption-stability.spec.ts tests/e2e/overlap-cues.spec.ts",
+      "exitCode": 0,
+      "passed": 16,
+      "failed": 0,
+      "realAnkiTouched": false
+    },
+    "privacyScan": {
+      "addedDiffLinesScanned": 702,
+      "localPaths": 0,
+      "keys": 0,
+      "emails": 0,
+      "localEndpointsInSrc": 0
+    }
+  },
+  "rules": {
+    "noPushMergeRebaseAmendReset": true,
+    "noNewDependencies": true,
+    "noRealAnkiTouched": true,
+    "baselinesUnchanged": true,
+    "defaultAiProvider": "disabled"
+  }
+}
