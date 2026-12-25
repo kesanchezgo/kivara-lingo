@@ -782,7 +782,11 @@ onMessage('ANKI_FIELDS', async ({ data }) => {
     return asJson(out);
   } catch (err) {
     console.warn('[Kivara Lingo] ANKI_FIELDS failed', err);
-    return asJson({ fields: [] } satisfies AnkiFieldsResponse);
+    return asJson({
+      fields: [],
+      ok: false,
+      error: err instanceof Error ? err.message : 'ANKI_FIELDS failed',
+    } satisfies AnkiFieldsResponse);
   }
 });
 

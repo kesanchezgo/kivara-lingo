@@ -286,7 +286,32 @@ async function postJson(
       provider,
     };
   }
-  if (!resp.ok) return { ok: false, error: `${what} ${resp.status}`, provider };
+  if (!resp.ok) {
+    let suffix = '';
+    if (resp.status === 400 || resp.status === 404) {
+      try {
+        const raw = await readBounded(resp, 1000, `${what} error`);
+        let msg = raw;
+        try {
+          const json = JSON.parse(raw) as { error?: unknown; message?: unknown };
+          const error = json.error;
+          msg = typeof error === 'string'
+            ? error
+            : error && typeof error === 'object' && typeof (error as { message?: unknown }).message === 'string'
+              ? (error as { message: string }).message
+              : typeof json.message === 'string' ? json.message : raw;
+        } catch {
+          // Plain-text error body.
+        }
+        if (/model[^\n]{0,80}(?:not found|does not exist|unknown)|not found[^\n]{0,40}model/i.test(msg)) {
+          suffix = ': model not found';
+        }
+      } catch {
+        // Best-effort error detail only; never let a bad body mask the status.
+      }
+    }
+    return { ok: false, error: `${what} ${resp.status}${suffix}`, provider };
+  }
   try {
     // Same bounded read as the enrichment calls: a provider that answers with
     // headers and then stalls the body cannot pin the worker.

@@ -1661,6 +1661,8 @@ export type AnkiFieldsReply = AnkiFieldsResponse | AnkiErrorReply;
 
 export interface AnkiFieldsResponse {
   fields: string[];
+  ok?: boolean;
+  error?: string;
 }
 
 /**

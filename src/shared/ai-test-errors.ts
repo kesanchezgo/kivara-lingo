@@ -15,12 +15,14 @@ export type AiTestErrorKey =
   | 'set.testErrInvalidKey'
   | 'aicompat.errUrl'
   | 'aicompat.err404'
+  | 'aicompat.errModelNotFound'
+  | 'aicompat.errUnreachable'
   | 'aicompat.err401'
   | 'aicompat.errCors'
   | 'aicompat.errModel';
 
 /** Failure shapes the raw provider error can carry. */
-export type AiErrorClass = 'unauthorized' | 'forbidden' | 'notFound' | 'cors' | 'timeout' | 'rateLimited' | 'server';
+export type AiErrorClass = 'unauthorized' | 'forbidden' | 'modelNotFound' | 'notFound' | 'cors' | 'unreachable' | 'timeout' | 'rateLimited' | 'server';
 
 /** Below this length the prototype treated the key as a placeholder. */
 export const MIN_AI_KEY_LENGTH = 12;
@@ -53,9 +55,14 @@ export function classifyAiErrorText(message: string): AiErrorClass | null {
   if (!text) return null;
   if (/\b401\b/.test(text) || /unauthor/i.test(text)) return 'unauthorized';
   if (/\b403\b/.test(text) || /forbidden/i.test(text)) return 'forbidden';
+  if (/model[^\n]{0,80}(?:not found|does not exist|unknown)|not found[^\n]{0,40}model/i.test(text)) {
+    return 'modelNotFound';
+  }
   if (/\b404\b/.test(text) || /not found/i.test(text)) return 'notFound';
   if (/cors|cross-origin|blocked by client/i.test(text)) return 'cors';
-  if (/fail(ed)? to fetch|networkerror|load failed|connection (refused|reset)/i.test(text)) return 'cors';
+  if (/fail(ed)? to fetch|networkerror|load failed|connection[_ ](?:refused|reset)|err_connection_(?:refused|reset)/i.test(text)) {
+    return 'unreachable';
+  }
   if (/\b429\b/.test(text) || /rate.?limit|too many requests/i.test(text)) return 'rateLimited';
   if (/\btimeout\b|timed out|aborted|abort/i.test(text)) return 'timeout';
   if (/\b5\d{2}\b/.test(text) || /internal server|bad gateway|service unavailable/i.test(text)) return 'server';
@@ -94,8 +101,14 @@ export function classifyAiTestError(input: AiTestInput): AiTestErrorKey | null {
     if (!kind) return null;
     if (compatible) {
       if (kind === 'unauthorized') return 'aicompat.err401';
+      if (kind === 'modelNotFound') return 'aicompat.errModelNotFound';
       if (kind === 'notFound') return 'aicompat.err404';
       if (kind === 'cors') return 'aicompat.errCors';
+      if (kind === 'unreachable') {
+        return local || /connection (?:refused|reset)/i.test(body)
+          ? 'aicompat.errUnreachable'
+          : 'aicompat.errCors';
+      }
       // 403 / 429 / 5xx / timeout: the provider text is more specific.
       return null;
     }

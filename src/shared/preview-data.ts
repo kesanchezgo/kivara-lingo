@@ -21,6 +21,12 @@ export interface PreviewData {
   phonetic?: string;
   bilingual?: string;
   monolingual?: string;
+  ai?: {
+    synonyms?: string[];
+    collocations?: string[];
+    nuance?: string;
+    register?: string;
+  };
 }
 
 const DEFAULT_PREVIEW_SENTENCE = "These days, Nicola doesn't travel much.";
@@ -32,6 +38,10 @@ const SAMPLE: Omit<PreviewData, 'targetSentence'> = {
   phonetic: '/ðiːz deɪz/',
   bilingual: '(noun) estos días',
   monolingual: 'Used to refer to the present time period.',
+  ai: {
+    nuance: 'Colloquial — refers to the current period in contrast with the past',
+    register: 'informal',
+  },
 };
 
 /** Build the preview payload. Pass the current cue text (or null) — it

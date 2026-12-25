@@ -50,8 +50,12 @@ export function createAnkiMessagesFake(options: AnkiFakeOptions = {}): AnkiMessa
         try {
           const fields = await ankiConnect.modelFieldNames(request.modelName ?? '', request.url, request.apiKey);
           return { fields };
-        } catch {
-          return { fields: [] };
+        } catch (err) {
+          return {
+            fields: [],
+            ok: false,
+            error: err instanceof Error ? err.message : 'ANKI_FIELDS failed',
+          };
         }
       }
       default:

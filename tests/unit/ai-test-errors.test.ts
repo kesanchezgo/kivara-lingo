@@ -81,13 +81,33 @@ describe('classifyAiTestError — provider answers', () => {
     })).toBe('aicompat.err404');
   });
 
-  it('reads a blocked loopback request as CORS (keyless Ollama)', () => {
+  it('reads a model-not-found 404 separately from a missing /v1 suffix', () => {
+    expect(classifyAiTestError({
+      provider: 'openai-compatible',
+      apiKey: LONG_KEY,
+      model: 'bad-model',
+      baseUrl: 'http://127.0.0.1:11434/v1',
+      error: 'HTTP 404 model "bad-model" not found',
+    })).toBe('aicompat.errModelNotFound');
+  });
+
+  it('reads a loopback connection failure as unreachable (keyless Ollama)', () => {
     expect(classifyAiTestError({
       provider: 'openai-compatible',
       apiKey: '',
       model: 'llama3.1:8b',
       baseUrl: 'http://localhost:11434/v1',
       error: 'Failed to fetch',
+    })).toBe('aicompat.errUnreachable');
+  });
+
+  it('keeps an explicit CORS block as CORS on loopback', () => {
+    expect(classifyAiTestError({
+      provider: 'openai-compatible',
+      apiKey: '',
+      model: 'llama3.1:8b',
+      baseUrl: 'http://localhost:11434/v1',
+      error: 'CORS blocked by client',
     })).toBe('aicompat.errCors');
   });
 

@@ -64,6 +64,7 @@ const FALLBACK_FIELDS: Record<string, string[]> = {
 // Use the shared detector — no duplicate regex here. The model name rides
 // along so «Text» on a Cloze model auto-maps to 'cloze' from the UI too.
 const detectSource = (field: string, modelName?: string) => detectFieldSource(field, modelName);
+const fieldsCacheKey = (url: string | undefined, model: string) => `${url ?? ''}\n${model}`;
 
 /** Copy shown next to a ping failure. The code is the production enum and the
  * KEY is what lives here: the text resolves in render, so a locale change after
@@ -182,7 +183,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
   const [setupOpen, setSetupOpen] = useState(false);
   const [decks, setDecks] = useState<string[]>([]);
   const [models, setModels] = useState<string[]>([]);
-  const [fieldsByModel, setFieldsByModel] = useState<Record<string, string[]>>({});
+  const [fieldsByKey, setFieldsByKey] = useState<Record<string, string[]>>({});
 
   // One deck per language. The active learning language's deck is shown, plus
   // the deck of the language actually on screen when it differs: cards go to
@@ -213,22 +214,77 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
   );
 
   const ankiFields = useMemo(
-    () => fieldsByModel[mapping.modelName] ?? FALLBACK_FIELDS[mapping.modelName] ?? [],
-    [fieldsByModel, mapping.modelName],
+    () => fieldsByKey[fieldsCacheKey(mapping.ankiUrl, mapping.modelName)]
+      ?? FALLBACK_FIELDS[mapping.modelName]
+      ?? [],
+    [fieldsByKey, mapping.ankiUrl, mapping.modelName],
   );
 
   // Sequence guard + unmount guard for the whole probe: `refreshAnki` runs on
   // mount AND every 5 s while disconnected, so two passes can be in flight.
   const probesRef = useRef(0);
   const mountedRef = useRef(true);
+  const fieldsSeqRef = useRef(0);
+  const fieldsCacheRef = useRef<Record<string, string[]>>({});
+  const fieldsInflightRef = useRef<Set<string>>(new Set());
+  const fieldsTriedRef = useRef<Set<string>>(new Set());
   const markSeq = () => ++probesRef.current;
   const isCurrent = (seq: number) => mountedRef.current && seq === probesRef.current;
+
+  const resetFieldsCache = () => {
+    fieldsSeqRef.current += 1;
+    fieldsCacheRef.current = {};
+    fieldsInflightRef.current = new Set();
+    fieldsTriedRef.current = new Set();
+    setFieldsByKey({});
+  };
+
+  async function loadModelFields(url: string | undefined, apiKey: string | undefined, modelName: string) {
+    if (!modelName) return;
+    const key = fieldsCacheKey(url, modelName);
+    if (
+      fieldsCacheRef.current[key]
+      || fieldsInflightRef.current.has(key)
+      || fieldsTriedRef.current.has(key)
+    ) return;
+    const seq = fieldsSeqRef.current;
+    const inflight = fieldsInflightRef.current;
+    inflight.add(key);
+    fieldsTriedRef.current.add(key);
+    try {
+      let fields: string[] | null = null;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        if (!mountedRef.current || seq !== fieldsSeqRef.current) return;
+        let res: AnkiFieldsResponse | null = null;
+        try {
+          res = (await sendMessage(
+            'ANKI_FIELDS',
+            { url, apiKey, modelName },
+            'background',
+          )) as AnkiFieldsResponse;
+        } catch {
+          res = null;
+        }
+        if (res && res.ok !== false && !res.error && Array.isArray(res.fields)) {
+          fields = res.fields;
+          break;
+        }
+        if (attempt === 0) await new Promise((resolve) => window.setTimeout(resolve, 200));
+      }
+      if (!fields || !mountedRef.current || seq !== fieldsSeqRef.current) return;
+      fieldsCacheRef.current = { ...fieldsCacheRef.current, [key]: fields };
+      setFieldsByKey((prev) => ({ ...prev, [key]: fields }));
+    } finally {
+      inflight.delete(key);
+    }
+  }
 
   async function refreshAnki() {
     const seq = markSeq();
     setConn('connecting');
     setPingCode(null);
     setPingError(null);
+    resetFieldsCache();
     try {
       const ping = (await sendMessage(
         'ANKI_PING',
@@ -252,19 +308,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
       if (!isCurrent(seq)) return;
       setDecks(lists.decks ?? []);
       setModels(lists.models ?? []);
-      if (lists.models?.length) {
-        await Promise.all(
-          lists.models.map(async (m) => {
-            const res = (await sendMessage(
-              'ANKI_FIELDS',
-              { url: mapping.ankiUrl, apiKey: mapping.apiKey, modelName: m },
-              'background',
-            )) as AnkiFieldsResponse;
-            if (!isCurrent(seq)) return;
-            setFieldsByModel((prev) => ({ ...prev, [m]: res.fields ?? [] }));
-          }),
-        );
-      }
+      await loadModelFields(mapping.ankiUrl, mapping.apiKey, mapping.modelName);
       if (isCurrent(seq)) setConn('connected');
     } catch (err) {
       if (!isCurrent(seq)) return;
@@ -284,6 +328,21 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // A new endpoint or key invalidates the cached per-model field lists.
+  useEffect(() => {
+    fieldsSeqRef.current += 1;
+    fieldsCacheRef.current = {};
+    fieldsInflightRef.current = new Set();
+    fieldsTriedRef.current = new Set();
+    setFieldsByKey({});
+  }, [mapping.ankiUrl, mapping.apiKey]);
+
+  // The note-model selector loads fields lazily, one model at a time.
+  useEffect(() => {
+    if (conn !== 'connected' || !mapping.modelName) return;
+    void loadModelFields(mapping.ankiUrl, mapping.apiKey, mapping.modelName);
+  }, [conn, mapping.ankiUrl, mapping.apiKey, mapping.modelName]);
 
   // Auto-retry every 5s while disconnected so the UI recovers as soon as the
   // user opens Anki — no need to switch tabs to hit "Probar".
