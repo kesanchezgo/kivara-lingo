@@ -66,7 +66,7 @@ const VALID = JSON.stringify({
 });
 
 describe('R4B subtitle AI lookahead service', () => {
-  it('calls the model with INPUT data, 15 s timeout, strips thinking and caches 30 days', async () => {
+  it('calls the model with INPUT data, 30 s timeout, strips thinking and caches 30 days', async () => {
     mocks.callAiJson.mockResolvedValue({
       ok: true,
       text: `<think>private reasoning</think>\n\`\`\`json\n${VALID}\n\`\`\``,
@@ -84,7 +84,7 @@ describe('R4B subtitle AI lookahead service', () => {
       { system: string; input: { cues: Array<{ text: string }> }; timeoutMs: number },
       AiSettings,
     ];
-    expect(call.timeoutMs).toBe(15_000);
+    expect(call.timeoutMs).toBe(30_000);
     expect(call.system).not.toContain('Turn it down.');
     expect(call.input.cues[0]!.text).toBe('Turn it down.');
     // Keyless loopback is accepted by aiConfigured.
@@ -92,7 +92,7 @@ describe('R4B subtitle AI lookahead service', () => {
     expect(settings.baseUrl).toBe('http://127.0.0.1:6660/v1');
     const row = [...mocks.rows.values()][0] as { expiresAt: number; promptVersion: number };
     expect(row.expiresAt - before).toBeGreaterThan(29 * 24 * 3600 * 1000);
-    expect(row.promptVersion).toBe(1);
+    expect(row.promptVersion).toBe(2);
   });
 
   it('serves a cached block with 0 ms and no second provider call', async () => {

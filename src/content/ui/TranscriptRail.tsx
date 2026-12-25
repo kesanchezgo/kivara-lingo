@@ -1036,6 +1036,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
             token: openWord.text,
             lookupToken: openWord.key,
             lemma: openWord.lemma,
+            offset: openWord.rawTarget
+              ? { start: openWord.rawTarget.startOffset, end: openWord.rawTarget.endOffset }
+              : undefined,
           }) ?? undefined}
         />,
         asideRef.current,

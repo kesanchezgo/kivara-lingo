@@ -11,7 +11,7 @@ import {
   windowForCue,
 } from '../../src/shared/subtitle-ai';
 import { mergeAiMwesIntoTokens } from '../../src/content/nlp/ai-mwes';
-import { tokenizeSentence } from '../../src/content/nlp/tokenize';
+import { tokenizeSentence, type Token } from '../../src/content/nlp/tokenize';
 import {
   clearTranslationCache,
   readTranslation,
@@ -22,35 +22,37 @@ import {
 const cues = Array.from({ length: 45 }, (_, i) => ({ text: `Cue number ${i}.` }));
 
 describe('R4B subtitle lookahead planning', () => {
-  it('builds 20–25 cue windows with 2-cue overlap at the start', () => {
+  it('builds 12-cue windows (+2 overlap, max 15) with 2-cue overlap at the start', () => {
     const first = windowForBlock(cues, 0)!;
-    expect(first.cues).toHaveLength(20);
+    expect(first.cues).toHaveLength(12);
     expect(first.windowStart).toBe(0);
-    expect(first.windowEnd).toBe(20);
+    expect(first.windowEnd).toBe(12);
 
     const second = windowForBlock(cues, 1)!;
-    expect(second.coreStart).toBe(20);
-    expect(second.windowStart).toBe(18);
-    expect(second.windowEnd).toBe(40);
-    expect(second.cues).toHaveLength(22);
-    expect(second.cues.slice(0, 2).map((c) => c.index)).toEqual([18, 19]);
+    expect(second.coreStart).toBe(12);
+    expect(second.windowStart).toBe(10);
+    expect(second.windowEnd).toBe(24);
+    expect(second.cues).toHaveLength(14);
+    expect(second.cues.slice(0, 2).map((c) => c.index)).toEqual([10, 11]);
     expect(second.cues.every((c) => c.text === cues[c.index]!.text)).toBe(true);
-    expect(second.cues.length).toBeLessThanOrEqual(25);
+    expect(second.cues.length).toBeLessThanOrEqual(15);
 
-    const last = windowForBlock(cues, 2)!;
-    expect(last.windowStart).toBe(38);
+    const last = windowForBlock(cues, 3)!;
+    expect(last.windowStart).toBe(34);
     expect(last.windowEnd).toBe(45);
-    expect(last.cues).toHaveLength(7);
+    expect(last.cues).toHaveLength(11);
   });
 
   it('prioritises the window containing the current cue and plans up to 3 ahead', () => {
     const current = windowForCue(cues, 25)!;
-    expect(current.block).toBe(1);
+    expect(current.block).toBe(2);
+    expect(current.windowStart).toBe(22);
+    expect(current.windowEnd).toBe(36);
     expect(current.cues.some((c) => c.index === 25)).toBe(true);
     const ahead = planAheadWindows(cues, 25, 3);
-    expect(ahead.map((p) => p.block)).toEqual([2]);
+    expect(ahead.map((p) => p.block)).toEqual([3]);
     const early = planAheadWindows(cues, 2, 3);
-    expect(early.map((p) => p.block)).toEqual([1, 2]);
+    expect(early.map((p) => p.block)).toEqual([1, 2, 3]);
   });
 
   it('does not plan beyond the end and handles an empty track', () => {
@@ -170,7 +172,7 @@ describe('R4B subtitle AI validation', () => {
     expect(validateSubtitleAiBlock([], windowCues)).toEqual({ ok: false, error: 'invalid-object' });
   });
 
-  it('finds the best hint for exact MWEs, words and single-word hovers inside an MWE', () => {
+  it('finds the best hint for exact MWEs, words and single-word hovers inside an exact span or expression', () => {
     const block = {
       translations: {},
       mwes: [{
@@ -182,12 +184,17 @@ describe('R4B subtitle AI validation', () => {
     expect(findSubtitleAiHint(block, 0, { token: 'turn', lookupToken: 'turn down' })).toMatchObject({
       gloss: 'bajar', category: 'phrasal_verb', senseNote: 'separable',
     });
-    expect(findSubtitleAiHint(block, 0, { token: 'down', lookupToken: 'down' })).toMatchObject({
-      gloss: 'bajar', category: 'phrasal_verb',
-    });
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'down', lookupToken: 'down', offset: { start: 12, end: 16 },
+    })).toMatchObject({ gloss: 'bajar', category: 'phrasal_verb' });
+    // Single-word hover without an exact span prefers its own gloss; with a
+    // phrasal-verb exact span the expression wins.
     expect(findSubtitleAiHint(block, 0, { token: 'turn', lookupToken: 'turn' })).toMatchObject({
-      gloss: 'bajar', category: 'phrasal_verb',
+      gloss: 'girar',
     });
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'turn', lookupToken: 'turn', offset: { start: 0, end: 4 },
+    })).toMatchObject({ gloss: 'bajar', category: 'phrasal_verb' });
     expect(findSubtitleAiHint(block, 1, { token: 'turn' })).toBeNull();
   });
 });
@@ -215,6 +222,136 @@ describe('R4B AI MWE merge into tokenizer output', () => {
     expect(idiom?.kind).toBe('mwe');
     expect(idiom?.mweKind).toBe('idiom');
     expect(idiom?.text).toBe('piece of cake');
+    expect(merged.map((tok) => tok.text).join('')).toBe(sentence);
+  });
+});
+
+describe('R4B.1 subtitle AI regressions', () => {
+  it('C1: replaces every __SRC__/__DST__ placeholder and never hardcodes English/Spanish', () => {
+    const prompt = buildSubtitleAiSystemPrompt('fr', 'de');
+    expect(prompt).not.toContain('__SRC__');
+    expect(prompt).not.toContain('__DST__');
+    expect(prompt).not.toMatch(/\bEnglish\b/);
+    expect(prompt).not.toMatch(/\bSpanish\b/);
+    expect(prompt).toContain('Source language: fr. Target language: de.');
+    expect((prompt.match(/\bfr\b/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect((prompt.match(/\bde\b/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    expect(prompt.split('\n').every((line) => !/\s$/.test(line))).toBe(true);
+  });
+
+  it('C2: resolves discontinuous 2-word phrasal verbs without spans, excluding the object', () => {
+    const res = validateSubtitleAiBlock({
+      translations: {},
+      mwes: [{
+        cueIndex: 0, surface: 'turn down', lemma: 'turn down',
+        category: 'phrasal_verb', gloss: 'bajar el volumen',
+      }],
+      words: [],
+    }, [{ index: 0, text: 'Turn the music down.' }]);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.block.mwes[0]!.spans).toEqual([[0, 4], [15, 19]]);
+  });
+
+  it('C2: "music" in "turn the music down" never inherits the phrasal verb via a foreign span', () => {
+    const block = {
+      translations: {},
+      mwes: [{
+        cueIndex: 0, surface: 'turn down', spans: [[0, 4], [15, 19]] as [number, number][],
+        lemma: 'turn down', category: 'phrasal_verb' as const, gloss: 'bajar el volumen',
+      }],
+      words: [
+        { cueIndex: 0, surface: 'music', lemma: 'music', pos: 'noun', gloss: 'música' },
+        { cueIndex: 0, surface: 'turn', lemma: 'turn', pos: 'verb', gloss: 'girar' },
+      ],
+    };
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'music', lookupToken: 'music', lemma: 'music', offset: { start: 9, end: 14 },
+    })).toMatchObject({ gloss: 'música' });
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'turn', lookupToken: 'turn', lemma: 'turn',
+    })).toMatchObject({ gloss: 'girar' });
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'turn', lookupToken: 'turn', lemma: 'turn', offset: { start: 0, end: 4 },
+    })).toMatchObject({ gloss: 'bajar el volumen', category: 'phrasal_verb' });
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'down', lookupToken: 'down', offset: { start: 15, end: 19 },
+    })).toMatchObject({ gloss: 'bajar el volumen', category: 'phrasal_verb' });
+  });
+
+  it('C2: a collocation never overrides an individual word; exact phrase and second occurrence stay distinct', () => {
+    const block = {
+      translations: {},
+      mwes: [{
+        cueIndex: 0, surface: 'river bank', spans: [[9, 19]] as [number, number][],
+        lemma: 'river bank', category: 'collocation' as const, gloss: 'orilla del río',
+      }],
+      words: [{ cueIndex: 0, surface: 'bank', lemma: 'bank', pos: 'noun', gloss: 'banco' }],
+    };
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'bank', lookupToken: 'bank', lemma: 'bank', offset: { start: 15, end: 19 },
+    })).toMatchObject({ gloss: 'banco' });
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'bank', lookupToken: 'bank', lemma: 'bank', offset: { start: 28, end: 32 },
+    })).toMatchObject({ gloss: 'banco' });
+    expect(findSubtitleAiHint(block, 0, {
+      token: 'river bank', lookupToken: 'river bank', offset: { start: 9, end: 19 },
+    })).toMatchObject({ gloss: 'orilla del río', category: 'collocation' });
+  });
+
+  it('C2: contiguous fallback is diacritic-insensitive and keeps original offsets', () => {
+    const text = 'Ella pidió café con leche.';
+    const start = text.indexOf('café');
+    const res = validateSubtitleAiBlock({
+      translations: {},
+      mwes: [{
+        cueIndex: 1, surface: 'cafe con leche', lemma: 'cafe con leche',
+        category: 'collocation', gloss: 'café con leche',
+      }],
+      words: [],
+    }, [{ index: 1, text }]);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.block.mwes[0]!.spans).toEqual([[start, start + 'café con leche'.length]]);
+  });
+
+  it('C3: partial overlap never deletes subtitle text and never truncates an existing MWE', () => {
+    const sentence = 'Turn it down.';
+    const partialTokens: Token[] = [
+      { text: 'Tur', key: 'tur', kind: 'known', start: 0, end: 3 },
+      { text: 'n it down.', key: '_p', kind: 'punct', start: 3, end: 13 },
+    ];
+    const partial = mergeAiMwesIntoTokens(partialTokens, sentence, [{
+      cueIndex: 0, surface: 'Turn', spans: [[0, 4]], lemma: 'turn',
+      category: 'phrasal_verb', gloss: 'girar el volumen',
+    }]);
+    expect(partial).toEqual(partialTokens);
+    expect(partial.map((t) => t.text).join('')).toBe(sentence);
+
+    const mweTokens: Token[] = [
+      { text: 'Turn', key: 'turn', kind: 'mwe', start: 0, end: 4, mweKind: 'idiom' },
+      { text: ' ', key: '_sp', kind: 'punct', start: 4, end: 5 },
+      { text: 'it', key: 'it', kind: 'known', start: 5, end: 7 },
+      { text: ' down.', key: '_p', kind: 'punct', start: 7, end: 13 },
+    ];
+    const kept = mergeAiMwesIntoTokens(mweTokens, sentence, [{
+      cueIndex: 0, surface: 'Turn it', spans: [[0, 7]], lemma: 'turn it',
+      category: 'idiom', gloss: 'girarlo',
+    }]);
+    expect(kept).toEqual(mweTokens);
+    expect(kept.map((t) => t.text).join('')).toBe(sentence);
+  });
+
+  it('merges collocations without disguising them as idioms', () => {
+    const sentence = 'The river bank is near.';
+    const base = tokenizeSentence(sentence, new Set(), 'en');
+    const merged = mergeAiMwesIntoTokens(base, sentence, [{
+      cueIndex: 0, surface: 'river bank', spans: [[4, 14]], lemma: 'river bank',
+      category: 'collocation', gloss: 'orilla del río',
+    }]);
+    const collocation = merged.find((tok) => tok.key === 'river bank');
+    expect(collocation?.kind).toBe('mwe');
+    expect(collocation?.mweKind).toBeUndefined();
     expect(merged.map((tok) => tok.text).join('')).toBe(sentence);
   });
 });

@@ -14,13 +14,17 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { AiSettings } from '../src/shared/types';
 import {
+  blockIndexOfCue,
   findSubtitleAiHint,
   windowForBlock,
   type SubtitleAiBlock,
   type SubtitleAiCue,
   type SubtitleAiHint,
+  type SubtitleAiMwe,
+  type SubtitleAiWindowPlan,
   type SubtitleAiWindowResponse,
 } from '../src/shared/subtitle-ai';
+import { buildAiNuance } from '../src/shared/ai-nuance';
 import { callAiJson } from '../src/background/ai-providers';
 import { analyzeSubtitleWindow } from '../src/background/subtitle-ai-lookahead';
 import { buildClozeHtml, buildTargetHighlightHtml } from '../src/shared/cloze';
@@ -28,6 +32,7 @@ import { lemmaTag, senseTag } from '../src/shared/word-identity';
 import {
   applyV4Overlay,
   evaluateCaseV4,
+  expectedMweOf,
   summarizeV4,
   type V4Case,
   type V4Observation,
@@ -42,6 +47,7 @@ const BASE_URL = process.env.KIVARA_AI_BASE_URL?.trim();
 const MODEL = process.env.KIVARA_AI_MODEL?.trim();
 const API_KEY = process.env.KIVARA_AI_API_KEY ?? '';
 const BLOCK_TIMEOUT_MS = Number(process.env.KIVARA_AI_BLOCK_TIMEOUT_MS ?? 90_000);
+const EVAL_BLOCK_SIZE = 12;
 if (!BASE_URL || !MODEL) {
   console.error('Set KIVARA_AI_BASE_URL and KIVARA_AI_MODEL (KIVARA_AI_API_KEY optional for loopback).');
   process.exit(1);
@@ -162,6 +168,65 @@ interface EvalComparison {
   blocks: { count: number; avgLatencyMs: number | null; parseFailures: number; hintsFound: number };
 }
 
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function countSurfaceOccurrences(text: string, surface: string): number {
+  const trimmed = surface.trim();
+  if (!trimmed) return 0;
+  const re = new RegExp(
+    `(?<![\\p{L}\\p{N}])${escapeRegex(trimmed)}(?![\\p{L}\\p{N}])`,
+    'giu',
+  );
+  return [...text.matchAll(re)].length;
+}
+
+/** Exact occurrence check: offset inside a span OR covering the whole MWE. */
+function mweCoversOffset(mwe: SubtitleAiMwe, offset: { start: number; end: number }): boolean {
+  const spans = mwe.spans ?? [];
+  if (spans.length === 0) return true;
+  const inside = spans.some(([start, end]) => offset.start >= start && offset.end <= end);
+  if (inside) return true;
+  const minStart = Math.min(...spans.map(([start]) => start));
+  const maxEnd = Math.max(...spans.map(([, end]) => end));
+  return offset.start <= minStart && offset.end >= maxEnd;
+}
+
+function hintMwe(block: SubtitleAiBlock, cueIndex: number, hint: SubtitleAiHint): SubtitleAiMwe | undefined {
+  return block.mwes.find((m) =>
+    m.cueIndex === cueIndex
+    && m.surface === hint.surface
+    && m.category === hint.category
+    && (!hint.gloss || m.gloss === hint.gloss),
+  );
+}
+
+/**
+ * Only accept an AI hint when it belongs to THIS occurrence: MWE hints must
+ * match an exact span/range, and a cue-level word hint is rejected when the
+ * surface occurs multiple times in the cue (it cannot identify which one).
+ */
+function hintMatchesOccurrence(
+  block: SubtitleAiBlock,
+  cueIndex: number,
+  c: V4Case,
+  hint: SubtitleAiHint,
+): boolean {
+  // Contraction polarity/expansion is deterministic R4A territory; cue-level
+  // model glosses vary in inflection (no deber / no deben) and would erase the
+  // verified polarity, so keep the stored baseline for contraction targets.
+  if (/['’]/.test(c.surface ?? c.token)) return false;
+  if (hint.category) {
+    // A word target must not be answered by a containing MWE that belongs to
+    // a different lexical unit; only expected expressions accept MWE hints.
+    if (!expectedMweOf(c)) return false;
+    const mwe = hintMwe(block, cueIndex, hint);
+    return Boolean(mwe && mweCoversOffset(mwe, c.offsets));
+  }
+  return countSurfaceOccurrences(c.currentCue, c.surface ?? c.token) === 1;
+}
+
 async function evaluateCorpus(
   corpusPath: string,
   baselineReportPath: string,
@@ -186,8 +251,8 @@ async function evaluateCorpus(
   let parseFailures = 0;
   let hintsFound = 0;
 
-  for (let base = 0; base < cases.length; base += 20) {
-    const chunk = cases.slice(base, base + 20);
+  for (let base = 0; base < cases.length; base += EVAL_BLOCK_SIZE) {
+    const chunk = cases.slice(base, base + EVAL_BLOCK_SIZE);
     const cues: SubtitleAiCue[] = chunk.map((c, i) => ({ index: i, text: c.currentCue }));
     const { response, latencyMs } = await runWindow(cues);
     blockLatencies.push(latencyMs);
@@ -204,8 +269,9 @@ async function evaluateCorpus(
         token: c.surface ?? c.token,
         lookupToken: c.resolvedPhrase ?? c.token,
         lemma: c.expectedLemma,
+        offset: c.offsets,
       });
-      if (!hint) {
+      if (!hint || !hintMatchesOccurrence(block, i, c, hint)) {
         aiObservations.push({ ...baseObs, latencyMs: Number((latencyMs / chunk.length).toFixed(1)) });
         continue;
       }
@@ -223,6 +289,7 @@ async function evaluateCorpus(
       const norm = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
       const exactMwe = block.mwes.find((m) =>
         m.cueIndex === i
+        && mweCoversOffset(m, c.offsets)
         && (
           norm(m.surface) === norm(c.surface ?? c.token)
           || norm(m.lemma) === norm(c.expectedLemma)
@@ -279,7 +346,12 @@ async function evaluateCorpus(
 async function main() {
   const generatedAt = new Date().toISOString();
   const cues: SubtitleAiCue[] = FRAGMENT.map((text, index) => ({ index, text }));
-  const windowPlans = [windowForBlock(cues, 0), windowForBlock(cues, 1)].filter((p): p is NonNullable<typeof p> => p !== null);
+  const windowPlans: SubtitleAiWindowPlan[] = [];
+  for (let block = 0; ; block += 1) {
+    const plan = windowForBlock(cues, block);
+    if (!plan) break;
+    windowPlans.push(plan);
+  }
   const fragmentBlocks: Array<{
     block: number; windowStart: number; windowEnd: number; latencyMs: number; cached: boolean;
     ok: boolean; error?: string; translations: number; mwes: number; words: number;
@@ -338,25 +410,25 @@ async function main() {
   );
 
   // ── Dry-run cards: five complete fields+tags objects (never writes Anki) ──
-  const block0 = fragmentBlocks.find((b) => b.block === 0);
-  const block1 = fragmentBlocks.find((b) => b.block === 1);
-  const fullBlock = (entry: typeof block0): SubtitleAiBlock | null => {
-    if (!entry?.ok) return null;
-    return {
+  const fullBlocks = new Map<number, SubtitleAiBlock>();
+  for (const entry of fragmentBlocks) {
+    if (!entry.ok) continue;
+    fullBlocks.set(entry.block, {
       translations: entry.sample.translations,
       mwes: entry.sample.mwes,
       words: entry.sample.words,
-    };
-  };
-  const b0 = fullBlock(block0);
-  const b1 = fullBlock(block1);
+    });
+  }
+  const blockForCue = (index: number): SubtitleAiBlock | null =>
+    fullBlocks.get(blockIndexOfCue(index)) ?? null;
   const preferredCues = [0, 4, 6, 7, 18];
   const dryRunCards: Array<{
     cueIndex: number; token: string;
     fields: Record<string, string>; tags: string[];
   }> = [];
   const usedHints = new Set<string>();
-  const consider = (index: number, block: SubtitleAiBlock | null) => {
+  const consider = (index: number) => {
+    const block = blockForCue(index);
     if (!block || dryRunCards.length >= 5) return;
     const cue = FRAGMENT[index]!;
     const candidates = [
@@ -370,6 +442,7 @@ async function main() {
       usedHints.add(key);
       const hint = candidate.hint;
       const token = candidate.token;
+      const kind = /\s/.test(token) ? 'expression' : 'word';
       const sentence = cue;
       const translation = block.translations[index] ?? '';
       const highlight = buildTargetHighlightHtml({ token, sentence });
@@ -385,7 +458,7 @@ async function main() {
         picture: '',
         'sentence audio': '',
         'word audio': '',
-        source: 'R4B live dry-run (no Anki write)',
+        source: 'R4B.1 live dry-run (no Anki write)',
         frequency: '',
         synonyms: '',
         antonyms: '',
@@ -393,11 +466,15 @@ async function main() {
         examples: '',
         etymology: '',
         mnemonic: '',
-        nuance: [hint.gloss, hint.category].filter(Boolean).join(' — '),
+        nuance: buildAiNuance({
+          bilingual: hint.gloss,
+          category: hint.category,
+          register: undefined,
+        }),
       };
       const tags = [
         'kivara::lang::en',
-        'kivara::word',
+        `kivara::${kind}`,
         'kivara-lingo',
         lemmaTag(hint.lemma || token),
         ...(hint.gloss ? [senseTag(hint.gloss)] : []),
@@ -405,18 +482,18 @@ async function main() {
       dryRunCards.push({ cueIndex: index, token, fields, tags });
     }
   };
-  for (const idx of preferredCues) consider(idx, idx <= 19 ? b0 : b1);
+  for (const idx of preferredCues) consider(idx);
   for (const idx of [1, 2, 4, 5, 7, 9, 10, 11, 12, 15, 16, 17, 18, 19, 20, 23, 24]) {
-    consider(idx, idx <= 19 ? b0 : b1);
+    consider(idx);
   }
 
   const report = {
-    version: 'r4b-live-ai-v1',
+    version: 'r4b-live-ai-v2',
     generatedAt,
     provider: SETTINGS.provider,
     model: MODEL,
     baseUrl: BASE_URL,
-    productionBlockTimeoutMs: 15_000,
+    productionBlockTimeoutMs: 30_000,
     harnessBlockTimeoutMs: BLOCK_TIMEOUT_MS,
     connectivity: {
       ok: okBlocks.length > 0 && parseFailures === 0,
@@ -437,7 +514,8 @@ async function main() {
     dryRunCards,
     notes: [
       'No real Anki note/deck was read or written: cards are dry-run field/tag objects for inspection.',
-      'Baseline SIN IA = stored R4A.1 bundled observations; CON IA runs the real subtitle-ai-lookahead pipeline against the configured proxy and evaluates the same v4.1 corpus.',
+      'Baseline SIN IA = stored R4A.1 bundled observations; CON IA runs the real subtitle-ai-lookahead pipeline (12-cue blocks, prompt v2) against the configured proxy and evaluates the same v4.1 corpus.',
+      'AI hints are applied only when the validated offset/MWE span matches the exact target occurrence; ambiguous repeated-surface word hints, foreign containing MWEs and contraction targets fall back to the stored baseline.',
       'No API key or local filesystem path is stored in this report.',
     ],
   };

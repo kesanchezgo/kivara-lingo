@@ -9,7 +9,8 @@ vi.mock('webext-bridge/content-script', () => ({
   sendMessage: (...args: unknown[]) => h.sendMessage(...args),
 }));
 
-import { useSubtitleAiLookahead } from '../../src/content/ui/ai-lookahead';
+import { resolveAiCueForSentence, useSubtitleAiLookahead } from '../../src/content/ui/ai-lookahead';
+import type { SubtitleAiBlock } from '../../src/shared/subtitle-ai';
 import { useKivaraStore } from '../../src/shared/use-kivara-store';
 import { clearTranslationCache, readTranslation } from '../../src/content/ui/translation-cache';
 
@@ -54,6 +55,7 @@ beforeEach(() => {
 
 afterEach(() => {
   useKivaraStore.setState({ ai: previousAi });
+  vi.useRealTimers();
 });
 
 describe('R4B useSubtitleAiLookahead driver', () => {
@@ -74,14 +76,14 @@ describe('R4B useSubtitleAiLookahead driver', () => {
 
     await waitFor(() => expect(h.sendMessage).toHaveBeenCalledTimes(1));
     const firstReq = h.sendMessage.mock.calls[0]![1] as { cues: Array<{ index: number }> };
-    expect(firstReq.cues[0]!.index).toBe(18);
-    expect(firstReq.cues.at(-1)!.index).toBe(39);
+    expect(firstReq.cues[0]!.index).toBe(22);
+    expect(firstReq.cues.at(-1)!.index).toBe(35);
     expect(h.sendMessage.mock.calls[0]![0]).toBe('SUBTITLE_AI_ANALYZE_WINDOW');
 
     first.resolve(okResponse(25, 'Traducción IA'));
     await waitFor(() => expect(h.sendMessage).toHaveBeenCalledTimes(2));
     const secondReq = h.sendMessage.mock.calls[1]![1] as { cues: Array<{ index: number }> };
-    expect(secondReq.cues[0]!.index).toBe(38);
+    expect(secondReq.cues[0]!.index).toBe(34);
     expect(secondReq.cues.at(-1)!.index).toBe(44);
     await waitFor(() => expect(readTranslation('Cue number 25.', 'en', 'es')).toBe('Traducción IA'));
     await waitFor(() => expect(result.current.getBlock(25)?.translations[25]).toBe('Traducción IA'));
@@ -113,7 +115,7 @@ describe('R4B useSubtitleAiLookahead driver', () => {
     first.resolve(okResponse(2, 'Vieja'));
     await waitFor(() => expect(h.sendMessage).toHaveBeenCalledTimes(2));
     const nextCues = (h.sendMessage.mock.calls[1]![1] as { cues: Array<{ index: number }> }).cues;
-    expect(nextCues[0]!.index).toBe(38);
+    expect(nextCues[0]!.index).toBe(34);
     expect(nextCues.at(-1)!.index).toBe(44);
     second.resolve(okResponse(44, 'Nueva'));
     await waitFor(() => expect(readTranslation('Cue number 44.', 'en', 'es')).toBe('Nueva'));
@@ -160,5 +162,106 @@ describe('R4B useSubtitleAiLookahead driver', () => {
     await act(async () => { await Promise.resolve(); });
     expect(result.current.blocks.size).toBe(0);
     expect(h.sendMessage).toHaveBeenCalledTimes(1);
+  });
+
+  it('resets and drops stale blocks when targetLang changes', async () => {
+    const oldReq = deferred<unknown>();
+    h.sendMessage.mockImplementationOnce(() => oldReq.promise);
+    const { rerender, result } = renderHook(
+      ({ targetLang }: { targetLang: string }) => useSubtitleAiLookahead({
+        cues: cueList.slice(0, 2),
+        currentIndex: 0,
+        episodeKey: 'ep-lang',
+        sourceLang: 'en',
+        targetLang,
+      }),
+      { initialProps: { targetLang: 'es' } },
+    );
+    await waitFor(() => expect(h.sendMessage).toHaveBeenCalledTimes(1));
+    const newReq = deferred<unknown>();
+    h.sendMessage.mockImplementationOnce(() => newReq.promise);
+    rerender({ targetLang: 'fr' });
+    oldReq.resolve(okResponse(0, 'Hola'));
+    await waitFor(() => expect(h.sendMessage).toHaveBeenCalledTimes(2));
+    expect((h.sendMessage.mock.calls[1]![1] as { targetLang: string }).targetLang).toBe('fr');
+    newReq.resolve(okResponse(0, 'Bonjour'));
+    await waitFor(() => expect(result.current.getBlock(0)?.translations[0]).toBe('Bonjour'));
+  });
+
+  it('retries a failed block after the 60 s cooldown (up to two retries)', async () => {
+    vi.useFakeTimers();
+    h.sendMessage
+      .mockResolvedValueOnce({ ok: false, error: 'timeout' })
+      .mockResolvedValueOnce(okResponse(0, 'Recuperada'));
+    const { result } = renderHook(() => useSubtitleAiLookahead({
+      cues: cueList.slice(0, 2),
+      currentIndex: 0,
+      episodeKey: 'ep-retry',
+      sourceLang: 'en',
+      targetLang: 'es',
+    }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(h.sendMessage).toHaveBeenCalledTimes(1);
+    expect(result.current.blocks.size).toBe(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(h.sendMessage).toHaveBeenCalledTimes(2);
+    expect(result.current.getBlock(0)?.translations[0]).toBe('Recuperada');
+  });
+
+  it('stops retrying a block after two failed retries', async () => {
+    vi.useFakeTimers();
+    h.sendMessage.mockResolvedValue({ ok: false, error: 'timeout' });
+    renderHook(() => useSubtitleAiLookahead({
+      cues: cueList.slice(0, 2),
+      currentIndex: 0,
+      episodeKey: 'ep-cap',
+      sourceLang: 'en',
+      targetLang: 'es',
+    }));
+    await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+    expect(h.sendMessage).toHaveBeenCalledTimes(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(h.sendMessage).toHaveBeenCalledTimes(2);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(h.sendMessage).toHaveBeenCalledTimes(3);
+    await act(async () => { await vi.advanceTimersByTimeAsync(180_000); });
+    expect(h.sendMessage).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('R4B.1 M3 exact AI cue matching for saves', () => {
+  const makeBlock = (cueIndex: number, text: string): SubtitleAiBlock => ({
+    translations: { [cueIndex]: text }, mwes: [], words: [],
+  });
+  const blocks = new Map<number, SubtitleAiBlock>([
+    [1, makeBlock(1, 'uno')],
+    [2, makeBlock(2, 'dos')],
+  ]);
+  const cues = [
+    { text: 'First line.' },
+    { text: 'Second line.' },
+    { text: 'Second line.' },
+  ];
+
+  it('uses the preferred cue when it matches and the nearest exact cue otherwise', () => {
+    expect(resolveAiCueForSentence(cues, blocks, 2, 'Second line.')).toEqual({
+      cueIndex: 2, block: blocks.get(2),
+    });
+    // Preferred cue 0 does not match; the nearest exact match is cue 1.
+    const duplicateCues = [
+      { text: 'Other.' },
+      { text: 'Second line.' },
+      { text: 'Second line.' },
+    ];
+    const onlyCueOne = new Map<number, SubtitleAiBlock>([[1, blocks.get(1)!]]);
+    expect(resolveAiCueForSentence(duplicateCues, onlyCueOne, 0, 'Second line.')).toEqual({
+      cueIndex: 1, block: blocks.get(1),
+    });
+  });
+
+  it('returns NO block when no cue matches the saved sentence (never inherit another cue)', () => {
+    expect(resolveAiCueForSentence(cues, blocks, 1, 'Missing line.')).toEqual({
+      cueIndex: -1, block: null,
+    });
   });
 });

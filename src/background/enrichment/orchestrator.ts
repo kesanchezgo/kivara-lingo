@@ -297,6 +297,12 @@ const CORE_FALLBACK_IDS = new Set<string>([...WIKTIONARY_FAMILY, 'freeDictionary
 const SYNONYM_SOURCE_IDS = new Set([
   'datamuse', 'mobyThesaurus', 'thesaurusCom', 'wordHippo', 'merriamWebsterThesaurus',
 ]);
+/**
+ * Heavy HTML scrapers that are redundant when Layer 0 already answered or when
+ * the user is not in VIP mode (Standard tier runs without the master switch,
+ * so without this filter every hover/save fired all four of them).
+ */
+const HEAVY_SCRAPER_IDS = new Set(['mobyThesaurus', 'thesaurusCom', 'wordHippo', 'etymonline']);
 const AUDIO_ONLY_SOURCE_IDS = new Set(['forvo', 'linguaLibre', 'googleTtsFallback']);
 
 function sourceNeededForBuckets(sourceId: string, needed: Set<EnrichmentBucket> | null): boolean {
@@ -339,13 +345,19 @@ function localCoverageCovered(partials: SourcePartial[]): boolean {
  * the old rules' output (rankings, caps, dedup), and would be served until
  * the TTL expired. The version, not time, is what invalidates it.
  */
-export const ENRICHMENT_CACHE_VERSION = 9;
+export const ENRICHMENT_CACHE_VERSION = 10;
+
+function bucketSignature(needed: Set<EnrichmentBucket> | null): string {
+  if (!needed) return 'all';
+  return [...needed].sort().join(',');
+}
 
 export function makeCacheKey(
   token: string,
   ctx: EnrichmentContext,
   vip: VipSettings,
   _purpose: 'popover' | 'card',
+  neededBuckets?: Iterable<EnrichmentBucket> | null,
 ): string {
   // Tier is part of the key: a word looked up in Standard mode must NOT
   // satisfy a later VIP lookup (the VIP result is a superset). Without
@@ -380,7 +392,10 @@ export function makeCacheKey(
         d.userSelected ? 'user' : '',
       ].join(':')
     : 'nodecision';
-  return `v${ENRICHMENT_CACHE_VERSION}|text|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}|${decisionKey}|${targetKey}`;
+  const bucketKey = neededBuckets == null
+    ? 'all'
+    : bucketSignature(new Set(neededBuckets));
+  return `v${ENRICHMENT_CACHE_VERSION}|text|${tier}|${activeSourceSignature(vip)}|${bucketKey}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}|${decisionKey}|${targetKey}`;
 }
 
 /**
@@ -582,29 +597,34 @@ export async function runEnrichment(
           const budgetMs = ctx.timeoutMs;
           const abortTimer = setTimeout(() => controller.abort(), budgetMs);
           let hardTimer: ReturnType<typeof setTimeout> | undefined;
-          const partial = await Promise.race([
-            s.enrich(token, { ...ctx, signal }),
-            new Promise<never>((_resolve, reject) => {
-              hardTimer = setTimeout(() => reject(new Error(`source timeout after ${budgetMs}ms`)), budgetMs + 150);
-            }),
-          ]);
-          clearTimeout(abortTimer);
-          if (hardTimer) clearTimeout(hardTimer);
-          const latencyMs = Date.now() - startedAtSrc;
-          perSourceMs[s.id] = latencyMs;
-          recordSourceHealth(s.id, latencyMs >= slowMs ? 'slow' : 'ok', latencyMs);
-          // Cambridge and Oxford expose their pronunciation files together
-          // with the dictionary payload. Honour the dedicated UI toggles by
-          // removing only that field, while retaining their definitions and
-          // examples.
-          if (
-            (s.id === 'cambridge' && !opts.vip.cambridgeAudio) ||
-            (s.id === 'oxfordLearners' && !opts.vip.oxfordAudio)
-          ) {
-            const { audio: _audio, ...withoutAudio } = partial;
-            return { source: s, partial: withoutAudio };
+          try {
+            const partial = await Promise.race([
+              s.enrich(token, { ...ctx, signal }),
+              new Promise<never>((_resolve, reject) => {
+                hardTimer = setTimeout(() => reject(new Error(`source timeout after ${budgetMs}ms`)), budgetMs + 150);
+              }),
+            ]);
+            const latencyMs = Date.now() - startedAtSrc;
+            perSourceMs[s.id] = latencyMs;
+            recordSourceHealth(s.id, latencyMs >= slowMs ? 'slow' : 'ok', latencyMs);
+            // Cambridge and Oxford expose their pronunciation files together
+            // with the dictionary payload. Honour the dedicated UI toggles by
+            // removing only that field, while retaining their definitions and
+            // examples.
+            if (
+              (s.id === 'cambridge' && !opts.vip.cambridgeAudio) ||
+              (s.id === 'oxfordLearners' && !opts.vip.oxfordAudio)
+            ) {
+              const { audio: _audio, ...withoutAudio } = partial;
+              return { source: s, partial: withoutAudio };
+            }
+            return { source: s, partial };
+          } finally {
+            // Always clear both timers, including when the source throws or
+            // loses the hard-timeout race.
+            clearTimeout(abortTimer);
+            if (hardTimer) clearTimeout(hardTimer);
           }
-          return { source: s, partial };
         } catch (err) {
           perSourceMs[s.id] = Date.now() - startedAtSrc;
           recordSourceHealth(
@@ -705,12 +725,19 @@ export async function runEnrichment(
     };
   };
 
-  const cacheKey = makeCacheKey(token, ctx, opts.vip, purpose);
+  const cacheKey = makeCacheKey(token, ctx, opts.vip, purpose, needed);
+  const fullCacheKey = needed ? makeCacheKey(token, ctx, opts.vip, purpose, null) : null;
   if (!opts.bypassCache) {
     // One TTL, shared with the pruner in cache.ts: the reader and the housekeeper
     // answer the same question (how long is a payload current?) and used to answer
     // it with two different literals.
-    const cached = await readEnrichmentCache(cacheKey, ttlDays);
+    let cached = await readEnrichmentCache(cacheKey, ttlDays);
+    if (!cached && fullCacheKey && fullCacheKey !== cacheKey) {
+      // A complete (unbucketed) entry is a superset and may satisfy a subset
+      // request; the reverse is never allowed (bucket signature prevents a
+      // smaller response from contaminating one that asks for more fields).
+      cached = await readEnrichmentCache(fullCacheKey, ttlDays);
+    }
     if (cached) {
       const imageStarted = performance.now();
       const { result: withImages, fetched } = await fetchImagesOnDemand(cached);
@@ -761,8 +788,14 @@ export async function runEnrichment(
   // monolingual + IPA, skip the redundant Wiktionary family and Free
   // Dictionary; keep complementary sources (audio, VIP editorial, …).
   const localPartials = partials.map((p) => p.partial);
-  if (localCoverageCovered(localPartials)) {
+  const localCovered = localCoverageCovered(localPartials);
+  if (localCovered) {
     remoteSources = remoteSources.filter((s) => !CORE_FALLBACK_IDS.has(s.id));
+  }
+  if (!opts.vip.enabled || localCovered) {
+    // Non-VIP and local-covered lookups must not fan out to Moby, Thesaurus.com,
+    // WordHippo and Etymonline: Datamuse/local data already cover those needs.
+    remoteSources = remoteSources.filter((s) => !HEAVY_SCRAPER_IDS.has(s.id));
   }
 
   // OPTIONAL HOST PERMISSIONS — see permissions-gate.ts, which owns the listing

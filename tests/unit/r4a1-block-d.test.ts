@@ -336,7 +336,7 @@ describe('R4A.1 Bloque D — deduplicación, coherencia y caché', () => {
     vi.doUnmock('../../src/background/enrichment/orchestrator');
     vi.resetModules();
     const mod = await import('../../src/background/enrichment/orchestrator');
-    expect(mod.ENRICHMENT_CACHE_VERSION).toBe(9);
+    expect(mod.ENRICHMENT_CACHE_VERSION).toBe(10);
     vi.doUnmock('../../src/background/enrichment/orchestrator');
     vi.resetModules();
     const bankSentence = 'She went to the bank.';
@@ -362,7 +362,7 @@ describe('R4A.1 Bloque D — deduplicación, coherencia y caché', () => {
       const orilla = mod.makeCacheKey('bank', { ...base, decision: decisionOrilla }, vip, purpose);
       expect(noDecision).not.toBe(banco);
       expect(banco).not.toBe(orilla);
-      expect(banco.split('|')).toHaveLength(12);
+      expect(banco.split('|')).toHaveLength(13);
       // Bidirectional sanity: each decision has a stable key of its own.
       expect(mod.makeCacheKey('bank', { ...base, decision: decisionBanco }, vip, purpose)).toBe(banco);
       expect(mod.makeCacheKey('bank', { ...base, decision: decisionOrilla }, vip, purpose)).toBe(orilla);

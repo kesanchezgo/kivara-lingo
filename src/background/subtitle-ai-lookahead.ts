@@ -1,7 +1,7 @@
 /**
  * R4B — subtitle AI pre-analysis (lookahead) service.
  *
- * One window (≈20 new cues + 2 overlap) travels in one `callAiJson` call with
+ * One window (12 new cues + 2 overlap) travels in one `callAiJson` call with
  * the INPUT-as-data contract. Results are strictly validated against the ORIGINAL
  * cue texts and cached for 30 days in IndexedDB `subtitle_ai_cache`, keyed by
  * hash(cues)+langs+provider+model+promptVersion. Concurrent identical windows
@@ -27,7 +27,7 @@ import { callAiJson } from './ai-providers';
 import { getAiSettings } from './ai-enrich';
 
 const inflight = new Map<string, Promise<SubtitleAiWindowResponse>>();
-const MAX_CUES = 25;
+const MAX_CUES = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
@@ -44,7 +44,7 @@ export interface SubtitleAiLookaheadDeps {
     key: string; provider: string; model: string; sourceLang: string; targetLang: string;
     promptVersion: number; data: unknown; expiresAt: number; createdAt: number;
   }) => Promise<void>;
-  /** Override the per-block timeout (production default: 15 s). */
+  /** Override the per-block timeout (production default: 30 s). */
   timeoutMs?: number;
 }
 
@@ -124,7 +124,7 @@ export async function analyzeSubtitleWindow(
         maxTokens: 2400,
         timeoutMs: deps.timeoutMs ?? SUBTITLE_AI_TIMEOUT_MS,
         // Structured JSON task: skip hidden reasoning on reasoning models so
-        // a 20-cue block fits the 15 s budget and max_tokens is spent on JSON.
+        // a 12-cue block fits the 30 s budget and max_tokens is spent on JSON.
         reasoningEffort: 'none',
       },
       settings,

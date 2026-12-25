@@ -40,6 +40,7 @@ import { getMissingPhonetic } from './phonetic-augment';
 import { runEnrichment } from './enrichment/orchestrator';
 import { neededBucketsForRequest, shouldUseWebImageFallback } from './enrichment/needed-buckets';
 import { aiConfigured } from '../shared/ai-configured';
+import { buildAiNuance } from '../shared/ai-nuance';
 import { formatFrequencyBand, formatRankBand, pickFrequencyWinner } from '../shared/frequency';
 import { frequency, hasFrequencyList } from '../shared/study/frequency';
 import { getVipSettings, loadTranslateTargetLang } from './vip-settings';
@@ -365,16 +366,14 @@ function resolveField(field: string, source: FieldSource, ctx: ResolveContext): 
       return (ctx.ai?.collocations ?? []).map(escapeHtml).join(', ');
     case 'ai-nuance': {
       const ai = ctx.ai;
-      const main = usable(ai?.nuancedTranslation)
-        || usable(ctx.aiGloss)
-        || usable(ai?.contextualDefinition)
-        || usable(ctx.aiSenseNote);
-      if (!main) return '';
-      const meta = [
-        ai?.register && ai.register !== 'neutral' ? ai.register : '',
-        ai?.provider ? `IA · ${ai.provider}` : (ctx.aiCategory ? `IA · ${ctx.aiCategory}` : ''),
-      ].filter(Boolean).join(' · ');
-      return escField([main, meta].filter(Boolean).join(' — '));
+      const nuance = buildAiNuance({
+        bilingual: ctx.bilingual,
+        nuancedTranslation: ai?.nuancedTranslation,
+        appropriateness: ai?.appropriateness,
+        register: ai?.register,
+        category: ctx.aiCategory,
+      });
+      return nuance ? escField(nuance) : '';
     }
     case 'ai-register':
       return escField(ctx.ai?.register);
@@ -1102,7 +1101,6 @@ export async function createCardFromRequest(
   const authoritativeAiDefinition = usable(request.aiSenseNote)
     || usable(aiData?.contextualDefinition);
   const aiGlossAuthority = Boolean(authoritativeAiGloss);
-  const aiAuthority = aiGlossAuthority || Boolean(authoritativeAiDefinition);
 
   const ctx: ResolveContext = {
     request,
@@ -1233,7 +1231,7 @@ export async function createCardFromRequest(
     // must never reappear through the other bucket. R4B: a validated AI
     // analysis is authoritative and is never overridden by a dictionary
     // contradiction.
-    const meaningClosed = !aiAuthority && (closedField(states?.translation) || closedField(states?.bilingual));
+    const meaningClosed = !aiGlossAuthority && (closedField(states?.translation) || closedField(states?.bilingual));
     if (meaningClosed) {
       ctx.translation = '';
       ctx.bilingual = '';

@@ -1,19 +1,21 @@
 {
-  "version": "r4b-gates-v1",
-  "generatedAt": "2026-12-25T02:16:30Z",
+  "version": "r4b-gates-v2",
+  "generatedAt": "2026-12-25T04:35:00Z",
+  "scope": "R4B.1 sobre 442b049",
   "branch": "feat/r4b-hybrid-ai-cards",
   "base": {
     "branch": "feat/r4a-lexical-foundations",
     "commit": "0c1cea9",
-    "note": "R4A.4 aaa20b6 + smoke-state fix 0c1cea9"
+    "r4bCommit": "442b049",
+    "note": "R4A.4 aaa20b6 + smoke-state fix 0c1cea9; R4B.1 parte de 442b049"
   },
   "gates": {
     "unit": {
       "command": "pnpm test",
       "exitCode": 0,
       "testFiles": 390,
-      "tests": 3152,
-      "passed": 3152,
+      "tests": 3170,
+      "passed": 3170,
       "failed": 0
     },
     "probeNoAi": {
@@ -46,20 +48,20 @@
       "command": "node scripts/measure-dist.mjs",
       "exitCode": 0,
       "content": {
-        "measuredBytes": 1415483,
-        "measuredKB": 1382.3,
+        "measuredBytes": 1419125,
+        "measuredKB": 1385.9,
         "budgetBytes": 1536500,
         "budgetKB": 1500.5,
-        "underKB": 118.2
+        "underKB": 114.6
       },
       "sw": {
-        "measuredBytes": 471122,
-        "measuredKB": 460.1,
+        "measuredBytes": 472476,
+        "measuredKB": 461.4,
         "budgetBytes": 473248,
         "budgetKB": 462.2,
-        "underKB": 2.1,
+        "underKB": 0.8,
         "baselineBytes": 420000,
-        "note": "Baseline actualizado de 405000 a 420000 bytes en R4B con comentario explícito en measure-dist.mjs y dist-artifacts.test.ts"
+        "note": "Baseline sin cambios en R4B.1. Primer build R4B.1 superaba el techo por 131 bytes; se recortó el prompt de subtítulos (1938 a 1453 chars), buildAiNuance y claves i18n de categorías. Margen final 772 bytes."
       },
       "fonts": {
         "measuredBytes": 105912,
@@ -68,7 +70,7 @@
         "budgetKB": 110.0
       },
       "dictChunks": [
-        "yomitan-IN4KSaRI.js (2203.9 KB)"
+        "yomitan-GtoO9f74.js (2204.2 KB)"
       ]
     },
     "e2eAudio": {
@@ -87,47 +89,60 @@
       "passed": 17,
       "skipped": 1,
       "failed": 0,
-      "note": "El skip es el caso canónico de r3-deck que requiere mazo QA real en Anki; no se tocaron notas/mazos reales. La aserción de reused-note.spec.ts se actualizó al resaltado <b class=\"kvl-target\"> y se reverificó en verde."
+      "note": "Skip canónico de r3-deck que requiere mazo QA real en Anki; no se tocaron notas/mazos reales."
     },
     "lineEndings": {
       "command": "node scripts/check-line-endings.mjs",
       "exitCode": 0,
-      "status": "clean"
+      "trackedTextFilesClean": 930
     }
   },
   "liveBenchmark": {
     "artifact": "docs/reports/r4b-live-ai.json",
+    "version": "r4b-live-ai-v2",
     "harness": "scripts/eval-r4b-live-ai.mts",
     "provider": "openai-compatible",
     "model": "tr/deepseek/deepseek-v4.1-flash-1214-free",
-    "productionBlockTimeoutMs": 15000,
+    "productionBlockTimeoutMs": 30000,
     "harnessBlockTimeoutMs": 90000,
+    "promptVersion": 2,
+    "blockSize": 12,
+    "overlapCues": 2,
+    "maxWindowCues": 15,
     "connectivity": {
       "ok": true,
       "parseFailures": 0
     },
     "fragment": {
       "cueCount": 25,
-      "blocksOk": 2,
-      "avgBlockLatencyMs": 13784.5,
+      "avgBlockLatencyMs": 17640.3,
       "blocks": [
         {
           "block": 0,
           "windowStart": 0,
-          "windowEnd": 20,
-          "latencyMs": 18717,
-          "translations": 20,
-          "mwes": 21,
-          "words": 6
+          "windowEnd": 12,
+          "latencyMs": 25476,
+          "translations": 12,
+          "mwes": 9,
+          "words": 9
         },
         {
           "block": 1,
-          "windowStart": 18,
+          "windowStart": 10,
+          "windowEnd": 24,
+          "latencyMs": 22794,
+          "translations": 14,
+          "mwes": 14,
+          "words": 5
+        },
+        {
+          "block": 2,
+          "windowStart": 22,
           "windowEnd": 25,
-          "latencyMs": 8852,
-          "translations": 7,
-          "mwes": 7,
-          "words": 6
+          "latencyMs": 4651,
+          "translations": 3,
+          "mwes": 3,
+          "words": 2
         }
       ]
     },
@@ -143,20 +158,22 @@
         },
         "withAi": {
           "translationCorrect": 95,
-          "definitionCompatible": 91,
-          "strictJoint": 72,
-          "glossLeak": 0,
+          "definitionCompatible": 84,
+          "strictJoint": 57,
+          "glossLeak": 1,
           "mwe": { "tp": 20, "fp": 1, "fn": 1 }
         },
         "delta": {
-          "strictJoint": 27,
-          "glossLeak": -1
+          "strictJoint": 12,
+          "glossLeak": 0,
+          "translationCorrect": 28,
+          "definitionCompatible": 13
         },
         "blocks": {
-          "count": 6,
-          "avgLatencyMs": 19136.5,
+          "count": 10,
+          "avgLatencyMs": 16386.3,
           "parseFailures": 0,
-          "hintsFound": 84
+          "hintsFound": 77
         }
       },
       "heldout": {
@@ -169,32 +186,43 @@
           "mwe": { "tp": 2, "fp": 0, "fn": 0 }
         },
         "withAi": {
-          "translationCorrect": 15,
-          "definitionCompatible": 17,
-          "strictJoint": 13,
+          "translationCorrect": 21,
+          "definitionCompatible": 21,
+          "strictJoint": 21,
           "glossLeak": 0,
           "mwe": { "tp": 2, "fp": 0, "fn": 0 }
         },
         "delta": {
-          "strictJoint": -8,
-          "glossLeak": 0
+          "strictJoint": 0,
+          "glossLeak": 0,
+          "translationCorrect": 0,
+          "definitionCompatible": 0
         },
         "blocks": {
           "count": 2,
-          "avgLatencyMs": 16493,
+          "avgLatencyMs": 11198.5,
           "parseFailures": 0,
-          "hintsFound": 13
+          "hintsFound": 2
         }
       }
     },
     "dryRunCards": 5,
-    "realAnkiTouched": false
+    "dryRunKinds": {
+      "expression": 2,
+      "word": 3
+    },
+    "realAnkiTouched": false,
+    "notes": [
+      "Arbitraje de ocurrencia exacta: superficies repetidas ambiguas, MWEs contenedores ajenos a objetivos de palabra y contracciones caen al baseline determinista R4A.",
+      "Latencia del proxy gratuito variable; timeout de producción 30 s con degradación silenciosa."
+    ]
   },
   "rules": {
     "aiDisabledByDefault": true,
     "noSecretsCommitted": true,
     "noLocalPathsOrPii": true,
     "noPushMergeRebaseAmendReset": true,
-    "noHeavyNewDependencies": true
+    "noHeavyNewDependencies": true,
+    "noRealAnkiTouched": true
   }
 }

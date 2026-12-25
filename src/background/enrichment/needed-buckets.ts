@@ -21,9 +21,13 @@ export type EnrichmentBucket =
   | 'video'
   | 'frequency';
 
-/** The popover renders core + examples + the lexical extras, never images/YouGlish. */
+/**
+ * The popover renders core + examples + the lexical extras, never images,
+ * YouGlish or the heavy Etymonline scraper (local packs/AI may still supply
+ * etymology; the hover profile just does not request that network bucket).
+ */
 export const POPOVER_BUCKETS: ReadonlySet<EnrichmentBucket> = new Set<EnrichmentBucket>([
-  'core', 'synonyms', 'antonyms', 'collocations', 'etymology', 'audio', 'examples', 'frequency',
+  'core', 'synonyms', 'antonyms', 'collocations', 'audio', 'examples', 'frequency',
 ]);
 
 /**

@@ -97,6 +97,14 @@ function hasRealTranslation(entry: DictionaryEntry | null | undefined): boolean 
   return t !== '' && t !== '—';
 }
 
+function aiPhraseKind(category: string | undefined): { phraseKind?: 'phrasal' | 'idiom' } {
+  if (category === 'phrasal_verb') return { phraseKind: 'phrasal' };
+  if (category === 'idiom' || category === 'slang' || category === 'figurative') {
+    return { phraseKind: 'idiom' };
+  }
+  return {};
+}
+
 /**
  * Run the phased resolution, calling `emit` for each phase. Resolves
  * once the terminal `done` phase has been emitted. Never throws — every
@@ -205,8 +213,7 @@ export async function resolveWordStreaming(
       bilingual: aiHint.gloss,
       ...(aiHint.senseNote ? { monolingual: aiHint.senseNote, senseNote: aiHint.senseNote } : {}),
       ...(aiHint.category ? { aiCategory: aiHint.category } : {}),
-      ...(aiHint.category === 'phrasal_verb' ? { phraseKind: 'phrasal' as const } : {}),
-      ...(aiHint.category && aiHint.category !== 'phrasal_verb' ? { phraseKind: 'idiom' as const } : {}),
+      ...aiPhraseKind(aiHint.category),
       ...(aiHint.lemma && aiHint.lemma !== token ? { lemmaOf: aiHint.lemma } : {}),
       source: 'ai-lookahead',
     };
@@ -354,6 +361,7 @@ export async function resolveWordStreaming(
           translation: aiHint?.gloss ? aiHint.gloss : bestTranslation,
           bilingual: aiHint?.gloss ? aiHint.gloss : bestBilingual,
           ...(aiHint?.category ? { aiCategory: aiHint.category } : {}),
+          ...aiPhraseKind(aiHint?.category),
           synonyms: states?.synonyms === 'available'
             ? (result.entry.synonyms ?? localSyn)
             : (result.entry.synonyms ?? localSyn),

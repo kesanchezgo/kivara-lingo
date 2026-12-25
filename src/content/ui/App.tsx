@@ -86,7 +86,7 @@ import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
 import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
 import { cueTranslationText, prefetchWindowStart, warmCueTranslation } from './cue-lines';
-import { useSubtitleAiLookahead } from './ai-lookahead';
+import { resolveAiCueForSentence, useSubtitleAiLookahead } from './ai-lookahead';
 import { findSubtitleAiHint } from '../../shared/subtitle-ai';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
@@ -2612,26 +2612,27 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         const effectiveNativeHintKind = nativeHintKind ?? pre?.nativeHintKind;
         const identity = identityFor(tokenValue, lang, kind);
         // R4B: look up the validated AI block for the saved sentence/token so
-        // its scene translation + gloss + sense note travel to the card.
+        // its scene translation + gloss + sense note travel to the card. The
+        // cue must match the saved sentence exactly (nearest matching cue);
+        // a mismatch returns NO block instead of inheriting another cue's AI.
         const aiLook = aiLookaheadRef.current;
-        let aiCueIndex = episodeIndex ?? activeCueIndexRef.current;
-        let aiBlock = aiCueIndex >= 0 ? aiLook.blocks.get(aiCueIndex) ?? null : null;
-        const normSentence = (value: string) => value.replace(/\s+/g, ' ').trim().toLowerCase();
-        if (
-          (!aiBlock || (episode.cues[aiCueIndex] && normSentence(episode.cues[aiCueIndex]!.text) !== normSentence(identitySentence)))
-          && identitySentence.trim()
-        ) {
-          const found = episode.cues.findIndex((cue) => normSentence(cue.text) === normSentence(identitySentence));
-          if (found >= 0 && aiLook.blocks.has(found)) {
-            aiCueIndex = found;
-            aiBlock = aiLook.blocks.get(found) ?? null;
-          }
-        }
+        const preferredAiCue = episodeIndex ?? activeCueIndexRef.current;
+        const aiMatch = resolveAiCueForSentence(
+          episode.cues,
+          aiLook.blocks,
+          preferredAiCue,
+          identitySentence,
+        );
+        const aiCueIndex = aiMatch.cueIndex;
+        const aiBlock = aiMatch.block;
         const aiHint = aiBlock && !phraseLevel
           ? findSubtitleAiHint(aiBlock, Math.max(0, aiCueIndex), {
               token: tokenValue,
               lookupToken: tokenValue,
               lemma: explicitIdentityKey ?? pre?.identityKey ?? identity.key,
+              offset: requestTarget
+                ? { start: requestTarget.startOffset, end: requestTarget.endOffset }
+                : undefined,
             })
           : null;
         const aiSentenceTranslation = aiCueIndex >= 0 ? (aiBlock?.translations[aiCueIndex] ?? '').trim() : '';

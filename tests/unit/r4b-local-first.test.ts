@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VipSettings } from '../../src/shared/types';
+import type { EnrichmentBucket } from '../../src/background/enrichment/needed-buckets';
 import { DEFAULT_VIP } from '../../src/shared/store';
 
 const m = vi.hoisted(() => ({
@@ -94,7 +95,7 @@ vi.mock('../../src/background/enrichment/sources/cambridge', () => ({
   cambridgeSource: { id: 'cambridge', label: 'Cambridge', enrich: m.cambridge },
 }));
 
-const { clearMemEnrichmentCache, makeCacheKey, runEnrichment } = await import(
+const { clearMemEnrichmentCache, ENRICHMENT_CACHE_VERSION, makeCacheKey, runEnrichment } = await import(
   '../../src/background/enrichment/orchestrator'
 );
 
@@ -261,9 +262,105 @@ describe('R4B Local-First enrichment and bucket filtering', () => {
     expect(m.openverse).not.toHaveBeenCalled();
     expect(m.freeDictionary).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps bucket cache identities separate so a minimal entry never contaminates a richer request', async () => {
+    expect(ENRICHMENT_CACHE_VERSION).toBe(10);
+    m.freeDictionary.mockResolvedValue({ translations: ['casa'], definitions: ['a building'] });
+    m.openverse.mockResolvedValue({
+      imageCandidates: [{ url: 'https://images.example/house.jpg', title: 'A house', tags: ['house'] }],
+    });
+    const vip = vipWith({ freeDictionary: true, openverse: true });
+    const base = { sourceLang: 'en', targetLang: 'es', sentence: 'I live in this house.', vip };
+    const ctx = { sourceLang: 'en', targetLang: 'es', timeoutMs: 1000, sentence: base.sentence };
+    const minimalKey = makeCacheKey('house', ctx, vip, 'card', new Set(['core']));
+    const richerKey = makeCacheKey('house', ctx, vip, 'card', new Set(['core', 'image']));
+    expect(minimalKey).not.toBe(richerKey);
+    expect(minimalKey).not.toBe(makeCacheKey('house', ctx, vip, 'card', null));
+
+    // Minimal hover caches only the core response.
+    const hover = await runEnrichment('house', {
+      ...base, purpose: 'popover', neededBuckets: new Set(['core']),
+    });
+    expect(hover.entry?.translation).toBe('casa');
+    expect(m.freeDictionary).toHaveBeenCalledTimes(1);
+    expect(m.openverse).not.toHaveBeenCalled();
+
+    // A richer card request must NOT reuse the minimal entry as complete.
+    const card = await runEnrichment('house', {
+      ...base,
+      purpose: 'card',
+      neededBuckets: new Set(['core', 'image']),
+      hasFrame: false,
+    });
+    expect(card.vip.imageUrl).toBe('https://images.example/house.jpg');
+    expect(m.freeDictionary).toHaveBeenCalledTimes(2);
+    expect(m.openverse).toHaveBeenCalledTimes(1);
+
+    // A complete (all-buckets) entry CAN satisfy a subset request.
+    clearMemEnrichmentCache();
+    m.freeDictionary.mockClear();
+    m.openverse.mockClear();
+    const full = await runEnrichment('house', { ...base, purpose: 'card' });
+    expect(full.vip.imageUrl).toBe('https://images.example/house.jpg');
+    expect(m.freeDictionary).toHaveBeenCalledTimes(1);
+    expect(m.openverse).toHaveBeenCalledTimes(1);
+    const subset = await runEnrichment('house', {
+      ...base, purpose: 'popover', neededBuckets: new Set(['core']),
+    });
+    expect(subset.timings?.cached).toBe(true);
+    expect(m.freeDictionary).toHaveBeenCalledTimes(1);
+    expect(m.openverse).toHaveBeenCalledTimes(1);
+  });
+
+  it('skips heavy scrapers when not in VIP mode or when Layer 0 covers core fields', async () => {
+    m.datamuse.mockResolvedValue({ synonyms: ['house'] });
+    const heavy = [m.mobyThesaurus, m.thesaurusCom, m.wordHippo, m.etymonline];
+    const buckets = new Set<EnrichmentBucket>(['core', 'synonyms', 'antonyms', 'collocations', 'etymology']);
+    const standardVip = vipWith({
+      enabled: false,
+      bundled: true,
+      datamuse: true,
+      mobyThesaurus: true,
+      thesaurusCom: true,
+      wordHippo: true,
+      etymonline: true,
+    });
+    await runEnrichment('house', {
+      sourceLang: 'en', targetLang: 'es', sentence: 'I live in this house.',
+      vip: standardVip, purpose: 'card', neededBuckets: buckets, bypassCache: true,
+    });
+    for (const fn of heavy) expect(fn).not.toHaveBeenCalled();
+    expect(m.datamuse).toHaveBeenCalledTimes(1);
+
+    m.datamuse.mockClear();
+    m.bundled.mockResolvedValue({
+      translations: ['casa'], definitions: ['a building for people'], phonetic: '/haʊs/',
+    });
+    const vipVip = vipWith({
+      enabled: true,
+      bundled: true,
+      datamuse: true,
+      mobyThesaurus: true,
+      thesaurusCom: true,
+      wordHippo: true,
+      etymonline: true,
+    });
+    await runEnrichment('house', {
+      sourceLang: 'en', targetLang: 'es', sentence: 'I live in this house.',
+      vip: vipVip, purpose: 'card', neededBuckets: buckets, bypassCache: true,
+    });
+    for (const fn of heavy) expect(fn).not.toHaveBeenCalled();
+  });
 });
 
 describe('R4B neededBuckets mapping helper', () => {
+  it('keeps popover buckets free of images, YouGlish and heavy etymology scraping', async () => {
+    const { POPOVER_BUCKETS } = await import('../../src/background/enrichment/needed-buckets');
+    expect(POPOVER_BUCKETS.has('etymology')).toBe(false);
+    expect(POPOVER_BUCKETS.has('image')).toBe(false);
+    expect(POPOVER_BUCKETS.has('youglish')).toBe(false);
+  });
+
   it('maps model fields and suppresses frame-fallback images for function words', async () => {
     const { neededBucketsForMapping, shouldUseWebImageFallback } = await import(
       '../../src/background/enrichment/needed-buckets'

@@ -1,10 +1,10 @@
 {
-  "version": "r4b-live-ai-v1",
-  "generatedAt": "2026-12-25T01:27:56.279Z",
+  "version": "r4b-live-ai-v2",
+  "generatedAt": "2026-12-25T04:14:40.920Z",
   "provider": "openai-compatible",
   "model": "tr/deepseek/deepseek-v4.1-flash-1214-free",
   "baseUrl": "http://127.0.0.1:6660/v1",
-  "productionBlockTimeoutMs": 15000,
+  "productionBlockTimeoutMs": 30000,
   "harnessBlockTimeoutMs": 90000,
   "connectivity": {
     "ok": true,
@@ -13,36 +13,52 @@
       {
         "block": 0,
         "windowStart": 0,
-        "windowEnd": 20,
-        "latencyMs": 18717,
+        "windowEnd": 12,
+        "latencyMs": 25476,
         "cached": false,
         "ok": true,
-        "translations": 20,
-        "mwes": 21,
-        "words": 6,
+        "translations": 12,
+        "mwes": 9,
+        "words": 9,
         "categories": {
-          "phrasal_verb": 8,
-          "idiom": 8,
-          "collocation": 5
+          "phrasal_verb": 4,
+          "idiom": 4,
+          "collocation": 1
         }
       },
       {
         "block": 1,
-        "windowStart": 18,
-        "windowEnd": 25,
-        "latencyMs": 8852,
+        "windowStart": 10,
+        "windowEnd": 24,
+        "latencyMs": 22794,
         "cached": false,
         "ok": true,
-        "translations": 7,
-        "mwes": 7,
-        "words": 6,
+        "translations": 14,
+        "mwes": 14,
+        "words": 5,
         "categories": {
-          "idiom": 3,
-          "phrasal_verb": 4
+          "collocation": 2,
+          "idiom": 4,
+          "phrasal_verb": 8
+        }
+      },
+      {
+        "block": 2,
+        "windowStart": 22,
+        "windowEnd": 25,
+        "latencyMs": 4651,
+        "cached": false,
+        "ok": true,
+        "translations": 3,
+        "mwes": 3,
+        "words": 2,
+        "categories": {
+          "phrasal_verb": 2,
+          "idiom": 1
         }
       }
     ],
-    "avgBlockLatencyMs": 13784.5
+    "avgBlockLatencyMs": 17640.3
   },
   "fragment": {
     "cueCount": 25,
@@ -50,53 +66,75 @@
       {
         "block": 0,
         "windowStart": 0,
-        "windowEnd": 20,
-        "cueCount": 20
+        "windowEnd": 12,
+        "cueCount": 12
       },
       {
         "block": 1,
-        "windowStart": 18,
+        "windowStart": 10,
+        "windowEnd": 24,
+        "cueCount": 14
+      },
+      {
+        "block": 2,
+        "windowStart": 22,
         "windowEnd": 25,
-        "cueCount": 7
+        "cueCount": 3
       }
     ],
     "blocks": [
       {
         "block": 0,
         "windowStart": 0,
-        "windowEnd": 20,
-        "latencyMs": 18717,
+        "windowEnd": 12,
+        "latencyMs": 25476,
         "cached": false,
         "ok": true,
-        "translations": 20,
-        "mwes": 21,
-        "words": 6,
+        "translations": 12,
+        "mwes": 9,
+        "words": 9,
         "categories": {
-          "phrasal_verb": 8,
-          "idiom": 8,
-          "collocation": 5
+          "phrasal_verb": 4,
+          "idiom": 4,
+          "collocation": 1
         }
       },
       {
         "block": 1,
-        "windowStart": 18,
-        "windowEnd": 25,
-        "latencyMs": 8852,
+        "windowStart": 10,
+        "windowEnd": 24,
+        "latencyMs": 22794,
         "cached": false,
         "ok": true,
-        "translations": 7,
-        "mwes": 7,
-        "words": 6,
+        "translations": 14,
+        "mwes": 14,
+        "words": 5,
         "categories": {
-          "idiom": 3,
-          "phrasal_verb": 4
+          "collocation": 2,
+          "idiom": 4,
+          "phrasal_verb": 8
+        }
+      },
+      {
+        "block": 2,
+        "windowStart": 22,
+        "windowEnd": 25,
+        "latencyMs": 4651,
+        "cached": false,
+        "ok": true,
+        "translations": 3,
+        "mwes": 3,
+        "words": 2,
+        "categories": {
+          "phrasal_verb": 2,
+          "idiom": 1
         }
       }
     ],
     "mweCategories": {
-      "phrasal_verb": 12,
-      "idiom": 11,
-      "collocation": 5
+      "phrasal_verb": 14,
+      "idiom": 9,
+      "collocation": 3
     }
   },
   "comparison": {
@@ -124,11 +162,11 @@
       "withAi": {
         "total": 119,
         "translationCorrect": 95,
-        "definitionCompatible": 91,
-        "joint": "78/112",
-        "strictJoint": 72,
+        "definitionCompatible": 84,
+        "joint": "69/112",
+        "strictJoint": 57,
         "strictJointTotal": 119,
-        "glossLeak": 0,
+        "glossLeak": 1,
         "mwe": {
           "evaluated": 119,
           "tp": 20,
@@ -139,22 +177,22 @@
           "recall": 0.952,
           "f1": 0.952
         },
-        "avgObservationLatencyMs": 964.9
+        "avgObservationLatencyMs": 1377
       },
       "delta": {
-        "strictJoint": 27,
-        "glossLeak": -1,
+        "strictJoint": 12,
+        "glossLeak": 0,
         "mweTp": 0,
         "mweFp": 0,
         "mweFn": 0,
         "translationCorrect": 28,
-        "definitionCompatible": 20
+        "definitionCompatible": 13
       },
       "blocks": {
-        "count": 6,
-        "avgLatencyMs": 19136.5,
+        "count": 10,
+        "avgLatencyMs": 16386.3,
         "parseFailures": 0,
-        "hintsFound": 84
+        "hintsFound": 77
       }
     },
     "heldout": {
@@ -180,10 +218,10 @@
       },
       "withAi": {
         "total": 21,
-        "translationCorrect": 15,
-        "definitionCompatible": 17,
-        "joint": "13/21",
-        "strictJoint": 13,
+        "translationCorrect": 21,
+        "definitionCompatible": 21,
+        "joint": "21/21",
+        "strictJoint": 21,
         "strictJointTotal": 21,
         "glossLeak": 0,
         "mwe": {
@@ -196,22 +234,22 @@
           "recall": 1,
           "f1": 1
         },
-        "avgObservationLatencyMs": 1570.8
+        "avgObservationLatencyMs": 1066.5
       },
       "delta": {
-        "strictJoint": -8,
+        "strictJoint": 0,
         "glossLeak": 0,
         "mweTp": 0,
         "mweFp": 0,
         "mweFn": 0,
-        "translationCorrect": -6,
-        "definitionCompatible": -4
+        "translationCorrect": 0,
+        "definitionCompatible": 0
       },
       "blocks": {
         "count": 2,
-        "avgLatencyMs": 16493,
+        "avgLatencyMs": 11198.5,
         "parseFailures": 0,
-        "hintsFound": 13
+        "hintsFound": 2
       }
     }
   },
@@ -224,13 +262,13 @@
         "phonetic": "",
         "sentence": "I had to <b class=\"kvl-target\">turn the music down</b> before the neighbors complained.",
         "cloze": "I had to <b>turn the music down</b> before the neighbors complained.",
-        "translation": "Tuve que bajar la música antes de que se quejaran los vecinos.",
+        "translation": "Tuve que bajar el volumen de la música antes de que se quejaran los vecinos.",
         "bilingual": "bajar el volumen",
         "monolingual": "to lower the volume of something",
         "picture": "",
         "sentence audio": "",
         "word audio": "",
-        "source": "R4B live dry-run (no Anki write)",
+        "source": "R4B.1 live dry-run (no Anki write)",
         "frequency": "",
         "synonyms": "",
         "antonyms": "",
@@ -238,14 +276,46 @@
         "examples": "",
         "etymology": "",
         "mnemonic": "",
-        "nuance": "bajar el volumen — phrasal_verb"
+        "nuance": "Phrasal verb"
+      },
+      "tags": [
+        "kivara::lang::en",
+        "kivara::expression",
+        "kivara-lingo",
+        "kivara::lemma::turn-down",
+        "kivara::sense::bajar-el-volumen"
+      ]
+    },
+    {
+      "cueIndex": 0,
+      "token": "turn",
+      "fields": {
+        "word": "turn",
+        "phonetic": "",
+        "sentence": "I had to <b class=\"kvl-target\">turn</b> the music down before the neighbors complained.",
+        "cloze": "I had to <b>turn</b> the music down before the neighbors complained.",
+        "translation": "Tuve que bajar el volumen de la música antes de que se quejaran los vecinos.",
+        "bilingual": "bajar (el volumen)",
+        "monolingual": "to lower the volume of a device",
+        "picture": "",
+        "sentence audio": "",
+        "word audio": "",
+        "source": "R4B.1 live dry-run (no Anki write)",
+        "frequency": "",
+        "synonyms": "",
+        "antonyms": "",
+        "collocations": "",
+        "examples": "",
+        "etymology": "",
+        "mnemonic": "",
+        "nuance": ""
       },
       "tags": [
         "kivara::lang::en",
         "kivara::word",
         "kivara-lingo",
-        "kivara::lemma::turn-down",
-        "kivara::sense::bajar-el-volumen"
+        "kivara::lemma::turn",
+        "kivara::sense::bajar-(el-volumen)"
       ]
     },
     {
@@ -258,11 +328,11 @@
         "cloze": "He didn&#39;t mean to <b>break the ice</b>, but the joke worked.",
         "translation": "No pretendía romper el hielo, pero el chiste funcionó.",
         "bilingual": "romper el hielo",
-        "monolingual": "to ease tension or start a conversation in an awkward situation",
+        "monolingual": "to ease tension or start a conversation",
         "picture": "",
         "sentence audio": "",
         "word audio": "",
-        "source": "R4B live dry-run (no Anki write)",
+        "source": "R4B.1 live dry-run (no Anki write)",
         "frequency": "",
         "synonyms": "",
         "antonyms": "",
@@ -270,31 +340,31 @@
         "examples": "",
         "etymology": "",
         "mnemonic": "",
-        "nuance": "romper el hielo — idiom"
+        "nuance": "Idiom"
       },
       "tags": [
         "kivara::lang::en",
-        "kivara::word",
+        "kivara::expression",
         "kivara-lingo",
         "kivara::lemma::break-the-ice",
         "kivara::sense::romper-el-hielo"
       ]
     },
     {
-      "cueIndex": 6,
-      "token": "river bank",
+      "cueIndex": 4,
+      "token": "mean",
       "fields": {
-        "word": "river bank",
+        "word": "mean",
         "phonetic": "",
-        "sentence": "The <b class=\"kvl-target\">river bank</b> was right behind the house.",
-        "cloze": "The <b>river bank</b> was right behind the house.",
-        "translation": "La orilla del río estaba justo detrás de la casa.",
-        "bilingual": "orilla del río",
-        "monolingual": "the land along the edge of a river",
+        "sentence": "He didn&#39;t <b class=\"kvl-target\">mean</b> to break the ice, but the joke worked.",
+        "cloze": "He didn&#39;t <b>mean</b> to break the ice, but the joke worked.",
+        "translation": "No pretendía romper el hielo, pero el chiste funcionó.",
+        "bilingual": "pretender",
+        "monolingual": "to intend to do something",
         "picture": "",
         "sentence audio": "",
         "word audio": "",
-        "source": "R4B live dry-run (no Anki write)",
+        "source": "R4B.1 live dry-run (no Anki write)",
         "frequency": "",
         "synonyms": "",
         "antonyms": "",
@@ -302,14 +372,14 @@
         "examples": "",
         "etymology": "",
         "mnemonic": "",
-        "nuance": "orilla del río — collocation"
+        "nuance": ""
       },
       "tags": [
         "kivara::lang::en",
         "kivara::word",
         "kivara-lingo",
-        "kivara::lemma::river-bank",
-        "kivara::sense::orilla-del-río"
+        "kivara::lemma::mean",
+        "kivara::sense::pretender"
       ]
     },
     {
@@ -321,12 +391,12 @@
         "sentence": "The river <b class=\"kvl-target\">bank</b> was right behind the house.",
         "cloze": "The river <b>bank</b> was right behind the house.",
         "translation": "La orilla del río estaba justo detrás de la casa.",
-        "bilingual": "orilla del río",
-        "monolingual": "the land along the edge of a river",
+        "bilingual": "orilla",
+        "monolingual": "the land along the side of a river",
         "picture": "",
         "sentence audio": "",
         "word audio": "",
-        "source": "R4B live dry-run (no Anki write)",
+        "source": "R4B.1 live dry-run (no Anki write)",
         "frequency": "",
         "synonyms": "",
         "antonyms": "",
@@ -334,52 +404,21 @@
         "examples": "",
         "etymology": "",
         "mnemonic": "",
-        "nuance": "orilla del río — collocation"
+        "nuance": ""
       },
       "tags": [
         "kivara::lang::en",
         "kivara::word",
         "kivara-lingo",
-        "kivara::lemma::river-bank",
-        "kivara::sense::orilla-del-río"
-      ]
-    },
-    {
-      "cueIndex": 7,
-      "token": "were right",
-      "fields": {
-        "word": "were right",
-        "phonetic": "",
-        "sentence": "You <b class=\"kvl-target\">were right</b> about the schedule.",
-        "cloze": "You <b>were right</b> about the schedule.",
-        "translation": "Tenías razón sobre el horario.",
-        "bilingual": "tenías razón",
-        "monolingual": "to be correct about something",
-        "picture": "",
-        "sentence audio": "",
-        "word audio": "",
-        "source": "R4B live dry-run (no Anki write)",
-        "frequency": "",
-        "synonyms": "",
-        "antonyms": "",
-        "collocations": "",
-        "examples": "",
-        "etymology": "",
-        "mnemonic": "",
-        "nuance": "tenías razón — collocation"
-      },
-      "tags": [
-        "kivara::lang::en",
-        "kivara::word",
-        "kivara-lingo",
-        "kivara::lemma::be-right",
-        "kivara::sense::tenías-razón"
+        "kivara::lemma::bank",
+        "kivara::sense::orilla"
       ]
     }
   ],
   "notes": [
     "No real Anki note/deck was read or written: cards are dry-run field/tag objects for inspection.",
-    "Baseline SIN IA = stored R4A.1 bundled observations; CON IA runs the real subtitle-ai-lookahead pipeline against the configured proxy and evaluates the same v4.1 corpus.",
+    "Baseline SIN IA = stored R4A.1 bundled observations; CON IA runs the real subtitle-ai-lookahead pipeline (12-cue blocks, prompt v2) against the configured proxy and evaluates the same v4.1 corpus.",
+    "AI hints are applied only when the validated offset/MWE span matches the exact target occurrence; ambiguous repeated-surface word hints, foreign containing MWEs and contraction targets fall back to the stored baseline.",
     "No API key or local filesystem path is stored in this report."
   ]
 }

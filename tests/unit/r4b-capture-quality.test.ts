@@ -145,8 +145,10 @@ describe('R4B AI semantic authority on cards', () => {
     expect(note!.fields.monolingual).toBe('dirigir una empresa');
     expect(note!.fields.translation).toBe('Ella dirige la empresa.');
     expect(note!.fields.sentence).toContain('<b class="kvl-target">runs</b>');
-    expect(note!.fields.nuance).toContain('dirigir');
-    expect(note!.fields.nuance).toContain('IA · phrasal_verb');
+    expect(note!.fields.nuance).toBe('Verbo frasal');
+    expect(note!.fields.nuance).not.toContain('dirigir');
+    expect(note!.fields.nuance).not.toContain('IA');
+    expect(note!.fields.nuance).not.toContain('phrasal_verb');
     expect(note!.tags).toContain('kivara::sense::dirigir');
     expect(h.translateText).not.toHaveBeenCalled();
   });
@@ -177,10 +179,63 @@ describe('R4B AI semantic authority on cards', () => {
     expect(h.enrichWithAi).toHaveBeenCalledTimes(1);
     expect(note!.fields.bilingual).toBe('dirigir');
     expect(note!.fields.monolingual).toBe('to manage and control a company');
-    expect(note!.fields.nuance).toContain('dirigir');
-    expect(note!.fields.nuance).toContain('formal');
-    expect(note!.fields.nuance).toContain('openai-compatible');
+    // `dirigir` is the bilingual gloss (never duplicated); only the real
+    // register extra remains, and the raw provider is never exposed.
+    expect(note!.fields.nuance).toBe('formal');
+    expect(note!.fields.nuance).not.toContain('openai-compatible');
+    expect(note!.fields.nuance).not.toContain('IA');
     expect(note!.tags).toContain('kivara::sense::dirigir');
+  });
+
+  it('composes nuance with a distinct AI gloss, register and localized category only', async () => {
+    h.aiSettings = {
+      ...h.aiSettings,
+      provider: 'openai-compatible',
+      baseUrl: 'http://127.0.0.1:6660/v1',
+      apiKey: '',
+      model: 'tr/deepseek/deepseek-v4.1-flash-1214-free',
+      enrichOnSave: true,
+    };
+    h.enrichWithAi.mockResolvedValue({
+      ok: true,
+      data: {
+        nuancedTranslation: 'gestionar',
+        contextualDefinition: 'to manage and control a company',
+        register: 'formal',
+        appropriateness: 'apropiado para subtítulos',
+        provider: 'openai-compatible',
+        synonyms: [], collocations: [],
+        latencyMs: 50, cached: false,
+      },
+    });
+    const { note } = await create({ aiGloss: 'dirigir', aiCategory: 'phrasal_verb' });
+    expect(note!.fields.bilingual).toBe('dirigir');
+    expect(note!.fields.nuance).toBe('gestionar — formal — Verbo frasal');
+    expect(note!.fields.nuance).not.toContain('openai-compatible');
+    expect(note!.fields.nuance).not.toContain('phrasal_verb');
+    expect(note!.fields.nuance).not.toContain('IA');
+  });
+
+  it('returns an empty nuance when there is no real extra information', async () => {
+    h.enrichmentResult = {
+      entry: { token: 'run', type: 'word', translation: 'dirigir', bilingual: 'dirigir', monolingual: 'gestionar' },
+      vip: {},
+      fieldStates: { translation: 'available', bilingual: 'available', monolingual: 'available' },
+    };
+    const { note } = await create({ aiGloss: 'dirigir', aiSenseNote: 'gestionar' });
+    expect(note!.fields.nuance).toBe('');
+  });
+
+  it('closes rejected meaning fields when only an AI definition exists (aiGlossAuthority=false)', async () => {
+    h.enrichmentResult = {
+      entry: { token: 'run', type: 'word', translation: 'correr', bilingual: 'correr', monolingual: 'definición fuga' },
+      vip: { translations: [{ source: 'bundled', text: 'correr' }] },
+      fieldStates: { translation: 'rejected', bilingual: 'rejected' },
+    };
+    const { note } = await create({ aiSenseNote: 'dirigir una empresa' });
+    expect(note!.fields.bilingual).toBe('');
+    expect(note!.fields.monolingual).toBe('dirigir una empresa');
+    expect(note!.fields.nuance).toBe('');
   });
 
   it('keeps AI authority even when enrichment marks fields rejected', async () => {

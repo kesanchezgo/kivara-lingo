@@ -63,7 +63,7 @@ import type { StudyBinding } from './study';
 import type { TokenKind } from '../nlp/tokenize';
 import { makeLexicalTarget, remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
 import type { ContextDecision, LexicalTarget, NativeHintKind } from '../../shared/types';
-import { findSubtitleAiHint, type SubtitleAiBlock } from '../../shared/subtitle-ai';
+import { findSubtitleAiHint, type SubtitleAiBlock, type SubtitleAiMwe } from '../../shared/subtitle-ai';
 
 /**
  * Kinds that never carry vocabulary interaction: punctuation, ignored
@@ -609,12 +609,28 @@ export function SubtitleOverlay({
     [targetSentence, subtitleStyles.keepNativeLineBreaks],
   );
 
+  // R4B.1: mwe.spans are offsets over the analyzed cue text. If the rendered
+  // subtitle text differs after collapsing whitespace, do not apply those
+  // offsets blindly: strip them so merge recalculates spans from the surface.
+  const aiView = useMemo((): { mwes: SubtitleAiMwe[]; hintBlock: SubtitleAiBlock | null } => {
+    if (!aiAnalysis) return { mwes: [], hintBlock: null };
+    const collapse = (value: string) => value.replace(/\s+/g, ' ').trim();
+    if (collapse(sourceText) === collapse(targetSentence)) {
+      return { mwes: aiAnalysis.mwes, hintBlock: aiAnalysis };
+    }
+    const stripped = aiAnalysis.mwes.map(({ spans: _spans, ...rest }) => rest);
+    return {
+      mwes: stripped,
+      hintBlock: { ...aiAnalysis, mwes: stripped },
+    };
+  }, [aiAnalysis, sourceText, targetSentence]);
+
   const tokens = useMemo(() => {
     const base = tokenizeSentence(sourceText, effectiveExpanded, cueLanguage);
-    return aiAnalysis?.mwes?.length
-      ? mergeAiMwesIntoTokens(base, sourceText, aiAnalysis.mwes)
+    return aiView.mwes.length
+      ? mergeAiMwesIntoTokens(base, sourceText, aiView.mwes)
       : base;
-  }, [sourceText, effectiveExpanded, cueLanguage, aiAnalysis]);
+  }, [sourceText, effectiveExpanded, cueLanguage, aiView.mwes]);
   // R4A: identidad de ocurrencia por token, con offsets sobre la oración que
   // recibe el resolver. Si la oración de guardado es targetSentence y hubo
   // normalización (sourceText → targetSentence), se remapea explícitamente;
@@ -1807,11 +1823,14 @@ export function SubtitleOverlay({
                         onStatusClear={study && tok.kind !== 'proper-noun-known'
                           ? () => study.setStatus(studyKey, null)
                           : undefined}
-                        aiHint={aiAnalysis
-                          ? findSubtitleAiHint(aiAnalysis, aiCueIndex, {
+                        aiHint={aiView.hintBlock
+                          ? findSubtitleAiHint(aiView.hintBlock, aiCueIndex, {
                               token: tok.text,
                               lookupToken: tok.lookupKey ?? tok.key,
                               lemma: tok.lemma,
+                              offset: tok.start != null && tok.end != null
+                                ? { start: tok.start, end: tok.end }
+                                : undefined,
                             }) ?? undefined
                           : undefined}
                       />,
