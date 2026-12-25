@@ -227,6 +227,8 @@ export interface SubtitleOverlayProps {
   /** R4B: validated AI lookahead block for the current cue (translations/mwes/words). */
   aiAnalysis?: SubtitleAiBlock | null;
   aiCueIndex?: number;
+  /** R4B.2: real analyzed cue text (episode.cues[activeCueIndex].text). */
+  aiCueText?: string | null;
 }
 
 const hexToRgb = (hex: string) => {
@@ -266,6 +268,7 @@ export function SubtitleOverlay({
   playback = null,
   aiAnalysis = null,
   aiCueIndex = 0,
+  aiCueText = null,
 }: SubtitleOverlayProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -615,7 +618,8 @@ export function SubtitleOverlay({
   const aiView = useMemo((): { mwes: SubtitleAiMwe[]; hintBlock: SubtitleAiBlock | null } => {
     if (!aiAnalysis) return { mwes: [], hintBlock: null };
     const collapse = (value: string) => value.replace(/\s+/g, ' ').trim();
-    if (collapse(sourceText) === collapse(targetSentence)) {
+    const analyzedText = aiCueText ?? targetSentence;
+    if (collapse(sourceText) === collapse(analyzedText)) {
       return { mwes: aiAnalysis.mwes, hintBlock: aiAnalysis };
     }
     const stripped = aiAnalysis.mwes.map(({ spans: _spans, ...rest }) => rest);
@@ -623,7 +627,7 @@ export function SubtitleOverlay({
       mwes: stripped,
       hintBlock: { ...aiAnalysis, mwes: stripped },
     };
-  }, [aiAnalysis, sourceText, targetSentence]);
+  }, [aiAnalysis, sourceText, targetSentence, aiCueText]);
 
   const tokens = useMemo(() => {
     const base = tokenizeSentence(sourceText, effectiveExpanded, cueLanguage);

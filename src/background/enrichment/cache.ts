@@ -216,6 +216,7 @@ async function pruneCaches(ttlDays: number = DEFAULT_VIP_CACHE_TTL_DAYS): Promis
   // failures, and an await here would push the vip sweep's first delete one
   // microtask later — the cache-prune-ttl tests observe that ordering.
   void pruneExpiredExplainRows(now);
+  void pruneExpiredSubtitleAiRows(now);
   try {
     const db = getDB();
 
@@ -261,6 +262,22 @@ async function pruneExpiredExplainRows(now: number): Promise<void> {
     await table.where('expiresAt').belowOrEqual(now).delete();
   } catch {
     // Same rule as the vip sweep: a cache that will not prune is still a cache.
+  }
+}
+
+/** Best-effort sweep of expired subtitle lookahead blocks. */
+async function pruneExpiredSubtitleAiRows(now: number): Promise<void> {
+  try {
+    const db = getDB();
+    const table = (db as unknown as {
+      subtitle_ai_cache?: {
+        where: (field: string) => { belowOrEqual: (value: number) => { delete: () => Promise<unknown> } };
+      };
+    }).subtitle_ai_cache;
+    if (!table) return;
+    await table.where('expiresAt').belowOrEqual(now).delete();
+  } catch {
+    // A cache that will not prune is still a cache; never fail the write on it.
   }
 }
 

@@ -12,7 +12,11 @@ function codePoint(code: number): string {
 
 export function htmlToPlain(raw: string): string {
   return String(raw ?? '')
-    .replace(/<[^>]*>/g, ' ')
+    // Block/break tags separate words; inline formatting tags do not, so
+    // `<b>ring</b>.` normalizes to `ring.` (never `ring .`) for dedup.
+    .replace(/<\s*br\s*\/?\s*>/gi, ' ')
+    .replace(/<\s*\/?\s*(?:div|p|li|ul|ol|tr|td|th|h[1-6]|hr|blockquote)\b[^>]*>/gi, ' ')
+    .replace(/<[^>]*>/g, '')
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
     .replace(/&lt;/gi, '<')

@@ -155,6 +155,8 @@ describe('R4B SessionHarvestCard AI suggestions UI', () => {
       { word: 'ubiquitous', key: 'ubiquitous', gloss: 'omnipresente' },
       { word: 'novel', key: 'novel', gloss: 'novedoso' },
     ]);
+    fireEvent.click(createBtn);
+    expect(onCreateCards).toHaveBeenCalledTimes(1);
     useKivaraStore.setState({ ai: previousAi });
   });
 

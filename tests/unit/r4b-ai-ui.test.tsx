@@ -98,6 +98,7 @@ describe('R4B loopback settings UI', () => {
     expect(h.sendMessage.mock.calls[0]![1]).toMatchObject({
       token: 'hello',
       platform: 'settings-byok-test',
+      bypassCache: true,
     });
     await waitFor(() => expect(document.body.textContent).toContain('42 ms'));
 

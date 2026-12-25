@@ -336,7 +336,7 @@ export async function resolveWordStreaming(
         const isClosed = (state?: string) => state === 'rejected' || state === 'pending';
         const meaningClosed = !aiHint && (isClosed(states?.translation) || isClosed(states?.bilingual));
         const bestTranslation = meaningClosed ? '' : pickPackAwareGloss({
-          localTranslation: local!.translation,
+          localTranslation: local?.translation ?? '',
           isYomitanPack,
           chainTranslation: result.entry.translation,
         });
@@ -347,7 +347,7 @@ export async function resolveWordStreaming(
         // over the bundle's sense-default list unless a Yomitan pack authored
         // the local one.
         const bestBilingual = meaningClosed ? '' : pickPackAwareGloss({
-          localTranslation: local!.bilingual ?? local!.translation,
+          localTranslation: local?.bilingual ?? local?.translation ?? '',
           isYomitanPack,
           chainTranslation: chainBilingualReal ? result.entry.bilingual ?? '' : '',
         });
@@ -362,9 +362,7 @@ export async function resolveWordStreaming(
           bilingual: aiHint?.gloss ? aiHint.gloss : bestBilingual,
           ...(aiHint?.category ? { aiCategory: aiHint.category } : {}),
           ...aiPhraseKind(aiHint?.category),
-          synonyms: states?.synonyms === 'available'
-            ? (result.entry.synonyms ?? localSyn)
-            : (result.entry.synonyms ?? localSyn),
+          synonyms: result.entry.synonyms ?? localSyn,
           antonyms: result.entry.antonyms ?? localAnt,
           collocations: result.entry.collocations ?? localColl,
           audio: result.entry.audio ?? local?.audio,

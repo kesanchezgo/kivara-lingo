@@ -6,8 +6,8 @@
  * with per-sense glosses, examples and an "as in" cross-reference
  * headword that disambiguates the sense without extra rules.
  *
- * Selectors verified against the real MV3 fixture captured 2026-08-29
- * (`docs/reports/runtime/fixtures/mw-thesaurus/*.html`):
+ * Selectors verified against deterministic public fixtures
+ * (`tests/fixtures/mw-thesaurus/*.html`):
  *   - `<div class="sense ...">`           one sense block
  *   - `<div class="as-in-word">`          "as in <em>to manage</em>" guide
  *   - `<span class="dt ...">`             per-sense gloss

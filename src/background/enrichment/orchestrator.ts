@@ -352,6 +352,40 @@ function bucketSignature(needed: Set<EnrichmentBucket> | null): string {
   return [...needed].sort().join(',');
 }
 
+/**
+ * Which text buckets actually have an active source for this `vip` setting.
+ * Image is always excluded from the text-cache key (fetched lazily on demand);
+ * etymology only exists when the VIP Etymonline source is really enabled.
+ * This makes `POPOVER_BUCKETS` and the default `KivaraLingo` save mapping
+ * produce the same key in Standard mode, while a smaller request can still
+ * never contaminate a richer one.
+ */
+function bucketIsActive(bucket: EnrichmentBucket, vip: VipSettings): boolean {
+  switch (bucket) {
+    case 'image':
+      return false;
+    case 'etymology':
+      return Boolean(vip.enabled && vip.etymonline);
+    case 'synonyms':
+    case 'antonyms':
+    case 'collocations':
+      return Boolean(
+        vip.datamuse || vip.mobyThesaurus || vip.thesaurusCom || vip.wordHippo
+        || (vip.enabled && (vip.merriamWebsterThesaurus || (bucket === 'collocations' && vip.ozdic))),
+      );
+    case 'youglish':
+    case 'video':
+      return Boolean(vip.youglish);
+    case 'audio':
+      return Boolean(
+        vip.forvo || vip.linguaLibre || vip.googleTtsFallback
+        || (vip.enabled && (vip.cambridgeAudio || vip.oxfordAudio || vip.cambridge || vip.oxfordLearners)),
+      );
+    default:
+      return true;
+  }
+}
+
 export function makeCacheKey(
   token: string,
   ctx: EnrichmentContext,
@@ -394,7 +428,7 @@ export function makeCacheKey(
     : 'nodecision';
   const bucketKey = neededBuckets == null
     ? 'all'
-    : bucketSignature(new Set(neededBuckets));
+    : bucketSignature(new Set([...neededBuckets].filter((bucket) => bucketIsActive(bucket, vip))));
   return `v${ENRICHMENT_CACHE_VERSION}|text|${tier}|${activeSourceSignature(vip)}|${bucketKey}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}|${decisionKey}|${targetKey}`;
 }
 
@@ -792,10 +826,17 @@ export async function runEnrichment(
   if (localCovered) {
     remoteSources = remoteSources.filter((s) => !CORE_FALLBACK_IDS.has(s.id));
   }
-  if (!opts.vip.enabled || localCovered) {
-    // Non-VIP and local-covered lookups must not fan out to Moby, Thesaurus.com,
-    // WordHippo and Etymonline: Datamuse/local data already cover those needs.
+  if (!opts.vip.enabled) {
+    // Non-VIP lookups must not fan out to Moby, Thesaurus.com, WordHippo and
+    // Etymonline: Datamuse/local data already cover those needs.
     remoteSources = remoteSources.filter((s) => !HEAVY_SCRAPER_IDS.has(s.id));
+  } else if (localCovered) {
+    // Layer 0 covers bilingual+mono+IPA, but never etymology: in VIP mode an
+    // explicit etymology request keeps Etymonline alive.
+    const wantsEtymology = needed?.has('etymology') === true;
+    remoteSources = remoteSources.filter((s) =>
+      !HEAVY_SCRAPER_IDS.has(s.id) || (s.id === 'etymonline' && wantsEtymology),
+    );
   }
 
   // OPTIONAL HOST PERMISSIONS — see permissions-gate.ts, which owns the listing

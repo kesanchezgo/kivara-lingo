@@ -8,6 +8,7 @@
  *  - vip_cache         → multi-source enrichment results (popover + cards)
  *  - translation_cache → remote translator responses (MyMemory / DeepL / …)
  *  - ai_cache          → AI enrichment responses (OpenAI / Anthropic / Gemini)
+ *  - subtitle_ai_cache → AI subtitle lookahead blocks (counted/cleared in `ai`)
  *  - explain_cache     → "Explain sentence" answers (F7, written by the SW)
  *  - media_cache       → audio/frame dedup hashes (tiny, kept for Anki dedup)
  *
@@ -75,13 +76,19 @@ async function tableStats(
 export async function getCacheStats(): Promise<CacheStatsResult> {
 
   const db = getDB();
-  const [enrichment, translation, ai, explain, media] = await Promise.all([
+  const subtitleAi = (db as unknown as { subtitle_ai_cache?: CacheTable }).subtitle_ai_cache;
+  const [enrichment, translation, aiBase, explain, media, subtitle] = await Promise.all([
     tableStats(db.vip_cache),
     tableStats(db.translation_cache),
     tableStats(db.ai_cache),
     tableStats(db.explain_cache),
     tableStats(db.media_cache),
+    tableStats(subtitleAi),
   ]);
+  const ai = {
+    count: aiBase.count + subtitle.count,
+    bytes: aiBase.bytes + subtitle.bytes,
+  };
   const buckets: CacheBucketStats[] = [
     { id: 'enrichment', label: t('cache.bucketEnrichment'), ...enrichment },
     { id: 'translation', label: t('cache.bucketTranslations'), ...translation },
@@ -106,6 +113,7 @@ export async function clearCaches(
 ): Promise<number> {
 
   const db = getDB();
+  const subtitleAi = (db as unknown as { subtitle_ai_cache?: CacheTable }).subtitle_ai_cache;
   const table: Record<CacheBucketStats['id'], CacheTable | undefined> = {
     enrichment: db.vip_cache,
     translation: db.translation_cache,
@@ -116,8 +124,10 @@ export async function clearCaches(
   let removed = 0;
   const targets =
     which === 'all'
-      ? [table.enrichment, table.translation, table.ai, table.explain, table.media]
-      : [table[which]];
+      ? [table.enrichment, table.translation, table.ai, subtitleAi, table.explain, table.media]
+      : which === 'ai'
+        ? [table.ai, subtitleAi]
+        : [table[which]];
   for (const t of targets) {
     try {
       if (!t) continue; // table absent on an old schema

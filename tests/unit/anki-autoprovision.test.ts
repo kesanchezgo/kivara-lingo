@@ -206,4 +206,17 @@ describe('the KivaraLingo model', () => {
     expect(res.ok).toBe(false);
     expect(m.createModel).not.toHaveBeenCalled();
   });
+
+  it('surfaces the retry error after a successful rescue instead of the stale first error', async () => {
+    const m = setupMocks({
+      addNoteImpl: (attempt) => attempt === 1
+        ? Promise.reject(new FakeAnkiError('deck "English vocabulary" was not found', 'ANKI'))
+        : Promise.reject(new FakeAnkiError('note validation failed after rescue', 'ANKI')),
+    });
+    const { createCardFromRequest } = await import('../../src/background/capture-orchestrator');
+    const res = await createCardFromRequest({ ...REQUEST } as never, MAPPING as never, undefined as never);
+    expect(res.ok).toBe(false);
+    expect(res.error).toContain('note validation failed after rescue');
+    expect(m.createDeck).toHaveBeenCalledTimes(1);
+  });
 });

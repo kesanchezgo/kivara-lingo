@@ -68,6 +68,10 @@ function planSignature(plan: SubtitleAiWindowPlan): string {
   return `${plan.windowStart}:${plan.windowEnd}:${(hash >>> 0).toString(16)}`;
 }
 
+function sameLang(a: string, b: string): boolean {
+  return a.slice(0, 2).toLowerCase() === b.slice(0, 2).toLowerCase();
+}
+
 function settingsKeyOf(ai: AiSettings): string {
   const provider: AiProvider = ai.provider;
   return [provider, ai.model ?? '', ai.baseUrl ?? '', ai.apiFormat ?? '', ai.preanalyzeSubtitles === false ? '0' : '1'].join('|');
@@ -181,7 +185,9 @@ export function useSubtitleAiLookahead(args: LookaheadArgs): {
 } {
   const ai = useKivaraStore((s) => s.ai);
   const settingsKey = settingsKeyOf(ai);
-  const enabled = aiConfigured(ai) && ai.preanalyzeSubtitles !== false;
+  const enabled = aiConfigured(ai)
+    && ai.preanalyzeSubtitles !== false
+    && !sameLang(args.sourceLang, args.targetLang);
   const [, setVersion] = useState(0);
 
   const live = useRef({
@@ -286,10 +292,10 @@ export function useSubtitleAiLookahead(args: LookaheadArgs): {
           const changed = mergeBlockInto(state.blocks, plan, response.block);
           for (const cue of plan.cues) {
             const translation = response.block.translations[cue.index];
-            const cueText = live.current.cues[cue.index]?.text;
-            if (translation && cueText) {
+            const liveText = live.current.cues[cue.index]?.text;
+            if (translation && liveText !== undefined && liveText === cue.text) {
               rememberAiTranslation(
-                cueTranslationText(cueText),
+                cueTranslationText(liveText),
                 sourceLang,
                 targetLang,
                 translation,
@@ -346,6 +352,7 @@ export function useSubtitleAiLookahead(args: LookaheadArgs): {
         return;
       }
       if (!current.enabled || current.cues.length === 0) return;
+      if (sameLang(current.sourceLang, current.targetLang)) return;
       const currentWindow = windowForCue(current.cues, current.currentIndex);
       if (!currentWindow) return;
       const currentBlock = blockIndexOfCue(current.currentIndex);

@@ -344,9 +344,12 @@ export function aiCacheKey(
   native: string,
   token: string,
   sentence: string,
+  model = '',
+  baseUrl = '',
+  apiFormat = '',
 ): string {
   const normalized = `${token.trim().toLowerCase()}|${sentence.trim().toLowerCase()}`;
-  return `${provider}|${source}|${native}|${djb2(normalized)}`;
+  return `${provider}|${source}|${native}|${djb2(normalized)}|${model.trim()}|${baseUrl.trim()}|${apiFormat.trim()}`;
 }
 
 function djb2(input: string): string {

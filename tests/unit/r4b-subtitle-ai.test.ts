@@ -70,7 +70,7 @@ describe('R4B subtitle lookahead planning', () => {
       model: 'model-a',
     };
     const key = subtitleAiCacheKey(base);
-    expect(key.split('|')).toHaveLength(6);
+    expect(key.split('|')).toHaveLength(7);
     expect(key).toBe(subtitleAiCacheKey({
       ...base,
       cues: [{ index: 0, text: 'Hello world.' }],
@@ -79,6 +79,7 @@ describe('R4B subtitle lookahead planning', () => {
     }));
     expect(key).not.toBe(subtitleAiCacheKey({ ...base, provider: 'openai' }));
     expect(key).not.toBe(subtitleAiCacheKey({ ...base, model: 'model-b' }));
+    expect(key).not.toBe(subtitleAiCacheKey({ ...base, baseUrl: 'http://127.0.0.1:1234/v1' }));
     expect(key).not.toBe(subtitleAiCacheKey({ ...base, promptVersion: SUBTITLE_AI_PROMPT_VERSION + 1 }));
     expect(key).not.toBe(subtitleAiCacheKey({
       ...base,
@@ -353,6 +354,69 @@ describe('R4B.1 subtitle AI regressions', () => {
     expect(collocation?.kind).toBe('mwe');
     expect(collocation?.mweKind).toBeUndefined();
     expect(merged.map((tok) => tok.text).join('')).toBe(sentence);
+  });
+});
+
+describe('R4B.2 subtitle occurrence disambiguation', () => {
+  it('assigns successive spans to duplicate saw entries and resolves each by offset', () => {
+    const text = 'I saw a saw in the workshop.';
+    const res = validateSubtitleAiBlock({
+      translations: {},
+      mwes: [],
+      words: [
+        { cueIndex: 0, surface: 'saw', lemma: 'see', pos: 'verb', gloss: 'ver' },
+        { cueIndex: 0, surface: 'saw', lemma: 'saw', pos: 'noun', gloss: 'sierra' },
+      ],
+    }, [{ index: 0, text }]);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.block.words.map((w) => w.spans)).toEqual([[[2, 5]], [[8, 11]]]);
+    expect(findSubtitleAiHint(res.block, 0, {
+      token: 'saw', lookupToken: 'saw', lemma: 'see', offset: { start: 2, end: 5 },
+    })).toMatchObject({ gloss: 'ver', lemma: 'see' });
+    expect(findSubtitleAiHint(res.block, 0, {
+      token: 'saw', lookupToken: 'saw', lemma: 'saw', offset: { start: 8, end: 11 },
+    })).toMatchObject({ gloss: 'sierra', lemma: 'saw' });
+  });
+
+  it('assigns successive spans to repeated turned-off MWEs and resolves each by offset', () => {
+    const text = 'He turned off the TV because the show turned him off.';
+    const secondTurn = text.lastIndexOf('turned');
+    const secondOff = text.lastIndexOf('off');
+    const res = validateSubtitleAiBlock({
+      translations: {},
+      mwes: [
+        { cueIndex: 0, surface: 'turned off', lemma: 'turn off', category: 'phrasal_verb', gloss: 'apagar' },
+        { cueIndex: 0, surface: 'turned off', lemma: 'turn off', category: 'phrasal_verb', gloss: 'aburrir' },
+      ],
+      words: [],
+    }, [{ index: 0, text }]);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.block.mwes).toHaveLength(2);
+    expect(res.block.mwes[0]!.spans).toEqual([[3, 13]]);
+    expect(res.block.mwes[1]!.spans).toEqual([
+      [secondTurn, secondTurn + 'turned'.length],
+      [secondOff, secondOff + 'off'.length],
+    ]);
+    expect(findSubtitleAiHint(res.block, 0, {
+      token: 'turned off', lookupToken: 'turn off', lemma: 'turn off', offset: { start: 3, end: 13 },
+    })).toMatchObject({ gloss: 'apagar' });
+    expect(findSubtitleAiHint(res.block, 0, {
+      token: 'turned off', lookupToken: 'turn off', lemma: 'turn off',
+      offset: { start: secondTurn, end: secondTurn + 'turned'.length },
+    })).toMatchObject({ gloss: 'aburrir' });
+  });
+
+  it('folds accents when ai-mwes recalculates fallback spans', () => {
+    const sentence = 'Ella pidió café con leche.';
+    const base = tokenizeSentence(sentence, new Set(), 'es');
+    const merged = mergeAiMwesIntoTokens(base, sentence, [{
+      cueIndex: 0, surface: 'cafe con leche', lemma: 'cafe con leche',
+      category: 'collocation', gloss: 'café con leche',
+    }]);
+    expect(merged.map((tok) => tok.text).join('')).toBe(sentence);
+    expect(merged.some((tok) => tok.key === 'cafe con leche' && tok.text === 'café con leche')).toBe(true);
   });
 });
 

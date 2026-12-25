@@ -130,7 +130,7 @@ export function shouldUseWebImageFallback(req: {
   const pos = (req.pos ?? '').trim();
   if (pos && FUNCTION_POS_RE.test(pos)) return false;
   if (pos && NOUN_POS_RE.test(pos)) return true;
-  const lower = token.toLowerCase().replace(/^[^a-z]+|[^a-z]+$/g, '');
+  const lower = token.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
   if (!lower) return false;
   if (FUNCTION_WORDS.has(lower)) return false;
   if (ABSTRACT_ADVERB_RE.test(lower)) return false;

@@ -91,7 +91,12 @@ function workletUrlPlugin() {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => {
+  // A production build must not inherit a shell NODE_ENV=development/test:
+  // Vite would otherwise resolve React's development CJS entry and inflate
+  // the content bundle by ~315 KB. `vite dev` and Vitest keep their mode.
+  if (command === 'build') process.env.NODE_ENV = 'production';
+  return {
   define: {
     // Single version source: manifest.json. Popup/options read it at build
     // time instead of hardcoding "v0.2", so the three can never drift.
@@ -106,7 +111,7 @@ export default defineConfig({
     // Development flag for the logger. `vite build` (what ships, and what CI
     // builds) is NOT development, so a shipped bundle logs nothing from
     // `devLog`; `vite dev` keeps the console loud.
-    __DEV__: JSON.stringify(process.env.NODE_ENV !== 'production' && process.env.VITE_DEV === '1'),
+    __DEV__: JSON.stringify(command === 'build' ? false : process.env.NODE_ENV !== 'production' && process.env.VITE_DEV === '1'),
   },
   plugins: [
     figmaAssetResolver(),
@@ -191,5 +196,6 @@ export default defineConfig({
 
   // File types to support raw imports. Never add .css, .tsx, or .ts files to this.
   assetsInclude: ['**/*.svg', '**/*.csv'],
+  };
 })
 

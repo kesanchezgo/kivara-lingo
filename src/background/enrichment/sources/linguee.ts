@@ -12,6 +12,7 @@
  */
 
 import { fetchHtml } from '../fetcher';
+import { devLog } from '../../../shared/logger';
 import { extractByClass, stripHtml } from '../html-utils';
 import type { EnrichmentSource, SourcePartial } from '../types';
 
@@ -58,7 +59,7 @@ async function writeRateState(state: LingueeRateState): Promise<boolean> {
 
 async function acquireRequestPermit(): Promise<LingueeRateState | null> {
   if (lingueeRequestInFlight) {
-    console.info('[kivara:enrichment:linguee] request skipped', { reason: 'concurrent-request' });
+    devLog('[kivara:enrichment:linguee] request skipped', { reason: 'concurrent-request' });
     return null;
   }
   lingueeRequestInFlight = true;
@@ -72,7 +73,7 @@ async function acquireRequestPermit(): Promise<LingueeRateState | null> {
   const now = Date.now();
   state.requestTimestamps = state.requestTimestamps.filter((timestamp) => now - timestamp < RATE_WINDOW_MS);
   if (state.cooldownUntil > now) {
-    console.info('[kivara:enrichment:linguee] request skipped', {
+    devLog('[kivara:enrichment:linguee] request skipped', {
       reason: 'cooldown',
       retryAfterMs: state.cooldownUntil - now,
     });
@@ -80,7 +81,7 @@ async function acquireRequestPermit(): Promise<LingueeRateState | null> {
     return null;
   }
   if (now - state.lastRequestAt < MIN_REQUEST_INTERVAL_MS) {
-    console.info('[kivara:enrichment:linguee] request skipped', {
+    devLog('[kivara:enrichment:linguee] request skipped', {
       reason: 'minimum-interval',
       retryAfterMs: MIN_REQUEST_INTERVAL_MS - (now - state.lastRequestAt),
     });
@@ -88,7 +89,7 @@ async function acquireRequestPermit(): Promise<LingueeRateState | null> {
     return null;
   }
   if (state.requestTimestamps.length >= MAX_REQUESTS_PER_HOUR) {
-    console.info('[kivara:enrichment:linguee] request skipped', { reason: 'hourly-limit' });
+    devLog('[kivara:enrichment:linguee] request skipped', { reason: 'hourly-limit' });
     lingueeRequestInFlight = false;
     return null;
   }

@@ -87,8 +87,14 @@ export function lemmaTag(key: string): string {
  * sense; the tag keeps the normalized text with spaces -> '-'.
  */
 function normalizeSenseGloss(gloss: string): string {
-  // Double quotes (straight or curly) never carry meaning in a gloss.
-  return normalizeIdentityKey(String(gloss ?? '').replace(/["“”]/g, ''))
+  // Double quotes and decorative brackets/parentheses never carry meaning;
+  // strip outer punctuation too so "bajar (el volumen)" becomes
+  // "bajar el volumen" -> "bajar-el-volumen".
+  const cleaned = String(gloss ?? '')
+    .replace(/["“”]/g, '')
+    .replace(/[()[\]{}]/g, ' ')
+    .replace(/^[\p{P}\p{S}\s]+|[\p{P}\p{S}\s]+$/gu, '');
+  return normalizeIdentityKey(cleaned)
     .replace(/\s+/g, '-');
 }
 

@@ -45,6 +45,12 @@ Solo cuando el usuario dispara una función concreta:
    responda (por eso está el permiso `cookies`), y `youtube.com`, cuyos
    ficheros de subtítulos se piden con `credentials: 'include'` porque sin
    cookie YouTube responde 404 a la pista de subtítulos.
+   Los subtítulos externos de respaldo se solicitan a los catálogos públicos
+   de Stremio (`v3-cinemeta.strem.io` / `opensubtitles-v3.strem.io`) solo
+   cuando la plataforma no entrega una pista propia.
+   La extensión también se inyecta en `*.mapple.fun` y expone sus fuentes
+   locales (`web_accessible_resources`) a los mismos dominios de reproducción
+   donde corre el content script.
 6. **TTS (opt-in), dos rutas distintas:**
    - **Frase y tarjeta completa** — se envía la frase a **OpenAI** o a
      **ElevenLabs**, con la API key que el usuario introduce en Ajustes.

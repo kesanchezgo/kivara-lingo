@@ -5,7 +5,7 @@ import { vi } from 'vitest';
 import { merriamWebsterThesaurusSource } from '../../src/background/enrichment/sources/mw-thesaurus';
 import type { EnrichmentContext } from '../../src/background/enrichment/types';
 
-const FIXTURES = join(process.cwd(), 'docs', 'reports', 'runtime', 'fixtures', 'mw-thesaurus');
+const FIXTURES = join(process.cwd(), 'tests', 'fixtures', 'mw-thesaurus');
 
 function fixture(name: string): string {
   return readFileSync(join(FIXTURES, name), 'utf8');

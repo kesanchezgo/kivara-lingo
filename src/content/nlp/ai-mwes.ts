@@ -25,13 +25,68 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
+interface FoldedSearch {
+  text: string;
+  starts: number[];
+  ends: number[];
+}
+
+/** Diacritic/apostrophe-folded search string with a map back to the original. */
+function foldSearch(value: string): FoldedSearch {
+  let text = '';
+  const starts: number[] = [];
+  const ends: number[] = [];
+  for (let i = 0; i < value.length;) {
+    const cp = value.codePointAt(i)!;
+    const char = String.fromCodePoint(cp);
+    const width = char.length;
+    const folded = char
+      .normalize('NFD')
+      .replace(/\p{M}+/gu, '')
+      .toLowerCase()
+      .replace(/’/g, "'");
+    for (let k = 0; k < folded.length; k += 1) {
+      starts.push(i);
+      ends.push(i + width);
+    }
+    text += folded;
+    i += width;
+  }
+  return { text, starts, ends };
+}
+
+function foldRange(folded: FoldedSearch, start: number, end: number): [number, number] {
+  return [folded.starts[start] ?? start, folded.ends[end - 1] ?? end];
+}
+
+function wordRanges(folded: FoldedSearch, word: string): Array<{ start: number; end: number }> {
+  const needle = foldSearch(word).text;
+  if (!needle) return [];
+  const re = new RegExp(
+    `(?<![\\p{L}\\p{N}])${escapeRegex(needle)}(?![\\p{L}\\p{N}])`,
+    'gu',
+  );
+  const out: Array<{ start: number; end: number }> = [];
+  for (const match of folded.text.matchAll(re)) {
+    const start = match.index ?? 0;
+    out.push({ start, end: start + match[0].length });
+  }
+  return out;
+}
+
 function contiguousSpan(text: string, surface: string): [number, number] | null {
   const trimmed = surface.trim();
   if (!trimmed) return null;
-  const escaped = escapeRegex(trimmed).replace(/\s+/g, '\\s+');
-  const match = new RegExp(`(?<![\\p{L}\\p{N}])${escaped}(?![\\p{L}\\p{N}])`, 'iu').exec(text);
+  const folded = foldSearch(text);
+  const words = trimmed.split(/\s+/).map((w) => escapeRegex(foldSearch(w).text));
+  if (words.length === 0 || words.some((w) => !w)) return null;
+  const match = new RegExp(
+    `(?<![\\p{L}\\p{N}])${words.join('\\s+')}(?![\\p{L}\\p{N}])`,
+    'gu',
+  ).exec(folded.text);
   if (!match) return null;
-  return [match.index, match.index + match[0].length];
+  const start = match.index;
+  return foldRange(folded, start, start + match[0].length);
 }
 
 /** Recalculate a 2-word phrasal verb with up to 3 intermediate words. */
@@ -41,22 +96,23 @@ function discontinuousTwoWordSpans(
 ): [number, number][] | null {
   const words = surface.trim().split(/\s+/).filter(Boolean);
   if (words.length !== 2) return null;
-  const first = escapeRegex(words[0]!);
-  const second = escapeRegex(words[1]!);
-  const re = new RegExp(
-    `(?<![\\p{L}\\p{N}])(${first})(?![\\p{L}\\p{N}])([^.!?]{0,80}?)(?<![\\p{L}\\p{N}])(${second})(?![\\p{L}\\p{N}])`,
-    'iu',
-  );
-  const match = re.exec(text);
-  if (!match) return null;
-  const between = match[2] ?? '';
-  const intermediate = between.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [];
-  if (intermediate.length > 3) return null;
-  const start1 = match.index;
-  const end1 = start1 + match[1]!.length;
-  const start2 = end1 + between.length;
-  const end2 = start2 + match[3]!.length;
-  return [[start1, end1], [start2, end2]];
+  const folded = foldSearch(text);
+  const firsts = wordRanges(folded, words[0]!);
+  const seconds = wordRanges(folded, words[1]!);
+  for (const first of firsts) {
+    for (const second of seconds) {
+      if (second.start < first.end) continue;
+      const between = folded.text.slice(first.end, second.start);
+      if (/[.!?]/.test(between)) continue;
+      const intermediate = between.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [];
+      if (intermediate.length > 3) continue;
+      return [
+        foldRange(folded, first.start, first.end),
+        foldRange(folded, second.start, second.end),
+      ];
+    }
+  }
+  return null;
 }
 
 function validatedRawSpans(

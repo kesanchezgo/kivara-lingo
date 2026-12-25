@@ -47,7 +47,9 @@ const contentLoader = manifest.content_scripts?.[0]?.js?.[0];
 const swLoader = manifest.background?.service_worker;
 const contentChunks = chunkClosure(loaderTarget(contentLoader));
 const swChunks = chunkClosure(loaderTarget(swLoader));
-const dictionaryChunks = [...contentChunks].filter((rel) => relBytes(rel) > DICTIONARY_CHUNK_MIN_BYTES);
+const dictionaryChunks = [...contentChunks].filter(
+  (rel) => /(^|\/)yomitan-[A-Za-z0-9_-]+\.js$/.test(rel) || relBytes(rel) > DICTIONARY_CHUNK_MIN_BYTES,
+);
 
 const contentPayload = [...contentChunks].filter((r) => !dictionaryChunks.includes(r));
 const swPayload = [...swChunks].filter((r) => !dictionaryChunks.includes(r));

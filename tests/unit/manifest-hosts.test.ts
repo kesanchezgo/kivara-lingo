@@ -17,7 +17,8 @@ const manifest = JSON.parse(
 ) as {
   host_permissions: string[];
   optional_host_permissions?: string[];
-  content_scripts: Array<{ world?: string }>;
+  content_scripts: Array<{ world?: string; matches?: string[] }>;
+  web_accessible_resources?: Array<{ matches?: string[] }>;
   minimum_chrome_version?: string;
 };
 
@@ -45,5 +46,20 @@ describe('minimum_chrome_version', () => {
   it('matches the features the manifest actually uses', () => {
     const usesMainWorld = manifest.content_scripts.some((cs) => cs.world === 'MAIN');
     expect(usesMainWorld, 'the check exists because the manifest uses world: MAIN').toBe(true);
+  });
+
+  it('covers every content-script host in web_accessible_resources', () => {
+    const hostOf = (pattern: string) => {
+      const afterScheme = pattern.replace(/^[^:]+:\/\//, '');
+      return afterScheme.split('/')[0] ?? '';
+    };
+    const accessible = new Set(
+      (manifest.web_accessible_resources?.[0]?.matches ?? []).map(hostOf),
+    );
+    const missing = (manifest.content_scripts[0]?.matches ?? [])
+      .map(hostOf)
+      .filter((host) => !accessible.has(host));
+    expect(missing, 'content-script hosts missing from web_accessible_resources').toEqual([]);
+    expect(accessible.has('*.mapple.fun')).toBe(true);
   });
 });

@@ -118,7 +118,7 @@ export function pickModelForProvider(
 ): string {
   const trimmed = currentModel.trim();
   if (!trimmed) return providerDefaultModel(provider);
-  if (provider === 'openai' && /^(gpt|o1|o3|chatgpt)/i.test(trimmed)) return trimmed;
+  if (provider === 'openai' && /^(gpt|o\d|chatgpt)/i.test(trimmed)) return trimmed;
   if (provider === 'anthropic' && /^claude/i.test(trimmed)) return trimmed;
   if (provider === 'google-ai' && /^(gemini|models\/gemini)/i.test(trimmed)) return trimmed;
   // Every curated endpoint names its own models: whatever the user typed is

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 interface ProbeRow {
   kind: string;
@@ -12,7 +12,22 @@ interface ProbeReport {
   rows: ProbeRow[];
 }
 
-const DEFAULT_REPORT = 'docs/reports/final-quality/enrichment-hover-coverage-probe-2026-08-12.json';
+const DEFAULT_REPORT_DIR = 'docs/reports/final-quality';
+
+function resolveReportPath(): string {
+  if (process.argv[2]) return process.argv[2];
+  const candidates = existsSync(DEFAULT_REPORT_DIR)
+    ? readdirSync(DEFAULT_REPORT_DIR)
+        .filter((name) => /^enrichment-hover-coverage-probe-.*\.json$/.test(name))
+        .sort()
+        .reverse()
+    : [];
+  if (candidates.length === 0) {
+    console.error(`No enrichment-hover-coverage-probe-*.json found in ${DEFAULT_REPORT_DIR}`);
+    process.exit(1);
+  }
+  return `${DEFAULT_REPORT_DIR}/${candidates[0]}`;
+}
 
 const EXPECTED_PRIMARY: Record<string, string[]> = {
   apple: ['manzana'],
@@ -62,7 +77,7 @@ function suspiciousGloss(value: string): boolean {
     /\b(?:cada día|cada año|por semana|por mes)\b/i.test(value);
 }
 
-const reportPath = process.argv[2] ?? DEFAULT_REPORT;
+const reportPath = resolveReportPath();
 const report = JSON.parse(readFileSync(reportPath, 'utf8')) as ProbeReport;
 const evaluated = report.rows
   .filter((row) => EXPECTED_PRIMARY[row.requestedToken])

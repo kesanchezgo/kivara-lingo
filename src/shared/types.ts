@@ -727,6 +727,8 @@ export interface AiEnrichRequest {
   sourceLang: string;
   nativeLang: string;
   platform?: string;
+  /** Skip ai_cache read/write and inflight coalescing (connection test). */
+  bypassCache?: boolean;
 }
 
 export type AiEnrichResponse =

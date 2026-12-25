@@ -157,6 +157,7 @@ export function AiByokSection() {
           sourceLang: translate.sourceLang || 'en',
           nativeLang: ai.nativeLanguage || translate.targetLanguage || 'es',
           platform: 'settings-byok-test',
+          bypassCache: true,
         },
         'background',
       )) as AiEnrichResponse;

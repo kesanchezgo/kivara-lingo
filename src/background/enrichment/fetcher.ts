@@ -19,6 +19,7 @@
  */
 
 import { assertPublicHttpUrl, readBodyBounded } from '../../shared/net-guard';
+import { devLog } from '../../shared/logger';
 
 const DEFAULT_USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
@@ -34,7 +35,7 @@ const ENRICHMENT_FETCH_DIAGNOSTICS = false;
 
 function logFetchDiagnostic(event: string, details: Record<string, unknown>): void {
   if (!ENRICHMENT_FETCH_DIAGNOSTICS) return;
-  console.info(`[kivara:enrichment:fetch] ${event}`, details);
+  devLog(`[kivara:enrichment:fetch] ${event}`, details);
 }
 
 interface FetchOptions {

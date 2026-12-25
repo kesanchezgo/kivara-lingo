@@ -87,23 +87,36 @@ export async function enrichWithAi(req: AiEnrichRequest): Promise<AiEnrichRespon
   }
 
   const nativeLang = req.nativeLang || (await getResolvedNativeLang(settings));
-  const cacheKey = aiCacheKey(settings.provider, req.sourceLang, nativeLang, req.token, req.sentence);
+  const bypassCache = req.bypassCache === true;
+  const cacheKey = aiCacheKey(
+    settings.provider,
+    req.sourceLang,
+    nativeLang,
+    req.token,
+    req.sentence,
+    settings.model,
+    settings.baseUrl,
+    settings.apiFormat,
+  );
+  const inflightKey = bypassCache ? `bypass|${cacheKey}` : cacheKey;
 
   // Cache lookup
-  try {
-    const cached = await getDB().ai_cache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      return {
-        ok: true,
-        data: { ...cached.data, cached: true, latencyMs: 0, provider: settings.provider },
-      };
+  if (!bypassCache) {
+    try {
+      const cached = await getDB().ai_cache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        return {
+          ok: true,
+          data: { ...cached.data, cached: true, latencyMs: 0, provider: settings.provider },
+        };
+      }
+    } catch (err) {
+      console.warn('[Kivara Lingo] ai_cache read failed', err);
     }
-  } catch (err) {
-    console.warn('[Kivara Lingo] ai_cache read failed', err);
   }
 
-  // Coalesce concurrent identical requests
-  const existing = inflight.get(cacheKey);
+  // Coalesce concurrent identical requests (never mix bypass probes with cache calls)
+  const existing = inflight.get(inflightKey);
   if (existing) return existing;
 
   const work = (async (): Promise<AiEnrichResponse> => {
@@ -127,29 +140,31 @@ export async function enrichWithAi(req: AiEnrichRequest): Promise<AiEnrichRespon
     // Same guard as the enrichment cache, with THIS cache's own default
     // (30): `|| 30` let a typed `-5` through, and an unset value would
     // now fall back to 14 and silently halve the AI cache's window.
-    const ttl = normalizeTtlDays(settings.cacheTtlDays, DEFAULT_AI.cacheTtlDays) * 24 * 60 * 60 * 1000;
-    try {
-      await getDB().ai_cache.put({
-        key: cacheKey,
-        provider: settings.provider,
-        sourceLang: req.sourceLang,
-        nativeLang,
-        token: req.token,
-        sentence: req.sentence,
-        data,
-        expiresAt: Date.now() + ttl,
-        createdAt: Date.now(),
-      });
-    } catch (err) {
-      console.warn('[Kivara Lingo] ai_cache write failed', err);
+    if (!bypassCache) {
+      const ttl = normalizeTtlDays(settings.cacheTtlDays, DEFAULT_AI.cacheTtlDays) * 24 * 60 * 60 * 1000;
+      try {
+        await getDB().ai_cache.put({
+          key: cacheKey,
+          provider: settings.provider,
+          sourceLang: req.sourceLang,
+          nativeLang,
+          token: req.token,
+          sentence: req.sentence,
+          data,
+          expiresAt: Date.now() + ttl,
+          createdAt: Date.now(),
+        });
+      } catch (err) {
+        console.warn('[Kivara Lingo] ai_cache write failed', err);
+      }
     }
     return { ok: true, data };
   })();
 
-  inflight.set(cacheKey, work);
+  inflight.set(inflightKey, work);
   try {
     return await work;
   } finally {
-    inflight.delete(cacheKey);
+    inflight.delete(inflightKey);
   }
 }

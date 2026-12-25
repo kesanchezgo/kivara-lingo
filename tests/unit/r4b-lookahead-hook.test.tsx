@@ -265,3 +265,37 @@ describe('R4B.1 M3 exact AI cue matching for saves', () => {
     });
   });
 });
+
+describe('R4B.2 lookahead short-circuit and cue consistency', () => {
+  it('does not call the worker when source and target languages are the same', async () => {
+    h.sendMessage.mockResolvedValue(okResponse(0, 'x'));
+    renderHook(() => useSubtitleAiLookahead({
+      cues: cueList.slice(0, 4),
+      currentIndex: 0,
+      episodeKey: 'ep-same',
+      sourceLang: 'en-US',
+      targetLang: 'en-GB',
+    }));
+    await act(async () => { await Promise.resolve(); });
+    expect(h.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it('does not associate a translation when the live cue text changed', async () => {
+    const req = deferred<unknown>();
+    h.sendMessage.mockImplementationOnce(() => req.promise);
+    const { rerender, result } = renderHook(
+      ({ cues }: { cues: Array<{ text: string }> }) => useSubtitleAiLookahead({
+        cues, currentIndex: 0, episodeKey: 'ep-mut', sourceLang: 'en', targetLang: 'es',
+      }),
+      { initialProps: { cues: [{ text: 'Original cue text.' }] } },
+    );
+    await waitFor(() => expect(h.sendMessage).toHaveBeenCalledTimes(1));
+    // Track mutated in place: the response for the old cue must not paint.
+    rerender({ cues: [{ text: 'Mutated cue text.' }] });
+    req.resolve(okResponse(0, 'Vieja traducción'));
+    await act(async () => { await Promise.resolve(); });
+    expect(readTranslation('Mutated cue text.', 'en', 'es')).toBeNull();
+    expect(readTranslation('Original cue text.', 'en', 'es')).toBeNull();
+    expect(result.current).toBeTruthy();
+  });
+});

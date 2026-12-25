@@ -56,6 +56,8 @@ export interface SubtitleAiMwe {
 export interface SubtitleAiWord {
   cueIndex: number;
   surface: string;
+  /** Validated UTF-16 occurrences in the cue (optional for old cached rows). */
+  spans?: [number, number][];
   lemma: string;
   pos?: string;
   gloss: string;
@@ -101,6 +103,7 @@ export interface SubtitleAiCacheKeyInput {
   targetLang: string;
   provider: string;
   model: string;
+  baseUrl?: string;
   promptVersion?: number;
 }
 
@@ -185,6 +188,7 @@ export function subtitleAiCacheKey(input: SubtitleAiCacheKeyInput): string {
     primaryLang(input.targetLang),
     input.provider.trim(),
     input.model.trim(),
+    (input.baseUrl ?? '').trim(),
     String(version),
   ].join('|');
 }
@@ -333,67 +337,76 @@ function findWordRanges(
   return out;
 }
 
-/** Locate a contiguous occurrence (case/diacritic-insensitive, word-bounded). */
-function findContiguousSpans(text: string, surface: string): [number, number][] | null {
+/** Locate every contiguous occurrence (case/diacritic-insensitive, word-bounded). */
+function findAllContiguousSpans(text: string, surface: string): [number, number][] {
   const trimmed = surface.trim();
-  if (!trimmed) return null;
+  if (!trimmed) return [];
   const folded = foldForSearch(text);
   const words = trimmed.split(/\s+/).map((w) => escapeRegex(foldForSearch(w).text));
-  if (words.length === 0 || words.some((w) => !w)) return null;
+  if (words.length === 0 || words.some((w) => !w)) return [];
   const re = new RegExp(
     `(?<![\\p{L}\\p{N}])${words.join('\\s+')}(?![\\p{L}\\p{N}])`,
     'gu',
   );
-  const match = re.exec(folded.text);
-  if (!match) return null;
-  const start = match.index;
-  return [originalRange(folded, start, start + match[0].length)];
+  const out: [number, number][] = [];
+  for (const match of folded.text.matchAll(re)) {
+    const start = match.index ?? 0;
+    out.push(originalRange(folded, start, start + match[0].length));
+  }
+  return out;
 }
 
 /**
  * Discontinuous 2-word phrasal verbs with no model spans: "turn down" over
  * "turn the music down" resolves to the exact verb/particle ranges, leaving
- * up to 3 intermediate words (the object) out.
+ * 1–3 intermediate words (the object) out.
  */
-function findDiscontinuousTwoWordSpans(
+function findDiscontinuousTwoWordSpanLists(
   text: string,
   surface: string,
-): [number, number][] | null {
+): [number, number][][] {
   const words = surface.trim().split(/\s+/).filter(Boolean);
-  if (words.length !== 2) return null;
+  if (words.length !== 2) return [];
   const folded = foldForSearch(text);
   const firsts = findWordRanges(folded, words[0]!);
   const seconds = findWordRanges(folded, words[1]!);
+  const out: [number, number][][] = [];
   for (const first of firsts) {
     for (const second of seconds) {
       if (second.start < first.end) continue;
       const between = folded.text.slice(first.end, second.start);
       if (/[.!?]/.test(between)) continue;
       const intermediate = between.match(/[\p{L}\p{N}][\p{L}\p{N}'-]*/gu) ?? [];
-      if (intermediate.length > 3) continue;
-      return [
+      if (intermediate.length < 1 || intermediate.length > 3) continue;
+      out.push([
         originalRange(folded, first.start, first.end),
         originalRange(folded, second.start, second.end),
-      ];
+      ]);
     }
   }
-  return null;
+  return out;
 }
 
-function resolveSurfaceSpans(
+function surfaceSpanCandidates(
   text: string,
   surface: string,
   rawSpans: unknown,
   category: SubtitleAiMweCategory,
-): [number, number][] | null {
+): [number, number][][] {
   const fromAi = validateSpans(text, surface, rawSpans);
-  if (fromAi) return fromAi;
-  const contiguous = findContiguousSpans(text, surface);
-  if (contiguous) return contiguous;
+  if (fromAi) return [fromAi];
+  const out: [number, number][][] = findAllContiguousSpans(text, surface).map((span) => [span]);
   if (category === 'phrasal_verb') {
-    return findDiscontinuousTwoWordSpans(text, surface);
+    for (const candidate of findDiscontinuousTwoWordSpanLists(text, surface)) {
+      if (!out.some((existing) => sameSpanList(existing, candidate))) out.push(candidate);
+    }
   }
-  return null;
+  out.sort((a, b) => (a[0]?.[0] ?? 0) - (b[0]?.[0] ?? 0));
+  return out;
+}
+
+function sameSpanList(a: [number, number][], b: [number, number][]): boolean {
+  return a.length === b.length && a.every((span, i) => span[0] === b[i]![0] && span[1] === b[i]![1]);
 }
 
 /**
@@ -425,10 +438,20 @@ export function validateSubtitleAiBlock(
     }
   }
 
-  const mwes: SubtitleAiMwe[] = [];
+  interface PendingMwe {
+    cueIndex: number;
+    cueText: string;
+    surface: string;
+    gloss: string;
+    category: SubtitleAiMweCategory;
+    rawSpans: unknown;
+    lemma: string;
+    nuance: string;
+  }
+  const pendingMwes: PendingMwe[] = [];
   if (Array.isArray(obj.mwes)) {
     for (const entry of obj.mwes) {
-      if (mwes.length >= 48) break;
+      if (pendingMwes.length >= 48) break;
       if (!entry || typeof entry !== 'object') continue;
       const item = entry as Record<string, unknown>;
       const cueIndex = parseCueIndex(item.cueIndex);
@@ -443,26 +466,78 @@ export function validateSubtitleAiBlock(
       // a semantic category) belongs in `words`, never as a pseudo-MWE.
       const rawSpans = Array.isArray(item.spans) ? item.spans : [];
       if (!/\s/.test(surface.trim()) && rawSpans.length < 2) continue;
-      const spans = resolveSurfaceSpans(cueText, surface, item.spans, category);
-      if (!spans) continue;
-      const lemma = clip(item.lemma, 120) || fold(surface);
-      const nuance = clip(item.nuance, 200);
-      mwes.push({
+      pendingMwes.push({
         cueIndex,
+        cueText,
         surface,
-        spans,
-        lemma: lemma.toLowerCase(),
-        category,
         gloss,
-        ...(nuance ? { nuance } : {}),
+        category,
+        rawSpans: item.spans,
+        lemma: (clip(item.lemma, 120) || fold(surface)).toLowerCase(),
+        nuance: clip(item.nuance, 200),
       });
     }
   }
 
-  const words: SubtitleAiWord[] = [];
+  const mweCounts = new Map<string, number>();
+  for (const pending of pendingMwes) {
+    const key = `${pending.cueIndex}|${fold(pending.surface)}|${pending.category}`;
+    mweCounts.set(key, (mweCounts.get(key) ?? 0) + 1);
+  }
+  const usedMweSpans = new Map<string, [number, number][][]>();
+  const mwes: SubtitleAiMwe[] = [];
+  for (const pending of pendingMwes) {
+    const candidates = surfaceSpanCandidates(
+      pending.cueText,
+      pending.surface,
+      pending.rawSpans,
+      pending.category,
+    );
+    if (candidates.length === 0) continue;
+    const key = `${pending.cueIndex}|${fold(pending.surface)}|${pending.category}`;
+    const used = usedMweSpans.get(key) ?? [];
+    const explicit = validateSpans(pending.cueText, pending.surface, pending.rawSpans);
+    const count = mweCounts.get(key) ?? 1;
+    let chosen: [number, number][] | undefined;
+    if (explicit) {
+      chosen = explicit;
+    } else if (candidates.length === 1) {
+      chosen = candidates[0];
+    } else if (count > 1) {
+      chosen = candidates.find((candidate) =>
+        !used.some((taken) => sameSpanList(taken, candidate)),
+      );
+    } else {
+      chosen = candidates[0];
+    }
+    if (!chosen) continue;
+    used.push(chosen);
+    usedMweSpans.set(key, used);
+    mwes.push({
+      cueIndex: pending.cueIndex,
+      surface: pending.surface,
+      spans: chosen,
+      lemma: pending.lemma,
+      category: pending.category,
+      gloss: pending.gloss,
+      ...(pending.nuance ? { nuance: pending.nuance } : {}),
+    });
+  }
+
+  interface PendingWord {
+    cueIndex: number;
+    cueText: string;
+    surface: string;
+    gloss: string;
+    rawSpans: unknown;
+    lemma: string;
+    pos: string;
+    senseNote: string;
+  }
+  const pendingWords: PendingWord[] = [];
   if (Array.isArray(obj.words)) {
     for (const entry of obj.words) {
-      if (words.length >= 80) break;
+      if (pendingWords.length >= 80) break;
       if (!entry || typeof entry !== 'object') continue;
       const item = entry as Record<string, unknown>;
       const cueIndex = parseCueIndex(item.cueIndex);
@@ -472,21 +547,56 @@ export function validateSubtitleAiBlock(
       const surface = clip(item.surface, 80);
       const gloss = clip(item.gloss, 160);
       if (!surface || !gloss) continue;
-      // Single words or short hyphenated terms: must exist in the cue.
-      const spans = findContiguousSpans(cueText, surface);
-      if (!spans) continue;
-      const lemma = clip(item.lemma, 80) || fold(surface);
-      const pos = clip(item.pos, 32);
-      const senseNote = clip(item.senseNote, 220);
-      words.push({
+      pendingWords.push({
         cueIndex,
+        cueText,
         surface,
-        lemma: lemma.toLowerCase(),
-        ...(pos ? { pos } : {}),
         gloss,
-        ...(senseNote ? { senseNote } : {}),
+        rawSpans: item.spans,
+        lemma: (clip(item.lemma, 80) || fold(surface)).toLowerCase(),
+        pos: clip(item.pos, 32),
+        senseNote: clip(item.senseNote, 220),
       });
     }
+  }
+  const wordCounts = new Map<string, number>();
+  for (const pending of pendingWords) {
+    const key = `${pending.cueIndex}|${fold(pending.surface)}`;
+    wordCounts.set(key, (wordCounts.get(key) ?? 0) + 1);
+  }
+  const usedWordSpans = new Map<string, [number, number][][]>();
+  const words: SubtitleAiWord[] = [];
+  for (const pending of pendingWords) {
+    // Single words or short hyphenated terms: must exist in the cue.
+    const occurrences = findAllContiguousSpans(pending.cueText, pending.surface);
+    if (occurrences.length === 0) continue;
+    const key = `${pending.cueIndex}|${fold(pending.surface)}`;
+    const used = usedWordSpans.get(key) ?? [];
+    const explicit = validateSpans(pending.cueText, pending.surface, pending.rawSpans);
+    let spans: [number, number][] | undefined;
+    if (explicit) {
+      spans = explicit;
+    } else if (occurrences.length === 1) {
+      spans = [occurrences[0]!];
+    } else if ((wordCounts.get(key) ?? 1) > 1) {
+      const unused = occurrences.find((occurrence) =>
+        !used.some((taken) => sameSpanList(taken, [occurrence])),
+      );
+      if (unused) spans = [unused];
+    }
+    if (spans) {
+      used.push(spans);
+      usedWordSpans.set(key, used);
+    }
+    words.push({
+      cueIndex: pending.cueIndex,
+      surface: pending.surface,
+      ...(spans ? { spans } : {}),
+      lemma: pending.lemma,
+      ...(pending.pos ? { pos: pending.pos } : {}),
+      gloss: pending.gloss,
+      ...(pending.senseNote ? { senseNote: pending.senseNote } : {}),
+    });
   }
 
   return { ok: true, block: { translations, mwes, words } };
@@ -523,12 +633,19 @@ function hintFromWord(word: SubtitleAiWord): SubtitleAiHint {
   };
 }
 
+function offsetInsideSpans(
+  spans: [number, number][] | undefined,
+  offset: { start: number; end: number } | undefined,
+): boolean {
+  if (!offset || offset.end <= offset.start) return false;
+  return (spans ?? []).some(([start, end]) => offset.start >= start && offset.end <= end);
+}
+
 function offsetInsideMwe(
   mwe: SubtitleAiMwe,
   offset: { start: number; end: number } | undefined,
 ): boolean {
-  if (!offset || offset.end <= offset.start) return false;
-  return (mwe.spans ?? []).some(([start, end]) => offset.start >= start && offset.end <= end);
+  return offsetInsideSpans(mwe.spans, offset);
 }
 
 /**
@@ -566,21 +683,53 @@ export function findSubtitleAiHint(
   const words = block.words.filter((w) => w.cueIndex === cueIndex);
 
   const multiwordCandidates = candidates.filter((c) => /\s/.test(c));
-  const exactMwe = mwes.find((m) => {
+  const exactCandidates = mwes.filter((m) => {
     const surface = fold(m.surface);
     const lemma = fold(m.lemma);
     return multiwordCandidates.some((c) => c === surface || c === lemma);
   });
-  if (exactMwe) return hintFromMwe(exactMwe);
+  if (exactCandidates.length > 0) {
+    if (lookup.offset) {
+      const inside = exactCandidates.find((m) => offsetInsideMwe(m, lookup.offset));
+      if (inside) return hintFromMwe(inside);
+      const withoutSpans = exactCandidates.find((m) => !(m.spans?.length));
+      if (withoutSpans) return hintFromMwe(withoutSpans);
+      return null;
+    }
+    return hintFromMwe(exactCandidates[0]!);
+  }
 
-  const single = candidates.find((c) => !/\s/.test(c));
-  if (!single) return null;
+  const singles = candidates.filter((c) => !/\s/.test(c));
+  if (singles.length === 0) return null;
 
-  const exactWord = words.find((w) => {
+  const matchingWords = words.filter((w) => {
     const surface = fold(w.surface);
     const lemma = fold(w.lemma);
-    return single === surface || single === lemma;
+    return singles.some((c) => c === surface || c === lemma);
   });
+  const lookupLemma = fold(lookup.lemma ?? '');
+  let exactWord: SubtitleAiWord | undefined;
+  if (lookup.offset) {
+    const withSpans = matchingWords.filter((w) => (w.spans?.length ?? 0) > 0);
+    const inside = withSpans.find((w) => offsetInsideSpans(w.spans, lookup.offset));
+    if (inside) {
+      exactWord = inside;
+    } else if (withSpans.length > 0 && withSpans.length === matchingWords.length) {
+      // Every candidate carries explicit spans, none matches this occurrence.
+      exactWord = undefined;
+    } else {
+      const noSpans = matchingWords.filter((w) => !(w.spans?.length));
+      exactWord = (lookupLemma
+        ? noSpans.find((w) => fold(w.lemma) === lookupLemma)
+        : undefined) ?? noSpans[0];
+    }
+  } else {
+    exactWord = (lookupLemma
+      ? matchingWords.find((w) => fold(w.lemma) === lookupLemma)
+      : undefined)
+      ?? matchingWords.find((w) => singles.some((c) => c === fold(w.surface)))
+      ?? matchingWords[0];
+  }
 
   const spanMwe = lookup.offset
     ? mwes.find((m) => SINGLE_WORD_MWE_CATEGORIES.has(m.category) && offsetInsideMwe(m, lookup.offset))

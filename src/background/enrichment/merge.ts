@@ -33,7 +33,7 @@ import { sourceTierRank } from './source-tiers';
 import { normalizeDefinition } from './normalize-definition';
 import { lookupDictionary } from '../../content/nlp/dictionary';
 import { IRREGULAR_LEMMAS } from '../../shared/lemma';
-import { dbg } from '../../shared/logger';
+import { dbg, devLog } from '../../shared/logger';
 
 /* ─── Merge logic ─────────────────────────────────────────────────────── */
 
@@ -2683,7 +2683,7 @@ export function mergeFields(
   // NOTE: written AFTER the slang-sense second pass below, so the trace
   // reflects the final ranking, not the first pass.
   const writeImageTrace = (): void => {
-    console.info('[kivara:enrichment:image]', {
+    devLog('[kivara:enrichment:image]', {
       token,
       imageUrl: selectedImage?.url ?? null,
       source: selectedImage?.source ?? null,

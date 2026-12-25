@@ -86,6 +86,8 @@ interface ResolveContext {
   wordAudioUrls: string[];
 }
 
+let filenameSequence = 0;
+
 function safeFilename(base: string, ext: string): string {
   const slug =
     base
@@ -95,7 +97,8 @@ function safeFilename(base: string, ext: string): string {
       .replace(/[^a-z0-9]+/g, '_')
       .replace(/^_+|_+$/g, '')
       .slice(0, 40) || 'kivara';
-  return `kivara_${slug}_${Date.now()}.${ext}`;
+  filenameSequence += 1;
+  return `kivara_${slug}_${Date.now()}_${filenameSequence}.${ext}`;
 }
 
 function extForMime(mime: string): string {
@@ -258,13 +261,9 @@ function isLexicalGloss(value?: string | null): boolean {
   if (text.length > 64) return false;
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length > 5) return false;
-  // Reject translated examples or subtitle-like clauses. A bilingual gloss
-  // should be a compact lexical value such as "dar", "ofrecer" or
-  // "dar a". Sentences from Reverso/SpanishDict examples belong in examples,
-  // never in the card's main bilingual definition.
-  if (/\b(cuando|porque|aunque|mientras|entonces|taxista|casamos|regal[oó]|dije|guardara)\b/i.test(text)) {
-    return false;
-  }
+  // Structural clause guard only: individual lexical glosses ("regalo",
+  // "taxista", "cuando", "porque"...) are legitimate meanings. Reject long
+  // sentence-like clauses already filtered above by punctuation/length/words.
   return true;
 }
 
@@ -1876,6 +1875,7 @@ export async function createCardFromRequest(
       let failure: unknown = err;
       let rescuedDeck = false;
       let rescuedModel = false;
+      let rescued = false;
       // At most two rescues (deck + model) plus the final note attempt.
       for (let round = 0; round < 3; round += 1) {
         const message = failure instanceof Error ? failure.message : String(failure);
@@ -1883,6 +1883,7 @@ export async function createCardFromRequest(
           if (/deck .+ was not found/i.test(message) && !rescuedDeck) {
             rescuedDeck = true;
             await ankiConnect.createDeck(deck, mapping.ankiUrl, mapping.apiKey);
+            rescued = true;
           } else if (
             /model .+ was not found/i.test(message)
             && (mapping.modelName ?? '') === KIVARA_MODEL_NAME
@@ -1891,6 +1892,7 @@ export async function createCardFromRequest(
             rescuedModel = true;
             const ensured = await ensureKivaraModel(mapping.ankiUrl, mapping.apiKey, mapping.frontStyle);
             if (!ensured.ok) break;
+            rescued = true;
           } else {
             break;
           }
@@ -1907,7 +1909,7 @@ export async function createCardFromRequest(
           failure = retryErr;
         }
       }
-      if (noteId == null) throw err;
+      if (noteId == null) throw rescued ? failure : err;
     }
     const createdNoteId: number = noteId;
     // Record success in dedup ledger (per-deck — see pre-check above).

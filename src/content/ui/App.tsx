@@ -740,6 +740,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // dismissed for that media identity. The clock is the one `useStudyPlayback`
   // already publishes — no second time source, no per-frame reads.
   const [harvestOpen, setHarvestOpen] = useState(false);
+  const [harvestCreating, setHarvestCreating] = useState(false);
   const [harvestDismissedFor, setHarvestDismissedFor] = useState<string | null>(null);
   const episodeIdentity = useMemo(() => {
     const media = episode.media;
@@ -827,6 +828,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     return () => window.clearInterval(handle);
   }, [enabled, lastCue, episodeIdentity, harvestDismissedFor, studyPlayback.autoPaused]);
   const closeHarvest = useCallback(() => {
+    setHarvestCreating(false);
     setHarvestOpen(false);
     if (episodeIdentity) setHarvestDismissedFor(episodeIdentity);
   }, [episodeIdentity]);
@@ -2524,12 +2526,15 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           cueEnd: liveCueFields.cueEnd,
         });
         let frameDataUrl: string | null = scene.frame ?? null;
-        if (scene.captureFrame && videoElement && (!lineScene || lineScene.captureLive)) {
+        const willCaptureLiveFrame = scene.captureFrame
+          && Boolean(videoElement)
+          && (!lineScene || lineScene.captureLive);
+        if (willCaptureLiveFrame) {
           // Best-frame capture: samples the cue window on a paused video to
           // dodge fades / transitions / spinners. Null when every candidate
           // is a dud, letting the orchestrator fall back to a web image.
           frameDataUrl = await captureBestFrame(
-            videoElement,
+            videoElement!,
             { start: displayCue?.start, end: displayCue?.end },
             {
               // Netflix never gets a seek (M7375): sample the current frame.
@@ -2540,7 +2545,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             },
           );
         }
-        if (scene.captureFrame) {
+        if (willCaptureLiveFrame) {
           setCaptureView((v) => (v ? { ...v, flash: true, frame: frameDataUrl ? 'ok' : 'failed' } : v));
           if (studyNow.sounds) playSound('shutter');
           await new Promise<void>((resolve) => { window.setTimeout(resolve, 260); });
@@ -3034,6 +3039,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             onExplain={aiOn ? requestExplain : undefined}
             aiAnalysis={activeCueIndex >= 0 ? aiLookahead.getBlock(activeCueIndex) : null}
             aiCueIndex={Math.max(0, activeCueIndex)}
+            aiCueText={activeCueIndex >= 0 ? episode.cues[activeCueIndex]?.text ?? null : null}
           />
           <CaptureOverlay view={captureView} cardTheme={resolvedCardTheme} />
           {/* A capture is its own state: no pause pill over the shutter. */}
@@ -3113,6 +3119,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     // R4B: AI lookahead blocks / current cue drive aiAnalysis + aiCueIndex.
     aiLookahead,
     activeCueIndex,
+    episode.cues,
   ]);
 
   // One props object for both panel surfaces. `panelTab` lives in App, so the
@@ -3172,7 +3179,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       {/* End of the dialogue: the harvest card rides the video host so it
           stays inside the player in fullscreen. Its own wrapper opts back
           into pointer events (the overlay portal is pointer-events-none). */}
-      {enabled && harvestOpen && captureView === null && videoOverlayRoot &&
+      {enabled && harvestOpen && (captureView === null || harvestCreating) && videoOverlayRoot &&
         createPortal(
           <PortalContainerProvider container={videoPortalContainer ?? null}>
             <div
@@ -3191,27 +3198,32 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 onNextEpisode={ownedBar ? goNextEpisode : undefined}
                 onCreateCards={(items) => {
                   void (async () => {
-                    for (const item of items) {
-                      const word = harvestVocabulary.find((candidate) => candidate.key === item.key);
-                      const sentence = word?.cueTexts?.[0]
-                        ?? (word ? episode.cues[word.firstCue]?.text : '')
-                        ?? item.word;
-                      await handleSaveCard(
-                        item.word,
-                        sentence,
-                        undefined,
-                        item.gloss,
-                        undefined,
-                        false,
-                        false,
-                        undefined,
-                        word?.firstCue,
-                        undefined,
-                        item.gloss ? 'contextual' : undefined,
-                        item.key,
-                      );
+                    setHarvestCreating(true);
+                    try {
+                      for (const item of items) {
+                        const word = harvestVocabulary.find((candidate) => candidate.key === item.key);
+                        const sentence = word?.cueTexts?.[0]
+                          ?? (word ? episode.cues[word.firstCue]?.text : '')
+                          ?? item.word;
+                        await handleSaveCard(
+                          item.word,
+                          sentence,
+                          undefined,
+                          item.gloss,
+                          undefined,
+                          false,
+                          false,
+                          undefined,
+                          word?.firstCue,
+                          undefined,
+                          item.gloss ? 'local-default' : undefined,
+                          item.key,
+                        );
+                      }
+                    } finally {
+                      setHarvestCreating(false);
+                      closeHarvest();
                     }
-                    closeHarvest();
                   })();
                 }}
               />

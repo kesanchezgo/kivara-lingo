@@ -9,6 +9,7 @@
  */
 
 import { fetchHtml } from '../fetcher';
+import { devLog } from '../../../shared/logger';
 import { extractByClass, stripHtml } from '../html-utils';
 import type { EnrichmentContext, EnrichmentSource, SourcePartial } from '../types';
 
@@ -132,7 +133,7 @@ export const britannicaDictionarySource: EnrichmentSource = {
 
     const circuit = await readCircuit();
     if (circuit) {
-      console.info('[kivara:enrichment:britannica] request skipped', {
+      devLog('[kivara:enrichment:britannica] request skipped', {
         reason: circuit.reason,
         retryAfterMs: circuit.blockedUntil - Date.now(),
       });

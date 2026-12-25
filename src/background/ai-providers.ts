@@ -64,28 +64,6 @@ async function readBounded(
   return readBodyBounded(resp, timeoutMs, what);
 }
 
-/**
- * The shared prompt used across providers. Producing JSON shaped exactly like
- * `AiEnrichmentPayload` keeps parsing trivial.
- */
-function buildPrompt(req: AiEnrichRequest): string {
-  return [
-    'Eres un asistente de aprendizaje de idiomas. Devuelve SOLO JSON con las claves',
-    'contextualDefinition (string), synonyms (array<=5 de strings), collocations (array<=5 de strings),',
-    'nuancedTranslation (string), register (formal|neutral|informal|slang|literary),',
-    'appropriateness (string corta), mnemonic (string corta en el idioma nativo del',
-    'usuario, ayuda mnemotécnica memorable o asociación sonora),',
-    'etymology (string corta en el idioma nativo del usuario, origen breve de la',
-    'palabra en 1-2 oraciones máximo).',
-    `Idioma fuente: ${req.sourceLang}.`,
-    `Idioma nativo del usuario: ${req.nativeLang}.`,
-    `Palabra/frase objetivo: "${req.token}".`,
-    `Oración que la contiene: "${req.sentence}".`,
-    `Plataforma: ${req.platform ?? 'desconocida'}.`,
-    'Sin texto fuera del JSON. Sin markdown.',
-  ].join(' ');
-}
-
 function emptyPayload(): AiEnrichmentPayload {
   return {
     contextualDefinition: '',
@@ -129,123 +107,6 @@ function parsePayload(raw: unknown): AiEnrichmentPayload {
 /** Re-exported from shared so existing consumers/tests keep the same path. */
 export { extractJsonBlock } from '../shared/ai-json';
 
-async function callOpenAi(
-  req: AiEnrichRequest,
-  settings: AiSettings,
-): Promise<AiProviderResult> {
-  if (!settings.apiKey) return { ok: false, error: 'OpenAI API key missing', provider: 'openai' };
-  const body = {
-    model: settings.model || 'gpt-4o-mini',
-    response_format: { type: 'json_object' },
-    messages: [{ role: 'user', content: buildPrompt(req) }],
-  };
-  let resp: Response;
-  try {
-    resp = await withTimeout('https://api.openai.com/v1/chat/completions', AI_TIMEOUT_CHAT_MS, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${settings.apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    });
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'OpenAI network error',
-      provider: 'openai',
-    };
-  }
-  if (!resp.ok) {
-    return { ok: false, error: `OpenAI ${resp.status}`, provider: 'openai' };
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(await readBounded(resp, AI_TIMEOUT_CHAT_MS, 'OpenAI body'));
-  } catch {
-    return { ok: false, error: 'OpenAI returned non-JSON body', provider: 'openai' };
-  }
-  const text = (json as { choices?: Array<{ message?: { content?: string } }> }).choices?.[0]
-    ?.message?.content;
-  if (typeof text !== 'string' || !text.trim()) {
-    return { ok: false, error: 'OpenAI returned empty content', provider: 'openai' };
-  }
-  try {
-    const data = parsePayload(JSON.parse(extractJsonBlock(text)));
-    return { ok: true, data };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'OpenAI JSON parse failed',
-      provider: 'openai',
-    };
-  }
-}
-
-async function callAnthropic(
-  req: AiEnrichRequest,
-  settings: AiSettings,
-): Promise<AiProviderResult> {
-  if (!settings.apiKey)
-    return { ok: false, error: 'Anthropic API key missing', provider: 'anthropic' };
-  const body = {
-    model: settings.model || 'claude-haiku-4-5',
-    max_tokens: 800,
-    messages: [{ role: 'user', content: buildPrompt(req) }],
-  };
-  let resp: Response;
-  try {
-    resp = await withTimeout('https://api.anthropic.com/v1/messages', AI_TIMEOUT_CHAT_MS, {
-      method: 'POST',
-      headers: {
-        'x-api-key': settings.apiKey,
-        'anthropic-version': '2023-06-01',
-        // MV3 service workers fetch from a chrome-extension://… origin, which
-        // Anthropic accepts; the explicit opt-in header keeps the request
-        // working from any future content-script fallback.
-        'anthropic-dangerous-direct-browser-access': 'true',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    });
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Anthropic network error',
-      provider: 'anthropic',
-    };
-  }
-  if (!resp.ok) {
-    return { ok: false, error: `Anthropic ${resp.status}`, provider: 'anthropic' };
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(await readBounded(resp, AI_TIMEOUT_CHAT_MS, 'Anthropic body'));
-  } catch {
-    return { ok: false, error: 'Anthropic returned non-JSON body', provider: 'anthropic' };
-  }
-  const blocks = (json as { content?: Array<{ type?: string; text?: string }> }).content;
-  const text = Array.isArray(blocks)
-    ? blocks
-        .filter((b) => b?.type === 'text' && typeof b.text === 'string')
-        .map((b) => b.text as string)
-        .join('\n')
-    : '';
-  if (!text.trim()) {
-    return { ok: false, error: 'Anthropic returned empty content', provider: 'anthropic' };
-  }
-  try {
-    const data = parsePayload(JSON.parse(extractJsonBlock(text)));
-    return { ok: true, data };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Anthropic JSON parse failed',
-      provider: 'anthropic',
-    };
-  }
-}
-
 /**
  * Thinking budget for a Gemini model.
  *
@@ -259,93 +120,41 @@ function geminiThinkingConfig(model: string): { thinkingBudget: number } | undef
   return /pro/i.test(model) ? undefined : { thinkingBudget: 0 };
 }
 
-async function callGemini(
-  req: AiEnrichRequest,
-  settings: AiSettings,
-): Promise<AiProviderResult> {
-  if (!settings.apiKey)
-    return { ok: false, error: 'Gemini API key missing', provider: 'google-ai' };
-  const model = settings.model || 'gemini-2.5-flash';
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey)}`;
-  // Gemini 2.5+ models default to "thinking" mode which can swallow up
-  // to ~500 tokens of internal reasoning before producing output. Flash and
-  // Flash-Lite skip it with `thinkingBudget: 0` — much cheaper, still accurate
-  // for our short structured-JSON prompt; Pro cannot, so the field is omitted
-  // there (see geminiThinkingConfig). `maxOutputTokens` is set generously so
-  // the JSON envelope (~700 tokens for our enrichment) never gets cut.
-  const body = {
-    contents: [{ role: 'user', parts: [{ text: buildPrompt(req) }] }],
-    generationConfig: {
-      responseMimeType: 'application/json',
-      maxOutputTokens: 1500,
-      thinkingConfig: geminiThinkingConfig(model),
-    },
-  };
-  let resp: Response;
-  try {
-    resp = await withTimeout(url, AI_TIMEOUT_CHAT_MS, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Gemini network error',
-      provider: 'google-ai',
-    };
-  }
-  if (!resp.ok) {
-    return { ok: false, error: `Gemini ${resp.status}`, provider: 'google-ai' };
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(await readBounded(resp, AI_TIMEOUT_CHAT_MS, 'Gemini body'));
-  } catch {
-    return { ok: false, error: 'Gemini returned non-JSON body', provider: 'google-ai' };
-  }
-  const candidates = (json as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  }).candidates;
-  const text = candidates?.[0]?.content?.parts
-    ?.map((p) => p.text)
-    .filter((t): t is string => typeof t === 'string')
-    .join('\n');
-  if (!text || !text.trim()) {
-    return { ok: false, error: 'Gemini returned empty content', provider: 'google-ai' };
-  }
-  try {
-    const data = parsePayload(JSON.parse(extractJsonBlock(text)));
-    return { ok: true, data };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Gemini JSON parse failed',
-      provider: 'google-ai',
-    };
-  }
-}
-
 /**
- * Dispatch to the configured provider. Returns a discriminated union so the
- * caller can distinguish failures without throwing.
+ * Dispatch to the configured provider through the shared JSON-mode transport.
+ * Inputs travel as INPUT data (H17) and the provider error codes stay intact.
  */
 export async function callAiProvider(
   req: AiEnrichRequest,
   settings: AiSettings,
 ): Promise<AiProviderResult> {
-  switch (settings.provider) {
-    case 'openai':
-      return callOpenAi(req, settings);
-    case 'anthropic':
-      return callAnthropic(req, settings);
-    case 'google-ai':
-      return callGemini(req, settings);
-    case 'openai-compatible':
-      return callCompatibleEnrichment(req, settings);
-    case 'disabled':
-    default:
-      return { ok: false, error: 'AI disabled', provider: 'disabled' };
+  if (settings.provider === 'disabled') {
+    return { ok: false, error: 'AI disabled', provider: 'disabled' };
+  }
+  const call = await callAiJson(
+    {
+      system: COMPAT_ENRICH_SYSTEM,
+      input: {
+        sourceLang: req.sourceLang,
+        nativeLang: req.nativeLang,
+        token: req.token,
+        sentence: req.sentence,
+        platform: req.platform ?? '',
+      },
+      temperature: 0.4,
+      maxTokens: 800,
+    },
+    settings,
+  );
+  if (!call.ok) return { ok: false, error: call.error, provider: call.provider };
+  try {
+    return { ok: true, data: parsePayload(JSON.parse(extractJsonBlock(call.text))) };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : `${settings.provider} JSON parse failed`,
+      provider: settings.provider,
+    };
   }
 }
 
@@ -642,7 +451,7 @@ export async function callAiJson(
   // openai-compatible
   const endpoint = compatEndpoint(settings);
   if ('error' in endpoint) return fail(endpoint.error);
-  const postCompat = (includeResponseFormat: boolean) =>
+  const postCompat = (includeResponseFormat: boolean, includeReasoningEffort: boolean) =>
     postJson(
       provider,
       compatUrl(endpoint),
@@ -658,22 +467,23 @@ export async function callAiJson(
             temperature,
             maxTokens,
             includeResponseFormat,
-            call.reasoningEffort,
+            includeReasoningEffort ? call.reasoningEffort : undefined,
           ),
         ),
       },
       'Endpoint',
       timeoutMs,
     );
-  let posted = await postCompat(true);
-  // Some proxies/models reject `response_format` with HTTP 400. Retry ONCE
-  // without it while the system prompt keeps the strict JSON instruction.
+  let posted = await postCompat(true, Boolean(call.reasoningEffort));
+  // Some proxies/models reject `response_format` and/or `reasoning_effort`
+  // with HTTP 400/422. Retry ONCE without both optional fields while the
+  // system prompt keeps the strict JSON instruction.
   if (
     !posted.ok
     && endpoint.format === 'openai-chat'
-    && /\b400\b/.test(posted.error)
+    && /\b(?:400|422)\b/.test(posted.error)
   ) {
-    posted = await postCompat(false);
+    posted = await postCompat(false, false);
   }
   if (!posted.ok) return posted;
   const text =
@@ -693,38 +503,6 @@ const COMPAT_ENRICH_SYSTEM = [
   'native language named by INPUT), etymology (one or two sentences in that same language).',
   'No markdown, no text outside the JSON.',
 ].join(' ');
-
-/** Enrichment over an `openai-compatible` endpoint, through the JSON call. */
-async function callCompatibleEnrichment(
-  req: AiEnrichRequest,
-  settings: AiSettings,
-): Promise<AiProviderResult> {
-  const call = await callAiJson(
-    {
-      system: COMPAT_ENRICH_SYSTEM,
-      input: {
-        sourceLang: req.sourceLang,
-        nativeLang: req.nativeLang,
-        token: req.token,
-        sentence: req.sentence,
-        platform: req.platform ?? '',
-      },
-      temperature: 0.4,
-      maxTokens: 800,
-    },
-    settings,
-  );
-  if (!call.ok) return { ok: false, error: call.error, provider: call.provider };
-  try {
-    return { ok: true, data: parsePayload(JSON.parse(extractJsonBlock(call.text))) };
-  } catch (err) {
-    return {
-      ok: false,
-      error: err instanceof Error ? err.message : 'Endpoint JSON parse failed',
-      provider: 'openai-compatible',
-    };
-  }
-}
 
 /**
  * Generate a mnemonic image for the given vocabulary card.

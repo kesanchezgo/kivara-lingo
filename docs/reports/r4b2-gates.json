@@ -1,0 +1,130 @@
+{
+  "version": "r4b2-gates-v1",
+  "generatedAt": "2026-12-25T02:45:00Z",
+  "branch": "fix/r4b2-audit-closeout",
+  "base": {
+    "branch": "main",
+    "commit": "c3ed3adf85e59d97ee2c752197f8d1f927109cbe"
+  },
+  "gates": {
+    "cleanCiSimulation": {
+      "command": "clean copy with git ls-files --cached --others --exclude-standard (docs/reports/runtime absent) + pnpm test",
+      "exitCode": 0,
+      "testFiles": 394,
+      "tests": 3195,
+      "passed": 3195,
+      "failed": 0,
+      "runtimeAbsent": true
+    },
+    "unit": {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "testFiles": 394,
+      "tests": 3195,
+      "passed": 3195,
+      "failed": 0
+    },
+    "lineEndings": {
+      "command": "node scripts/check-line-endings.mjs",
+      "exitCode": 0,
+      "status": "clean (LF + final newline)"
+    },
+    "typecheck": {
+      "command": "pnpm typecheck",
+      "exitCode": 0
+    },
+    "eslintStrict": {
+      "command": "npx eslint --max-warnings=0 \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.{ts,mts,cjs,mjs}\"",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    "icons": {
+      "command": "pnpm icons:check",
+      "exitCode": 0,
+      "icons": 96,
+      "variants": 118
+    },
+    "knip": {
+      "command": "pnpm knip",
+      "exitCode": 0
+    },
+    "qualityAudit": {
+      "command": "pnpm quality:audit",
+      "exitCode": 0
+    },
+    "buildDevelopment": {
+      "command": "NODE_ENV=development pnpm build && node scripts/measure-dist.mjs",
+      "exitCode": 0,
+      "content": { "bytes": 1422629, "kb": 1389.3 },
+      "sw": { "bytes": 471244, "kb": 460.2 },
+      "fonts": { "bytes": 105912, "kb": 103.4 },
+      "dictChunk": "yomitan-Dced3rm1.js (2204.3 KB)"
+    },
+    "buildProduction": {
+      "command": "NODE_ENV=production pnpm build && node scripts/measure-dist.mjs",
+      "exitCode": 0,
+      "content": { "bytes": 1422629, "kb": 1389.3 },
+      "sw": { "bytes": 471244, "kb": 460.2 },
+      "fonts": { "bytes": 105912, "kb": 103.4 },
+      "dictChunk": "yomitan-Dced3rm1.js (2204.3 KB)",
+      "identicalToDevelopment": true
+    },
+    "budgets": {
+      "content": {
+        "measuredBytes": 1422629,
+        "budgetBytes": 1536500,
+        "underKB": 111.2,
+        "baselineBytes": 1280500,
+        "baselineChanged": false
+      },
+      "sw": {
+        "measuredBytes": 471244,
+        "budgetBytes": 473248,
+        "underBytes": 2004,
+        "underKB": 2.0,
+        "baselineBytes": 420000,
+        "baselineChanged": false,
+        "marginRecoveredFromR4B1Bytes": 1232
+      },
+      "fonts": {
+        "measuredBytes": 105912,
+        "budgetBytes": 112640
+      }
+    },
+    "distArtifacts": {
+      "command": "pnpm exec vitest run tests/unit/dist-artifacts.test.ts",
+      "exitCode": 0,
+      "passed": 15,
+      "failed": 0
+    },
+    "e2eAudio": {
+      "command": "pnpm test:e2e:audio",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0
+    },
+    "e2eFocal": {
+      "command": "npx playwright test tests/e2e/reused-note.spec.ts tests/e2e/overlap-save.spec.ts tests/e2e/looking-into-save.spec.ts tests/e2e/popover-human-path.spec.ts tests/e2e/popover-stability.spec.ts tests/e2e/r4a1-caption-stability.spec.ts tests/e2e/overlap-cues.spec.ts",
+      "exitCode": 0,
+      "passed": 16,
+      "failed": 0,
+      "realAnkiTouched": false
+    },
+    "privacyScan": {
+      "addedSrcLines": 559,
+      "hits": 0,
+      "localPaths": 0,
+      "keysOrEmails": 0,
+      "localEndpointsInSrc": 0,
+      "trackedSensitivePaths": 0
+    }
+  },
+  "rules": {
+    "noPushMergeRebaseAmendReset": true,
+    "noNewDependencies": true,
+    "noRealAnkiTouched": true,
+    "baselinesUnchanged": true,
+    "defaultAiProvider": "disabled"
+  }
+}

@@ -138,7 +138,8 @@
         "*://*.amazon.ca/*",
         "*://*.amazon.com.mx/*",
         "*://*.amazon.com.br/*",
-        "*://*.amazon.in/*"
+        "*://*.amazon.in/*",
+        "*://*.mapple.fun/*"
       ]
     }
   ],

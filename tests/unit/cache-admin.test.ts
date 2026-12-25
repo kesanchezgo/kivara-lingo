@@ -32,6 +32,7 @@ type TableShape = Partial<
     | 'vip_cache'
     | 'translation_cache'
     | 'ai_cache'
+    | 'subtitle_ai_cache'
     | 'explain_cache'
     | 'media_cache'
     | 'saved_notes',
@@ -165,6 +166,43 @@ describe('clearCaches', () => {
     expect(stubs.translation_cache.rows).toHaveLength(1);
     expect(stubs.ai_cache.rows).toHaveLength(1);
     expect(stubs.media_cache.rows).toHaveLength(1);
+  });
+
+  it('counts subtitle_ai_cache in ai and clears it with ai/all', async () => {
+    const subtitleRow = {
+      key: 'sub1', provider: 'openai', model: 'm', sourceLang: 'en', targetLang: 'es',
+      promptVersion: 2, data: { translations: {}, mwes: [], words: [] },
+      expiresAt: Date.now() + 1000, createdAt: Date.now(),
+    };
+    const first = install({
+      vip_cache: [],
+      translation_cache: [],
+      ai_cache: [{ key: 'a1' }],
+      subtitle_ai_cache: [subtitleRow],
+      explain_cache: [],
+      media_cache: [],
+    });
+    const before = await stats();
+    const aiBucket = before.buckets.find((b) => b.id === 'ai');
+    expect(aiBucket?.count).toBe(2);
+    expect(aiBucket?.bytes).toBe(JSON.stringify({ key: 'a1' }).length + JSON.stringify(subtitleRow).length);
+    expect(await clear('ai')).toBe(2);
+    expect(first.stubs.ai_cache.cleared).toBe(true);
+    expect(first.stubs.subtitle_ai_cache.cleared).toBe(true);
+
+    vi.resetModules();
+    const second = install({
+      vip_cache: [{ key: 'v1' }],
+      translation_cache: [{ key: 't1' }],
+      ai_cache: [{ key: 'a1' }],
+      subtitle_ai_cache: [subtitleRow],
+      explain_cache: [],
+      media_cache: [],
+      saved_notes: [{ token: 'run' }],
+    });
+    expect(await clear('all')).toBe(4);
+    expect(second.stubs.subtitle_ai_cache.cleared).toBe(true);
+    expect(second.stubs.saved_notes.cleared).toBe(false);
   });
 
   it('clears every cache bucket on "all" and never the user ledger', async () => {

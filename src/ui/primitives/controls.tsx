@@ -389,14 +389,15 @@ export function Slider({ value, min = 0, max = 100, step = 1, onChange, classNam
   // the value inside [min, max]; a zero-width range stays empty instead of NaN.
   const lo = Number(min);
   const span = Number(max) - lo;
+  const numVal = Number.isFinite(Number(value)) ? Number(value) : lo;
   const pct = span > 0
-    ? Math.round(Math.min(1, Math.max(0, (Number(value) - lo) / span)) * 100)
+    ? Math.round(Math.min(1, Math.max(0, (numVal - lo) / span)) * 100)
     : 0;
   return (
     <input
       id={id}
       type="range"
-      value={Number(value)}
+      value={numVal}
       min={Number(min)}
       max={Number(max)}
       step={Number(step)}

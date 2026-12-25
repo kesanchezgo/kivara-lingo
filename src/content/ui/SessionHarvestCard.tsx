@@ -87,6 +87,7 @@ export function SessionHarvestCard({
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
   const [suggestions, setSuggestions] = useState<AiHarvestSuggestion[]>([]);
   const [suggestState, setSuggestState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const [creating, setCreating] = useState(false);
   const ai = useKivaraStore((s) => s.ai);
   const aiOn = aiConfigured(ai);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -251,7 +252,7 @@ export function SessionHarvestCard({
   };
 
   const createSuggested = () => {
-    if (!onCreateCards || suggestions.length === 0) return;
+    if (!onCreateCards || suggestions.length === 0 || creating) return;
     const norm = (v: string) => v.trim().toLowerCase();
     const items = suggestions
       .map((suggestion) => {
@@ -263,7 +264,10 @@ export function SessionHarvestCard({
           : null;
       })
       .filter((item): item is { word: string; key: string; gloss?: string } => item !== null);
-    if (items.length > 0) onCreateCards(items);
+    if (items.length > 0) {
+      setCreating(true);
+      onCreateCards(items);
+    }
   };
 
   const nextEpisode = () => {
@@ -445,6 +449,7 @@ export function SessionHarvestCard({
                       variant="primary"
                       size="sm"
                       data-harvest-create-suggested
+                      disabled={creating}
                       icon={<ListChecks size={12.5} />}
                       onClick={createSuggested}
                     >

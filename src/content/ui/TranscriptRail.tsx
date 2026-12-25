@@ -94,7 +94,7 @@ import type { TranslateResponse } from '../../shared/types';
 import type { AiPort } from '../../ui/ports/ai';
 import type { MediaInfo, SubtitleCue } from '../platform-adapters/types';
 import type { StudyBinding } from './study';
-import { findSubtitleAiHint, type SubtitleAiBlock } from '../../shared/subtitle-ai';
+import { findSubtitleAiHint, type SubtitleAiBlock, type SubtitleAiMwe } from '../../shared/subtitle-ai';
 
 export type RailView = 'lines' | 'words';
 export type LineFilter = 'all' | 'oneNew' | 'saved';
@@ -423,13 +423,23 @@ export function TranscriptRail(props: TranscriptRailProps) {
 
   const queuedKeys = useQueuedWordKeys(lang);
 
+  const baseLineTokens = useMemo(
+    () => cues.map((cue) => tokenizeSentence(cue.text, new Set(), lang)),
+    [cues, lang],
+  );
+  const mergedLineCache = useRef(new WeakMap<object, { mwes: readonly SubtitleAiMwe[]; tokens: ReturnType<typeof tokenizeSentence> }>());
   const lineTokens = useMemo(
     () => cues.map((cue, index) => {
-      const base = tokenizeSentence(cue.text, new Set(), lang);
-      const ai = aiBlocks?.get(index);
-      return ai?.mwes?.length ? mergeAiMwesIntoTokens(base, cue.text, ai.mwes) : base;
+      const base = baseLineTokens[index]!;
+      const mwes = aiBlocks?.get(index)?.mwes;
+      if (!mwes?.length) return base;
+      const cached = mergedLineCache.current.get(base);
+      if (cached && cached.mwes === mwes) return cached.tokens;
+      const tokens = mergeAiMwesIntoTokens(base, cue.text, mwes);
+      mergedLineCache.current.set(base, { mwes, tokens });
+      return tokens;
     }),
-    [cues, lang, aiBlocks],
+    [cues, baseLineTokens, aiBlocks],
   );
   const tokenStarts = useMemo(
     () =>

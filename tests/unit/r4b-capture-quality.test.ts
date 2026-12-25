@@ -368,3 +368,22 @@ describe('R4B target highlight escaping and image fallback', () => {
     expect([...(explicitOpts.neededBuckets ?? [])]).toContain('image');
   });
 });
+
+describe('R4B.2 legitimate single-word Spanish glosses', () => {
+  it.each([
+    ['gift', 'She gave a gift.', 'regalo'],
+    ['taxi driver', 'The taxi driver waved.', 'taxista'],
+    ['although', 'Although it rained, we left.', 'aunque'],
+    ['while', 'Read while I cook.', 'mientras'],
+  ])('keeps %s -> %s and its sense tag', async (token, sentence, gloss) => {
+    h.enrichmentResult = {
+      entry: { token, type: 'word', translation: gloss, bilingual: gloss, monolingual: 'definition' },
+      vip: { translations: [{ source: 'bundled', text: gloss }] },
+      fieldStates: { translation: 'available', bilingual: 'available', monolingual: 'available' },
+    };
+    const { res, note } = await create({ token, sentence });
+    expect(res.ok).toBe(true);
+    expect(note!.fields.bilingual).toContain(gloss);
+    expect(note!.tags).toContain(`kivara::sense::${gloss}`);
+  });
+});

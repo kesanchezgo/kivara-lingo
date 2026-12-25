@@ -92,6 +92,7 @@ export async function analyzeSubtitleWindow(
     targetLang,
     provider: settings.provider,
     model,
+    baseUrl: settings.baseUrl,
     promptVersion: SUBTITLE_AI_PROMPT_VERSION,
   });
 
