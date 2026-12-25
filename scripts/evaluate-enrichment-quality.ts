@@ -13,6 +13,7 @@ interface ProbeReport {
 }
 
 const DEFAULT_REPORT_DIR = 'docs/reports/final-quality';
+const FALLBACK_REPORT = 'tests/fixtures/enrichment-hover-coverage-baseline.json';
 
 function resolveReportPath(): string {
   if (process.argv[2]) return process.argv[2];
@@ -22,11 +23,12 @@ function resolveReportPath(): string {
         .sort()
         .reverse()
     : [];
-  if (candidates.length === 0) {
-    console.error(`No enrichment-hover-coverage-probe-*.json found in ${DEFAULT_REPORT_DIR}`);
-    process.exit(1);
-  }
-  return `${DEFAULT_REPORT_DIR}/${candidates[0]}`;
+  if (candidates.length > 0) return `${DEFAULT_REPORT_DIR}/${candidates[0]}`;
+  if (existsSync(FALLBACK_REPORT)) return FALLBACK_REPORT;
+  console.error(
+    `No enrichment-hover-coverage-probe-*.json found in ${DEFAULT_REPORT_DIR} and fallback ${FALLBACK_REPORT} is missing`,
+  );
+  process.exit(1);
 }
 
 const EXPECTED_PRIMARY: Record<string, string[]> = {

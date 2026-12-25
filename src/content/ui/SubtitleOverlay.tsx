@@ -63,7 +63,8 @@ import type { StudyBinding } from './study';
 import type { TokenKind } from '../nlp/tokenize';
 import { makeLexicalTarget, remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
 import type { ContextDecision, LexicalTarget, NativeHintKind } from '../../shared/types';
-import { findSubtitleAiHint, type SubtitleAiBlock, type SubtitleAiMwe } from '../../shared/subtitle-ai';
+import { findSubtitleAiHint, type SubtitleAiBlock } from '../../shared/subtitle-ai';
+import { buildAiView } from './ai-view';
 
 /**
  * Kinds that never carry vocabulary interaction: punctuation, ignored
@@ -612,22 +613,12 @@ export function SubtitleOverlay({
     [targetSentence, subtitleStyles.keepNativeLineBreaks],
   );
 
-  // R4B.1: mwe.spans are offsets over the analyzed cue text. If the rendered
-  // subtitle text differs after collapsing whitespace, do not apply those
-  // offsets blindly: strip them so merge recalculates spans from the surface.
-  const aiView = useMemo((): { mwes: SubtitleAiMwe[]; hintBlock: SubtitleAiBlock | null } => {
-    if (!aiAnalysis) return { mwes: [], hintBlock: null };
-    const collapse = (value: string) => value.replace(/\s+/g, ' ').trim();
-    const analyzedText = aiCueText ?? targetSentence;
-    if (collapse(sourceText) === collapse(analyzedText)) {
-      return { mwes: aiAnalysis.mwes, hintBlock: aiAnalysis };
-    }
-    const stripped = aiAnalysis.mwes.map(({ spans: _spans, ...rest }) => rest);
-    return {
-      mwes: stripped,
-      hintBlock: { ...aiAnalysis, mwes: stripped },
-    };
-  }, [aiAnalysis, sourceText, targetSentence, aiCueText]);
+  // R4B.3: offsets are only safe when the rendered text is byte-identical to
+  // the analyzed cue; otherwise strip BOTH MWE and word spans.
+  const aiView = useMemo(
+    () => buildAiView(aiAnalysis, sourceText, aiCueText ?? targetSentence),
+    [aiAnalysis, sourceText, targetSentence, aiCueText],
+  );
 
   const tokens = useMemo(() => {
     const base = tokenizeSentence(sourceText, effectiveExpanded, cueLanguage);

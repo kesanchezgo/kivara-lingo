@@ -81,7 +81,7 @@ describe('R4B.2 AI provider transport consolidation', () => {
       temperature?: number;
       messages: Array<{ role: string; content: string }>;
     };
-    expect(body.max_completion_tokens).toBe(800);
+    expect(body.max_completion_tokens).toBe(1600);
     expect(body.max_tokens).toBeUndefined();
     expect(body.temperature).toBeUndefined();
     expect(body.messages[0]!.role).toBe('system');

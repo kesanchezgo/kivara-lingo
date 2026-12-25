@@ -87,6 +87,7 @@ import { createAiPort } from './ai-port';
 import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
 import { cueTranslationText, prefetchWindowStart, warmCueTranslation } from './cue-lines';
 import { resolveAiCueForSentence, useSubtitleAiLookahead } from './ai-lookahead';
+import { alignAiBlockForSave } from './ai-view';
 import { findSubtitleAiHint } from '../../shared/subtitle-ai';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
@@ -2629,15 +2630,19 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           identitySentence,
         );
         const aiCueIndex = aiMatch.cueIndex;
-        const aiBlock = aiMatch.block;
+        const aiAligned = alignAiBlockForSave(
+          aiMatch.block,
+          aiCueIndex >= 0 ? episode.cues[aiCueIndex]?.text : undefined,
+          identitySentence,
+          requestTarget,
+        );
+        const aiBlock = aiAligned.block;
         const aiHint = aiBlock && !phraseLevel
           ? findSubtitleAiHint(aiBlock, Math.max(0, aiCueIndex), {
               token: tokenValue,
               lookupToken: tokenValue,
               lemma: explicitIdentityKey ?? pre?.identityKey ?? identity.key,
-              offset: requestTarget
-                ? { start: requestTarget.startOffset, end: requestTarget.endOffset }
-                : undefined,
+              offset: aiAligned.offset,
             })
           : null;
         const aiSentenceTranslation = aiCueIndex >= 0 ? (aiBlock?.translations[aiCueIndex] ?? '').trim() : '';

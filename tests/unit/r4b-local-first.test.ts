@@ -384,6 +384,42 @@ describe('R4B Local-First enrichment and bucket filtering', () => {
     expect(card.timings?.cached).toBe(true);
     expect(m.freeDictionary).toHaveBeenCalledTimes(1);
   });
+
+  it('keeps Etymonline alive for VIP full requests (neededBuckets omitted) with Layer 0 covered', async () => {
+    m.bundled.mockResolvedValue({
+      translations: ['casa'], definitions: ['a building for people'], phonetic: '/haʊs/',
+    });
+    m.datamuse.mockResolvedValue({ synonyms: [] });
+    m.etymonline.mockResolvedValue({ etymology: 'From Old English hus.' });
+    const vipVip = vipWith({
+      enabled: true,
+      bundled: true,
+      datamuse: true,
+      mobyThesaurus: true,
+      thesaurusCom: true,
+      wordHippo: true,
+      etymonline: true,
+    });
+    await runEnrichment('house', {
+      sourceLang: 'en', targetLang: 'es', sentence: 'I live in this house.',
+      vip: vipVip, purpose: 'card', bypassCache: true,
+    });
+    expect(m.etymonline).toHaveBeenCalledTimes(1);
+    for (const fn of [m.mobyThesaurus, m.thesaurusCom, m.wordHippo]) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it('normalizes synonym buckets against VIP gating in bucketIsActive', () => {
+    const vip = vipWith({
+      enabled: false,
+      datamuse: false,
+      mobyThesaurus: true,
+      thesaurusCom: true,
+      wordHippo: true,
+    });
+    const ctx = { sourceLang: 'en', targetLang: 'es', timeoutMs: 1000, sentence: 'A house.' };
+    expect(makeCacheKey('house', ctx, vip, 'card', new Set(['core', 'synonyms'])))
+      .toBe(makeCacheKey('house', ctx, vip, 'card', new Set(['core'])));
+  });
 });
 
 describe('R4B neededBuckets mapping helper', () => {

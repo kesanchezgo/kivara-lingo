@@ -370,8 +370,11 @@ function bucketIsActive(bucket: EnrichmentBucket, vip: VipSettings): boolean {
     case 'antonyms':
     case 'collocations':
       return Boolean(
-        vip.datamuse || vip.mobyThesaurus || vip.thesaurusCom || vip.wordHippo
-        || (vip.enabled && (vip.merriamWebsterThesaurus || (bucket === 'collocations' && vip.ozdic))),
+        vip.datamuse
+        || (vip.enabled && (
+          vip.mobyThesaurus || vip.thesaurusCom || vip.wordHippo
+          || vip.merriamWebsterThesaurus || (bucket === 'collocations' && vip.ozdic)
+        )),
       );
     case 'youglish':
     case 'video':
@@ -833,7 +836,7 @@ export async function runEnrichment(
   } else if (localCovered) {
     // Layer 0 covers bilingual+mono+IPA, but never etymology: in VIP mode an
     // explicit etymology request keeps Etymonline alive.
-    const wantsEtymology = needed?.has('etymology') === true;
+    const wantsEtymology = needed == null || needed.has('etymology');
     remoteSources = remoteSources.filter((s) =>
       !HEAVY_SCRAPER_IDS.has(s.id) || (s.id === 'etymonline' && wantsEtymology),
     );

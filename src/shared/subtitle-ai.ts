@@ -576,9 +576,7 @@ export function validateSubtitleAiBlock(
     let spans: [number, number][] | undefined;
     if (explicit) {
       spans = explicit;
-    } else if (occurrences.length === 1) {
-      spans = [occurrences[0]!];
-    } else if ((wordCounts.get(key) ?? 1) > 1) {
+    } else if (occurrences.length > 1 && (wordCounts.get(key) ?? 1) > 1) {
       const unused = occurrences.find((occurrence) =>
         !used.some((taken) => sameSpanList(taken, [occurrence])),
       );

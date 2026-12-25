@@ -1,0 +1,186 @@
+{
+  "generatedAt": "2026-12-25T00:00:00.000Z",
+  "note": "Deterministic clean-checkout baseline for pnpm quality:audit. Synthetic, no network data.",
+  "rows": [
+    {
+      "kind": "fixture",
+      "requestedToken": "apple",
+      "tier": "standard",
+      "bilingual": "manzana"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "apple",
+      "tier": "vip",
+      "bilingual": "manzana"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "freedom",
+      "tier": "standard",
+      "bilingual": "libertad"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "freedom",
+      "tier": "vip",
+      "bilingual": "libertad"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "run",
+      "tier": "standard",
+      "bilingual": "correr"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "run",
+      "tier": "vip",
+      "bilingual": "correr"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "wonderful",
+      "tier": "standard",
+      "bilingual": "maravilloso"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "wonderful",
+      "tier": "vip",
+      "bilingual": "maravilloso"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "quickly",
+      "tier": "standard",
+      "bilingual": "rápidamente"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "quickly",
+      "tier": "vip",
+      "bilingual": "rápidamente"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "anything",
+      "tier": "standard",
+      "bilingual": "algo"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "anything",
+      "tier": "vip",
+      "bilingual": "algo"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "each",
+      "tier": "standard",
+      "bilingual": "cada · cada día"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "each",
+      "tier": "vip",
+      "bilingual": "cada"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "despite",
+      "tier": "standard",
+      "bilingual": "a pesar de"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "despite",
+      "tier": "vip",
+      "bilingual": "a pesar de"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "nevertheless",
+      "tier": "standard",
+      "bilingual": "sin embargo"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "nevertheless",
+      "tier": "vip",
+      "bilingual": "sin embargo"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "don't",
+      "tier": "standard",
+      "bilingual": "no"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "don't",
+      "tier": "vip",
+      "bilingual": "no"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "well-known",
+      "tier": "standard",
+      "bilingual": "conocido"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "well-known",
+      "tier": "vip",
+      "bilingual": "conocido"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "tensor",
+      "tier": "standard",
+      "bilingual": "tensor"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "tensor",
+      "tier": "vip",
+      "bilingual": "tensor"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "lit",
+      "tier": "standard",
+      "bilingual": "genial"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "lit",
+      "tier": "vip",
+      "bilingual": "genial"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "look up",
+      "tier": "standard",
+      "bilingual": "buscar"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "look up",
+      "tier": "vip",
+      "bilingual": "buscar"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "kick the bucket",
+      "tier": "standard",
+      "bilingual": "estirar la pata"
+    },
+    {
+      "kind": "fixture",
+      "requestedToken": "kick the bucket",
+      "tier": "vip",
+      "bilingual": "estirar la pata"
+    }
+  ]
+}

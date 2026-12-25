@@ -238,6 +238,7 @@ function compatBody(
   maxTokens: number,
   includeResponseFormat = true,
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high',
+  includePrefill = true,
 ): Record<string, unknown> {
   const model = settings.model.trim();
   if (format === 'anthropic-messages') {
@@ -247,10 +248,12 @@ function compatBody(
       temperature,
       system,
       // Prefill: the model continues an object that already began.
-      messages: [
-        { role: 'user', content: user },
-        { role: 'assistant', content: '{' },
-      ],
+      messages: includePrefill
+        ? [
+            { role: 'user', content: user },
+            { role: 'assistant', content: '{' },
+          ]
+        : [{ role: 'user', content: user }],
     };
   }
   return {
@@ -315,6 +318,12 @@ function anthropicJsonText(json: unknown, prefill = false): string {
   return text.trimStart().startsWith('{') ? text : `{${text}`;
 }
 
+const NO_ANTHROPIC_PREFILL_RE = /claude-(?:sonnet|opus|haiku)-4-(?:[6-9]|\d{2,})/i;
+
+function anthropicPrefillAllowed(model: string): boolean {
+  return !NO_ANTHROPIC_PREFILL_RE.test(model);
+}
+
 function geminiJsonText(json: unknown): string {
   const candidates = (json as {
     candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
@@ -370,7 +379,9 @@ export async function callAiJson(
         },
         body: JSON.stringify({
           model: settings.model || 'gpt-4o-mini',
-          ...(reasoning ? { max_completion_tokens: maxTokens } : { temperature, max_tokens: maxTokens }),
+          ...(reasoning
+            ? { max_completion_tokens: Math.max(maxTokens, 1600) }
+            : { temperature, max_tokens: maxTokens }),
           response_format: { type: 'json_object' },
           messages: [
             { role: 'system', content: call.system },
@@ -388,7 +399,8 @@ export async function callAiJson(
 
   if (provider === 'anthropic') {
     if (!settings.apiKey.trim()) return fail('Anthropic API key missing');
-    const posted = await postJson(
+    const model = settings.model || 'claude-haiku-4-5';
+    const postAnthropic = (withPrefill: boolean) => postJson(
       provider,
       'https://api.anthropic.com/v1/messages',
       {
@@ -400,27 +412,36 @@ export async function callAiJson(
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          model: settings.model || 'claude-haiku-4-5',
+          model,
           max_tokens: maxTokens,
           temperature,
           system: call.system,
-          messages: [
-            { role: 'user', content: userText },
-            { role: 'assistant', content: '{' },
-          ],
+          messages: withPrefill
+            ? [
+                { role: 'user', content: userText },
+                { role: 'assistant', content: '{' },
+              ]
+            : [{ role: 'user', content: userText }],
         }),
       },
       'Anthropic',
       timeoutMs,
     );
+    let usedPrefill = anthropicPrefillAllowed(model);
+    let posted = await postAnthropic(usedPrefill);
+    if (!posted.ok && usedPrefill && /\b400\b/.test(posted.error)) {
+      usedPrefill = false;
+      posted = await postAnthropic(false);
+    }
     if (!posted.ok) return posted;
-    const text = anthropicJsonText(posted.json, true);
+    const text = anthropicJsonText(posted.json, usedPrefill);
     return text.trim() ? { ok: true, text } : fail('Anthropic returned empty content');
   }
 
   if (provider === 'google-ai') {
     if (!settings.apiKey.trim()) return fail('Gemini API key missing');
     const model = settings.model || 'gemini-2.5-flash';
+    const thinking = geminiThinkingConfig(model);
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(settings.apiKey.trim())}`;
     const posted = await postJson(
       provider,
@@ -434,9 +455,9 @@ export async function callAiJson(
           generationConfig: {
             responseMimeType: 'application/json',
             temperature,
-            maxOutputTokens: maxTokens,
-            // Pro cannot disable reasoning; the field is omitted there.
-            thinkingConfig: geminiThinkingConfig(model),
+            // Pro cannot disable reasoning; leave it room for hidden thinking.
+            maxOutputTokens: thinking === undefined ? Math.max(maxTokens, 1500) : maxTokens,
+            thinkingConfig: thinking,
           },
         }),
       },
@@ -451,7 +472,11 @@ export async function callAiJson(
   // openai-compatible
   const endpoint = compatEndpoint(settings);
   if ('error' in endpoint) return fail(endpoint.error);
-  const postCompat = (includeResponseFormat: boolean, includeReasoningEffort: boolean) =>
+  const postCompat = (
+    includeResponseFormat: boolean,
+    includeReasoningEffort: boolean,
+    includePrefill: boolean,
+  ) =>
     postJson(
       provider,
       compatUrl(endpoint),
@@ -468,13 +493,16 @@ export async function callAiJson(
             maxTokens,
             includeResponseFormat,
             includeReasoningEffort ? call.reasoningEffort : undefined,
+            includePrefill,
           ),
         ),
       },
       'Endpoint',
       timeoutMs,
     );
-  let posted = await postCompat(true, Boolean(call.reasoningEffort));
+  let usedCompatPrefill = endpoint.format === 'anthropic-messages'
+    && anthropicPrefillAllowed(settings.model.trim());
+  let posted = await postCompat(true, Boolean(call.reasoningEffort), usedCompatPrefill);
   // Some proxies/models reject `response_format` and/or `reasoning_effort`
   // with HTTP 400/422. Retry ONCE without both optional fields while the
   // system prompt keeps the strict JSON instruction.
@@ -483,12 +511,21 @@ export async function callAiJson(
     && endpoint.format === 'openai-chat'
     && /\b(?:400|422)\b/.test(posted.error)
   ) {
-    posted = await postCompat(false, false);
+    posted = await postCompat(false, false, false);
+  } else if (
+    !posted.ok
+    && endpoint.format === 'anthropic-messages'
+    && usedCompatPrefill
+    && /\b400\b/.test(posted.error)
+  ) {
+    // Claude 4.6+ rejects assistant prefill: retry once without it.
+    usedCompatPrefill = false;
+    posted = await postCompat(true, false, false);
   }
   if (!posted.ok) return posted;
   const text =
     endpoint.format === 'anthropic-messages'
-      ? anthropicJsonText(posted.json, true)
+      ? anthropicJsonText(posted.json, usedCompatPrefill)
       : openAiJsonText(posted.json);
   return text.trim() ? { ok: true, text } : fail('Endpoint returned empty content');
 }
