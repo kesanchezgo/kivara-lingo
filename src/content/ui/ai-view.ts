@@ -39,12 +39,15 @@ export function alignAiBlockForSave(
 ): { block: SubtitleAiBlock | null; offset?: { start: number; end: number } } {
   if (!block) return { block: null };
   const baseOffset = target ? { start: target.startOffset, end: target.endOffset } : undefined;
-  if (cueText === undefined || cueText === saveSentence) {
+  const targetSentence = target?.sentence ?? saveSentence;
+  if (
+    cueText === undefined
+    || (cueText === saveSentence && (!target || targetSentence === cueText))
+  ) {
     return baseOffset ? { block, offset: baseOffset } : { block };
   }
   if (target) {
-    const fromSentence = target.sentence ?? saveSentence;
-    const remapped = remapTargetToSentence(target, fromSentence, cueText);
+    const remapped = remapTargetToSentence(target, targetSentence, cueText);
     if (remapped) {
       return {
         block,

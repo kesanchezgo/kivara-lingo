@@ -153,6 +153,57 @@ describe('R4B.3 word spans and exact text alignment', () => {
     expect(spaced.slice(alignedSpaced.offset!.start, alignedSpaced.offset!.end)).toBe('world');
   });
 
+  it('alignAiBlockForSave remaps when cue equals save but target.sentence still points to a combined plate', () => {
+    const cue = 'I saw a saw in the workshop.';
+    const combined = `Look out!\n${cue}`;
+    const secondSaw = cue.lastIndexOf('saw');
+    const block = blockFor(cue, [
+      { cueIndex: 0, surface: 'saw', lemma: 'see', gloss: 'ver' },
+      { cueIndex: 0, surface: 'saw', lemma: 'saw', gloss: 'sierra' },
+    ]);
+    expect(block.words.every((w) => w.spans?.length)).toBe(true);
+
+    const combinedSaw = combined.lastIndexOf('saw');
+    const remappableTarget = makeLexicalTarget({
+      sentence: combined,
+      surface: 'saw',
+      lookupKey: 'saw',
+      lemma: 'saw',
+      lexicalUnit: 'saw',
+      start: combinedSaw,
+      end: combinedSaw + 3,
+    })!;
+    const aligned = alignAiBlockForSave(block, cue, cue, remappableTarget);
+    expect(aligned.block).not.toBeNull();
+    expect(aligned.offset).toEqual({ start: secondSaw, end: secondSaw + 3 });
+    expect(cue.slice(aligned.offset!.start, aligned.offset!.end)).toBe('saw');
+    expect(findSubtitleAiHint(aligned.block, 0, {
+      token: 'saw', lookupToken: 'saw', lemma: 'see',
+      offset: { start: 2, end: 5 },
+    })).toMatchObject({ gloss: 'ver' });
+    expect(findSubtitleAiHint(aligned.block, 0, {
+      token: 'saw', lookupToken: 'saw', lemma: 'saw', offset: aligned.offset,
+    })).toMatchObject({ gloss: 'sierra' });
+
+    const failingCombined = 'Look out!\nI saw a bear.';
+    const bearAt = failingCombined.indexOf('bear');
+    const failingTarget = makeLexicalTarget({
+      sentence: failingCombined,
+      surface: 'bear',
+      lookupKey: 'bear',
+      lemma: 'bear',
+      lexicalUnit: 'bear',
+      start: bearAt,
+      end: bearAt + 4,
+    })!;
+    const fallback = alignAiBlockForSave(block, cue, cue, failingTarget);
+    expect(fallback.block).not.toBeNull();
+    expect(fallback.offset).toBeUndefined();
+    expect(fallback.block!.words.every((w) => w.spans === undefined)).toBe(true);
+    expect(fallback.block!.words).toHaveLength(2);
+    expect(stripBlockSpans(block)).toEqual(fallback.block);
+  });
+
   it('alignAiBlockForSave strips spans and omits offset when remapping fails', () => {
     const cue = 'No match here.';
     const save = 'I saw the bear.';
