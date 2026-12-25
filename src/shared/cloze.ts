@@ -151,3 +151,23 @@ export function buildClozeHtml(input: ClozeInput): string {
   out += escapeHtml(sentence.slice(cursor));
   return out;
 }
+
+/**
+ * R4B — highlight the target word/MWE inside the escaped sentence field with
+ * `<b class="kvl-target">…</b>`. Every piece of source text is escaped before
+ * the markup is inserted; spans are validated by `findClozeSpans`.
+ */
+export function buildTargetHighlightHtml(input: Omit<ClozeInput, 'clozeSyntax' | 'cloze'>): string {
+  const sentence = input.sentence ?? '';
+  const spans = findClozeSpans(input);
+  if (!spans || spans.length === 0) return escapeHtml(sentence);
+  let out = '';
+  let cursor = 0;
+  for (const span of spans) {
+    out += escapeHtml(sentence.slice(cursor, span.start));
+    out += `<b class="kvl-target">${escapeHtml(sentence.slice(span.start, span.end))}</b>`;
+    cursor = span.end;
+  }
+  out += escapeHtml(sentence.slice(cursor));
+  return out;
+}

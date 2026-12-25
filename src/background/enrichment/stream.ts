@@ -19,6 +19,7 @@
  * so this module holds no dependency back into the enrichment chain.
  */
 import type { ContextDecision, LexicalTarget, NativeHintKind, ResolveWordStreamMsg, ResolveWordStreamRequest } from '../../shared/types';
+import type { SubtitleAiHint } from '../../shared/subtitle-ai';
 
 /**
  * Attach the resolve-word port to the worker. `produce` maps a request
@@ -41,6 +42,7 @@ export type ResolveWordStreamFn = (
     nativeHintKind?: NativeHintKind;
     target?: LexicalTarget;
     decision?: ContextDecision;
+    aiHint?: SubtitleAiHint;
   },
   onEmit: (msg: ResolveWordStreamMsg) => void,
 ) => Promise<void>;
@@ -68,6 +70,7 @@ export function installResolveWordPort(
           nativeHintKind: msg.nativeHintKind,
           target: msg.target,
           decision: msg.decision,
+          ...(msg.aiHint ? { aiHint: msg.aiHint } : {}),
         },
         (out: ResolveWordStreamMsg) => {
           if (cancelled) return;

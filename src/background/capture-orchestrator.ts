@@ -17,7 +17,7 @@ import { buildExactNoteQuery, buildIdentityNoteQuery } from '../shared/anki-sear
 import { isClozeModelName } from '../shared/anki-field-detect';
 import { lemmaTag, senseTag, classifySense, isPhraseLevelSave, normalizeContextGloss } from '../shared/word-identity';
 import { htmlToPlain } from '../shared/anki-text';
-import { buildClozeHtml } from '../shared/cloze';
+import { buildClozeHtml, buildTargetHighlightHtml } from '../shared/cloze';
 import type { TokenSpan } from '../shared/types';
 import {
   buildCardTags,
@@ -38,6 +38,8 @@ import { enrichWithAi, getAiSettings, getResolvedNativeLang } from './ai-enrich'
 import { generateTtsAudio } from './tts';
 import { getMissingPhonetic } from './phonetic-augment';
 import { runEnrichment } from './enrichment/orchestrator';
+import { neededBucketsForRequest, shouldUseWebImageFallback } from './enrichment/needed-buckets';
+import { aiConfigured } from '../shared/ai-configured';
 import { formatFrequencyBand, formatRankBand, pickFrequencyWinner } from '../shared/frequency';
 import { frequency, hasFrequencyList } from '../shared/study/frequency';
 import { getVipSettings, loadTranslateTargetLang } from './vip-settings';
@@ -62,6 +64,10 @@ interface ResolveContext {
   /** Native-language translation of the full sentence (dual subtitle). */
   sentenceTranslation: string;
   ai: AiEnrichment | null;
+  /** R4B: validated AI lookahead lexical hint carried by the request. */
+  aiGloss?: string;
+  aiSenseNote?: string;
+  aiCategory?: string;
   /* Multi-source enrichment fields surfaced as standalone Anki sources. */
   synonyms: string[];
   antonyms: string[];
@@ -295,7 +301,14 @@ function resolveField(field: string, source: FieldSource, ctx: ResolveContext): 
     case 'selection':
       return escField(ctx.request.token);
     case 'cue':
-      return escField(ctx.request.sentence);
+      // R4B: the sentence field carries the exact target occurrence wrapped in
+      // <b class="kvl-target">…</b> (escaped text first, spans validated).
+      return buildTargetHighlightHtml({
+        token: ctx.request.token,
+        sentence: ctx.request.sentence,
+        surface: ctx.request.surface,
+        ...(ctx.request.target ? { spans: targetClozeSpans(ctx.request) ?? [] } : {}),
+      });
     case 'context': {
       // Surrounding lines as the content script captured them: previous /
       // saved / next, joined the same way `examples` joins entries. Blank or
@@ -350,8 +363,19 @@ function resolveField(field: string, source: FieldSource, ctx: ResolveContext): 
       return (ctx.ai?.synonyms ?? []).map(escapeHtml).join(', ');
     case 'ai-collocations':
       return (ctx.ai?.collocations ?? []).map(escapeHtml).join(', ');
-    case 'ai-nuance':
-      return escField(ctx.ai?.nuancedTranslation);
+    case 'ai-nuance': {
+      const ai = ctx.ai;
+      const main = usable(ai?.nuancedTranslation)
+        || usable(ctx.aiGloss)
+        || usable(ai?.contextualDefinition)
+        || usable(ctx.aiSenseNote);
+      if (!main) return '';
+      const meta = [
+        ai?.register && ai.register !== 'neutral' ? ai.register : '',
+        ai?.provider ? `IA · ${ai.provider}` : (ctx.aiCategory ? `IA · ${ctx.aiCategory}` : ''),
+      ].filter(Boolean).join(' · ');
+      return escField([main, meta].filter(Boolean).join(' — '));
+    }
     case 'ai-register':
       return escField(ctx.ai?.register);
     case 'synonyms':
@@ -1049,7 +1073,7 @@ export async function createCardFromRequest(
   let aiData: AiEnrichment | null = null;
   try {
     const aiSettings = await getAiSettings();
-    if (aiSettings.enrichOnSave && aiSettings.provider !== 'disabled') {
+    if (aiSettings.enrichOnSave && aiConfigured(aiSettings)) {
       const nativeLang = await getResolvedNativeLang(aiSettings);
       const result = await enrichWithAi({
         token: request.token,
@@ -1066,12 +1090,26 @@ export async function createCardFromRequest(
     warnings.push(t('capture.aiNoResponse', { reason }));
   }
 
+  const blockAiGloss = isLexicalGloss(request.aiGloss)
+    ? normalizeContextGloss(usable(request.aiGloss))
+    : '';
+  const aiDataGloss = aiData && isLexicalGloss(aiData.nuancedTranslation)
+    ? normalizeContextGloss(usable(aiData.nuancedTranslation))
+    : '';
+  // R4B: validated lookahead hint (or enrichOnSave answer) is the semantic
+  // authority for bilingual/monolingual/sense.
+  const authoritativeAiGloss = blockAiGloss || aiDataGloss;
+  const authoritativeAiDefinition = usable(request.aiSenseNote)
+    || usable(aiData?.contextualDefinition);
+  const aiGlossAuthority = Boolean(authoritativeAiGloss);
+  const aiAuthority = aiGlossAuthority || Boolean(authoritativeAiDefinition);
+
   const ctx: ResolveContext = {
     request,
     mapping,
-    translation: isLexicalGloss(dictionaryHit?.translation)
+    translation: authoritativeAiGloss || (isLexicalGloss(dictionaryHit?.translation)
       ? usable(dictionaryHit?.translation)
-      : '',
+      : ''),
     // Keep bilingual as its own bucket. `resolveField('bilingual')` already
     // falls back to `translation`, so pre-filling this with the short
     // translation would block richer Reverso / WordReference / SpanishDict
@@ -1081,10 +1119,11 @@ export async function createCardFromRequest(
     // antes solo alimentaba tags/dedupe y la tarjeta podía etiquetar un
     // sentido y escribir otro en `Back`. Si es léxico, gana `bilingual`; si es
     // una frase entera, se reserva como traducción de respaldo (abajo).
-    bilingual: isLexicalGloss(request.contextGloss)
-      ? usable(request.contextGloss)
-      : (isLexicalGloss(dictionaryHit?.bilingual) ? usable(dictionaryHit?.bilingual) : ''),
-    monolingual: usable(dictionaryHit?.monolingual),
+    bilingual: authoritativeAiGloss
+      || (isLexicalGloss(request.contextGloss)
+        ? usable(request.contextGloss)
+        : (isLexicalGloss(dictionaryHit?.bilingual) ? usable(dictionaryHit?.bilingual) : '')),
+    monolingual: authoritativeAiDefinition || usable(dictionaryHit?.monolingual),
     phonetic: usable(dictionaryHit?.phonetic),
     examples: dictionaryHit?.examples ?? [],
     // Do not trust dual-subtitle text as the learning-card translation: it
@@ -1093,6 +1132,9 @@ export async function createCardFromRequest(
     // caller-provided value as a last-resort fallback if MT is unavailable.
     sentenceTranslation: '',
     ai: aiData,
+    aiGloss: authoritativeAiGloss || undefined,
+    aiSenseNote: usable(request.aiSenseNote) || undefined,
+    aiCategory: usable(request.aiCategory) || undefined,
     synonyms: [],
     antonyms: [],
     collocations: [],
@@ -1111,7 +1153,11 @@ export async function createCardFromRequest(
     // keep default target
   }
 
-  if (request.sentence?.trim()) {
+  const aiSentenceTranslation = usable(request.sentenceTranslation);
+  if (request.sentenceTranslationSource === 'ai' && aiSentenceTranslation) {
+    // R4B: the validated AI scene translation is the primary translation field.
+    ctx.sentenceTranslation = aiSentenceTranslation;
+  } else if (request.sentence?.trim()) {
     try {
       const translatedSentence = await translateText({
         text: request.sentence,
@@ -1160,6 +1206,7 @@ export async function createCardFromRequest(
   // collocations / synonyms / native audio / image we get back.
   try {
     const vipSettings = await getVipSettings();
+    const neededBuckets = neededBucketsForRequest(mapping, request);
     const enriched = await runEnrichment(request.token, {
       sourceLang: lang,
       targetLang,
@@ -1173,14 +1220,20 @@ export async function createCardFromRequest(
       nativeHintKind: request.nativeHintKind,
       vip: vipSettings,
       purpose: 'card',
+      // R4B: only the buckets the mapped model needs; a real captured frame
+      // rules out web-image searches; hover→save shares the text cache.
+      neededBuckets,
+      hasFrame: Boolean(request.frame?.trim()),
     });
     const e = enriched.entry;
     const states = enriched.fieldStates;
     const closedField = (state?: string) => state === 'rejected' || state === 'pending';
     // D4: a rejected translation/bilingual field closes EVERY word-gloss
     // fallback (local dictionary prefill, bundle, chain). A rejected sense
-    // must never reappear through the other bucket.
-    const meaningClosed = closedField(states?.translation) || closedField(states?.bilingual);
+    // must never reappear through the other bucket. R4B: a validated AI
+    // analysis is authoritative and is never overridden by a dictionary
+    // contradiction.
+    const meaningClosed = !aiAuthority && (closedField(states?.translation) || closedField(states?.bilingual));
     if (meaningClosed) {
       ctx.translation = '';
       ctx.bilingual = '';
@@ -1189,10 +1242,12 @@ export async function createCardFromRequest(
       // Patch ctx fields with the richer Standard/VIP chain. The bundled
       // dictionary paints fast but can be lexically weak, so enrichment / MT
       // candidates are allowed to replace the bundled bilingual gloss.
-      if (!meaningClosed && !ctx.translation && isLexicalGloss(e.translation)) {
+      if (!meaningClosed && !aiGlossAuthority && !ctx.translation && isLexicalGloss(e.translation)) {
         ctx.translation = usable(e.translation);
       }
-      if (!meaningClosed && !ctx.bilingual && isLexicalGloss(e.bilingual)) ctx.bilingual = usable(e.bilingual);
+      if (!meaningClosed && !aiGlossAuthority && !ctx.bilingual && isLexicalGloss(e.bilingual)) {
+        ctx.bilingual = usable(e.bilingual);
+      }
       // Fase 3 (auditoría 2026-12-18): the shared `ResolvedSense` is the
       // single source of truth for the meaning fields. Its context-selected
       // definition wins over the raw bundled prefill; when the sense degraded
@@ -1203,10 +1258,13 @@ export async function createCardFromRequest(
       if (resolvedSense) {
         // Un campo rechazado por incompatibilidad no recupera el prefill
         // local; un campo missing (sin datos) puede conservar un fallback
-        // compatible ya resuelto por el diccionario local.
-        ctx.monolingual = closedField(states?.monolingual)
-          ? ''
-          : usable(resolvedSense.contextualDefinition ?? (states?.monolingual === 'missing' ? ctx.monolingual : ''));
+        // compatible ya resuelto por el diccionario local. R4B: an AI
+        // definition keeps its authority over the chain's definition.
+        ctx.monolingual = authoritativeAiDefinition
+          ? authoritativeAiDefinition
+          : (closedField(states?.monolingual)
+            ? ''
+            : usable(resolvedSense.contextualDefinition ?? (states?.monolingual === 'missing' ? ctx.monolingual : '')));
         ctx.examples = closedField(states?.examples)
           ? []
           : (e.examples ?? [])
@@ -1214,7 +1272,8 @@ export async function createCardFromRequest(
             .filter(Boolean)
             .slice(0, 8);
       } else {
-        if (closedField(states?.monolingual)) ctx.monolingual = '';
+        if (authoritativeAiDefinition) ctx.monolingual = authoritativeAiDefinition;
+        else if (closedField(states?.monolingual)) ctx.monolingual = '';
         else if (!ctx.monolingual && usable(e.monolingual)) ctx.monolingual = usable(e.monolingual);
         if (closedField(states?.examples)) ctx.examples = [];
         else if (e.examples && e.examples.length > 0) {
@@ -1256,7 +1315,7 @@ export async function createCardFromRequest(
       // `sense.contextualDefinition` (or deliberately left empty on honest
       // degradation). Re-filling it from the raw ranked list would resurrect a
       // definition the sense layer rejected.
-      if (!enriched.vip.sense && !closedField(states?.monolingual)
+      if (!enriched.vip.sense && !authoritativeAiDefinition && !closedField(states?.monolingual)
         && !ctx.monolingual && sourceDefinitions.length > 0) {
         ctx.monolingual = usable(sourceDefinitions[0].text);
       }
@@ -1276,10 +1335,10 @@ export async function createCardFromRequest(
             .map((text) => [text.toLowerCase(), text] as const),
         ).values(),
       );
-      if (!meaningClosed && !ctx.translation && lexicalTranslations.length > 0) {
+      if (!meaningClosed && !aiGlossAuthority && !ctx.translation && lexicalTranslations.length > 0) {
         ctx.translation = lexicalTranslations[0];
       }
-      if (!meaningClosed && lexicalTranslations.length > 0) {
+      if (!meaningClosed && (lexicalTranslations.length > 0 || aiGlossAuthority)) {
         // Sense fidelity: with a 'local-default' gloss the enrichment
         // chain's context-ranked winner HEADS the list and owns the sense
         // tag; with a 'contextual' gloss the save's own gloss heads it.
@@ -1311,14 +1370,19 @@ export async function createCardFromRequest(
         const ctxGlossParts = sense
           ? ctxGlossPartsAll.filter((g) => !altKeys.has(g.toLowerCase()))
           : ctxGlossPartsAll;
-        const winner = senseOrderedTranslations[0]!;
+        const winner = senseOrderedTranslations[0] ?? '';
         // R4A Bloque 6: si TODAS las partes del gloss inicial fueron rechazadas
         // como alternativas (`ctxGlossParts` vacío), NO se cae al `ctxGloss`
         // original (reintroduciría la acepción rechazada). Solo callers
         // legados sin ResolvedSense pueden usar el fallback de ctxGloss.
-        const primary = localDefault
-          ? winner
-          : (ctxGlossParts[0] ?? (sense ? winner : (ctxGloss ?? winner)));
+        const primary = aiGlossAuthority
+          ? authoritativeAiGloss
+          : localDefault
+            ? (winner || (ctxGloss ?? ''))
+            : (ctxGlossParts[0] ?? (sense ? winner : (ctxGloss ?? winner)));
+        if (!primary) {
+          // Nothing to publish yet (e.g. a generic chain answer with no gloss).
+        } else {
         // One row per target-language meaning, primary first: the key folds
         // case, accents and parenthetical labels, so "(verbo) correr" and
         // "correr" — the same sense listed twice — collapse into one row.
@@ -1333,9 +1397,13 @@ export async function createCardFromRequest(
           seenGloss.add(key);
           merged.push(text);
         }
-        ctx.bilingual = merged.slice(0, 8).join(' · ');
-        if (!phraseSave && localDefault) {
+        // R4B precision cap: 3 clean senses max; a single gloss when AI is
+        // authoritative or the hover decision has high confidence.
+        const highCertainty = aiGlossAuthority || request.decision?.confidence === 'high';
+        ctx.bilingual = merged.slice(0, highCertainty ? 1 : 3).join(' · ');
+        if (!phraseSave && (localDefault || aiGlossAuthority)) {
           tags = [...tags.filter((t) => !t.startsWith('kivara::sense::')), senseTag(primary)];
+        }
         }
       }
       if (enriched.vip.frequencyEvidence?.length) {
@@ -1510,7 +1578,16 @@ export async function createCardFromRequest(
   // available, attach it to the frame field too.
   const imageTargets: string[] = [];
   if (imageField) imageTargets.push(imageField);
-  if (frameField && !request.frame && !imageTargets.includes(frameField)) {
+  if (
+    frameField
+    && !request.frame
+    && !imageTargets.includes(frameField)
+    && (imageTargets.length > 0 || shouldUseWebImageFallback({
+      token: request.token,
+      pos: request.pos,
+      surface: request.surface,
+    }))
+  ) {
     imageTargets.push(frameField);
   }
   if (imageTargets.length > 0 && ctx.imageUrl) {
@@ -1814,7 +1891,7 @@ export async function createCardFromRequest(
             && !rescuedModel
           ) {
             rescuedModel = true;
-            const ensured = await ensureKivaraModel(mapping.ankiUrl, mapping.apiKey);
+            const ensured = await ensureKivaraModel(mapping.ankiUrl, mapping.apiKey, mapping.frontStyle);
             if (!ensured.ok) break;
           } else {
             break;

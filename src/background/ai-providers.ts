@@ -1,5 +1,6 @@
 import { readBodyBounded } from '../shared/net-guard';
 import { compatibleHostFor } from '../shared/provider-hosts';
+import { extractJsonBlock } from '../shared/ai-json';
 import type {
   AiApiFormat,
   AiEnrichRequest,
@@ -125,16 +126,8 @@ function parsePayload(raw: unknown): AiEnrichmentPayload {
   return out;
 }
 
-/** Strip ```json ... ``` fences and surrounding chatter when present. */
-export function extractJsonBlock(text: string): string {
-  const trimmed = text.trim();
-  const fence = trimmed.match(/```(?:json)?\s*([\s\S]+?)\s*```/i);
-  if (fence) return fence[1].trim();
-  const first = trimmed.indexOf('{');
-  const last = trimmed.lastIndexOf('}');
-  if (first !== -1 && last !== -1 && last > first) return trimmed.slice(first, last + 1);
-  return trimmed;
-}
+/** Re-exported from shared so existing consumers/tests keep the same path. */
+export { extractJsonBlock } from '../shared/ai-json';
 
 async function callOpenAi(
   req: AiEnrichRequest,
@@ -379,6 +372,15 @@ export interface AiJsonCall {
   temperature?: number;
   /** Defaults to 600. */
   maxTokens?: number;
+  /** Per-task wall clock (defaults to AI_TIMEOUT_CHAT_MS = 30 s). */
+  timeoutMs?: number;
+  /**
+   * Optional OpenAI-compatible reasoning control. Compact structured tasks
+   * (subtitle lookahead / harvest suggestions) pass 'none' so reasoning
+   * models spend the token/latency budget on the JSON answer instead of hidden
+   * chain-of-thought.
+   */
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
 }
 
 export type AiJsonCallResult =
@@ -425,6 +427,8 @@ function compatBody(
   user: string,
   temperature: number,
   maxTokens: number,
+  includeResponseFormat = true,
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high',
 ): Record<string, unknown> {
   const model = settings.model.trim();
   if (format === 'anthropic-messages') {
@@ -444,7 +448,8 @@ function compatBody(
     model,
     temperature,
     max_tokens: maxTokens,
-    response_format: { type: 'json_object' },
+    ...(reasoningEffort ? { reasoning_effort: reasoningEffort } : {}),
+    ...(includeResponseFormat ? { response_format: { type: 'json_object' } } : {}),
     messages: [
       { role: 'system', content: system },
       { role: 'user', content: user },
@@ -457,10 +462,11 @@ async function postJson(
   url: string,
   init: RequestInit,
   what: string,
+  timeoutMs: number = AI_TIMEOUT_CHAT_MS,
 ): Promise<{ ok: true; json: unknown } | { ok: false; error: string; provider: AiProvider }> {
   let resp: Response;
   try {
-    resp = await withTimeout(url, AI_TIMEOUT_CHAT_MS, init);
+    resp = await withTimeout(url, timeoutMs, init);
   } catch (err) {
     return {
       ok: false,
@@ -472,7 +478,7 @@ async function postJson(
   try {
     // Same bounded read as the enrichment calls: a provider that answers with
     // headers and then stalls the body cannot pin the worker.
-    return { ok: true, json: JSON.parse(await readBounded(resp, AI_TIMEOUT_CHAT_MS, `${what} body`)) };
+    return { ok: true, json: JSON.parse(await readBounded(resp, timeoutMs, `${what} body`)) };
   } catch (err) {
     if (err instanceof Error && /timed out/i.test(err.message)) {
       return { ok: false, error: `${what} body timed out`, provider };
@@ -529,6 +535,7 @@ export async function callAiJson(
   }
   const temperature = call.temperature ?? 0.3;
   const maxTokens = call.maxTokens ?? 600;
+  const timeoutMs = call.timeoutMs ?? AI_TIMEOUT_CHAT_MS;
   let userText: string;
   try {
     userText = `INPUT = ${JSON.stringify(call.input)}`;
@@ -563,6 +570,7 @@ export async function callAiJson(
         }),
       },
       'OpenAI',
+      timeoutMs,
     );
     if (!posted.ok) return posted;
     const text = openAiJsonText(posted.json);
@@ -594,6 +602,7 @@ export async function callAiJson(
         }),
       },
       'Anthropic',
+      timeoutMs,
     );
     if (!posted.ok) return posted;
     const text = anthropicJsonText(posted.json, true);
@@ -623,6 +632,7 @@ export async function callAiJson(
         }),
       },
       'Gemini',
+      timeoutMs,
     );
     if (!posted.ok) return posted;
     const text = geminiJsonText(posted.json);
@@ -632,18 +642,39 @@ export async function callAiJson(
   // openai-compatible
   const endpoint = compatEndpoint(settings);
   if ('error' in endpoint) return fail(endpoint.error);
-  const posted = await postJson(
-    provider,
-    compatUrl(endpoint),
-    {
-      method: 'POST',
-      headers: compatHeaders(settings, endpoint.format),
-      body: JSON.stringify(
-        compatBody(settings, endpoint.format, call.system, userText, temperature, maxTokens),
-      ),
-    },
-    'Endpoint',
-  );
+  const postCompat = (includeResponseFormat: boolean) =>
+    postJson(
+      provider,
+      compatUrl(endpoint),
+      {
+        method: 'POST',
+        headers: compatHeaders(settings, endpoint.format),
+        body: JSON.stringify(
+          compatBody(
+            settings,
+            endpoint.format,
+            call.system,
+            userText,
+            temperature,
+            maxTokens,
+            includeResponseFormat,
+            call.reasoningEffort,
+          ),
+        ),
+      },
+      'Endpoint',
+      timeoutMs,
+    );
+  let posted = await postCompat(true);
+  // Some proxies/models reject `response_format` with HTTP 400. Retry ONCE
+  // without it while the system prompt keeps the strict JSON instruction.
+  if (
+    !posted.ok
+    && endpoint.format === 'openai-chat'
+    && /\b400\b/.test(posted.error)
+  ) {
+    posted = await postCompat(false);
+  }
   if (!posted.ok) return posted;
   const text =
     endpoint.format === 'anthropic-messages'

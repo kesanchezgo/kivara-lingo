@@ -87,6 +87,7 @@ import {
   readEnrichmentCache,
   writeEnrichmentCache,
 } from './cache';
+import type { EnrichmentBucket } from './needed-buckets';
 
 // Re-exported so cache-admin.ts and the SW keep importing the cache surface
 // from the orchestrator: a split must not ripple through every call site.
@@ -261,6 +262,13 @@ interface RunOptions {
    *    committed to the card and wants the richest possible result.
    */
   purpose?: 'popover' | 'card';
+  /**
+   * R4B: buckets the caller really needs (model field mapping / popover
+   * profile). Undefined = legacy all-enabled fan-out.
+   */
+  neededBuckets?: Iterable<EnrichmentBucket>;
+  /** R4B: a real video frame is already available; no web-image search. */
+  hasFrame?: boolean;
 }
 
 /**
@@ -279,6 +287,49 @@ const IMAGE_SOURCE_KEYS = new Set<keyof VipSettings>([
   'pixabay',
 ]);
 
+/** Local Layer 0 — no network, runs before any remote source. */
+const LOCAL_SOURCE_IDS = new Set(['bundled', 'yomitanPacks', 'wordnet']);
+/** The four redundant Wiktionary clients; at most ONE runs per lookup. */
+const WIKTIONARY_FAMILY = ['wiktionary', 'wiktApi', 'wiktionaryApi', 'wiktionaryHtml'] as const;
+/** Remote fallbacks skipped once Layer 0 already covers bilingual+mono+IPA. */
+const CORE_FALLBACK_IDS = new Set<string>([...WIKTIONARY_FAMILY, 'freeDictionary']);
+/** Extra lexical sources filtered by the caller's mapped fields. */
+const SYNONYM_SOURCE_IDS = new Set([
+  'datamuse', 'mobyThesaurus', 'thesaurusCom', 'wordHippo', 'merriamWebsterThesaurus',
+]);
+const AUDIO_ONLY_SOURCE_IDS = new Set(['forvo', 'linguaLibre', 'googleTtsFallback']);
+
+function sourceNeededForBuckets(sourceId: string, needed: Set<EnrichmentBucket> | null): boolean {
+  if (!needed) return true;
+  if (IMAGE_SOURCE_KEYS.has(sourceId as keyof VipSettings)) return needed.has('image');
+  if (sourceId === 'youglish') return needed.has('youglish') || needed.has('video');
+  if (sourceId === 'etymonline') return needed.has('etymology');
+  if (SYNONYM_SOURCE_IDS.has(sourceId)) {
+    return needed.has('synonyms') || needed.has('antonyms') || needed.has('collocations');
+  }
+  if (sourceId === 'ozdic') return needed.has('collocations');
+  if (AUDIO_ONLY_SOURCE_IDS.has(sourceId)) return needed.has('audio');
+  if (sourceId === 'tatoeba') return needed.has('examples');
+  return true;
+}
+
+/** Keep at most one member of the redundant Wiktionary family (deterministic). */
+function collapseWiktionaryFamily(sources: EnrichmentSource[]): EnrichmentSource[] {
+  let chosen: string | null = null;
+  for (const id of WIKTIONARY_FAMILY) {
+    if (sources.some((s) => s.id === id)) { chosen = id; break; }
+  }
+  if (!chosen) return sources;
+  return sources.filter((s) => !(WIKTIONARY_FAMILY as readonly string[]).includes(s.id) || s.id === chosen);
+}
+
+function localCoverageCovered(partials: SourcePartial[]): boolean {
+  const hasBilingual = partials.some((p) => (p.translations ?? []).some((t) => t.trim() && t.trim() !== '—'));
+  const hasMonolingual = partials.some((p) => (p.definitions ?? []).some((d) => d.trim()));
+  const hasIpa = partials.some((p) => Boolean(p.phonetic?.trim()));
+  return hasBilingual && hasMonolingual && hasIpa;
+}
+
 /* ─── Cache key (module scope: the identity of an entry is decided once here,
  *  not rebuilt — and now testable — on every lookup) ───────────────────── */
 /**
@@ -288,20 +339,20 @@ const IMAGE_SOURCE_KEYS = new Set<keyof VipSettings>([
  * the old rules' output (rankings, caps, dedup), and would be served until
  * the TTL expired. The version, not time, is what invalidates it.
  */
-export const ENRICHMENT_CACHE_VERSION = 8;
+export const ENRICHMENT_CACHE_VERSION = 9;
 
 export function makeCacheKey(
   token: string,
   ctx: EnrichmentContext,
   vip: VipSettings,
-  purpose: 'popover' | 'card',
+  _purpose: 'popover' | 'card',
 ): string {
   // Tier is part of the key: a word looked up in Standard mode must NOT
   // satisfy a later VIP lookup (the VIP result is a superset). Without
   // this, flipping the VIP switch ON would keep serving the stale
   // Standard-only payload from cache until the TTL expired.
-  // Purpose is also part of the key: the popover payload omits images, so
-  // it must not satisfy a card lookup (which needs them) and vice-versa.
+  // R4B: hover and save share ONE text cache identity; images are fetched on
+  // demand for card saves that need them (so hover → save is a 0 ms hit).
   const tier = vip.enabled ? 'vip' : 'std';
   const sentence = (ctx.sentence ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
   // The native subtitle (altCue) changes the ranking outcome, so it is part
@@ -329,7 +380,7 @@ export function makeCacheKey(
         d.userSelected ? 'user' : '',
       ].join(':')
     : 'nodecision';
-  return `v${ENRICHMENT_CACHE_VERSION}|${purpose}|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}|${decisionKey}|${targetKey}`;
+  return `v${ENRICHMENT_CACHE_VERSION}|text|${tier}|${activeSourceSignature(vip)}|${ctx.sourceLang}|${ctx.targetLang}|${token.trim().toLowerCase()}|${sentence}|${native}|${nativeKind}|${decisionKey}|${targetKey}`;
 }
 
 /**
@@ -492,155 +543,241 @@ export async function runEnrichment(
     signal: opts.signal,
   };
 
-
-
   // Pass BYOK image-source credentials through the ctx — sources read
   // them off the ctx via type cast (see unsplash.ts / pixabay.ts).
-
   ctx.unsplashAccessKey = opts.vip.unsplashAccessKey;
   ctx.pixabayApiKey = opts.vip.pixabayApiKey;
 
-  // Images are excluded from the popover fan-out (they're the slowest
-  // sources and least essential while hovering); they run for the card.
-  const skipImages = purpose === 'popover';
+  const needed: Set<EnrichmentBucket> | null = opts.neededBuckets
+    ? new Set(opts.neededBuckets)
+    : null;
+  const imagesNeeded = purpose === 'card'
+    && !opts.hasFrame
+    && (needed === null || needed.has('image'));
+  // Popover never fetches web images; a card only does when the model asks
+  // for them and no real video frame already arrived.
+  const skipImages = purpose === 'popover' || !imagesNeeded;
+  const ttlDays = normalizeTtlDays(opts.vip.cacheTtlDays);
+
+  const slowMs = Math.max(250, Math.round(ctx.timeoutMs * SLOW_FRACTION));
+  const perSourceMs: Record<string, number> = {};
+
+  const runFanout = async (sources: EnrichmentSource[]) => {
+    if (sources.length === 0) {
+      return {
+        sources,
+        settled: [] as PromiseSettledResult<{ source: EnrichmentSource; partial: SourcePartial }>[],
+      };
+    }
+    const settled = await Promise.allSettled(
+      sources.map(async (s) => {
+        const startedAtSrc = Date.now();
+        try {
+          // Hard per-source budget: some sources make two sequential requests
+          // (wiktionaryHtml) or ignore the fetch timeout, doubling the budget
+          // to 8 s on a 4 s setting. Abort the source's signal and race a hard
+          // timer so one slow provider never stretches the whole card.
+          const controller = new AbortController();
+          const signal = ctx.signal ? AbortSignal.any([ctx.signal, controller.signal]) : controller.signal;
+          const budgetMs = ctx.timeoutMs;
+          const abortTimer = setTimeout(() => controller.abort(), budgetMs);
+          let hardTimer: ReturnType<typeof setTimeout> | undefined;
+          const partial = await Promise.race([
+            s.enrich(token, { ...ctx, signal }),
+            new Promise<never>((_resolve, reject) => {
+              hardTimer = setTimeout(() => reject(new Error(`source timeout after ${budgetMs}ms`)), budgetMs + 150);
+            }),
+          ]);
+          clearTimeout(abortTimer);
+          if (hardTimer) clearTimeout(hardTimer);
+          const latencyMs = Date.now() - startedAtSrc;
+          perSourceMs[s.id] = latencyMs;
+          recordSourceHealth(s.id, latencyMs >= slowMs ? 'slow' : 'ok', latencyMs);
+          // Cambridge and Oxford expose their pronunciation files together
+          // with the dictionary payload. Honour the dedicated UI toggles by
+          // removing only that field, while retaining their definitions and
+          // examples.
+          if (
+            (s.id === 'cambridge' && !opts.vip.cambridgeAudio) ||
+            (s.id === 'oxfordLearners' && !opts.vip.oxfordAudio)
+          ) {
+            const { audio: _audio, ...withoutAudio } = partial;
+            return { source: s, partial: withoutAudio };
+          }
+          return { source: s, partial };
+        } catch (err) {
+          perSourceMs[s.id] = Date.now() - startedAtSrc;
+          recordSourceHealth(
+            s.id,
+            'error',
+            Date.now() - startedAtSrc,
+            err instanceof Error ? err.message : String(err),
+          );
+          throw err;
+        }
+      }),
+    );
+    return { sources, settled };
+  };
+
+  const collect = (
+    batch: {
+      sources: EnrichmentSource[];
+      settled: PromiseSettledResult<{ source: EnrichmentSource; partial: SourcePartial }>[];
+    },
+    acc: {
+      successfulSources: string[];
+      failedSources: Array<{ source: string; error: string }>;
+      partials: Array<{ source: EnrichmentSource; partial: SourcePartial }>;
+    },
+  ) => {
+    for (let i = 0; i < batch.settled.length; i += 1) {
+      const r = batch.settled[i]!;
+      const src = batch.sources[i]!;
+      if (r.status === 'fulfilled') {
+        const p = r.value.partial;
+        const fields = Object.entries(p)
+          .filter(([, value]) =>
+            Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null,
+          )
+          .map(([field]) => field);
+        if (fields.length > 0) {
+          acc.successfulSources.push(src.id);
+          acc.partials.push({ source: src, partial: p });
+        }
+      } else {
+        const msg = r.reason instanceof Error ? r.reason.message : String(r.reason);
+        acc.failedSources.push({ source: src.id, error: msg });
+      }
+    }
+  };
+
+  /** All enabled sources before purpose/bucket filtering. */
+  const enabledSources = (): EnrichmentSource[] => {
+    const list: EnrichmentSource[] = [...getStandardSources(opts.vip)];
+    if (opts.vip.enabled) {
+      for (const [flag, source] of Object.entries(VIP_SOURCES)) {
+        if (!source) continue;
+        const k = flag as keyof VipSettings;
+        if (STANDARD_SOURCE_KEYS.has(k)) continue;
+        if (opts.vip[k] === true) list.push(source);
+      }
+    }
+    return collapseWiktionaryFamily(list);
+  };
+
+  /**
+   * Lazy image pass for a card that hit the shared TEXT cache written by a
+   * hover (which never fetches images). 0 ms when a real frame exists or the
+   * mapping doesn't ask for images.
+   */
+  const fetchImagesOnDemand = async (
+    base: EnrichmentResult,
+  ): Promise<{ result: EnrichmentResult; fetched: boolean }> => {
+    if (!imagesNeeded || base.vip?.imageUrl) return { result: base, fetched: false };
+    let imageSources = enabledSources()
+      .filter((s) => IMAGE_SOURCE_KEYS.has(s.id as keyof VipSettings));
+    if (needed) imageSources = imageSources.filter((s) => sourceNeededForBuckets(s.id, needed));
+    if (imageSources.length === 0) return { result: base, fetched: false };
+    const gate = await gateSources(imageSources);
+    if (gate.reachable.length === 0) {
+      return {
+        result: { ...base, needsAccess: [...(base.needsAccess ?? []), ...gate.needsAccess] },
+        fetched: false,
+      };
+    }
+    const batch = await runFanout(gate.reachable);
+    const acc = {
+      successfulSources: [] as string[],
+      failedSources: [] as Array<{ source: string; error: string }>,
+      partials: [] as Array<{ source: EnrichmentSource; partial: SourcePartial }>,
+    };
+    collect(batch, acc);
+    if (acc.partials.length === 0) return { result: base, fetched: false };
+    const mergedImages = mergeFields(token, acc.partials, ctx);
+    if (!mergedImages.vip.imageUrl) return { result: base, fetched: false };
+    return {
+      result: {
+        ...base,
+        vip: { ...base.vip, imageUrl: mergedImages.vip.imageUrl },
+      },
+      fetched: true,
+    };
+  };
 
   const cacheKey = makeCacheKey(token, ctx, opts.vip, purpose);
   if (!opts.bypassCache) {
     // One TTL, shared with the pruner in cache.ts: the reader and the housekeeper
-  // answer the same question (how long is a payload current?) and used to answer
-  // it with two different literals.
-  const cached = await readEnrichmentCache(
-    cacheKey,
-    normalizeTtlDays(opts.vip.cacheTtlDays),
-  );
-  if (cached) {
-    // Hover cache hit: report a real (near-zero) timing so the performance
-    // audit can separate cold vs hot cache.
-    return {
-      ...cached,
-      timings: {
-        startedAt: startedAtWall,
-        gateMs: 0, fanoutMs: 0, mergeMs: 0, exampleBackfillMs: 0,
-        totalMs: Math.round(performance.now() - startedAt),
-        perSourceMs: {}, cached: true,
-      },
-    };
-  }
-  }
-
-  // Build the active source list.
-  // Standard tier always runs (gated only by per-source toggles, not
-  // the VIP master switch).
-  let active: EnrichmentSource[] = [...getStandardSources(opts.vip)];
-  // VIP tier runs only when the master switch is on.
-  if (opts.vip.enabled) {
-    for (const [flag, source] of Object.entries(VIP_SOURCES)) {
-      if (!source) continue;
-      const k = flag as keyof VipSettings;
-      // Skip Standard sources here — they were already added above.
-      if (STANDARD_SOURCE_KEYS.has(k)) continue;
-      if (opts.vip[k] === true) active.push(source);
+    // answer the same question (how long is a payload current?) and used to answer
+    // it with two different literals.
+    const cached = await readEnrichmentCache(cacheKey, ttlDays);
+    if (cached) {
+      const imageStarted = performance.now();
+      const { result: withImages, fetched } = await fetchImagesOnDemand(cached);
+      if (fetched) {
+        const { timings: _timings, ...cacheable } = withImages;
+        void writeEnrichmentCache(cacheKey, cacheable, ttlDays).catch(() => {});
+      }
+      const imageMs = performance.now() - imageStarted;
+      return {
+        ...withImages,
+        timings: {
+          startedAt: startedAtWall,
+          gateMs: 0,
+          fanoutMs: fetched ? Math.round(imageMs) : 0,
+          mergeMs: 0,
+          exampleBackfillMs: 0,
+          totalMs: Math.round(performance.now() - startedAt),
+          perSourceMs,
+          cached: !fetched,
+        },
+      };
     }
   }
+
+  // Build the active source list. Standard tier always runs (gated only by
+  // per-source toggles, not the VIP master switch).
+  let active = enabledSources();
   if (skipImages) {
     active = active.filter((s) => !IMAGE_SOURCE_KEYS.has(s.id as keyof VipSettings));
+  }
+  if (needed) {
+    active = active.filter((s) => sourceNeededForBuckets(s.id, needed));
+  }
+
+  // ── Layer 0 (local, <10 ms): packs + bundled + WordNet ───────────────
+  const localSources = active.filter((s) => LOCAL_SOURCE_IDS.has(s.id));
+  let remoteSources = active.filter((s) => !LOCAL_SOURCE_IDS.has(s.id));
+
+  const successfulSources: string[] = [];
+  const failedSources: Array<{ source: string; error: string }> = [];
+  const partials: Array<{ source: EnrichmentSource; partial: SourcePartial }> = [];
+
+  const fanoutStarted = performance.now();
+  const localBatch = await runFanout(localSources);
+  collect(localBatch, { successfulSources, failedSources, partials });
+
+  // Layer 1: only the remote minimum. If Layer 0 already covered bilingual +
+  // monolingual + IPA, skip the redundant Wiktionary family and Free
+  // Dictionary; keep complementary sources (audio, VIP editorial, …).
+  const localPartials = partials.map((p) => p.partial);
+  if (localCoverageCovered(localPartials)) {
+    remoteSources = remoteSources.filter((s) => !CORE_FALLBACK_IDS.has(s.id));
   }
 
   // OPTIONAL HOST PERMISSIONS — see permissions-gate.ts, which owns the listing
   // (one per lookup, not one per source), the match-pattern comparison and the
   // report the popover turns into its grant CTA.
   const gateStarted = performance.now();
-  const gate = await gateSources(active);
-  active = gate.reachable;
+  const gate = await gateSources(remoteSources);
   const permissionBlocked = gate.needsAccess;
   const gateMs = performance.now() - gateStarted;
 
-  // Fan out. Each source is timed here, not inside its own module, so the
-  // health map reports the same number the user waited — and a source that
-  // throws still leaves an observation behind.
-  const slowMs = Math.max(250, Math.round(ctx.timeoutMs * SLOW_FRACTION));
-  const perSourceMs: Record<string, number> = {};
-  const fanoutStarted = performance.now();
-  const settled = await Promise.allSettled(
-    active.map(async (s) => {
-      const startedAt = Date.now();
-      try {
-        // Hard per-source budget: some sources make two sequential requests
-        // (wiktionaryHtml) or ignore the fetch timeout, doubling the budget
-        // to 8 s on a 4 s setting. Abort the source's signal and race a hard
-        // timer so one slow provider never stretches the whole card.
-        const controller = new AbortController();
-        const signal = ctx.signal ? AbortSignal.any([ctx.signal, controller.signal]) : controller.signal;
-        const budgetMs = ctx.timeoutMs;
-        const abortTimer = setTimeout(() => controller.abort(), budgetMs);
-        let hardTimer: ReturnType<typeof setTimeout> | undefined;
-        const partial = await Promise.race([
-          s.enrich(token, { ...ctx, signal }),
-          new Promise<never>((_resolve, reject) => {
-            hardTimer = setTimeout(() => reject(new Error(`source timeout after ${budgetMs}ms`)), budgetMs + 150);
-          }),
-        ]);
-        clearTimeout(abortTimer);
-        if (hardTimer) clearTimeout(hardTimer);
-        const latencyMs = Date.now() - startedAt;
-        perSourceMs[s.id] = latencyMs;
-        recordSourceHealth(s.id, latencyMs >= slowMs ? 'slow' : 'ok', latencyMs);
-        // Cambridge and Oxford expose their pronunciation files together
-        // with the dictionary payload. Honour the dedicated UI toggles by
-        // removing only that field, while retaining their definitions and
-        // examples.
-        if (
-          (s.id === 'cambridge' && !opts.vip.cambridgeAudio) ||
-          (s.id === 'oxfordLearners' && !opts.vip.oxfordAudio)
-        ) {
-          const { audio: _audio, ...withoutAudio } = partial;
-          return { source: s, partial: withoutAudio };
-        }
-        return { source: s, partial };
-      } catch (err) {
-        perSourceMs[s.id] = Date.now() - startedAt;
-        recordSourceHealth(
-          s.id,
-          'error',
-          Date.now() - startedAt,
-          err instanceof Error ? err.message : String(err),
-        );
-        throw err;
-      }
-    }),
-  );
+  const remoteBatch = await runFanout(gate.reachable);
+  collect(remoteBatch, { successfulSources, failedSources, partials });
   const fanoutMs = performance.now() - fanoutStarted;
 
   // Merge.
-  const successfulSources: string[] = [];
-  const failedSources: Array<{ source: string; error: string }> = [];
-  const partials: Array<{ source: EnrichmentSource; partial: SourcePartial }> = [];
-  for (let i = 0; i < settled.length; i += 1) {
-    const r = settled[i];
-    const src = active[i];
-    if (r.status === 'fulfilled') {
-      const p = r.value.partial;
-      const fields = Object.entries(p)
-        .filter(([, value]) =>
-          Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null,
-        )
-        .map(([field]) => field);
-      const has = fields.length > 0;
-      // Per-source logging dropped (audit #8): the token and the sources
-      // hit were the user's search behavior, logged for EVERY enrichment
-      // call. fetcher.ts had already removed its own logs for the same
-      // reason — the orchestrator was the last place that kept them.
-      if (has) {
-        successfulSources.push(src.id);
-        partials.push({ source: src, partial: p });
-      }
-    } else {
-      const msg =
-        r.reason instanceof Error ? r.reason.message : String(r.reason);
-      failedSources.push({ source: src.id, error: msg });
-    }
-  }
-
   const mergeStarted = performance.now();
   const merged = mergeFields(token, partials, ctx);
   const mergeMs = performance.now() - mergeStarted;
@@ -693,7 +830,7 @@ export async function runEnrichment(
   // The same effective TTL the READ used: the pruner now honors it, so a
   // user's cacheTtlDays: 30 no longer loses rows at the 14-day default.
   const { timings: _timings, ...cacheable } = result;
-  void writeEnrichmentCache(cacheKey, cacheable, normalizeTtlDays(opts.vip.cacheTtlDays)).catch(() => {});
+  void writeEnrichmentCache(cacheKey, cacheable, ttlDays).catch(() => {});
   return result;
 }
 

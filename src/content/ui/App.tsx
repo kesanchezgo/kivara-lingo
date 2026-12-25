@@ -86,6 +86,8 @@ import { aiConfigured } from '../../shared/ai-configured';
 import { createAiPort } from './ai-port';
 import { coalesceTranslation, readTranslation, rememberTranslation } from './translation-cache';
 import { cueTranslationText, prefetchWindowStart, warmCueTranslation } from './cue-lines';
+import { useSubtitleAiLookahead } from './ai-lookahead';
+import { findSubtitleAiHint } from '../../shared/subtitle-ai';
 
 /** Both names Chromium needs (`webkit` is still required in some builds). */
 const FULLSCREEN_EVENTS = ['fullscreenchange', 'webkitfullscreenchange'] as const;
@@ -859,6 +861,20 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     adapter?.getCurrentTime?.() ?? (videoElement ? videoElement.currentTime * 1000 : 0),
   );
   const activeCueIndex = studyPlayback.heldCueIndex ?? liveActiveCueIndex;
+  // R4B: subtitle AI lookahead (current window first, then up to 3 blocks ahead;
+  // concurrency 1; cached in SW IndexedDB for 30 days).
+  const aiLookaheadTargetLang = useKivaraStore((s) => s.translate.targetLanguage || 'es');
+  const aiLookahead = useSubtitleAiLookahead({
+    cues: episode.cues,
+    currentIndex: Math.max(0, activeCueIndex),
+    episodeKey: episodeIdentity,
+    sourceLang: (cueLanguage || 'en').slice(0, 2),
+    targetLang: aiLookaheadTargetLang.slice(0, 2),
+  });
+  const aiLookaheadRef = useRef(aiLookahead);
+  aiLookaheadRef.current = aiLookahead;
+  const activeCueIndexRef = useRef(activeCueIndex);
+  activeCueIndexRef.current = activeCueIndex;
 
   // ── The coupled study column (H11/D1, #38) ─────────────────────────────
   // The rail and the docked panel share ONE slot: `computeColumnVisibility`
@@ -2421,6 +2437,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           cueEnd?: number;
           sentence?: string;
           sentenceTranslation?: string;
+          sentenceTranslationSource?: 'ai' | 'native-track' | 'machine-translation';
+          aiGloss?: string;
+          aiSenseNote?: string;
+          aiCategory?: string;
           contextLines?: { prev?: string; next?: string };
           videoTimeAtSave?: number;
           videoPausedAtSave?: boolean;
@@ -2591,6 +2611,37 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         const effectiveNativeHint = nativeHint ?? pre?.nativeHint;
         const effectiveNativeHintKind = nativeHintKind ?? pre?.nativeHintKind;
         const identity = identityFor(tokenValue, lang, kind);
+        // R4B: look up the validated AI block for the saved sentence/token so
+        // its scene translation + gloss + sense note travel to the card.
+        const aiLook = aiLookaheadRef.current;
+        let aiCueIndex = episodeIndex ?? activeCueIndexRef.current;
+        let aiBlock = aiCueIndex >= 0 ? aiLook.blocks.get(aiCueIndex) ?? null : null;
+        const normSentence = (value: string) => value.replace(/\s+/g, ' ').trim().toLowerCase();
+        if (
+          (!aiBlock || (episode.cues[aiCueIndex] && normSentence(episode.cues[aiCueIndex]!.text) !== normSentence(identitySentence)))
+          && identitySentence.trim()
+        ) {
+          const found = episode.cues.findIndex((cue) => normSentence(cue.text) === normSentence(identitySentence));
+          if (found >= 0 && aiLook.blocks.has(found)) {
+            aiCueIndex = found;
+            aiBlock = aiLook.blocks.get(found) ?? null;
+          }
+        }
+        const aiHint = aiBlock && !phraseLevel
+          ? findSubtitleAiHint(aiBlock, Math.max(0, aiCueIndex), {
+              token: tokenValue,
+              lookupToken: tokenValue,
+              lemma: explicitIdentityKey ?? pre?.identityKey ?? identity.key,
+            })
+          : null;
+        const aiSentenceTranslation = aiCueIndex >= 0 ? (aiBlock?.translations[aiCueIndex] ?? '').trim() : '';
+        const effectiveAiGloss = phraseLevel ? undefined : (aiHint?.gloss ?? pre?.aiGloss);
+        const effectiveAiSenseNote = phraseLevel ? undefined : (aiHint?.senseNote ?? pre?.aiSenseNote);
+        const effectiveAiCategory = phraseLevel ? undefined : (aiHint?.category ?? pre?.aiCategory);
+        const finalSentenceTranslation = (aiSentenceTranslation || pre?.sentenceTranslation || sentenceTranslation)?.trim() || undefined;
+        const finalSentenceTranslationSource = aiSentenceTranslation
+          ? ('ai' as const)
+          : (pre?.sentenceTranslationSource ?? undefined);
         const request: CreateCardRequest = {
           token: tokenValue,
           sentence: identitySentence,
@@ -2604,14 +2655,20 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           identityKey: phraseLevel ? undefined : (explicitIdentityKey ?? pre?.identityKey ?? identity.key),
           surface: phraseLevel ? undefined : (pre?.surface ?? identity.surface),
           target: requestTarget,
-          contextGloss: normalizeContextGloss(contextGloss),
-          contextGlossSource: effectiveGlossSource,
+          contextGloss: normalizeContextGloss(effectiveAiGloss ?? contextGloss),
+          contextGlossSource: effectiveAiGloss ? 'contextual' : effectiveGlossSource,
           ...(requestDecision ? { decision: requestDecision } : {}),
           ...(effectiveNativeHint?.trim()
             ? { nativeHint: effectiveNativeHint.trim(), nativeHintKind: effectiveNativeHintKind ?? 'unknown' }
             : {}),
           pos: phraseLevel ? undefined : effectivePos,
-          sentenceTranslation: (pre?.sentenceTranslation ?? sentenceTranslation)?.trim() || undefined,
+          sentenceTranslation: finalSentenceTranslation,
+          ...(finalSentenceTranslationSource
+            ? { sentenceTranslationSource: finalSentenceTranslationSource }
+            : {}),
+          ...(effectiveAiGloss ? { aiGloss: effectiveAiGloss } : {}),
+          ...(effectiveAiSenseNote ? { aiSenseNote: effectiveAiSenseNote } : {}),
+          ...(effectiveAiCategory ? { aiCategory: effectiveAiCategory } : {}),
           forceNewSense: forceNewSense || undefined,
           phraseLevel: phraseLevel || undefined,
           deck: activeDeck,
@@ -2643,6 +2700,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 noteId: response.noteId,
                 sentence: cueFields.sentence ?? sentence,
                 sentenceTranslation: request.sentenceTranslation,
+                sentenceTranslationSource: request.sentenceTranslationSource,
+                aiGloss: request.aiGloss,
+                aiSenseNote: request.aiSenseNote,
+                aiCategory: request.aiCategory,
                 frame: frameDataUrl ?? undefined,
                 cueStart: cueFields.cueStart,
                 cueEnd: cueFields.cueEnd,
@@ -2970,6 +3031,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             // `requestExplain` opens the rail, so the action needs no panel
             // gate.
             onExplain={aiOn ? requestExplain : undefined}
+            aiAnalysis={activeCueIndex >= 0 ? aiLookahead.getBlock(activeCueIndex) : null}
+            aiCueIndex={Math.max(0, activeCueIndex)}
           />
           <CaptureOverlay view={captureView} cardTheme={resolvedCardTheme} />
           {/* A capture is its own state: no pause pill over the shutter. */}
@@ -3046,6 +3109,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     // The cue-nav HUD label: a prop of the memoized subtree (the QA rule this
     // whole list exists for — a prop missing here never updates).
     cueFlash,
+    // R4B: AI lookahead blocks / current cue drive aiAnalysis + aiCueIndex.
+    aiLookahead,
+    activeCueIndex,
   ]);
 
   // One props object for both panel surfaces. `panelTab` lives in App, so the
@@ -3122,6 +3188,31 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 onClose={closeHarvest}
                 onReplayEpisode={replayHarvestEpisode}
                 onNextEpisode={ownedBar ? goNextEpisode : undefined}
+                onCreateCards={(items) => {
+                  void (async () => {
+                    for (const item of items) {
+                      const word = harvestVocabulary.find((candidate) => candidate.key === item.key);
+                      const sentence = word?.cueTexts?.[0]
+                        ?? (word ? episode.cues[word.firstCue]?.text : '')
+                        ?? item.word;
+                      await handleSaveCard(
+                        item.word,
+                        sentence,
+                        undefined,
+                        item.gloss,
+                        undefined,
+                        false,
+                        false,
+                        undefined,
+                        word?.firstCue,
+                        undefined,
+                        item.gloss ? 'contextual' : undefined,
+                        item.key,
+                      );
+                    }
+                    closeHarvest();
+                  })();
+                }}
               />
             </div>
           </PortalContainerProvider>,
@@ -3313,6 +3404,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               study={studyBinding}
               newMarks={study.newMarks}
               savedWords={initialSavedWords}
+              aiBlocks={aiLookahead.blocks}
               media={episode.media}
               view={railView}
               onViewChange={(view) => railViewStore.set(view)}

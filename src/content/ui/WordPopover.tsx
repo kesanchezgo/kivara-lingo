@@ -32,6 +32,7 @@ import type {
   NativeHintKind,
 } from '../../shared/types';
 import type { StatusDetail, WordStatus } from '../../shared/study/wordStatus';
+import type { SubtitleAiHint } from '../../shared/subtitle-ai';
 import { WordStatusSelector } from './WordStatusSelector';
 import { pickFrequencyWinner } from '../../shared/frequency';
 import { computePopoverPlacement } from './popover-geometry';
@@ -118,6 +119,8 @@ export interface WordPopoverProps {
   nativeHintKind?: NativeHintKind;
   /** R4A: identidad exacta de la ocurrencia seleccionada (offsets sobre `sentence`). */
   target?: LexicalTarget;
+  /** R4B: validated hint from the subtitle AI lookahead block (0 ms path). */
+  aiHint?: SubtitleAiHint;
 }
 
 /* ── Resolve state (repo engine, unchanged) ─────────────────────────────── */
@@ -176,15 +179,38 @@ function useResolveWord(
   nativeHint = '',
   nativeHintKind: NativeHintKind = 'unknown',
   target?: LexicalTarget,
+  aiHint?: SubtitleAiHint,
 ): ResolveState {
   const [state, setState] = useState<ResolveState>(INITIAL_STATE);
+  const aiHintRef = useRef(aiHint);
+  aiHintRef.current = aiHint;
+  const aiHintKey = aiHint
+    ? `${aiHint.lemma ?? ''}|${aiHint.gloss}|${aiHint.senseNote ?? ''}|${aiHint.category ?? ''}|${aiHint.pos ?? ''}`
+    : '';
 
   useEffect(() => {
     if (disabled) {
       setState(INITIAL_STATE);
       return;
     }
-    const local = lookupDictionary(token, sourceLang) ?? null;
+    const hint = aiHintRef.current;
+    const dictLocal = lookupDictionary(token, sourceLang) ?? null;
+    const local: DictionaryEntry | null = hint?.gloss
+      ? {
+          ...(dictLocal ?? { token, type: token.includes(' ') ? 'phrase' : 'word', translation: hint.gloss }),
+          translation: hint.gloss,
+          bilingual: hint.gloss,
+          ...(hint.senseNote ? { monolingual: hint.senseNote, senseNote: hint.senseNote } : {}),
+          ...(hint.category ? { aiCategory: hint.category } : {}),
+          ...(hint.category === 'phrasal_verb'
+            ? { phraseKind: 'phrasal' as const, type: 'phrase' as const }
+            : hint.category
+              ? { phraseKind: 'idiom' as const, type: 'phrase' as const }
+              : {}),
+          ...(hint.lemma && hint.lemma !== token.toLowerCase() ? { lemmaOf: hint.lemma } : {}),
+          source: 'ai-lookahead',
+        }
+      : dictLocal;
     const localTr = (local?.translation ?? '').trim();
     const localHasRealTranslation = !!local && localTr !== '' && localTr !== '—';
     setState({
@@ -194,8 +220,9 @@ function useResolveWord(
       resolving: !!token.trim() && !localHasRealTranslation,
       enriching: !!token.trim(),
       remoteLoading: !localHasRealTranslation,
-      source: localHasRealTranslation ? 'dictionary' : null,
-      aiLoading: includeAi,
+      source: localHasRealTranslation ? (hint?.gloss ? 'ai-lookahead' : 'dictionary') : null,
+      aiLoading: includeAi && !hint?.gloss,
+      hasContextualEntry: !!hint?.gloss,
     });
     if (!token.trim()) return;
 
@@ -270,6 +297,7 @@ function useResolveWord(
         includeAi,
         ...(nativeHint.trim() ? { nativeHint: nativeHint.trim(), nativeHintKind } : {}),
         ...(target ? { target } : {}),
+        ...(aiHintRef.current?.gloss ? { aiHint: aiHintRef.current } : {}),
       } satisfies ResolveWordStreamRequest,
       {
         onMessage: (msg) => {
@@ -356,6 +384,7 @@ function useResolveWord(
             includeAi,
             ...(nativeHint.trim() ? { nativeHint: nativeHint.trim(), nativeHintKind } : {}),
             ...(target ? { target } : {}),
+            ...(aiHintRef.current?.gloss ? { aiHint: aiHintRef.current } : {}),
           },
           'background',
         )) as ResolveWordResponse;
@@ -396,7 +425,7 @@ function useResolveWord(
       stream.close();
       stopPronunciation();
     };
-  }, [token, sentence, sourceLang, includeAi, disabled, nativeHint, nativeHintKind, target]);
+  }, [token, sentence, sourceLang, includeAi, disabled, nativeHint, nativeHintKind, target, aiHintKey]);
 
   return state;
 }
@@ -436,6 +465,7 @@ const SOURCE_LABEL: Record<string, string> = {
   cambridge: 'Cambridge', oxfordLearners: 'Oxford', longman: 'Longman', collins: 'Dictionary.com',
   merriamWebster: 'Merriam-Webster', ozdic: 'Oxford Coll.', reverso: 'Reverso', linguee: 'Linguee',
   wordReference: 'WordReference', spanishDict: 'SpanishDict', tatoeba: 'Tatoeba', wordfreq: 'wordfreq',
+  'ai-lookahead': 'AI',
 };
 
 /** Is this candidate a short lexical gloss (≤5 words, no sentence end)? */
@@ -705,9 +735,10 @@ export function WordPopover({
   nativeHint = '',
   nativeHintKind = 'unknown',
   target,
+  aiHint,
 }: WordPopoverProps) {
   const canonicalToken = lookupToken ?? token;
-  const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch, nativeHint, nativeHintKind, target);
+  const resolved = useResolveWord(canonicalToken, sentence, sourceLang, includeAi, !!languageMismatch, nativeHint, nativeHintKind, target, aiHint);
   const rank = useWordRank(canonicalToken, sourceLang);
   const ref = useRef<HTMLDivElement>(null);
   const arrowRef = useRef<HTMLDivElement>(null);

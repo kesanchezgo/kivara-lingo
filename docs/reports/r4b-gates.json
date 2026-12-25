@@ -1,0 +1,200 @@
+{
+  "version": "r4b-gates-v1",
+  "generatedAt": "2026-12-25T02:16:30Z",
+  "branch": "feat/r4b-hybrid-ai-cards",
+  "base": {
+    "branch": "feat/r4a-lexical-foundations",
+    "commit": "0c1cea9",
+    "note": "R4A.4 aaa20b6 + smoke-state fix 0c1cea9"
+  },
+  "gates": {
+    "unit": {
+      "command": "pnpm test",
+      "exitCode": 0,
+      "testFiles": 390,
+      "tests": 3152,
+      "passed": 3152,
+      "failed": 0
+    },
+    "probeNoAi": {
+      "command": "pnpm test:probe",
+      "exitCode": 0,
+      "testFiles": 8,
+      "tests": 68,
+      "passed": 68,
+      "failed": 0
+    },
+    "typecheck": {
+      "command": "pnpm typecheck",
+      "exitCode": 0
+    },
+    "eslintStrict": {
+      "command": "npx eslint --max-warnings=0 \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.{ts,mts,cjs,mjs}\"",
+      "exitCode": 0,
+      "errors": 0,
+      "warnings": 0
+    },
+    "knip": {
+      "command": "pnpm knip",
+      "exitCode": 0
+    },
+    "build": {
+      "command": "pnpm build",
+      "exitCode": 0
+    },
+    "measureDist": {
+      "command": "node scripts/measure-dist.mjs",
+      "exitCode": 0,
+      "content": {
+        "measuredBytes": 1415483,
+        "measuredKB": 1382.3,
+        "budgetBytes": 1536500,
+        "budgetKB": 1500.5,
+        "underKB": 118.2
+      },
+      "sw": {
+        "measuredBytes": 471122,
+        "measuredKB": 460.1,
+        "budgetBytes": 473248,
+        "budgetKB": 462.2,
+        "underKB": 2.1,
+        "baselineBytes": 420000,
+        "note": "Baseline actualizado de 405000 a 420000 bytes en R4B con comentario explícito en measure-dist.mjs y dist-artifacts.test.ts"
+      },
+      "fonts": {
+        "measuredBytes": 105912,
+        "measuredKB": 103.4,
+        "budgetBytes": 112640,
+        "budgetKB": 110.0
+      },
+      "dictChunks": [
+        "yomitan-IN4KSaRI.js (2203.9 KB)"
+      ]
+    },
+    "e2eAudio": {
+      "command": "pnpm test:e2e:audio",
+      "exitCode": 0,
+      "passed": 4,
+      "failed": 0,
+      "specs": [
+        "tests/e2e/audio-smoke.spec.ts",
+        "tests/e2e/shipped-capabilities.spec.ts"
+      ]
+    },
+    "e2eFocal": {
+      "command": "npx playwright test tests/e2e/r3-deck.spec.ts tests/e2e/reused-note.spec.ts tests/e2e/overlap-save.spec.ts tests/e2e/looking-into-save.spec.ts tests/e2e/popover-human-path.spec.ts tests/e2e/popover-stability.spec.ts tests/e2e/r4a1-caption-stability.spec.ts tests/e2e/caption-plate-intrinsic.spec.ts tests/e2e/overlap-cues.spec.ts",
+      "exitCode": 0,
+      "passed": 17,
+      "skipped": 1,
+      "failed": 0,
+      "note": "El skip es el caso canónico de r3-deck que requiere mazo QA real en Anki; no se tocaron notas/mazos reales. La aserción de reused-note.spec.ts se actualizó al resaltado <b class=\"kvl-target\"> y se reverificó en verde."
+    },
+    "lineEndings": {
+      "command": "node scripts/check-line-endings.mjs",
+      "exitCode": 0,
+      "status": "clean"
+    }
+  },
+  "liveBenchmark": {
+    "artifact": "docs/reports/r4b-live-ai.json",
+    "harness": "scripts/eval-r4b-live-ai.mts",
+    "provider": "openai-compatible",
+    "model": "tr/deepseek/deepseek-v4.1-flash-1214-free",
+    "productionBlockTimeoutMs": 15000,
+    "harnessBlockTimeoutMs": 90000,
+    "connectivity": {
+      "ok": true,
+      "parseFailures": 0
+    },
+    "fragment": {
+      "cueCount": 25,
+      "blocksOk": 2,
+      "avgBlockLatencyMs": 13784.5,
+      "blocks": [
+        {
+          "block": 0,
+          "windowStart": 0,
+          "windowEnd": 20,
+          "latencyMs": 18717,
+          "translations": 20,
+          "mwes": 21,
+          "words": 6
+        },
+        {
+          "block": 1,
+          "windowStart": 18,
+          "windowEnd": 25,
+          "latencyMs": 8852,
+          "translations": 7,
+          "mwes": 7,
+          "words": 6
+        }
+      ]
+    },
+    "comparison": {
+      "r3": {
+        "total": 119,
+        "withoutAi": {
+          "translationCorrect": 67,
+          "definitionCompatible": 71,
+          "strictJoint": 45,
+          "glossLeak": 1,
+          "mwe": { "tp": 20, "fp": 1, "fn": 1 }
+        },
+        "withAi": {
+          "translationCorrect": 95,
+          "definitionCompatible": 91,
+          "strictJoint": 72,
+          "glossLeak": 0,
+          "mwe": { "tp": 20, "fp": 1, "fn": 1 }
+        },
+        "delta": {
+          "strictJoint": 27,
+          "glossLeak": -1
+        },
+        "blocks": {
+          "count": 6,
+          "avgLatencyMs": 19136.5,
+          "parseFailures": 0,
+          "hintsFound": 84
+        }
+      },
+      "heldout": {
+        "total": 21,
+        "withoutAi": {
+          "translationCorrect": 21,
+          "definitionCompatible": 21,
+          "strictJoint": 21,
+          "glossLeak": 0,
+          "mwe": { "tp": 2, "fp": 0, "fn": 0 }
+        },
+        "withAi": {
+          "translationCorrect": 15,
+          "definitionCompatible": 17,
+          "strictJoint": 13,
+          "glossLeak": 0,
+          "mwe": { "tp": 2, "fp": 0, "fn": 0 }
+        },
+        "delta": {
+          "strictJoint": -8,
+          "glossLeak": 0
+        },
+        "blocks": {
+          "count": 2,
+          "avgLatencyMs": 16493,
+          "parseFailures": 0,
+          "hintsFound": 13
+        }
+      }
+    },
+    "dryRunCards": 5,
+    "realAnkiTouched": false
+  },
+  "rules": {
+    "aiDisabledByDefault": true,
+    "noSecretsCommitted": true,
+    "noLocalPathsOrPii": true,
+    "noPushMergeRebaseAmendReset": true,
+    "noHeavyNewDependencies": true
+  }
+}

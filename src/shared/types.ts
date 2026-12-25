@@ -1,3 +1,5 @@
+import type { SubtitleAiHint } from './subtitle-ai';
+
 export interface SubtitleStyles {
   fontSize: number;
   color: string;
@@ -253,7 +255,14 @@ export interface AnkiMapping {
    * without guessing whether the user chose the sources by hand.
    */
   fieldRulesVersion?: number;
+  /**
+   * R4B: how the KivaraLingo model draws the front — word-only (default) or
+   * word plus the highlighted context sentence.
+   */
+  frontStyle?: KivaraFrontStyle;
 }
+
+export type KivaraFrontStyle = 'word' | 'word-sentence';
 
 export type Mode = 'learning' | 'reading';
 export type EndDetect = 'vad' | 'cue';
@@ -478,6 +487,12 @@ export interface AiSettings {
   baseUrl?: string;
   /** Wire format used against `baseUrl`. */
   apiFormat?: AiApiFormat;
+  /**
+   * R4B: pre-analyse subtitle windows in the background so hover, expressions
+   * and the dual subtitle get AI semantics with 0 ms cache hits. Default true;
+   * inert while the provider is disabled.
+   */
+  preanalyzeSubtitles?: boolean;
 }
 
 /**
@@ -718,6 +733,31 @@ export type AiEnrichResponse =
   | { ok: true; data: AiEnrichment }
   | { ok: false; error: string; provider: AiProvider };
 
+/** R4B: one-word/MWE candidate sent to the session-harvest AI suggestion call. */
+export interface AiHarvestWordInput {
+  word: string;
+  gloss?: string;
+  level?: string;
+  count?: number;
+  frequencyRank?: number | null;
+}
+
+export interface AiHarvestRequest {
+  lang: string;
+  nativeLang?: string;
+  words: AiHarvestWordInput[];
+}
+
+export interface AiHarvestSuggestion {
+  word: string;
+  reason: string;
+  priority?: number;
+}
+
+export type AiHarvestResponse =
+  | { ok: true; suggestions: AiHarvestSuggestion[]; cached?: boolean; latencyMs?: number }
+  | { ok: false; error: string };
+
 /**
  * Structured answer for "Explain sentence" (docs/REDESIGN-V2.md §10).
  *
@@ -837,6 +877,10 @@ export interface ResolveWordRequest {
   target?: LexicalTarget;
   /** Decisión contextual compartida (hover → resolución/guardado). */
   decision?: ContextDecision;
+  /** R4B: validated hint from the subtitle AI lookahead block (0 ms path). */
+  aiHint?: SubtitleAiHint;
+  /** Enrichment profile; legacy one-shot defaults to popover. */
+  purpose?: 'popover' | 'card';
 }
 
 export interface ResolveWordLocalWave {
@@ -938,6 +982,8 @@ export interface ResolveWordStreamRequest {
   target?: LexicalTarget;
   /** Decisión contextual compartida (hover → guardado). */
   decision?: ContextDecision;
+  /** R4B: validated hint from the subtitle AI lookahead block (0 ms path). */
+  aiHint?: SubtitleAiHint;
 }
 
 export interface OnboardingState {
@@ -986,6 +1032,9 @@ export interface DictionaryEntry {
   lemmaOf?: string;
   bilingual?: string;
   monolingual?: string;
+  /** R4B: contextual sense note/category supplied by the AI lookahead block. */
+  senseNote?: string;
+  aiCategory?: string;
   level?: 'A1' | 'A2' | 'B1' | 'B2' | 'C1' | 'C2';
   /**
    * Native-language example sentences from the dictionary. Rendered under the
@@ -1258,6 +1307,12 @@ export interface CreateCardRequest {
   /** The native-language translation of the full sentence (from dual subtitle
    *  or MT provider). Filled by the content script when available. */
   sentenceTranslation?: string;
+  /** R4B: provenance of sentenceTranslation; `ai` is authoritative. */
+  sentenceTranslationSource?: 'ai' | 'native-track' | 'machine-translation';
+  /** R4B: validated AI lookahead semantic hint for this token/MWE. */
+  aiGloss?: string;
+  aiSenseNote?: string;
+  aiCategory?: string;
   /** Human platform subtitle (altCue) when available; only `native-track`
    *  is independent evidence (Bloque 5). */
   nativeHint?: string;

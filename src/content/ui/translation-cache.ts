@@ -10,7 +10,9 @@ import type { TranslateResponse } from '../../shared/types';
 import { isEchoTranslation } from '../../shared/translation-echo';
 
 const CAPACITY = 512;
-const cache = new Map<string, string>();
+interface CacheEntry { value: string; priority: number; }
+/** Priority 2 = subtitle AI scene translation (authoritative over MT). */
+const cache = new Map<string, CacheEntry>();
 
 /**
  * TRANSLATE requests already in flight, keyed by the same canonical key as the
@@ -68,12 +70,35 @@ export function readTranslation(
   targetLang: string,
 ): string | null {
   const key = translationCacheKey(text, sourceLang, targetLang);
-  const value = cache.get(key);
-  if (value === undefined) return null;
+  const entry = cache.get(key);
+  if (entry === undefined) return null;
   // Touch on read: Map preserves insertion order, so delete+set makes this MRU.
   cache.delete(key);
-  cache.set(key, value);
-  return value;
+  cache.set(key, entry);
+  return entry.value;
+}
+
+function storeEntry(
+  text: string,
+  sourceLang: string,
+  targetLang: string,
+  value: string,
+  priority: number,
+): void {
+  if (!value || isEchoTranslation(value, text)) return;
+  const key = translationCacheKey(text, sourceLang, targetLang);
+  const previous = cache.get(key);
+  // A machine translation must never overwrite a newer AI scene translation.
+  if (previous && previous.priority > priority) return;
+  cache.delete(key);
+  cache.set(key, { value, priority });
+  if (cache.size > CAPACITY) {
+    const oldest = cache.keys().next().value;
+    if (oldest !== undefined) cache.delete(oldest);
+  }
+  // Only a NEW value is news: re-saving the same translation (the rail and the
+  // plate both remember the same answer) must not wake every subscriber.
+  if (previous?.value !== value) bump();
 }
 
 export function rememberTranslation(
@@ -90,18 +115,22 @@ export function rememberTranslation(
   // read straight into the second caption line, so an echo stored once would be
   // painted for the rest of the session. The durable (IndexedDB) cache has the
   // same guard on its read, where a row written by an older build can survive.
-  if (isEchoTranslation(value, text)) return;
-  const key = translationCacheKey(text, sourceLang, targetLang);
-  const previous = cache.get(key);
-  cache.delete(key);
-  cache.set(key, value);
-  if (cache.size > CAPACITY) {
-    const oldest = cache.keys().next().value;
-    if (oldest !== undefined) cache.delete(oldest);
-  }
-  // Only a NEW value is news: re-saving the same translation (the rail and the
-  // plate both remember the same answer) must not wake every subscriber.
-  if (previous !== value) bump();
+  storeEntry(text, sourceLang, targetLang, value, 1);
+}
+
+/**
+ * R4B: remember a validated AI subtitle translation. It outranks MT for the
+ * same cue (priority 2), so a late MT response can never shadow it.
+ */
+export function rememberAiTranslation(
+  text: string,
+  sourceLang: string,
+  targetLang: string,
+  translatedText: string,
+): void {
+  const value = translatedText.trim();
+  if (!value) return;
+  storeEntry(text, sourceLang, targetLang, value, 2);
 }
 
 /**

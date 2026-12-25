@@ -16,6 +16,7 @@ import type {
   CreateCardRequest,
   SentenceExplanation,
 } from './types';
+import type { SubtitleAiBlock } from './subtitle-ai';
 
 export interface SavedNoteRow {
   id?: number;
@@ -109,6 +110,20 @@ export interface ExplainCacheRow {
   createdAt: number;
 }
 
+/** One validated AI lookahead block for a subtitle window (R4B). */
+export interface SubtitleAiCacheRow {
+  /** subtitleAiCacheKey() output. */
+  key: string;
+  provider: string;
+  model: string;
+  sourceLang: string;
+  targetLang: string;
+  promptVersion: number;
+  data: SubtitleAiBlock;
+  expiresAt: number;
+  createdAt: number;
+}
+
 /**
  * Dictionary-pack row shapes live in `dict-types.ts` so modules that must not
  * touch the Dexie schema (the in-page panel) can still type their data. The
@@ -135,6 +150,8 @@ class KivaraDB extends Dexie {
   vip_cache!: Table<{ key: string; payload: unknown; storedAt: number }, string>;
   /** "Explain sentence" answers, written only by the service worker. */
   explain_cache!: Table<ExplainCacheRow, string>;
+  /** R4B: validated subtitle AI lookahead blocks (30-day TTL on read). */
+  subtitle_ai_cache!: Table<SubtitleAiCacheRow, string>;
 
   constructor() {
     super('kivara-lingo');
@@ -230,6 +247,21 @@ class KivaraDB extends Dexie {
       pack_stats: '&packId, lastUsedAt, createdAt',
       vip_cache: '&key, storedAt',
       explain_cache: '&key, expiresAt',
+    });
+    // v8 (R4B): cached subtitle AI lookahead blocks. New table only; old
+    // rows and notes are untouched and expiry is checked on read.
+    this.version(8).stores({
+      saved_notes: '++id, &[token+language+sentence+deckName], ankiNoteId, createdAt',
+      pending_notes: '++id, nextAttemptAt, createdAt',
+      translation_cache: '&key, [provider+sourceLang+targetLang], expiresAt',
+      media_cache: '&hash, kind, createdAt',
+      ai_cache: '&key, [provider+sourceLang+nativeLang], expiresAt',
+      dict_packs: '&id, enabled, sourceLang, targetLang, createdAt',
+      dict_terms: '++id, [packId+expression], expression, packId',
+      pack_stats: '&packId, lastUsedAt, createdAt',
+      vip_cache: '&key, storedAt',
+      explain_cache: '&key, expiresAt',
+      subtitle_ai_cache: '&key, expiresAt',
     });
   }
 }

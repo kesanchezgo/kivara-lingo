@@ -18,9 +18,14 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Check, GraduationCap, ListChecks, RotateCcw, SkipForward, X } from '../../ui/icons';
+import { Check, GraduationCap, ListChecks, RotateCcw, SkipForward, Sparkles, X } from '../../ui/icons';
+import { sendMessage } from 'webext-bridge/content-script';
 import { t } from '../../shared/i18n';
 import { resolveCardTheme } from '../../shared/card-theme';
+import { aiConfigured } from '../../shared/ai-configured';
+import { useKivaraStore } from '../../shared/use-kivara-store';
+import { frequency } from '../../shared/study/frequency';
+import type { AiHarvestResponse, AiHarvestSuggestion } from '../../shared/types';
 import {
   Button, FOCUS, IconButton, IconMedallion, surface, tx,
 } from '../../ui/primitives/settings-primitives';
@@ -43,6 +48,8 @@ export interface SessionHarvestCardProps {
   onClose: () => void;
   onReplayEpisode: () => void;
   onNextEpisode?: () => void;
+  /** R4B: save the AI-suggested words as cards in one click. */
+  onCreateCards?: (items: Array<{ word: string; key: string; gloss?: string }>) => void;
 }
 
 interface HarvestWord {
@@ -75,8 +82,13 @@ export function SessionHarvestCard({
   onClose,
   onReplayEpisode,
   onNextEpisode,
+  onCreateCards,
 }: SessionHarvestCardProps) {
   const [unchecked, setUnchecked] = useState<Set<string>>(new Set());
+  const [suggestions, setSuggestions] = useState<AiHarvestSuggestion[]>([]);
+  const [suggestState, setSuggestState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle');
+  const ai = useKivaraStore((s) => s.ai);
+  const aiOn = aiConfigured(ai);
   const dialogRef = useRef<HTMLDivElement>(null);
   // A word already QUEUED (saved earlier this session, not yet in Anki) is not
   // a new find any more: offering it again is how the harvest card asked for
@@ -88,6 +100,8 @@ export function SessionHarvestCard({
   useEffect(() => {
     if (!open) return;
     setUnchecked(new Set());
+    setSuggestions([]);
+    setSuggestState('idle');
     // The primary action owns the keyboard when the card opens; nothing is
     // scrolled, nothing traps focus — Escape closes.
     dialogRef.current?.querySelector<HTMLButtonElement>('[data-harvest-primary]')?.focus();
@@ -188,6 +202,68 @@ export function SessionHarvestCard({
   const replayEpisode = () => {
     onClose();
     onReplayEpisode();
+  };
+
+  const suggestWithAi = async () => {
+    if (!aiOn || newWords.length < 2 || suggestState === 'loading') return;
+    setSuggestState('loading');
+    try {
+      const sourceLang = (lang || 'en').slice(0, 2);
+      // Local frequency filter: already-saved/queued words are excluded by
+      // newWords; very common basic words (top 300) are left out as low value.
+      let ranks = frequency.peek(sourceLang);
+      if (!ranks) ranks = await frequency.get(sourceLang);
+      const candidates = newWords
+        .map((word) => {
+          const rank = ranks?.rankOf(word.key) ?? null;
+          return { word, rank };
+        })
+        .filter(({ rank }) => rank == null || rank > 300)
+        .map(({ word, rank }) => ({
+          word: word.label,
+          ...(word.gloss ? { gloss: word.gloss } : {}),
+          ...(word.level ? { level: word.level } : {}),
+          count: word.count,
+          ...(rank != null ? { frequencyRank: rank } : {}),
+        }));
+      if (candidates.length < 2) {
+        setSuggestState('error');
+        return;
+      }
+      const response = (await sendMessage(
+        'AI_HARVEST_SUGGEST',
+        {
+          lang: sourceLang,
+          nativeLang: ai.nativeLanguage || undefined,
+          words: candidates,
+        },
+        'background',
+      )) as AiHarvestResponse;
+      if (response?.ok) {
+        setSuggestions(response.suggestions ?? []);
+        setSuggestState('done');
+      } else {
+        setSuggestState('error');
+      }
+    } catch {
+      setSuggestState('error');
+    }
+  };
+
+  const createSuggested = () => {
+    if (!onCreateCards || suggestions.length === 0) return;
+    const norm = (v: string) => v.trim().toLowerCase();
+    const items = suggestions
+      .map((suggestion) => {
+        const word = newWords.find(
+          (candidate) => norm(candidate.label) === norm(suggestion.word) || norm(candidate.key) === norm(suggestion.word),
+        );
+        return word
+          ? { word: word.label, key: word.key, ...(word.gloss ? { gloss: word.gloss } : {}) }
+          : null;
+      })
+      .filter((item): item is { word: string; key: string; gloss?: string } => item !== null);
+    if (items.length > 0) onCreateCards(items);
   };
 
   const nextEpisode = () => {
@@ -351,6 +427,36 @@ export function SessionHarvestCard({
                   {allSelected ? t('harvest.selectNone') : t('harvest.selectAll')}
                 </button>
               </div>
+
+              {aiOn && newWords.length >= 2 && (
+                <div className="flex flex-wrap items-center gap-2" data-harvest-ai-row>
+                  <Button
+                    variant="soft"
+                    size="sm"
+                    data-harvest-suggest
+                    disabled={suggestState === 'loading'}
+                    icon={<Sparkles size={12.5} />}
+                    onClick={() => void suggestWithAi()}
+                  >
+                    {suggestState === 'loading' ? t('harvest.suggestLoading') : t('harvest.suggest')}
+                  </Button>
+                  {suggestions.length > 0 && onCreateCards && (
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      data-harvest-create-suggested
+                      icon={<ListChecks size={12.5} />}
+                      onClick={createSuggested}
+                    >
+                      {t('harvest.createSuggested', { n: suggestions.length })}
+                    </Button>
+                  )}
+                  {suggestState === 'error' && (
+                    <span className="text-[11.5px] text-zinc-400 dark:text-zinc-500">{t('harvest.suggestError')}</span>
+                  )}
+                </div>
+              )}
+
               <div
                 role="group"
                 aria-label={t('harvest.prompt')}
@@ -358,6 +464,10 @@ export function SessionHarvestCard({
               >
                 {newWords.map((word) => {
                   const checked = !unchecked.has(word.key);
+                  const norm = (v: string) => v.trim().toLowerCase();
+                  const suggestion = suggestions.find(
+                    (s) => norm(s.word) === norm(word.label) || norm(s.word) === norm(word.key),
+                  );
                   return (
                     <button
                       key={word.key}
@@ -365,6 +475,7 @@ export function SessionHarvestCard({
                       role="checkbox"
                       aria-checked={checked}
                       data-harvest-word={word.label}
+                      data-harvest-suggested={suggestion ? '1' : undefined}
                       onClick={() => toggleWord(word.key)}
                       className={`w-full flex items-center gap-2.5 px-3.5 min-h-[38px] py-1.5 text-left hover:bg-black/[0.025] dark:hover:bg-white/[0.035] transition-colors ${ROW_FOCUS}`}
                     >
@@ -383,7 +494,18 @@ export function SessionHarvestCard({
                       }`}>
                         {word.label}
                       </span>
-                      {word.gloss && (
+                      {suggestion && (
+                        <Sparkles
+                          size={12}
+                          className="shrink-0 text-indigo-500 dark:text-indigo-300"
+                          aria-label={t('harvest.suggestedBadge')}
+                        />
+                      )}
+                      {suggestion?.reason ? (
+                        <span className="min-w-0 flex-1 truncate text-[11.5px] leading-4 text-indigo-600 dark:text-indigo-300" title={suggestion.reason}>
+                          {suggestion.reason}
+                        </span>
+                      ) : word.gloss && (
                         <span className="min-w-0 flex-1 truncate text-[12px] leading-4 text-zinc-500 dark:text-zinc-400">
                           {word.gloss}
                         </span>

@@ -41,6 +41,7 @@ import type {
   CueAlign,
 } from '../../shared/types';
 import { tokenizeSentence } from '../nlp/tokenize';
+import { mergeAiMwesIntoTokens } from '../nlp/ai-mwes';
 import { lookupDictionary } from '../nlp/dictionary';
 import { resolveContextGloss } from '../resolve-context-gloss';
 import { speechText } from '../../shared/study/subtitleText';
@@ -62,6 +63,7 @@ import type { StudyBinding } from './study';
 import type { TokenKind } from '../nlp/tokenize';
 import { makeLexicalTarget, remapTargetToSentence, targetFromToken } from '../nlp/lexical-target';
 import type { ContextDecision, LexicalTarget, NativeHintKind } from '../../shared/types';
+import { findSubtitleAiHint, type SubtitleAiBlock } from '../../shared/subtitle-ai';
 
 /**
  * Kinds that never carry vocabulary interaction: punctuation, ignored
@@ -222,6 +224,9 @@ export interface SubtitleOverlayProps {
    * absent, the scene falls back to the overlay's speech-synthesis path.
    */
   playback?: PlaybackController | null;
+  /** R4B: validated AI lookahead block for the current cue (translations/mwes/words). */
+  aiAnalysis?: SubtitleAiBlock | null;
+  aiCueIndex?: number;
 }
 
 const hexToRgb = (hex: string) => {
@@ -259,6 +264,8 @@ export function SubtitleOverlay({
   study,
   barHeightPx = 0,
   playback = null,
+  aiAnalysis = null,
+  aiCueIndex = 0,
 }: SubtitleOverlayProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -602,10 +609,12 @@ export function SubtitleOverlay({
     [targetSentence, subtitleStyles.keepNativeLineBreaks],
   );
 
-  const tokens = useMemo(
-    () => tokenizeSentence(sourceText, effectiveExpanded, cueLanguage),
-    [sourceText, effectiveExpanded, cueLanguage],
-  );
+  const tokens = useMemo(() => {
+    const base = tokenizeSentence(sourceText, effectiveExpanded, cueLanguage);
+    return aiAnalysis?.mwes?.length
+      ? mergeAiMwesIntoTokens(base, sourceText, aiAnalysis.mwes)
+      : base;
+  }, [sourceText, effectiveExpanded, cueLanguage, aiAnalysis]);
   // R4A: identidad de ocurrencia por token, con offsets sobre la oración que
   // recibe el resolver. Si la oración de guardado es targetSentence y hubo
   // normalización (sourceText → targetSentence), se remapea explícitamente;
@@ -962,9 +971,11 @@ export function SubtitleOverlay({
   const nativeLine = useMemo<string>(() => {
     if (nativeAltText) return nativeAltText;
     if (!dualWanted) return '';
+    // R4B: the shared cache is the live truth (AI scene translations outrank
+    // MT via priority), so a late AI block repaints over an older MT line.
+    if (cachedTranslation) return cachedTranslation;
     const tagged = mtLine && mtLine.key === dualUnit ? mtLine.text : '';
-    if (tagged.trim()) return tagged;
-    return cachedTranslation ?? '';
+    return tagged.trim() ? tagged : '';
   }, [nativeAltText, dualWanted, mtLine, dualUnit, cachedTranslation]);
   /**
    * The line is still owed but not here yet: HOLD its place (blank) so the
@@ -1795,6 +1806,13 @@ export function SubtitleOverlay({
                           : undefined}
                         onStatusClear={study && tok.kind !== 'proper-noun-known'
                           ? () => study.setStatus(studyKey, null)
+                          : undefined}
+                        aiHint={aiAnalysis
+                          ? findSubtitleAiHint(aiAnalysis, aiCueIndex, {
+                              token: tok.text,
+                              lookupToken: tok.lookupKey ?? tok.key,
+                              lemma: tok.lemma,
+                            }) ?? undefined
                           : undefined}
                       />,
                       portalBoundary,

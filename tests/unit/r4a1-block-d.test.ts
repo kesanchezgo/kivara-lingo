@@ -336,7 +336,7 @@ describe('R4A.1 Bloque D — deduplicación, coherencia y caché', () => {
     vi.doUnmock('../../src/background/enrichment/orchestrator');
     vi.resetModules();
     const mod = await import('../../src/background/enrichment/orchestrator');
-    expect(mod.ENRICHMENT_CACHE_VERSION).toBe(8);
+    expect(mod.ENRICHMENT_CACHE_VERSION).toBe(9);
     vi.doUnmock('../../src/background/enrichment/orchestrator');
     vi.resetModules();
     const bankSentence = 'She went to the bank.';

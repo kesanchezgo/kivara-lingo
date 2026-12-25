@@ -212,7 +212,8 @@ describe('el gloss contextual llega a la tarjeta', () => {
     const note = (m.addNote.mock.calls as unknown as Array<[{ fields: Record<string, string> }]>)[0][0];
     // El campo `translation` no está en este modelo; la frase va a `Sentence` (cue).
     // Lo que se fija aquí: el request no revienta y usa la traducción dada.
-    expect(note.fields.Sentence).toContain('She runs the company');
+    expect(note.fields.Sentence).toContain('She runs the');
+    expect(note.fields.Sentence).toContain('<b class="kvl-target">company</b>');
     expect(note.fields.Front).toContain('company');
   });
   it('la traducción visible de la frase gana el campo translation mapeado', async () => {

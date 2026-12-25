@@ -153,6 +153,7 @@ export const DEFAULT_AI: AiSettings = {
   preferAiMnemonic: true,
   preferAiEtymology: true,
   enableDalleFallback: false,
+  preanalyzeSubtitles: true,
 };
 
 /**

@@ -11,6 +11,7 @@ import type {
 } from '../shared/types';
 import { callAiProvider } from './ai-providers';
 import { resolveSecret } from '../shared/secret-store';
+import { aiConfigured } from '../shared/ai-configured';
 
 const DEBOUNCE_MS = 300;
 let lastCallAt = 0;
@@ -79,9 +80,9 @@ export async function enrichWithAi(req: AiEnrichRequest): Promise<AiEnrichRespon
   if (settings.provider === 'disabled') {
     return { ok: false, error: 'AI disabled', provider: 'disabled' };
   }
-  // Loopback compatible endpoints (Ollama, LM Studio) are keyless; a hosted
-// provider still needs its key before a call is worth making.
-  if (!settings.apiKey && settings.provider !== 'openai-compatible') {
+  // Loopback compatible endpoints (Ollama, LM Studio, local proxies) are
+  // keyless; a hosted provider still needs its key before a call is worth making.
+  if (!aiConfigured(settings)) {
     return { ok: false, error: 'API key missing', provider: settings.provider };
   }
 

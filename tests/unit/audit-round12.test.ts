@@ -31,7 +31,7 @@ describe('P1 — ONE KivaraLingo card template', () => {
         'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
         'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
         'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
-        'etymology', 'mnemonic',
+        'etymology', 'mnemonic', 'nuance',
       ]);
   });
 });
@@ -89,15 +89,16 @@ describe('ensureKivaraModel repair (bloque 2 §3)', () => {
       'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
       'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
       'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
-      'etymology', 'mnemonic',
+      'etymology', 'mnemonic', 'nuance',
     ]);
     // Real AnkiConnect v6 shape: an OBJECT keyed by template name.
+    const modelFieldAdd = vi.fn(async () => null);
     const modelTemplates = vi.fn(async () => (existingBack == null ? {} : { 'Card 1': { Front: existingFront, Back: existingBack } }));
     const updateModelTemplates = vi.fn(async () => null);
     const updateModelStyling = vi.fn(async () => null);
     const createModel = vi.fn(async () => null);
     vi.doMock('../../src/background/anki-connect', () => ({
-      ankiConnect: { modelNames, modelFieldNames, modelTemplates, updateModelTemplates, updateModelStyling, createModel },
+      ankiConnect: { modelNames, modelFieldNames, modelFieldAdd, modelTemplates, updateModelTemplates, updateModelStyling, createModel },
     }));
     return { modelNames, modelTemplates, updateModelTemplates, updateModelStyling, createModel };
   }
@@ -225,7 +226,7 @@ describe('P2 — full auto-provision of model + deck in ONE save', () => {
       'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
       'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
       'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
-      'etymology', 'mnemonic',
+      'etymology', 'mnemonic', 'nuance',
     ].sort());
   });
 

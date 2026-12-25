@@ -24,6 +24,7 @@ import {
 } from './ai-explain-core';
 import { getAiSettings, getResolvedNativeLang } from './ai-enrich';
 import { pruneExpiredCaches } from './enrichment/cache';
+import { aiConfigured } from '../shared/ai-configured';
 
 /** in-flight requests keyed by cache key, to coalesce a repeated press. */
 const inflight = new Map<string, Promise<AiExplainResponse>>();
@@ -33,13 +34,11 @@ export async function explainSentence(req: AiExplainRequest): Promise<AiExplainR
   if (!line) return { ok: false, error: 'Line is empty' };
 
   const settings = await getAiSettings();
-  if (settings.provider === 'disabled') {
-    return { ok: false, error: 'AI disabled' };
-  }
-  // Loopback endpoints (Ollama, LM Studio) are keyless; every hosted provider
-  // needs its key before a call is worth making.
-  if (!settings.apiKey.trim() && settings.provider !== 'openai-compatible') {
-    return { ok: false, error: 'API key missing' };
+  if (!aiConfigured(settings)) {
+    return {
+      ok: false,
+      error: settings.provider === 'disabled' ? 'AI disabled' : 'API key missing',
+    };
   }
 
   const nativeLang = (req.nativeLang || (await getResolvedNativeLang(settings))).trim();

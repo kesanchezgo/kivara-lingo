@@ -27,6 +27,7 @@ import {
   KIVARA_MODEL_FIELDS,
   KIVARA_MODEL_NAME,
 } from '../shared/anki-model';
+import type { KivaraFrontStyle } from '../shared/types';
 
 export interface EnsureModelResponse {
   ok: boolean;
@@ -39,8 +40,9 @@ async function migrateExistingModel(
   url: string | undefined,
   apiKey: string | undefined,
   forceRestore: boolean,
+  frontStyle: KivaraFrontStyle = 'word',
 ): Promise<EnsureModelResponse> {
-  const canonical = buildKivaraModel();
+  const canonical = buildKivaraModel(frontStyle);
 
   // --- Phase 1: READ everything first (fail-closed) ---------------------
   // A missing/erroring field, template or styling read must never leave a
@@ -92,9 +94,18 @@ async function migrateExistingModel(
     : null;
   const templateCurrent = Boolean(
     singleTemplate
-    && isCurrentCanonicalTemplate(singleTemplate.Front ?? '', singleTemplate.Back ?? ''),
+    && isCurrentCanonicalTemplate(singleTemplate.Front ?? '', singleTemplate.Back ?? '', frontStyle),
   );
-  const templateLegacyOfficial = Boolean(knownTemplate && !templateCurrent);
+  // Switching the Front style setting between the two official R4B variants is
+  // an official migration (never touches a customized template).
+  const otherStyle: KivaraFrontStyle = frontStyle === 'word' ? 'word-sentence' : 'word';
+  const otherCanonical = buildKivaraModel(otherStyle).cardTemplates[0]!;
+  const matchesOtherFrontStyle = Boolean(
+    singleTemplate
+    && singleTemplate.Front?.trim() === otherCanonical.Front.trim()
+    && singleTemplate.Back?.trim() === otherCanonical.Back.trim(),
+  );
+  const templateLegacyOfficial = Boolean((knownTemplate && !templateCurrent) || matchesOtherFrontStyle);
   const cssCurrent = isCurrentCanonicalCss(css);
   const knownCss = css !== undefined ? findKnownOfficialCss(css) : null;
   const cssLegacyOfficial = Boolean(knownCss && !cssCurrent);
@@ -156,14 +167,18 @@ async function migrateExistingModel(
   }
 }
 
-export async function ensureKivaraModel(url?: string, apiKey?: string): Promise<EnsureModelResponse> {
+export async function ensureKivaraModel(
+  url?: string,
+  apiKey?: string,
+  frontStyle: KivaraFrontStyle = 'word',
+): Promise<EnsureModelResponse> {
   try {
     const names = await ankiConnect.modelNames(url, apiKey);
     if (!names.includes(KIVARA_MODEL_NAME)) {
-      await ankiConnect.createModel(buildKivaraModel(), url, apiKey);
+      await ankiConnect.createModel(buildKivaraModel(frontStyle), url, apiKey);
       return { ok: true, created: true };
     }
-    return migrateExistingModel(url, apiKey, false);
+    return migrateExistingModel(url, apiKey, false, frontStyle);
   } catch (err) {
     return {
       ok: false,
@@ -178,14 +193,18 @@ export async function ensureKivaraModel(url?: string, apiKey?: string): Promise<
  * path that may overwrite user customizations, and it exists so the user can
  * ask for it — `ensureKivaraModel` never does it on its own.
  */
-export async function restoreKivaraModel(url?: string, apiKey?: string): Promise<EnsureModelResponse> {
+export async function restoreKivaraModel(
+  url?: string,
+  apiKey?: string,
+  frontStyle: KivaraFrontStyle = 'word',
+): Promise<EnsureModelResponse> {
   try {
     const names = await ankiConnect.modelNames(url, apiKey);
     if (!names.includes(KIVARA_MODEL_NAME)) {
-      await ankiConnect.createModel(buildKivaraModel(), url, apiKey);
+      await ankiConnect.createModel(buildKivaraModel(frontStyle), url, apiKey);
       return { ok: true, created: true };
     }
-    return migrateExistingModel(url, apiKey, true);
+    return migrateExistingModel(url, apiKey, true, frontStyle);
   } catch (err) {
     return {
       ok: false,

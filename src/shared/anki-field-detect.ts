@@ -32,6 +32,8 @@ export function detectFieldSource(fieldName: string, modelName?: string): FieldS
   if (/picture|frame|screenshot|captura/.test(n)) return 'frame';
   if (/image|imagen|illustration|ilustración|ilustracion/.test(n)) return 'image';
   if (/phon|ipa|pronun/.test(n)) return 'phonetic';
+  // R4B: KivaraLingo's canonical `nuance` field maps to the AI nuance source.
+  if (/^(nuance|matiz)$/.test(n)) return 'ai-nuance';
 
   // AI fields are explicit opt-in rich-card extras. Match them before the
   // generic dictionary buckets below so "AI Definition" does not collapse

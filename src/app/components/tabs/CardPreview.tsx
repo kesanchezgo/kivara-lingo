@@ -216,12 +216,17 @@ type FieldOf = (field: string) => FieldValue;
 
 /* ── KivaraLingo: the note type Kivara installs ─────────────────────────── */
 
-function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
+function KivaraFront({ v, card, frontStyle = 'word' }: {
+  v: FieldOf;
+  card: CardPreviewData;
+  frontStyle?: 'word' | 'word-sentence';
+}) {
   const word = v('word');
   const sentence = v('sentence');
   const cloze = v('cloze');
   const wordAudio = v('word audio');
   const context = cloze.kind === 'cloze' ? cloze : sentence;
+  const showSentence = frontStyle === 'word-sentence' && !isEmpty(sentence);
   return (
     <div className="kvl-ui flex-1 flex flex-col min-h-[230px]">
       <div className="flex items-center justify-between min-h-8">
@@ -242,7 +247,14 @@ function KivaraFront({ v, card }: { v: FieldOf; card: CardPreviewData }) {
           </span>
         )}
       </div>
-      {!isEmpty(context) && (
+      {showSentence ? (
+        <div className={`${tplBlock} px-3.5 py-3`}>
+          <div className={`${tplLabel} mb-1.5`}>{t('cards.tplSentence')}</div>
+          <p className="text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-300">
+            <ClozeSentence card={card} reveal />
+          </p>
+        </div>
+      ) : !isEmpty(context) && (
         <div className={`${tplBlock} px-3.5 py-3`}>
           <div className={`${tplLabel} mb-1.5`}>{t('cards.tplCloze')}</div>
           <p className="text-[13px] leading-relaxed text-zinc-700 dark:text-zinc-300">
@@ -321,6 +333,15 @@ function KivaraBack({ v, card }: { v: FieldOf; card: CardPreviewData }) {
           </div>
           <div className={`text-[13px] leading-snug text-zinc-700 dark:text-zinc-300 ${peek}`}>
             <FieldNode value={v('monolingual')} card={card} side="back" />
+          </div>
+        </div>
+      )}
+
+      {!isEmpty(v('nuance')) && (
+        <div className="rounded-xl bg-zinc-50 dark:bg-white/[0.035] border border-dashed border-zinc-200 dark:border-white/10 px-3 py-2.5">
+          <div className={`${tplLabel} mb-1`}>{t('cards.tplNuance')}</div>
+          <div className="text-[13px] leading-snug text-zinc-700 dark:text-zinc-300">
+            <FieldNode value={v('nuance')} card={card} side="back" />
           </div>
         </div>
       )}
@@ -489,7 +510,10 @@ export function CardFace({
     ? fieldValue(mapping.fieldSources[field] ?? detectFieldSource(field, mapping.modelName), card, aiOn, wordAudio)
     : EMPTY);
   if (mapping.modelName === 'KivaraLingo') {
-    return side === 'front' ? <KivaraFront v={v} card={card} /> : <KivaraBack v={v} card={card} />;
+    const frontStyle = mapping.frontStyle ?? 'word';
+    return side === 'front'
+      ? <KivaraFront v={v} card={card} frontStyle={frontStyle} />
+      : <KivaraBack v={v} card={card} />;
   }
   return <GenericSide model={mapping.modelName} fields={fields} side={side} v={v} card={card} />;
 }

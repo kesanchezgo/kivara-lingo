@@ -13,7 +13,7 @@ const CANONICAL_18 = [
   'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
   'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
   'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
-  'etymology', 'mnemonic',
+  'etymology', 'mnemonic', 'nuance',
 ];
 
 describe('Bloque 1 — modelo KivaraLingo de 18 campos', () => {
@@ -55,6 +55,7 @@ describe('Bloque 1 — modelo KivaraLingo de 18 campos', () => {
       examples: 'examples',
       etymology: 'etymology',
       mnemonic: 'mnemonic',
+      nuance: 'ai-nuance',
     };
     for (const field of CANONICAL_18) {
       expect(detectFieldSource(field, 'KivaraLingo'), field).toBe(expected[field]);
@@ -138,7 +139,7 @@ describe('Bloque 1 — modelFieldAdd y migración en ensureKivaraModel', () => {
     expect(res).toEqual({ ok: true, created: false });
     expect(m.createModel).not.toHaveBeenCalled();
     expect(m.modelFieldAdd.mock.calls.map((c) => (c as unknown as [string, string])[1])).toEqual([
-      'cloze', 'source', 'frequency', 'synonyms', 'antonyms', 'collocations', 'examples', 'etymology', 'mnemonic',
+      'cloze', 'source', 'frequency', 'synonyms', 'antonyms', 'collocations', 'examples', 'etymology', 'mnemonic', 'nuance',
     ]);
     // Cada alta va precedida de su lectura de campos (una sola lectura).
     expect(m.modelFieldNames).toHaveBeenCalledTimes(1);
@@ -234,7 +235,7 @@ describe('Bloque 2 — plantilla real .kvl-shell y diseño de exposición', () =
     expect(back).toContain('kvl-cloze-back');
     expect(back).toContain('{{^cloze}}');
     expect(back).toContain('{{translation}}');
-    for (const extra of ['synonyms', 'antonyms', 'collocations', 'examples', 'etymology', 'mnemonic']) {
+    for (const extra of ['synonyms', 'antonyms', 'collocations', 'examples', 'etymology', 'mnemonic', 'nuance']) {
       expect(back, `extra ${extra}`).toContain(`{{#${extra}}}`);
       expect(back, `cierre ${extra}`).toContain(`{{/${extra}}}`);
     }

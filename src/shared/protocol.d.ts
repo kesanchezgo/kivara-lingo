@@ -16,6 +16,8 @@ import type {
   TtsResponse,
   AiEnrichRequest,
   AiEnrichResponse,
+  AiHarvestRequest,
+  AiHarvestResponse,
   AiExplainRequest,
   AiExplainResponse,
   ResolveWordLocalRequest,
@@ -46,6 +48,7 @@ import type {
   ExternalSubtitlesRequest,
   ExternalSubtitlesResponse,
 } from './types';
+import type { SubtitleAiWindowRequest, SubtitleAiWindowResponse } from './subtitle-ai';
 import type {
   DictPackImportBeginMessage,
   DictPackImportTermsMessage,
@@ -87,7 +90,7 @@ declare module 'webext-bridge' {
     ANKI_MODELS: ProtocolWithReturn<{ url?: string; apiKey?: string }, AnkiListsReply>;
     ANKI_FIELDS: ProtocolWithReturn<{ url?: string; apiKey?: string; modelName: string }, AnkiFieldsReply>;
     ANKI_CREATE_DECK: ProtocolWithReturn<{ url?: string; apiKey?: string; deckName: string }, { ok: boolean; error?: string }>;
-    ANKI_ENSURE_MODEL: ProtocolWithReturn<{ url?: string; apiKey?: string; modelName?: string }, { ok: boolean; created?: boolean; error?: string; fields?: string[] }>;
+    ANKI_ENSURE_MODEL: ProtocolWithReturn<{ url?: string; apiKey?: string; modelName?: string; frontStyle?: 'word' | 'word-sentence' }, { ok: boolean; created?: boolean; error?: string; fields?: string[] }>;
     ANKI_SAVED_WORDS: ProtocolWithReturn<{ url?: string; apiKey?: string; deckName?: string; fieldName?: string }, { words: string[] } | AnkiErrorReply>;
     ANKI_DELETE_NOTE: ProtocolWithReturn<AnkiDeleteNoteRequest, AnkiDeleteNoteResponse>;
     ANKI_ADD_CONTEXT: ProtocolWithReturn<AnkiAddContextRequest, AnkiAddContextResponse>;
@@ -116,6 +119,8 @@ declare module 'webext-bridge' {
     TTS_SPEAK: ProtocolWithReturn<TtsSpeakRequest, TtsResponse>;
     AI_ENRICH: ProtocolWithReturn<AiEnrichRequest, AiEnrichResponse>;
     AI_EXPLAIN_SENTENCE: ProtocolWithReturn<AiExplainRequest, AiExplainResponse>;
+    SUBTITLE_AI_ANALYZE_WINDOW: ProtocolWithReturn<SubtitleAiWindowRequest, SubtitleAiWindowResponse>;
+    AI_HARVEST_SUGGEST: ProtocolWithReturn<AiHarvestRequest, AiHarvestResponse>;
     ENRICH_SOURCE_HEALTH: ProtocolWithReturn<Record<string, never>, EnrichSourceHealthMap>;
     OPEN_SETTINGS: ProtocolWithReturn<{ section?: string }, { ok: boolean }>;
     RESOLVE_WORD: ProtocolWithReturn<ResolveWordRequest, ResolveWordResponse>;

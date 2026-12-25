@@ -419,6 +419,13 @@ export function AiByokSection() {
           <ListGroup>
             <ToggleLine label={t('ai.enrichOnSave')} on={ai.enrichOnSave} onChange={(v) => setAi({ ...ai, enrichOnSave: v })} />
             <ToggleLine label={t('ai.enrichOnHover')} on={ai.enrichOnHover} onChange={(v) => setAi({ ...ai, enrichOnHover: v })} />
+            {ai.provider !== 'disabled' && (
+              <ToggleLine
+                label={t('ai.preanalyzeSubtitles')}
+                on={ai.preanalyzeSubtitles !== false}
+                onChange={(v) => setAi({ ...ai, preanalyzeSubtitles: v })}
+              />
+            )}
             <ToggleLine label={t('set.aiMnemonic')} on={ai.preferAiMnemonic !== false} onChange={(v) => setAi({ ...ai, preferAiMnemonic: v })} />
             <ToggleLine label={t('set.aiEtymology')} on={ai.preferAiEtymology !== false} onChange={(v) => setAi({ ...ai, preferAiEtymology: v })} />
             {ai.provider === 'openai' && (

@@ -135,8 +135,10 @@ describe('campo bilingüe — una fila por acepción', () => {
     }, MAPPING as never, undefined as never);
 
     const rows = bilingualOf(addNote).split(' · ');
-    expect(rows).toEqual(['dirigir', 'gestionar', 'administrar', 'correr']);
-    expect(rows.filter((r) => /correr/.test(r))).toHaveLength(1);
+    // R4B precision cap: at most 3 clean senses; the duplicate `correr`
+    // collapses and never appears twice.
+    expect(rows).toEqual(['dirigir', 'gestionar', 'administrar']);
+    expect(rows.filter((r) => /correr/.test(r))).toHaveLength(0);
   });
 
   it('conserva la acepción sin etiqueta cuando la etiquetada llega primero', async () => {

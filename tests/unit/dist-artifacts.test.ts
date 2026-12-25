@@ -94,7 +94,7 @@ const WORKLET_PLACEHOLDER = '/__PCM_WORKLET_URL__';
  * conscious budget decision this test exists to force.
  */
 const CONTENT_SCRIPT_BASELINE_BYTES = 1_280_500;
-const SERVICE_WORKER_BASELINE_BYTES = 405_000;
+const SERVICE_WORKER_BASELINE_BYTES = 420_000;
 
 // The baseline above moved by +2 249 bytes for the Netflix household unlock:
 // the content script now carries the suppressor (netflix-unlock.ts), the
@@ -188,6 +188,14 @@ const SERVICE_WORKER_BASELINE_BYTES = 405_000;
 // pack store generation keys). The SW baseline is re-anchored from 396 000
 // to 405 000 (same +250 KB/+52 KB allowances), ceiling 458 248 =
 // ~8.0 KB cushion, matching the documented re-anchor rule above.
+//
+// R4B: the SW gains the subtitle AI lookahead service (sliding-window
+// planning/validation, strict span checks, 30-day IndexedDB cache, 15 s
+// per-block timeout) and the one-call session-harvest AI suggestion handler.
+// Measured 470 010 bytes; the baseline is re-anchored to 420 000 (same +52 KB
+// allowance, ceiling 473 248 = ~3.2 KB cushion) as the conscious budget
+// decision for the new backend capabilities. CONTENT stays at 1 414 864 bytes
+// (ceiling 1 536 500, ~118.8 KB cushion).
 
 /** docs/REDESIGN-V2.md §8 — Content script (entrada + chunks de UI): ≤ +250 KB. */
 const CONTENT_SCRIPT_GROWTH_BUDGET_BYTES = 250 * 1024;

@@ -587,7 +587,7 @@ test('shortcut save then "Crear tarjeta para este significado": one addNote, old
         .find(([k]) => /audio/i.test(k))?.[1] ?? '';
       expect(audioValue).toContain('[sound:');
       const fieldsDump = Object.values(created?.fields ?? {}).join(' ');
-      expect(fieldsDump).toContain('RUN is hard work');
+      expect(fieldsDump).toContain('<b class="kvl-target">RUN</b> is hard work');
       expect(fieldsDump).not.toContain('Now the company is running');
     } finally {
       await bridgePage.close();

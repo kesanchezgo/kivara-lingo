@@ -21,7 +21,7 @@ const FIELDS_18 = [
   'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
   'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
   'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
-  'etymology', 'mnemonic',
+  'etymology', 'mnemonic', 'nuance',
 ];
 
 function setupMocks(opts: {

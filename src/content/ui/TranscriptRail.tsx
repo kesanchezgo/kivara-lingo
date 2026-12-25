@@ -47,6 +47,7 @@ import { useKivaraStore } from '../../shared/use-kivara-store';
 import { NEXT_TRANSLATION, type TranslationMode } from '../../shared/study/studyModes';
 import { comboOf, withCombo } from './combo-hints';
 import { tokenizeSentence, type Token } from '../nlp/tokenize';
+import { mergeAiMwesIntoTokens } from '../nlp/ai-mwes';
 import { findRanges, foldForSearch, splitByRanges, type TextRange } from '../../shared/study/textSearch';
 import { contextSentence } from '../../shared/study/sentence';
 import { normalizeIdentityKey } from '../../shared/word-identity';
@@ -93,6 +94,7 @@ import type { TranslateResponse } from '../../shared/types';
 import type { AiPort } from '../../ui/ports/ai';
 import type { MediaInfo, SubtitleCue } from '../platform-adapters/types';
 import type { StudyBinding } from './study';
+import { findSubtitleAiHint, type SubtitleAiBlock } from '../../shared/subtitle-ai';
 
 export type RailView = 'lines' | 'words';
 export type LineFilter = 'all' | 'oneNew' | 'saved';
@@ -231,6 +233,8 @@ export interface TranscriptRailProps {
    * finishes collapsing) so a reopen can put it back.
    */
   visible?: boolean;
+  /** R4B: validated AI lookahead blocks by cue index (translations/mwes/words). */
+  aiBlocks?: ReadonlyMap<number, SubtitleAiBlock>;
 }
 
 function targetForTextInSentence(sentence: string, text: string): LexicalTarget | undefined {
@@ -254,7 +258,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel,
     isDarkMode, onToggleDarkMode, onClose,
     nativeCues = null, translation, onTranslationChange, listenFirst, peekActive = false,
-    onSaveWord, visible = true,
+    onSaveWord, visible = true, aiBlocks,
   } = props;
   const shortcuts = useKivaraStore((state) => state.shortcuts);
   const cardThemeChoice = useKivaraStore((state) => state.subtitleStyles.cardTheme);
@@ -420,8 +424,12 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const queuedKeys = useQueuedWordKeys(lang);
 
   const lineTokens = useMemo(
-    () => cues.map((cue) => tokenizeSentence(cue.text, new Set(), lang)),
-    [cues, lang],
+    () => cues.map((cue, index) => {
+      const base = tokenizeSentence(cue.text, new Set(), lang);
+      const ai = aiBlocks?.get(index);
+      return ai?.mwes?.length ? mergeAiMwesIntoTokens(base, cue.text, ai.mwes) : base;
+    }),
+    [cues, lang, aiBlocks],
   );
   const tokenStarts = useMemo(
     () =>
@@ -1024,6 +1032,11 @@ export function TranscriptRail(props: TranscriptRailProps) {
           statusDetail={study.detailOf(openWord.lemma ?? openWord.key)}
           onStatusChange={(status) => study.setStatus(openWord.lemma ?? openWord.key, status)}
           onStatusClear={() => study.setStatus(openWord.lemma ?? openWord.key, null)}
+          aiHint={findSubtitleAiHint(aiBlocks?.get(openWord.line) ?? null, openWord.line, {
+            token: openWord.text,
+            lookupToken: openWord.key,
+            lemma: openWord.lemma,
+          }) ?? undefined}
         />,
         asideRef.current,
       )}

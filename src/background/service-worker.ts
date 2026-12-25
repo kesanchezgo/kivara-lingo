@@ -50,6 +50,10 @@ import type {
   ExternalSubtitlesResponse,
 } from '../shared/types';
 import { explainSentence } from './ai-explain';
+import { analyzeSubtitleWindow } from './subtitle-ai-lookahead';
+import { suggestHarvestWords } from './ai-harvest';
+import type { SubtitleAiWindowRequest } from '../shared/subtitle-ai';
+import type { AiHarvestRequest } from '../shared/types';
 import { ankiConnect } from './anki-connect';
 import { ensureKivaraModel } from './anki-model';
 import { KIVARA_MODEL_FIELDS, normalizeAnkiMapping } from '../shared/anki-model';
@@ -810,7 +814,8 @@ onMessage('ANKI_ENSURE_MODEL', async ({ data }) => {
   const auth = await resolveAnkiAuth(data);
   if (auth.error) return asJson({ ok: false, error: auth.error });
   const { url, apiKey } = auth;
-  const res = await ensureKivaraModel(url, apiKey);
+  const frontStyle = (data as { frontStyle?: 'word' | 'word-sentence' } | undefined)?.frontStyle;
+  const res = await ensureKivaraModel(url, apiKey, frontStyle);
   // The installed model's canonical field list is the one the wizard automaps
   // and the save paths resolve against — never a second hardcoded copy.
   return asJson({ ...res, fields: [...KIVARA_MODEL_FIELDS] });
@@ -1037,6 +1042,23 @@ onMessage('AI_EXPLAIN_SENTENCE', async ({ data }) => {
 });
 
 /**
+ * R4B — subtitle AI lookahead window. Strictly validated + cached in
+ * `subtitle_ai_cache`; failures degrade silently on the content side.
+ */
+onMessage('SUBTITLE_AI_ANALYZE_WINDOW', async ({ data }) => {
+  const request = data as unknown as SubtitleAiWindowRequest;
+  const response = await analyzeSubtitleWindow(request);
+  return asJson(response);
+});
+
+/** R4B — one-call AI suggestions for the end-of-session harvest card. */
+onMessage('AI_HARVEST_SUGGEST', async ({ data }) => {
+  const request = data as unknown as AiHarvestRequest;
+  const response = await suggestHarvestWords(request);
+  return asJson(response);
+});
+
+/**
  * Per-source latency + last error from the enrichment fan-out (F2). Memory
  * only: a worker restart empties the map and the UI reads that as "not
  * tested yet".
@@ -1148,6 +1170,8 @@ onMessage('RESOLVE_WORD', async ({ data }) => {
       nativeHintKind: req.nativeHintKind,
       target: req.target,
       decision: req.decision,
+      aiHint: req.aiHint,
+      purpose: req.purpose ?? 'popover',
     },
     (msg: ResolveWordStreamMsg) => {
       switch (msg.phase) {

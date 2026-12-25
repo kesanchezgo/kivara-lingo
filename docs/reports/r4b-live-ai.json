@@ -1,0 +1,385 @@
+{
+  "version": "r4b-live-ai-v1",
+  "generatedAt": "2026-12-25T01:27:56.279Z",
+  "provider": "openai-compatible",
+  "model": "tr/deepseek/deepseek-v4.1-flash-1214-free",
+  "baseUrl": "http://127.0.0.1:6660/v1",
+  "productionBlockTimeoutMs": 15000,
+  "harnessBlockTimeoutMs": 90000,
+  "connectivity": {
+    "ok": true,
+    "parseFailures": 0,
+    "fragmentBlocks": [
+      {
+        "block": 0,
+        "windowStart": 0,
+        "windowEnd": 20,
+        "latencyMs": 18717,
+        "cached": false,
+        "ok": true,
+        "translations": 20,
+        "mwes": 21,
+        "words": 6,
+        "categories": {
+          "phrasal_verb": 8,
+          "idiom": 8,
+          "collocation": 5
+        }
+      },
+      {
+        "block": 1,
+        "windowStart": 18,
+        "windowEnd": 25,
+        "latencyMs": 8852,
+        "cached": false,
+        "ok": true,
+        "translations": 7,
+        "mwes": 7,
+        "words": 6,
+        "categories": {
+          "idiom": 3,
+          "phrasal_verb": 4
+        }
+      }
+    ],
+    "avgBlockLatencyMs": 13784.5
+  },
+  "fragment": {
+    "cueCount": 25,
+    "windows": [
+      {
+        "block": 0,
+        "windowStart": 0,
+        "windowEnd": 20,
+        "cueCount": 20
+      },
+      {
+        "block": 1,
+        "windowStart": 18,
+        "windowEnd": 25,
+        "cueCount": 7
+      }
+    ],
+    "blocks": [
+      {
+        "block": 0,
+        "windowStart": 0,
+        "windowEnd": 20,
+        "latencyMs": 18717,
+        "cached": false,
+        "ok": true,
+        "translations": 20,
+        "mwes": 21,
+        "words": 6,
+        "categories": {
+          "phrasal_verb": 8,
+          "idiom": 8,
+          "collocation": 5
+        }
+      },
+      {
+        "block": 1,
+        "windowStart": 18,
+        "windowEnd": 25,
+        "latencyMs": 8852,
+        "cached": false,
+        "ok": true,
+        "translations": 7,
+        "mwes": 7,
+        "words": 6,
+        "categories": {
+          "idiom": 3,
+          "phrasal_verb": 4
+        }
+      }
+    ],
+    "mweCategories": {
+      "phrasal_verb": 12,
+      "idiom": 11,
+      "collocation": 5
+    }
+  },
+  "comparison": {
+    "r3": {
+      "withoutAi": {
+        "total": 119,
+        "translationCorrect": 67,
+        "definitionCompatible": 71,
+        "joint": "52/112",
+        "strictJoint": 45,
+        "strictJointTotal": 119,
+        "glossLeak": 1,
+        "mwe": {
+          "evaluated": 119,
+          "tp": 20,
+          "fp": 1,
+          "fn": 1,
+          "tn": 97,
+          "precision": 0.952,
+          "recall": 0.952,
+          "f1": 0.952
+        },
+        "avgObservationLatencyMs": 1.7
+      },
+      "withAi": {
+        "total": 119,
+        "translationCorrect": 95,
+        "definitionCompatible": 91,
+        "joint": "78/112",
+        "strictJoint": 72,
+        "strictJointTotal": 119,
+        "glossLeak": 0,
+        "mwe": {
+          "evaluated": 119,
+          "tp": 20,
+          "fp": 1,
+          "fn": 1,
+          "tn": 97,
+          "precision": 0.952,
+          "recall": 0.952,
+          "f1": 0.952
+        },
+        "avgObservationLatencyMs": 964.9
+      },
+      "delta": {
+        "strictJoint": 27,
+        "glossLeak": -1,
+        "mweTp": 0,
+        "mweFp": 0,
+        "mweFn": 0,
+        "translationCorrect": 28,
+        "definitionCompatible": 20
+      },
+      "blocks": {
+        "count": 6,
+        "avgLatencyMs": 19136.5,
+        "parseFailures": 0,
+        "hintsFound": 84
+      }
+    },
+    "heldout": {
+      "withoutAi": {
+        "total": 21,
+        "translationCorrect": 21,
+        "definitionCompatible": 21,
+        "joint": "21/21",
+        "strictJoint": 21,
+        "strictJointTotal": 21,
+        "glossLeak": 0,
+        "mwe": {
+          "evaluated": 21,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 19,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "avgObservationLatencyMs": 1.6
+      },
+      "withAi": {
+        "total": 21,
+        "translationCorrect": 15,
+        "definitionCompatible": 17,
+        "joint": "13/21",
+        "strictJoint": 13,
+        "strictJointTotal": 21,
+        "glossLeak": 0,
+        "mwe": {
+          "evaluated": 21,
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "tn": 19,
+          "precision": 1,
+          "recall": 1,
+          "f1": 1
+        },
+        "avgObservationLatencyMs": 1570.8
+      },
+      "delta": {
+        "strictJoint": -8,
+        "glossLeak": 0,
+        "mweTp": 0,
+        "mweFp": 0,
+        "mweFn": 0,
+        "translationCorrect": -6,
+        "definitionCompatible": -4
+      },
+      "blocks": {
+        "count": 2,
+        "avgLatencyMs": 16493,
+        "parseFailures": 0,
+        "hintsFound": 13
+      }
+    }
+  },
+  "dryRunCards": [
+    {
+      "cueIndex": 0,
+      "token": "turn the music down",
+      "fields": {
+        "word": "turn the music down",
+        "phonetic": "",
+        "sentence": "I had to <b class=\"kvl-target\">turn the music down</b> before the neighbors complained.",
+        "cloze": "I had to <b>turn the music down</b> before the neighbors complained.",
+        "translation": "Tuve que bajar la música antes de que se quejaran los vecinos.",
+        "bilingual": "bajar el volumen",
+        "monolingual": "to lower the volume of something",
+        "picture": "",
+        "sentence audio": "",
+        "word audio": "",
+        "source": "R4B live dry-run (no Anki write)",
+        "frequency": "",
+        "synonyms": "",
+        "antonyms": "",
+        "collocations": "",
+        "examples": "",
+        "etymology": "",
+        "mnemonic": "",
+        "nuance": "bajar el volumen — phrasal_verb"
+      },
+      "tags": [
+        "kivara::lang::en",
+        "kivara::word",
+        "kivara-lingo",
+        "kivara::lemma::turn-down",
+        "kivara::sense::bajar-el-volumen"
+      ]
+    },
+    {
+      "cueIndex": 4,
+      "token": "break the ice",
+      "fields": {
+        "word": "break the ice",
+        "phonetic": "",
+        "sentence": "He didn&#39;t mean to <b class=\"kvl-target\">break the ice</b>, but the joke worked.",
+        "cloze": "He didn&#39;t mean to <b>break the ice</b>, but the joke worked.",
+        "translation": "No pretendía romper el hielo, pero el chiste funcionó.",
+        "bilingual": "romper el hielo",
+        "monolingual": "to ease tension or start a conversation in an awkward situation",
+        "picture": "",
+        "sentence audio": "",
+        "word audio": "",
+        "source": "R4B live dry-run (no Anki write)",
+        "frequency": "",
+        "synonyms": "",
+        "antonyms": "",
+        "collocations": "",
+        "examples": "",
+        "etymology": "",
+        "mnemonic": "",
+        "nuance": "romper el hielo — idiom"
+      },
+      "tags": [
+        "kivara::lang::en",
+        "kivara::word",
+        "kivara-lingo",
+        "kivara::lemma::break-the-ice",
+        "kivara::sense::romper-el-hielo"
+      ]
+    },
+    {
+      "cueIndex": 6,
+      "token": "river bank",
+      "fields": {
+        "word": "river bank",
+        "phonetic": "",
+        "sentence": "The <b class=\"kvl-target\">river bank</b> was right behind the house.",
+        "cloze": "The <b>river bank</b> was right behind the house.",
+        "translation": "La orilla del río estaba justo detrás de la casa.",
+        "bilingual": "orilla del río",
+        "monolingual": "the land along the edge of a river",
+        "picture": "",
+        "sentence audio": "",
+        "word audio": "",
+        "source": "R4B live dry-run (no Anki write)",
+        "frequency": "",
+        "synonyms": "",
+        "antonyms": "",
+        "collocations": "",
+        "examples": "",
+        "etymology": "",
+        "mnemonic": "",
+        "nuance": "orilla del río — collocation"
+      },
+      "tags": [
+        "kivara::lang::en",
+        "kivara::word",
+        "kivara-lingo",
+        "kivara::lemma::river-bank",
+        "kivara::sense::orilla-del-río"
+      ]
+    },
+    {
+      "cueIndex": 6,
+      "token": "bank",
+      "fields": {
+        "word": "bank",
+        "phonetic": "",
+        "sentence": "The river <b class=\"kvl-target\">bank</b> was right behind the house.",
+        "cloze": "The river <b>bank</b> was right behind the house.",
+        "translation": "La orilla del río estaba justo detrás de la casa.",
+        "bilingual": "orilla del río",
+        "monolingual": "the land along the edge of a river",
+        "picture": "",
+        "sentence audio": "",
+        "word audio": "",
+        "source": "R4B live dry-run (no Anki write)",
+        "frequency": "",
+        "synonyms": "",
+        "antonyms": "",
+        "collocations": "",
+        "examples": "",
+        "etymology": "",
+        "mnemonic": "",
+        "nuance": "orilla del río — collocation"
+      },
+      "tags": [
+        "kivara::lang::en",
+        "kivara::word",
+        "kivara-lingo",
+        "kivara::lemma::river-bank",
+        "kivara::sense::orilla-del-río"
+      ]
+    },
+    {
+      "cueIndex": 7,
+      "token": "were right",
+      "fields": {
+        "word": "were right",
+        "phonetic": "",
+        "sentence": "You <b class=\"kvl-target\">were right</b> about the schedule.",
+        "cloze": "You <b>were right</b> about the schedule.",
+        "translation": "Tenías razón sobre el horario.",
+        "bilingual": "tenías razón",
+        "monolingual": "to be correct about something",
+        "picture": "",
+        "sentence audio": "",
+        "word audio": "",
+        "source": "R4B live dry-run (no Anki write)",
+        "frequency": "",
+        "synonyms": "",
+        "antonyms": "",
+        "collocations": "",
+        "examples": "",
+        "etymology": "",
+        "mnemonic": "",
+        "nuance": "tenías razón — collocation"
+      },
+      "tags": [
+        "kivara::lang::en",
+        "kivara::word",
+        "kivara-lingo",
+        "kivara::lemma::be-right",
+        "kivara::sense::tenías-razón"
+      ]
+    }
+  ],
+  "notes": [
+    "No real Anki note/deck was read or written: cards are dry-run field/tag objects for inspection.",
+    "Baseline SIN IA = stored R4A.1 bundled observations; CON IA runs the real subtitle-ai-lookahead pipeline against the configured proxy and evaluates the same v4.1 corpus.",
+    "No API key or local filesystem path is stored in this report."
+  ]
+}

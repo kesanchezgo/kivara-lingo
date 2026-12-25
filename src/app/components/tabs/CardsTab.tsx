@@ -56,7 +56,7 @@ const FALLBACK_FIELDS: Record<string, string[]> = {
     'word', 'phonetic', 'sentence', 'cloze', 'translation', 'bilingual',
     'monolingual', 'picture', 'sentence audio', 'word audio', 'source',
     'frequency', 'synonyms', 'antonyms', 'collocations', 'examples',
-    'etymology', 'mnemonic',
+    'etymology', 'mnemonic', 'nuance',
   ],
   'Basic': ['Front', 'Back'],
 };
@@ -615,6 +615,32 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
       {/* With the preview open the rest of the tab stays visible: max height
           and its own scroll. */}
       <div className="border-t border-zinc-900/[0.06] dark:border-white/[0.06] px-4 py-3 shrink-0 max-h-[70%] overflow-y-auto kvl-scroll">
+        {mapping.modelName === 'KivaraLingo' && (
+          <div className="flex items-center justify-between gap-2 mb-2">
+            <span className="text-[12px] text-zinc-500 dark:text-zinc-400">{t('cards.frontStyle')}</span>
+            <SegmentedControl
+              ariaLabel={t('cards.frontStyle')}
+              size="sm"
+              className="w-[220px]"
+              options={[
+                { v: 'word', l: t('cards.frontStyleWord') },
+                { v: 'word-sentence', l: t('cards.frontStyleWordSentence') },
+              ]}
+              value={mapping.frontStyle === 'word-sentence' ? 'word-sentence' : 'word'}
+              onChange={(value) => {
+                const frontStyle = value === 'word-sentence' ? 'word-sentence' : 'word';
+                setMapping((prev) => ({ ...prev, frontStyle }));
+                if (mapping.modelName === 'KivaraLingo') {
+                  void sendMessage(
+                    'ANKI_ENSURE_MODEL',
+                    { url: mapping.ankiUrl, apiKey: mapping.apiKey, modelName: mapping.modelName, frontStyle },
+                    'background',
+                  ).catch(() => {});
+                }
+              }}
+            />
+          </div>
+        )}
         <div className={`flex items-center justify-between min-h-[32px] ${previewOpen ? 'mb-3' : ''}`}>
           <button
             type="button"

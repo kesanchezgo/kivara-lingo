@@ -8,15 +8,15 @@
  * the fields CardsTab automaps and the preview reads.
  */
 
-import type { AnkiMapping } from './types';
+import type { AnkiMapping, KivaraFrontStyle } from './types';
 import { autoMapFields, migrateFieldSources } from './anki-field-detect';
 import { KNOWN_OFFICIAL_KIVARA_VERSIONS, type KnownKivaraModelVersion } from './anki-model-versions';
 
 export const KIVARA_MODEL_NAME = 'KivaraLingo';
 
-/** The 18 canonical fields — same list as CardsTab's FALLBACK_FIELDS.
- * Exported so the save path can automap an EMPTY fieldSources against the
- * model it just installed. */
+/** The canonical KivaraLingo fields (v2 adds `nuance`; old notes keep working
+ * because Anki fields are additive). Exported so the save path can automap an
+ * EMPTY fieldSources against the model it just installed. */
 export const KIVARA_MODEL_FIELDS = [
   // Base y contexto (11)
   'word',
@@ -38,6 +38,8 @@ export const KIVARA_MODEL_FIELDS = [
   'examples',
   'etymology',
   'mnemonic',
+  // R4B v2: AI nuance/register/source context shown discreetly on the Back.
+  'nuance',
 ] as const;
 
 export interface AnkiCardTemplate {
@@ -248,9 +250,19 @@ const KIVARA_MODEL_CSS = `
 .kvl-source { display: flex; align-items: flex-start; gap: 6px; margin-top: 14px; font-size: 12px; line-height: 1.35; color: #71717a; }
 .night_mode .kvl-source { color: #a1a1aa; }
 .kvl-source svg { flex-shrink: 0; margin-top: 1px; }
+.kvl-target {
+  background: rgba(99,102,241,0.14);
+  color: #4338ca;
+  border-radius: 5px;
+  padding: 0 4px;
+  font-weight: 700;
+  font-style: normal;
+}
+.night_mode .kvl-target { background: rgba(129,140,248,0.22); color: #c7d2fe; }
+.kvl-nuance .kvl-mono { font-style: normal; }
 `;
 
-const KVL_FRONT = [
+const KVL_FRONT_TOP = [
   '<div class="kvl-shell">',
   '<div class="kvl-top">',
   '<span class="kvl-eyebrow"><span class="kvl-dot"></span>TARGET</span>',
@@ -260,7 +272,20 @@ const KVL_FRONT = [
   '<div class="kvl-word">{{word}}</div>',
   '{{#phonetic}}<div class="kvl-ipa kvl-peek" tabindex="0">{{phonetic}}</div>{{/phonetic}}',
   '</div>',
+].join('');
+
+const KVL_FRONT = [
+  KVL_FRONT_TOP,
   '{{#cloze}}<div class="kvl-box"><div class="kvl-label">CONTEXT</div><div class="kvl-cloze-front">{{cloze}}</div></div>{{/cloze}}',
+  '</div>',
+].join('');
+
+/** R4B: `word-sentence` shows the visible sentence with the target highlighted
+ * (`sentence` already carries <b class="kvl-target">…) on the Front. */
+const KVL_FRONT_WORD_SENTENCE = [
+  KVL_FRONT_TOP,
+  '{{#sentence}}<div class="kvl-box kvl-front-sentence"><div class="kvl-label">CONTEXT</div><div class="kvl-sentence">{{sentence}}</div></div>{{/sentence}}',
+  '{{^sentence}}{{#cloze}}<div class="kvl-box"><div class="kvl-label">CONTEXT</div><div class="kvl-cloze-front">{{cloze}}</div></div>{{/cloze}}{{/sentence}}',
   '</div>',
 ].join('');
 
@@ -283,6 +308,7 @@ const KVL_BACK = [
   '<div class="kvl-sep"></div>',
   '{{#bilingual}}<div class="kvl-section"><div class="kvl-label">MEANING</div><div class="kvl-meaning">{{bilingual}}</div></div>{{/bilingual}}',
   '{{#monolingual}}<div class="kvl-dashed"><div class="kvl-label">DEFINITION</div><div class="kvl-mono kvl-peek" tabindex="0">{{monolingual}}</div></div>{{/monolingual}}',
+  '{{#nuance}}<div class="kvl-dashed kvl-nuance"><div class="kvl-label">NUANCE</div><div class="kvl-mono">{{nuance}}</div></div>{{/nuance}}',
   '{{#picture}}<div class="kvl-pic">{{picture}}</div>{{/picture}}',
   '<div class="kvl-box">',
   '<div class="kvl-box-head"><span class="kvl-label">IN CONTEXT</span>{{#sentence audio}}<span class="kvl-audio">{{sentence audio}}</span>{{/sentence audio}}</div>',
@@ -317,14 +343,14 @@ const KVL_BACK = [
  *           audio + cloze highlight + peek translation), the rich lexical
  *           extras (only when non-empty) and the source footer.
  */
-export function buildKivaraModel(): AnkiModelDefinition {
+export function buildKivaraModel(frontStyle: KivaraFrontStyle = 'word'): AnkiModelDefinition {
   return {
     modelName: KIVARA_MODEL_NAME,
     inOrderFields: [...KIVARA_MODEL_FIELDS],
     cardTemplates: [
       {
         Name: 'Card 1',
-        Front: KVL_FRONT,
+        Front: frontStyle === 'word-sentence' ? KVL_FRONT_WORD_SENTENCE : KVL_FRONT,
         Back: KVL_BACK,
       },
     ],
@@ -341,8 +367,12 @@ export function buildKivaraModel(): AnkiModelDefinition {
  * Either side missing `.kvl-shell` means the installed model predates the
  * canonical template.
  */
-export function needsKivaraTemplateRepair(backTemplate: string, frontTemplate?: string): boolean {
-  const current = buildKivaraModel().cardTemplates[0]!;
+export function needsKivaraTemplateRepair(
+  backTemplate: string,
+  frontTemplate?: string,
+  frontStyle: KivaraFrontStyle = 'word',
+): boolean {
+  const current = buildKivaraModel(frontStyle).cardTemplates[0]!;
   const back = String(backTemplate ?? '').trim();
   if (frontTemplate === undefined) return back !== current.Back.trim();
   const front = String(frontTemplate ?? '').trim();
@@ -363,8 +393,12 @@ export function findKnownOfficialCss(css: string | undefined): KnownKivaraModelV
   return KNOWN_OFFICIAL_KIVARA_VERSIONS.find((v) => v.css.trim() === c) ?? null;
 }
 
-export function isCurrentCanonicalTemplate(front: string, back: string): boolean {
-  const current = buildKivaraModel().cardTemplates[0]!;
+export function isCurrentCanonicalTemplate(
+  front: string,
+  back: string,
+  frontStyle: KivaraFrontStyle = 'word',
+): boolean {
+  const current = buildKivaraModel(frontStyle).cardTemplates[0]!;
   return front.trim() === current.Front.trim() && back.trim() === current.Back.trim();
 }
 

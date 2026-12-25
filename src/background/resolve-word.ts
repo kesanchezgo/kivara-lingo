@@ -30,10 +30,13 @@ import type {
   LexicalTarget,
   ContextDecision,
 } from '../shared/types';
+import type { SubtitleAiHint } from '../shared/subtitle-ai';
+import { aiConfigured } from '../shared/ai-configured';
 import { translateText } from './translate';
 import { enrichWithAi, getAiSettings, getResolvedNativeLang } from './ai-enrich';
 import { getVipSettings, loadTranslateTargetLang } from './vip-settings';
 import { runEnrichment } from './enrichment/orchestrator';
+import { POPOVER_BUCKETS } from './enrichment/needed-buckets';
 import { getMissingPhonetic } from './phonetic-augment';
 import { lookupDictionary } from '../content/nlp/dictionary';
 import { lookupYomitanTerm } from '../content/nlp/yomitan';
@@ -83,6 +86,8 @@ export interface ResolveWordParams {
   target?: LexicalTarget;
   /** R4A: decisión contextual compartida del hover (Bloque 5). */
   decision?: ContextDecision;
+  /** R4B: validated hint from the subtitle AI lookahead block (0 ms path). */
+  aiHint?: SubtitleAiHint;
 }
 
 type Emit = (msg: ResolveWordStreamMsg) => void;
@@ -189,6 +194,23 @@ export async function resolveWordStreaming(
   /* ── Phase 1: local dictionary (Yomitan packs → bundled) ──────────── */
   const localResolution = await resolveLocalEntry(token, sourceLang);
   let local = localResolution.entry;
+  // R4B: a validated lookahead hint overrides the dictionary's static sense
+  // immediately (0 network) while keeping local IPA / frequency / examples.
+  const aiHint = params.aiHint;
+  if (aiHint?.gloss) {
+    const base = local ?? { token, type: token.includes(' ') ? 'phrase' : 'word', translation: aiHint.gloss };
+    local = {
+      ...base,
+      translation: aiHint.gloss,
+      bilingual: aiHint.gloss,
+      ...(aiHint.senseNote ? { monolingual: aiHint.senseNote, senseNote: aiHint.senseNote } : {}),
+      ...(aiHint.category ? { aiCategory: aiHint.category } : {}),
+      ...(aiHint.category === 'phrasal_verb' ? { phraseKind: 'phrasal' as const } : {}),
+      ...(aiHint.category && aiHint.category !== 'phrasal_verb' ? { phraseKind: 'idiom' as const } : {}),
+      ...(aiHint.lemma && aiHint.lemma !== token ? { lemmaOf: aiHint.lemma } : {}),
+      source: 'ai-lookahead',
+    };
+  }
   const resolvedPackId = localResolution.packId;
   const yomitanPackTitle = localResolution.packTitle;
 
@@ -281,6 +303,7 @@ export async function resolveWordStreaming(
         decision: params.decision,
         vip: vipSettings,
         purpose: params.purpose ?? 'popover',
+        neededBuckets: POPOVER_BUCKETS,
       });
       if (result.needsAccess?.length) needsAccess = result.needsAccess;
       if (result.entry) {
@@ -304,7 +327,7 @@ export async function resolveWordStreaming(
         // tampoco se sobrescribe con un vip local rancio.
         const states = result.fieldStates;
         const isClosed = (state?: string) => state === 'rejected' || state === 'pending';
-        const meaningClosed = isClosed(states?.translation) || isClosed(states?.bilingual);
+        const meaningClosed = !aiHint && (isClosed(states?.translation) || isClosed(states?.bilingual));
         const bestTranslation = meaningClosed ? '' : pickPackAwareGloss({
           localTranslation: local!.translation,
           isYomitanPack,
@@ -328,8 +351,9 @@ export async function resolveWordStreaming(
         const localDefinition = isClosed(states?.monolingual) ? undefined : local?.monolingual;
         const merged: DictionaryEntry = {
           ...(local ?? result.entry),
-          translation: bestTranslation,
-          bilingual: bestBilingual,
+          translation: aiHint?.gloss ? aiHint.gloss : bestTranslation,
+          bilingual: aiHint?.gloss ? aiHint.gloss : bestBilingual,
+          ...(aiHint?.category ? { aiCategory: aiHint.category } : {}),
           synonyms: states?.synonyms === 'available'
             ? (result.entry.synonyms ?? localSyn)
             : (result.entry.synonyms ?? localSyn),
@@ -345,9 +369,12 @@ export async function resolveWordStreaming(
           // bundle's default sense, that definition wins. The bundle gloss
           // for "run" is always the motion sense — for "She runs the
           // company" the WordNet manage/operate sense must surface.
-          monolingual: isClosed(states?.monolingual)
-            ? undefined
-            : (result.entry.monolingual ?? localDefinition),
+          monolingual: aiHint?.senseNote
+            ? aiHint.senseNote
+            : (isClosed(states?.monolingual)
+              ? undefined
+              : (result.entry.monolingual ?? localDefinition)),
+          ...(aiHint?.senseNote ? { senseNote: aiHint.senseNote } : {}),
           // Same contract as translation: the chain's examples are ranked
           // against the sentence (pickExamples), so when it produced any,
           // they replace the bundle's sense-default example list — otherwise
@@ -371,7 +398,7 @@ export async function resolveWordStreaming(
 
   // Phase 4 — AI enrichment (optional).
   const aiTask = (async () => {
-    if (!params.includeAi) return;
+    if (!params.includeAi || aiHint?.gloss) return;
     // Everything is inside the try: the SOFT mentions are inside it, and the
     // two `await`s that USED to sit above it (`getAiSettings`,
     // `getResolvedNativeLang`) could reject without anyone hearing — the outer
@@ -379,7 +406,7 @@ export async function resolveWordStreaming(
     // never receives the `error` phase that says the AI pass did not happen.
     try {
       const settings = await getAiSettings();
-      if (settings.provider === 'disabled' || !settings.apiKey || !settings.enrichOnHover) return;
+      if (!aiConfigured(settings) || !settings.enrichOnHover) return;
       const nativeLang = await getResolvedNativeLang(settings);
       const ai = await enrichWithAi({ token, sentence, sourceLang, nativeLang });
       if (ai.ok) {
