@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-25  
 **Rama:** `fix/r4b3-pre-qa-closeout`  
 **Base:** `main` @ `1c78b1922d5bf5fcf2fecb307db715ddfd80aa7a`  
-**Commit de código verificado en copia limpia:** `7d734a4` (`fix(r4b.3): close pre-QA audit findings`)  
+**Commit de código verificado en copia limpia:** `a1b00bf` (`fix(r4b.3): validate target sentence in alignAiBlockForSave`, sobre `7d734a4`)  
 **Estado:** bloques 1–4 cerrados; puertas verificadas en copia limpia creada con `git archive HEAD` (solo archivos rastreados, sin `docs/reports/runtime`, sin `*probe*.json` ignorados). Sin `push`, `merge`, `rebase`, `amend`, `reset --hard` ni reescritura de historial. Sin dependencias nuevas. Sin tocar Anki real.
 
 ---
@@ -13,7 +13,7 @@
 ### Causas corregidas
 - `validateSubtitleAiBlock` adjuntaba `spans` sintéticos también a palabras que aparecían una sola vez. Ahora solo conserva `spans` si el modelo los envió explícitamente (`validateSpans`) o si una misma superficie se repite y hay varias entradas (`occurrences.length > 1 && wordCounts > 1`), asignando ocurrencias no reclamadas en orden. Una palabra única y sin spans explícitos ya no lleva offsets que puedan quedar desfasados.
 - `SubtitleOverlay.aiView` comparaba textos con `collapse(...)` (normalizaba espacios), por lo que un `\r\n`, espacio antes de salto, espacios dobles o salto doble podía dejar offsets obsoletos. Ahora exige igualdad exacta `sourceText === analyzedText`; si difiere elimina `spans` **tanto de `mwes` como de `words`**.
-- `App.handleSaveCard` llamaba a `findSubtitleAiHint` con offsets sobre `identitySentence` aunque `episode.cues[aiCueIndex].text` difiriera. Nuevo helper puro `alignAiBlockForSave`: si los textos son iguales usa el `target`; si difieren intenta `remapTargetToSentence(target, fromSentence, cueText)` y pasa el offset remapeado; si el remapeo falla elimina todos los spans (mwes + words) y omite `offset` para no perder la pista ni asignar una ocurrencia errónea.
+- `App.handleSaveCard` llamaba a `findSubtitleAiHint` con offsets sobre `identitySentence` aunque `episode.cues[aiCueIndex].text` difiriera. Nuevo helper puro `alignAiBlockForSave` (endurecido en `a1b00bf`): la vía rápida solo se usa si `cueText === undefined` o si `cueText === saveSentence` **y** `(!target || targetSentence === cueText)`, con `targetSentence = target?.sentence ?? saveSentence`; en caso contrario remapea `target` desde `targetSentence` hacia `cueText`, y si falla elimina todos los spans (mwes + words) y omite `offset` para no devolver `null` ni asignar una ocurrencia errónea. Cubre el caso de un remapeo previo fallido en cue solapado donde `target.sentence` aún apunta al texto combinado.
 
 ### Archivos y utilidades
 - `src/shared/subtitle-ai.ts`: validación de `pendingWords` sin spans sintéticos para apariciones únicas.
@@ -21,7 +21,8 @@
 - `src/content/ui/SubtitleOverlay.tsx`: `aiView` delega en `buildAiView` con igualdad exacta y limpieza de `words` + `mwes`.
 - `src/content/ui/App.tsx`: ruta de guardado usa `alignAiBlockForSave` antes de `findSubtitleAiHint`.
 
-### Tests de regresión (`tests/unit/r4b3-ai-view.test.ts`, 7)
+### Tests de regresión (`tests/unit/r4b3-ai-view.test.ts`, 8)
+- `alignAiBlockForSave` con `cueText === saveSentence` pero `target.sentence` apuntando a un plate combinado: remapea al `saw` correcto y desambigua `ver` / `sierra`; si el remapeo falla elimina spans, omite `offset` y conserva el bloque no nulo y los hints por lemma.
 - Palabra única en `"Hello \nworld"` sin spans sintéticos y hint resoluble.
 - Homógrafo repetido `saw` en cue CRLF conserva spans `[2,5]` / `[9,12]` y resuelve `ver` / `sierra` por offset.
 - Phrasal discontinuo repetido `turned off` en cue CRLF conserva ambos spans y resuelve `apagar` / `aburrir`.
@@ -62,12 +63,12 @@
 
 ## 5. Puertas en copia limpia (solo archivos rastreados)
 
-Copia creada con `git archive HEAD | tar -x -C <temp>` desde el commit `7d734a4`; verificado `docs/reports/runtime` ausente y ausencia de `*probe*.json` versionados/ignorados; `node_modules` enlazado como junction y `PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false` para no reinstalar. El script de line endings se ejecutó dentro de un `git init` temporal de esa copia (solo cambia el índice local de la copia).
+Copia creada con `git archive HEAD | tar -x -C <temp>` desde el commit `a1b00bf`; verificado `docs/reports/runtime` ausente y ausencia de `*probe*.json` versionados/ignorados; `node_modules` enlazado como junction y `PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN=false` para no reinstalar. El script de line endings se ejecutó dentro de un `git init` temporal de esa copia (solo cambia el índice local de la copia).
 
 | Puerta | Comando | Resultado en copia limpia |
 |---|---|---|
 | Line endings | `node scripts/check-line-endings.mjs` | **exit 0** — 942 archivos rastreados limpios (LF + salto final) |
-| Suite completa | `pnpm test` | **396 archivos / 3210 pruebas — 3210 passed, 0 failed** |
+| Suite completa | `pnpm test` | **396 archivos / 3211 pruebas — 3211 passed, 0 failed** |
 | Typecheck | `pnpm typecheck` | **exit 0** |
 | ESLint estricto | `npx eslint --max-warnings=0 "src/**/*.{ts,tsx}" "tests/**/*.{ts,tsx}" "scripts/**/*.{ts,mts,cjs,mjs}"` | **exit 0** (0 errores, 0 warnings) |
 | Iconos | `pnpm icons:check` | **exit 0** — 96 iconos · 118 variantes |
@@ -78,13 +79,13 @@ Copia creada con `git archive HEAD | tar -x -C <temp>` desde el commit `7d734a4`
 | Dist artifacts | `pnpm exec vitest run tests/unit/dist-artifacts.test.ts` | **15/15 passed** |
 | E2E audio | `pnpm test:e2e:audio` | **4/4 passed** |
 | E2E focales | Playwright: `reused-note`, `overlap-save`, `looking-into-save`, `popover-human-path`, `popover-stability`, `r4a1-caption-stability`, `overlap-cues` | **16/16 passed** (sin tocar Anki real) |
-| Privacidad/PII | escaneo de líneas añadidas del diff (`src/`, `tests/`, `scripts/`, `docs/`) | **0 rutas locales, 0 claves, 0 correos, 0 endpoints locales en `src/`** (702 líneas añadidas revisadas) |
+| Privacidad/PII | escaneo de líneas añadidas del diff (`src/`, `tests/`, `scripts/`, `docs/`) | **0 rutas locales, 0 claves, 0 correos, 0 endpoints locales en `src/`** (756 líneas añadidas revisadas) |
 
 ### Presupuestos exactos (idénticos en dev y prod)
 
 | Artefacto | Medido | Presupuesto | Margen |
 |---|---:|---:|---:|
-| CONTENT | 1.422.976 B (1389,6 KB) | 1.536.500 B (1500,5 KB) | 110,9 KB |
+| CONTENT | 1.423.006 B (1389,7 KB) | 1.536.500 B (1500,5 KB) | 110,8 KB |
 | SW | 471.649 B (460,6 KB) | 473.248 B (462,2 KB) | **1.599 B (1,6 KB)** |
 | FONTS | 105.912 B (103,4 KB) | 112.640 B (110,0 KB) | bajo presupuesto |
 | DICT | `yomitan-Dced3rm1.js` (2204,3 KB) | — | — |
@@ -94,7 +95,7 @@ Baselines intactos: `SERVICE_WORKER_BASELINE_BYTES = 420000`, `CONTENT_SCRIPT_BA
 ### Archivos modificados/nuevos en el commit de código
 
 - Modificados: `src/shared/subtitle-ai.ts`, `src/background/ai-providers.ts`, `src/background/enrichment/orchestrator.ts`, `src/content/ui/App.tsx`, `src/content/ui/SubtitleOverlay.tsx`, `scripts/evaluate-enrichment-quality.ts`, `knip.jsonc`, `tests/unit/r4b-local-first.test.ts`, `tests/unit/r4b2-audit-closeout.test.ts`.
-- Nuevos: `src/content/ui/ai-view.ts`, `tests/fixtures/enrichment-hover-coverage-baseline.json`, `tests/unit/r4b3-ai-view.test.ts` (7 tests), `tests/unit/r4b3-ai-transport.test.ts` (6 tests).
+- Nuevos: `src/content/ui/ai-view.ts`, `tests/fixtures/enrichment-hover-coverage-baseline.json`, `tests/unit/r4b3-ai-view.test.ts` (8 tests), `tests/unit/r4b3-ai-transport.test.ts` (6 tests).
 - Informes: `docs/reports/r4b3-report.md`, `docs/reports/r4b3-gates.json` (commit posterior solo de documentación; sin cambios de código).
 
 ---

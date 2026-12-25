@@ -1,12 +1,12 @@
 {
   "version": "r4b3-gates-v1",
-  "generatedAt": "2026-12-25T10:07:00Z",
+  "generatedAt": "2026-12-25T14:50:00Z",
   "branch": "fix/r4b3-pre-qa-closeout",
   "base": {
     "branch": "main",
     "commit": "1c78b1922d5bf5fcf2fecb307db715ddfd80aa7a"
   },
-  "verifiedCodeCommit": "7d734a4",
+  "verifiedCodeCommit": "a1b00bf",
   "verification": {
     "cleanCopy": true,
     "source": "git archive HEAD | tar -x (solo archivos rastreados)",
@@ -24,8 +24,8 @@
       "command": "pnpm test",
       "exitCode": 0,
       "testFiles": 396,
-      "tests": 3210,
-      "passed": 3210,
+      "tests": 3211,
+      "passed": 3211,
       "failed": 0
     },
     "typecheck": {
@@ -62,7 +62,7 @@
     "buildDevelopment": {
       "command": "rm -rf dist && NODE_ENV=development pnpm build && node scripts/measure-dist.mjs",
       "exitCode": 0,
-      "contentBytes": 1422976,
+      "contentBytes": 1423006,
       "swBytes": 471649,
       "fontsBytes": 105912,
       "dictChunk": "yomitan-Dced3rm1.js (2204.3 KB)"
@@ -70,7 +70,7 @@
     "buildProduction": {
       "command": "rm -rf dist && NODE_ENV=production pnpm build && node scripts/measure-dist.mjs",
       "exitCode": 0,
-      "contentBytes": 1422976,
+      "contentBytes": 1423006,
       "swBytes": 471649,
       "fontsBytes": 105912,
       "dictChunk": "yomitan-Dced3rm1.js (2204.3 KB)",
@@ -78,9 +78,9 @@
     },
     "budgets": {
       "content": {
-        "measuredBytes": 1422976,
+        "measuredBytes": 1423006,
         "budgetBytes": 1536500,
-        "underKB": 110.9,
+        "underKB": 110.8,
         "baselineBytes": 1280500,
         "baselineChanged": false
       },
@@ -118,7 +118,7 @@
       "realAnkiTouched": false
     },
     "privacyScan": {
-      "addedDiffLinesScanned": 702,
+      "addedDiffLinesScanned": 756,
       "localPaths": 0,
       "keys": 0,
       "emails": 0,
