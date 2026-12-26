@@ -35,6 +35,8 @@ import { translateText, translateToken } from './translate';
 import { extractAudioClip, getAudioCaptureStatus } from './audio-capture-manager';
 import { getDB, type PendingNoteRow } from '../shared/db';
 import { enrichWithAi, getAiSettings, getResolvedNativeLang } from './ai-enrich';
+import { generateAiImage } from './ai-providers';
+import { devLog } from '../shared/logger';
 import { generateTtsAudio } from './tts';
 import { getMissingPhonetic } from './phonetic-augment';
 import { runEnrichment } from './enrichment/orchestrator';
@@ -1493,7 +1495,6 @@ export async function createCardFromRequest(
         aiSettings.apiKey &&
         aiSettings.enableDalleFallback === true
       ) {
-        const { generateAiImage } = await import('./ai-providers');
         const prompt = // kvl-i18n-exempt-dalle-prompt — model-facing, never UI copy.
           `Vocabulary mnemonic illustration for the English word "${request.token}". ` +
           `Context: ${request.sentence}. ` +
@@ -2022,7 +2023,7 @@ export async function retryPendingNotes(
   capture: CaptureSettings = DEFAULT_CAPTURE,
 ): Promise<{ retried: number; succeeded: number }> {
   if (retryInFlight) {
-    console.info('[Kivara Lingo] retry pass already in flight, skipping this alarm');
+    devLog('[Kivara Lingo] retry pass already in flight, skipping this alarm');
     return { retried: 0, succeeded: 0 };
   }
   retryInFlight = true;

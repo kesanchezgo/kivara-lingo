@@ -68,6 +68,16 @@ export function AiByokSection() {
    */
   const lastValidatedKey = useRef<string | null>(null);
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const testSeqRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      testSeqRef.current += 1;
+    };
+  }, []);
 
   /**
    * A loopback compatible endpoint is keyless (Ollama, LM Studio). Everything
@@ -89,6 +99,7 @@ export function AiByokSection() {
   function selectPreset(provider: ConfigurableAiProvider) {
     const preset = getAiPreset(provider);
     if (!preset) return;
+    testSeqRef.current += 1;
     lastValidatedKey.current = null;
     setTest({ state: 'idle' });
     if (provider === 'openai-compatible') {
@@ -119,6 +130,7 @@ export function AiByokSection() {
   }
 
   function disable() {
+    testSeqRef.current += 1;
     lastValidatedKey.current = null;
     setTest({ state: 'idle' });
     setAi({ ...ai, provider: 'disabled' });
@@ -146,6 +158,7 @@ export function AiByokSection() {
 
   const runTest = useCallback(async () => {
     if (ai.provider === 'disabled' || !canValidate) return;
+    const seq = ++testSeqRef.current;
     const validationKey = `${ai.provider}|${ai.model}|${ai.baseUrl ?? ''}|${ai.apiFormat ?? ''}|${ai.apiKey}`;
     setTest({ state: 'testing' });
     try {
@@ -161,6 +174,7 @@ export function AiByokSection() {
         },
         'background',
       )) as AiEnrichResponse;
+      if (!mountedRef.current || seq !== testSeqRef.current) return;
       if (response.ok) {
         lastValidatedKey.current = validationKey;
         setTest({
@@ -174,6 +188,7 @@ export function AiByokSection() {
         setTest({ state: 'error', error: describeAiTestError(response.error) });
       }
     } catch (err) {
+      if (!mountedRef.current || seq !== testSeqRef.current) return;
       setTest({
         state: 'error',
         error: describeAiTestError(err instanceof Error ? err.message : 'unknown error'),
@@ -198,6 +213,7 @@ export function AiByokSection() {
       debounceTimer.current = null;
     }
     if (ai.provider === 'disabled' || !canValidate) {
+      testSeqRef.current += 1;
       if (test.state !== 'idle') setTest({ state: 'idle' });
       return;
     }

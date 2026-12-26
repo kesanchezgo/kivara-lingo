@@ -10,6 +10,8 @@ import {
 } from '../../shared/ai-models';
 import { ensureProviderHosts, requestHosts } from '../../shared/host-permissions';
 import { compatibleHostFor } from '../../shared/provider-hosts';
+import { pickModelForProvider } from '../../shared/ai-presets';
+import { isLocalBaseUrl } from '../../shared/ai-test-errors';
 import { SyncWriteErrorBanner } from '../../app/components/SyncWriteErrorBanner';
 import { SecretKeyInput } from '../../app/components/SecretKeyInput';
 import { InfoHint } from '../../app/components/InfoHint';
@@ -105,10 +107,11 @@ export function AIStep({
     if (!p) return;
     setAiProvider(p.value);
     setPermError(null);
-    // Another provider's model is useless here: the default is restored.
-    const opts = p.value === 'disabled' ? [] : MODELS_BY_PROVIDER[p.value];
-    if (p.defaultModel && (!aiModel || (p.value !== 'openai-compatible' && !opts.some((m) => m.value === aiModel)))) {
-      setAiModel(p.defaultModel);
+    // Another provider's model is useless here: reuse the same picker the
+    // Settings tab uses so the two surfaces cannot drift.
+    if (p.value !== 'disabled') {
+      const nextModel = pickModelForProvider(p.value, aiModel);
+      if (nextModel !== aiModel) setAiModel(nextModel);
     }
     // Same grant flow as `AiByokSection.selectPreset`: the request runs inside
     // the click (the only place Chrome shows the prompt) and a denial reads as
@@ -272,7 +275,7 @@ export function AIStep({
               field="apiKey"
               className={`${inputLgCls} w-full font-mono`}
             />
-            {!aiApiKey && !(isCompat && /localhost|127\.0\.0\.1/.test(baseUrl)) && (
+            {!aiApiKey && !(isCompat && isLocalBaseUrl(baseUrl)) && (
               <p className="text-[12px] text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                 <AlertTriangle size={12} />
                 {t('onb.noKeyNote')}

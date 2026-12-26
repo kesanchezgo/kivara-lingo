@@ -122,6 +122,23 @@ describe('AIStep provider mosaic (prototype port)', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Anthropic/ }));
     expect(props.setAiModel).toHaveBeenCalledWith('claude-haiku-4-5');
   });
+
+  it('reuses pickModelForProvider and keeps a valid model across providers', () => {
+    const { props } = setup({ aiProvider: 'openai', aiModel: 'claude-sonnet-4-6' });
+    fireEvent.click(screen.getByRole('radio', { name: /Anthropic/ }));
+    expect(props.setAiModel).not.toHaveBeenCalled();
+  });
+
+  it('treats only real loopback URLs as keyless', () => {
+    const { props, rerender } = setup({
+      aiProvider: 'openai-compatible',
+      aiApiKey: '',
+      aiBaseUrl: 'http://[::1]:11434/v1',
+    });
+    expect(screen.queryByText(/Sin clave de API/)).toBeNull();
+    rerender(<AIStep {...props} aiBaseUrl="https://localhost.evil.example/v1" />);
+    expect(screen.getByText(/Sin clave de API/)).toBeTruthy();
+  });
 });
 
 describe('AIStep per-origin permission flow (same helpers as AiByokSection)', () => {

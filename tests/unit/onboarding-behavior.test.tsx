@@ -198,6 +198,34 @@ describe('Onboarding wizard - behavioral characterization (F8)', { timeout: 60_0
     expect(footer(false).disabled).toBe(false);
   });
 
+  it('reports an ANKI_FIELDS error instead of treating it as an empty model', async () => {
+    vi.mocked(sendMessage).mockImplementation(async (name: string) => {
+      if (name === 'ANKI_PING') return { ok: true, version: 24 };
+      if (name === 'ANKI_DECKS') return { decks: [DEFAULT_DECK, 'Deck'], models: ['Basic'] };
+      if (name === 'ANKI_FIELDS') return { fields: [], ok: false, error: 'fields boom' };
+      return {};
+    });
+    await mount();
+    fireEvent.click(footer(false)); // welcome -> lang
+    fireEvent.click(footer(false)); // lang -> level
+    await passLevel();
+    fireEvent.click(footer(false)); // level -> anki
+    await waitFor(() => expect(activeIndex()).toBe(3));
+    await waitFor(() => expect(footer(false).disabled).toBe(false));
+    fireEvent.click(footer(false)); // anki -> mapping
+    await waitFor(() => expect(activeIndex()).toBe(4));
+    await waitFor(() => expect((screen.getByTestId('onboarding-model-select') as HTMLSelectElement).disabled).toBe(false));
+    fireEvent.change(screen.getByTestId('onboarding-model-select'), { target: { value: 'Basic' } });
+    await waitFor(() => expect(vi.mocked(sendMessage).mock.calls.some((call) =>
+      call[0] === 'ANKI_FIELDS' && (call[1] as { modelName?: string })?.modelName === 'Basic',
+    )).toBe(true));
+    // Returning to the Anki step surfaces the reported error.
+    fireEvent.click(footer(true));
+    await waitFor(() => expect(activeIndex()).toBe(3));
+    await waitFor(() => expect(ankiStatus().getAttribute('data-ping-status')).toBe('error'));
+    expect(ankiStatus().textContent).toContain('fields boom');
+  });
+
   it('keeps Next locked on mapping until the active language has a deck AND a model', async () => {
     mockAnki({ ok: true, version: 24 });
     await mount();

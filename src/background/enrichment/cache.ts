@@ -177,7 +177,7 @@ let lastPruneAt = 0;
 /**
  * The housekeeping pass shared by every expiring cache — fired after a cache
  * write, at most once per PRUNE_INTERVAL_MS no matter which write triggered
- * it. Today it sweeps two tables:
+ * it. It sweeps:
  *
  * `vip_cache` — keep it bounded.
  *
@@ -200,12 +200,11 @@ let lastPruneAt = 0;
  * most every PRUNE_INTERVAL_MS and over a table that rarely exceeds a few
  * hundred rows.
  *
- * `explain_cache` — rows carry their own `expiresAt` stamp (written via
- * `explainCacheExpiresAt`), so the sweep is one indexed delete of everything
- * at or past `now`: no TTL math, no ceiling.
- *
- * Each sweep is guarded on its own, so a failure in one never blocks the
- * other, and neither fails the write that triggered the pass.
+ * `explain_cache`, `subtitle_ai_cache`, `ai_cache` and `translation_cache` —
+ * rows carry their own `expiresAt` stamp, so one compact indexed sweep deletes
+ * everything at or past `now` from all four tables. Each sweep is guarded on
+ * its own, so a failure in one never blocks another, and neither fails the
+ * write that triggered the pass.
  */
 async function pruneCaches(ttlDays: number = DEFAULT_VIP_CACHE_TTL_DAYS): Promise<void> {
   const now = Date.now();
@@ -215,8 +214,7 @@ async function pruneCaches(ttlDays: number = DEFAULT_VIP_CACHE_TTL_DAYS): Promis
   // early return cannot skip it. NOT awaited: the sweep catches its own
   // failures, and an await here would push the vip sweep's first delete one
   // microtask later — the cache-prune-ttl tests observe that ordering.
-  void pruneExpiredExplainRows(now);
-  void pruneExpiredSubtitleAiRows(now);
+  void pruneExpiredRows(now);
   try {
     const db = getDB();
 
@@ -249,35 +247,23 @@ async function pruneCaches(ttlDays: number = DEFAULT_VIP_CACHE_TTL_DAYS): Promis
   }
 }
 
-/**
- * The `explain_cache` half of the pass: one indexed delete of every row whose
- * `expiresAt` has passed. The reader already treats those rows as a miss
- * (`explainCacheFresh` is strictly "in the future"), so deleting them only
- * reclaims the space they idle on.
- */
-async function pruneExpiredExplainRows(now: number): Promise<void> {
+/** Best-effort sweep of every cache table whose rows carry `expiresAt`. */
+async function pruneExpiredRows(now: number): Promise<void> {
+  type ExpiringTable = {
+    where: (field: string) => { belowOrEqual: (value: number) => { delete: () => Promise<unknown> } };
+  };
+  let db: Record<string, ExpiringTable | undefined>;
   try {
-    const db = getDB();
-    const table = db.explain_cache;
-    await table.where('expiresAt').belowOrEqual(now).delete();
+    db = getDB() as unknown as Record<string, ExpiringTable | undefined>;
   } catch {
-    // Same rule as the vip sweep: a cache that will not prune is still a cache.
+    return;
   }
-}
-
-/** Best-effort sweep of expired subtitle lookahead blocks. */
-async function pruneExpiredSubtitleAiRows(now: number): Promise<void> {
-  try {
-    const db = getDB();
-    const table = (db as unknown as {
-      subtitle_ai_cache?: {
-        where: (field: string) => { belowOrEqual: (value: number) => { delete: () => Promise<unknown> } };
-      };
-    }).subtitle_ai_cache;
-    if (!table) return;
-    await table.where('expiresAt').belowOrEqual(now).delete();
-  } catch {
-    // A cache that will not prune is still a cache; never fail the write on it.
+  for (const name of ['explain_cache', 'subtitle_ai_cache', 'ai_cache', 'translation_cache']) {
+    try {
+      await db[name]?.where('expiresAt').belowOrEqual(now).delete();
+    } catch {
+      // Same rule as the vip sweep: a cache that will not prune is still a cache.
+    }
   }
 }
 

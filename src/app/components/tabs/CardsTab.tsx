@@ -213,11 +213,14 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
     [mockData.word, vip, tts, ai, granted],
   );
 
+  const connectedAuthRef = useRef<{ url?: string; apiKey?: string } | null>(null);
+  const fieldsKey = fieldsCacheKey(
+    conn === 'connected' && connectedAuthRef.current ? connectedAuthRef.current.url : mapping.ankiUrl,
+    mapping.modelName,
+  );
   const ankiFields = useMemo(
-    () => fieldsByKey[fieldsCacheKey(mapping.ankiUrl, mapping.modelName)]
-      ?? FALLBACK_FIELDS[mapping.modelName]
-      ?? [],
-    [fieldsByKey, mapping.ankiUrl, mapping.modelName],
+    () => fieldsByKey[fieldsKey] ?? FALLBACK_FIELDS[mapping.modelName] ?? [],
+    [fieldsByKey, fieldsKey, mapping.modelName],
   );
 
   // Sequence guard + unmount guard for the whole probe: `refreshAnki` runs on
@@ -284,6 +287,7 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
     setConn('connecting');
     setPingCode(null);
     setPingError(null);
+    connectedAuthRef.current = null;
     resetFieldsCache();
     try {
       const ping = (await sendMessage(
@@ -309,7 +313,10 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
       setDecks(lists.decks ?? []);
       setModels(lists.models ?? []);
       await loadModelFields(mapping.ankiUrl, mapping.apiKey, mapping.modelName);
-      if (isCurrent(seq)) setConn('connected');
+      if (isCurrent(seq)) {
+        connectedAuthRef.current = { url: mapping.ankiUrl, apiKey: mapping.apiKey };
+        setConn('connected');
+      }
     } catch (err) {
       if (!isCurrent(seq)) return;
       setConn('error');
@@ -329,20 +336,25 @@ export function CardsTab({ mapping, setMapping, mockData, episodeLang, onOpenVoc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A new endpoint or key invalidates the cached per-model field lists.
+  // A new endpoint or key invalidates cached field lists while disconnected;
+  // once connected, edits wait for Reconnect so typing a URL does not refetch.
   useEffect(() => {
+    if (conn === 'connected') return;
     fieldsSeqRef.current += 1;
     fieldsCacheRef.current = {};
     fieldsInflightRef.current = new Set();
     fieldsTriedRef.current = new Set();
     setFieldsByKey({});
-  }, [mapping.ankiUrl, mapping.apiKey]);
+  }, [mapping.ankiUrl, mapping.apiKey, conn]);
 
-  // The note-model selector loads fields lazily, one model at a time.
+  // The note-model selector loads fields lazily, one model at a time, using
+  // the auth pair captured by the last successful connection.
   useEffect(() => {
     if (conn !== 'connected' || !mapping.modelName) return;
-    void loadModelFields(mapping.ankiUrl, mapping.apiKey, mapping.modelName);
-  }, [conn, mapping.ankiUrl, mapping.apiKey, mapping.modelName]);
+    const auth = connectedAuthRef.current;
+    if (!auth) return;
+    void loadModelFields(auth.url, auth.apiKey, mapping.modelName);
+  }, [conn, mapping.modelName]);
 
   // Auto-retry every 5s while disconnected so the UI recovers as soon as the
   // user opens Anki — no need to switch tabs to hit "Probar".

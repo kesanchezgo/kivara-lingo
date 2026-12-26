@@ -361,3 +361,89 @@ describe('a stale explain row is not served after pruning', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('all expiresAt cache tables prune in the same pass', () => {
+  const deleted: string[] = [];
+  type ExpiringRow = { key: string; expiresAt: number };
+
+  function installExpiringTables(rows: Record<string, ExpiringRow[]>): void {
+    const table = (name: string) => ({
+      where: () => ({
+        belowOrEqual: (threshold: number) => ({
+          delete: async () => {
+            const doomed = rows[name]!.filter((r) => r.expiresAt <= threshold);
+            for (const row of doomed) rows[name]!.splice(rows[name]!.indexOf(row), 1);
+            deleted.push(...doomed.map((row) => `${name}:${row.key}`));
+            return doomed.length;
+          },
+        }),
+      }),
+    });
+    vi.doMock('../../src/shared/db', () => ({
+      getDB: () => ({
+        vip_cache: {
+          toArray: async () => [],
+          count: async () => 0,
+          where: () => ({
+            below: () => ({ delete: async () => 0 }),
+          }),
+          orderBy: () => ({
+            reverse: () => ({
+              offset: () => ({ primaryKeys: async () => [] as string[] }),
+            }),
+          }),
+        },
+        explain_cache: table('explain_cache'),
+        subtitle_ai_cache: table('subtitle_ai_cache'),
+        ai_cache: table('ai_cache'),
+        translation_cache: table('translation_cache'),
+      }),
+    }));
+  }
+
+  beforeEach(() => {
+    vi.resetModules();
+    deleted.length = 0;
+  });
+
+  afterEach(() => {
+    vi.doUnmock('../../src/shared/db');
+  });
+
+  it('sweeps expired rows from explain, subtitle AI, AI and translation caches', async () => {
+    const now = Date.now();
+    const rows: Record<string, ExpiringRow[]> = {
+      explain_cache: [
+        { key: 'old-explain', expiresAt: now - 1 },
+        { key: 'fresh-explain', expiresAt: now + DAY },
+      ],
+      subtitle_ai_cache: [
+        { key: 'old-sub', expiresAt: now - 1 },
+        { key: 'fresh-sub', expiresAt: now + DAY },
+      ],
+      ai_cache: [
+        { key: 'old-ai', expiresAt: now - 1 },
+        { key: 'fresh-ai', expiresAt: now + DAY },
+      ],
+      translation_cache: [
+        { key: 'old-tr', expiresAt: now - 1 },
+        { key: 'fresh-tr', expiresAt: now + DAY },
+      ],
+    };
+    installExpiringTables(rows);
+    const mod = await import('../../src/background/enrichment/cache');
+    await mod.pruneExpiredCaches();
+    expect(deleted.sort()).toEqual([
+      'ai_cache:old-ai',
+      'explain_cache:old-explain',
+      'subtitle_ai_cache:old-sub',
+      'translation_cache:old-tr',
+    ]);
+    expect(Object.values(rows).flat().map((r) => r.key).sort()).toEqual([
+      'fresh-ai',
+      'fresh-explain',
+      'fresh-sub',
+      'fresh-tr',
+    ]);
+  });
+});

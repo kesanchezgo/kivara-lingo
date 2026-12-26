@@ -170,6 +170,11 @@ export function Onboarding() {
       // for the previous one is still in flight, and the stale reply set
       // `modelName` BACK to a model they had already moved away from.
       if (id !== fieldIdRef.current) return;
+      if (r.ok === false || r.error) {
+        setFields([]);
+        setPing({ status: 'error', error: r.error || 'unknown' });
+        return;
+      }
       if (r.fields?.length) {
         setFields(r.fields);
         // FUNCTIONAL update: this runs after an await, and `ankiMapping` was
