@@ -33,6 +33,9 @@ import {
   parseDashAudioTracks,
   downloadDashSubtitleTrack,
   pickBestTrack,
+  fetchTrackTextHttpsBounded,
+  isHttpsUrl,
+  MAX_TRACK_TEXT_BYTES,
 } from './dash-subtitle-loader';
 
 /** Logged when a subtitle-track listener throws. */
@@ -410,16 +413,17 @@ async function handleNetflixManifest(
   });
   if (!picked?.ttDownloadUrl) return;
   const url = picked.ttDownloadUrl;
+  if (!isHttpsUrl(url)) return;
   if (netflixManifestsSeen.has(url)) return;
   rememberNetflixManifest(url);
   // The MAIN world's download is only trusted for the URL it actually
   // fetched — a body from another track would poison the parse.
   let body: string | null = nativeUrl === url ? nativeBody : null;
   try {
+    if (body !== null && new TextEncoder().encode(body).length > MAX_TRACK_TEXT_BYTES) return;
     if (body === null) {
-      const res = await fetch(url, { credentials: 'include' });
-      if (!res.ok) return;
-      body = await res.text();
+      body = await fetchTrackTextHttpsBounded(url, { credentials: 'include' });
+      if (body === null) return;
     }
     const cues = parseAny(url, body);
     if (cues.length === 0) return;
@@ -432,7 +436,7 @@ async function handleNetflixManifest(
       background: true,
     };
     tracksByLang.set(targetPrimary, tTrack);
-    seenUrls.add(url);
+    rememberSeen(seenUrls, url, INTERCEPT_LIMITS.seenUrls);
     listeners.forEach((l) => {
       try {
         l(tTrack);
@@ -585,7 +589,7 @@ async function downloadAndPublishDashTrack(
   };
   if (!isBackground) lastTrack = tTrack;
   tracksByLang.set(langKey, tTrack);
-  seenUrls.add(trackUrl);
+  rememberSeen(seenUrls, trackUrl, INTERCEPT_LIMITS.seenUrls);
   listeners.forEach((l) => {
     try {
       l(tTrack);
@@ -641,8 +645,7 @@ async function maybeFetchTranslatedTrack(
   parsed.searchParams.set('tlang', target);
   parsed.searchParams.set('fmt', 'json3');
   const translatedUrl = parsed.toString();
-  if (translatedRequested.has(translatedUrl)) return;
-  translatedRequested.add(translatedUrl);
+  if (!rememberSeen(translatedRequested, translatedUrl, INTERCEPT_LIMITS.seenUrls)) return;
 
   try {
     const res = await fetch(translatedUrl, { credentials: 'include' });
@@ -664,7 +667,7 @@ async function maybeFetchTranslatedTrack(
       background: true,
     };
     tracksByLang.set(target, tTrack);
-    seenUrls.add(translatedUrl);
+    rememberSeen(seenUrls, translatedUrl, INTERCEPT_LIMITS.seenUrls);
     listeners.forEach((l) => {
       try {
         l(tTrack);
@@ -695,9 +698,14 @@ export function __netflixManifestsSeenCountForTests(): number {
   return netflixManifestsSeen.size;
 }
 
+export function __translatedRequestedCountForTests(): number {
+  return translatedRequested.size;
+}
+
 export function __resetInterceptedBusForTests(): void {
   tracksByLang.clear();
   seenUrls.clear();
+  translatedRequested.clear();
   dashManifestsSeen.clear();
   netflixManifestsSeen.clear();
   lastTrack = null;

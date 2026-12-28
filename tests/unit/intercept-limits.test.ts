@@ -21,6 +21,7 @@ import {
   onTrack,
   __resetInterceptedBusForTests,
   __seenUrlCountForTests,
+  __translatedRequestedCountForTests,
 } from '../../src/content/platform-adapters/intercepted-bus';
 import type { RawCue } from '../../src/content/platform-adapters/parsers';
 
@@ -154,5 +155,25 @@ describe('seen-URLs LRU', () => {
     post({ source: EVENT, url: 'https://example.test/same', cues: [cue(0, 1, 'first')] });
     post({ source: EVENT, url: 'https://example.test/same', cues: [cue(0, 1, 'second')] });
     expect(getLastTrack()?.cues[0].text).toBe('first');
+  });
+});
+
+describe('translatedRequested LRU', () => {
+  it('keeps the translated-track de-dup set bounded over a long session', async () => {
+    const fetchMock = vi.fn(async () => new Response('', { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    unsubscribe = onTrack(() => {});
+    const total = INTERCEPT_LIMITS.seenUrls + 20;
+    for (let i = 0; i < total; i += 1) {
+      post({
+        source: EVENT,
+        url: `https://www.youtube.com/api/timedtext?v=vid${i}&lang=en`,
+        language: 'en',
+        cues: [cue(0, 1, `s${i}`)],
+      });
+    }
+    await new Promise((r) => setTimeout(r, 25));
+    expect(__translatedRequestedCountForTests()).toBe(INTERCEPT_LIMITS.seenUrls);
+    expect(fetchMock).toHaveBeenCalledTimes(total);
   });
 });

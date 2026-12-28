@@ -202,3 +202,96 @@ describe('las dos líneas de un episodio', () => {
     expect(calls.some((u) => u.includes('opensubtitles.strem.io/subtitles'))).toBe(true);
   });
 });
+
+describe('R4B.6 endurecimiento de red y payload', () => {
+  it.each([
+    'http://127.0.0.1:8765/sub.srt',
+    'http://192.168.1.1/sub.srt',
+    'file:///etc/passwd',
+  ])('rechaza entry.url no público sin hacer fetch: %s', async (badUrl) => {
+    const calls = installFetch({
+      cinemeta: [{ id: 'tt15571732', name: 'Agatha All Along' }],
+      subtitles: [{ url: badUrl, lang: 'eng', subtitleFileName: 'Agatha.S01E01.en.srt' }],
+      srt: {},
+    });
+    const res = await getExternalSubtitles({
+      kind: 'series', title: 'Agatha All Along', season: 1, episode: 1, learn: 'en', native: 'es',
+    });
+    expect(res.ok).toBe(false);
+    expect(res.error).toBe('no-track-for-language');
+    expect(calls.some((u) => u === badUrl)).toBe(false);
+    expect(calls).toHaveLength(2);
+  });
+
+  it('rechaza una redirección a loopback sin leer el cuerpo', async () => {
+    const getReader = vi.fn(() => {
+      throw new Error('el cuerpo no debe leerse');
+    });
+    const cancel = vi.fn(async () => {});
+    const text = vi.fn(async () => {
+      throw new Error('el cuerpo no debe leerse');
+    });
+    const redirected = {
+      ok: true,
+      status: 200,
+      url: 'http://127.0.0.1:8765/redirected.srt',
+      headers: new Headers(),
+      body: { getReader, cancel },
+      text,
+    } as unknown as Response;
+    const calls: string[] = [];
+    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      calls.push(url);
+      if (url.includes('cinemeta')) {
+        return new Response(JSON.stringify({ metas: [{ id: 'tt15571732', name: 'Agatha All Along' }] }), { status: 200 });
+      }
+      if (url.includes('/subtitles/')) {
+        return new Response(JSON.stringify({
+          subtitles: [{ url: 'https://subs5.strem.io/redirect', lang: 'eng', subtitleFileName: 'Agatha.S01E01.en.srt' }],
+        }), { status: 200 });
+      }
+      return redirected;
+    }));
+
+    const res = await getExternalSubtitles({
+      kind: 'series', title: 'Agatha All Along', season: 1, episode: 1, learn: 'en', native: 'es',
+    });
+    expect(res.ok).toBe(false);
+    expect(res.error).toBe('no-track-for-language');
+    expect(calls).not.toContain('http://127.0.0.1:8765/redirected.srt');
+    expect(getReader).not.toHaveBeenCalled();
+    expect(text).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalled();
+  });
+
+  it('rechaza kind con path traversal sin hacer fetch', async () => {
+    const spy = vi.fn();
+    vi.stubGlobal('fetch', spy);
+    const res = await getExternalSubtitles({
+      kind: '../evil' as never, title: 'Agatha All Along', learn: 'en', native: 'es',
+    });
+    expect(res).toEqual({ ok: false, error: 'invalid-kind' });
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('descarta season/episode inválidos y normaliza learn/native no-string', async () => {
+    const calls = installFetch({
+      cinemeta: [{ id: 'tt15571732', name: 'Agatha All Along' }],
+      subtitles: [{ url: 'https://subs5.strem.io/en/1', lang: 'eng', subtitleFileName: 'Agatha.S01E01.en.srt' }],
+      srt: { '/en/1': SRT_EN },
+    });
+    const res = await getExternalSubtitles({
+      kind: 'series',
+      title: 'Agatha All Along',
+      season: -1,
+      episode: 1.5,
+      learn: 'en',
+      native: { lang: 'es' } as unknown as string,
+    });
+    expect(res.ok).toBe(true);
+    expect(res.source?.lang).toBe('en');
+    expect(res.native).toBeUndefined();
+    expect(calls.some((u) => u.includes('/subtitles/series/tt15571732.json'))).toBe(true);
+  });
+});

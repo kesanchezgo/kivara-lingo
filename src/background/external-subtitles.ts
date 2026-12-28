@@ -21,6 +21,7 @@
  */
 import type { RawCue } from '../content/platform-adapters/parsers';
 import { parseAny } from '../content/platform-adapters/parsers';
+import { assertPublicHttpUrl, fetchTextWithLimits } from '../shared/net-guard';
 
 /** Addons de subtítulos, en orden de preferencia. */
 const SUBTITLE_ADDONS = [
@@ -32,6 +33,7 @@ const SUBTITLE_ADDONS = [
 const CINEMETA_HOST = 'https://v3-cinemeta.strem.io';
 
 const TIMEOUT_MS = 9_000;
+const MAX_BODY_BYTES = 2 * 1024 * 1024;
 
 export interface ExternalSubtitleRequest {
   /** `series` o `movie`: el addon usa la misma palabra. */
@@ -105,11 +107,18 @@ const norm = (text: string): string =>
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
 
+function nonNegativeInt(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : undefined;
+}
+
+async function fetchBoundedText(url: string): Promise<string> {
+  assertPublicHttpUrl(url);
+  return fetchTextWithLimits(url, { timeoutMs: TIMEOUT_MS, maxBytes: MAX_BODY_BYTES });
+}
+
 async function getJson(url: string): Promise<unknown | null> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) return null;
-    return (await res.json()) as unknown;
+    return JSON.parse(await fetchBoundedText(url)) as unknown;
   } catch {
     return null;
   }
@@ -213,10 +222,7 @@ export function pickSubtitle(
 /** Descarga y parsea un subtítulo (SRT o VTT: los addons sirven ambos). */
 async function fetchSubtitleCues(url: string): Promise<RawCue[]> {
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) return [];
-    const body = await res.text();
-    return parseAny(url, body);
+    return parseAny(url, await fetchBoundedText(url));
   } catch {
     return [];
   }
@@ -241,43 +247,51 @@ function trackFor(list: readonly AddonSubtitle[], lang: string): Promise<Externa
 export async function getExternalSubtitles(
   request: ExternalSubtitleRequest,
 ): Promise<ExternalSubtitleResponse> {
-  const title = request.title?.trim();
+  const raw = request as unknown as Record<string, unknown>;
+  const kind = raw.kind;
+  if (kind !== 'series' && kind !== 'movie') return { ok: false, error: 'invalid-kind' };
+  const title = typeof raw.title === 'string' ? raw.title.trim() : '';
   if (!title) return { ok: false, error: 'no-title' };
+  const year = typeof raw.year === 'number' && Number.isFinite(raw.year) ? raw.year : undefined;
+  const season = nonNegativeInt(raw.season);
+  const episode = nonNegativeInt(raw.episode);
+  const learn = typeof raw.learn === 'string' ? raw.learn.trim() : '';
+  const native = typeof raw.native === 'string' ? raw.native.trim() : '';
   const key = [
-    request.kind,
+    kind,
     title.toLowerCase(),
-    request.year ?? '',
-    request.season ?? '',
-    request.episode ?? '',
-    request.learn,
-    request.native,
+    year ?? '',
+    season ?? '',
+    episode ?? '',
+    learn,
+    native,
   ].join('|');
-  if (!request.noCache) {
+  if (!raw.noCache) {
     const hit = cache.get(key);
     if (hit) return hit;
   }
 
-  const imdbId = await resolveImdbId(title, request.kind, request.year);
+  const imdbId = await resolveImdbId(title, kind, year);
   if (!imdbId) {
     const miss: ExternalSubtitleResponse = { ok: false, error: 'no-imdb-id' };
     cachePut(key, miss);
     return miss;
   }
-  const list = await listSubtitles(imdbId, request.kind, request.season, request.episode);
+  const list = await listSubtitles(imdbId, kind, season, episode);
   if (list.length === 0) {
     const miss: ExternalSubtitleResponse = { ok: false, error: 'no-subtitles', imdbId };
     cachePut(key, miss);
     return miss;
   }
 
-  const [source, native] = await Promise.all([
-    trackFor(list, request.learn),
-    request.native && request.native !== request.learn ? trackFor(list, request.native) : null,
+  const [source, nativeTrack] = await Promise.all([
+    trackFor(list, learn),
+    native && native !== learn ? trackFor(list, native) : null,
   ]);
   const response: ExternalSubtitleResponse = {
     ok: !!source,
     ...(source ? { source } : { error: 'no-track-for-language' }),
-    ...(native ? { native } : {}),
+    ...(nativeTrack ? { native: nativeTrack } : {}),
     imdbId,
   };
   cachePut(key, response);

@@ -27,6 +27,7 @@
  *     storage unavailable) returns null and is logged at warn-level. Anki
  *     card creation never fails because of this module.
  */
+import { readBodyBounded } from '../shared/net-guard';
 
 const ENDPOINT_BASE = 'https://api.dictionaryapi.dev/api/v2/entries/en';
 const REQUEST_TIMEOUT_MS = 1_500;
@@ -165,7 +166,8 @@ async function fetchIpa(normalized: string): Promise<string | null> {
     const url = `${ENDPOINT_BASE}/${encodeURIComponent(normalized)}`;
     const response = await fetch(url, { signal: controller.signal });
     if (!response.ok) return null;
-    const payload: unknown = await response.json();
+    const raw = await readBodyBounded(response, REQUEST_TIMEOUT_MS, 'phonetic-augment');
+    const payload: unknown = JSON.parse(raw);
     return extractIpa(payload);
   } catch (err) {
     if ((err as { name?: string })?.name !== 'AbortError') {

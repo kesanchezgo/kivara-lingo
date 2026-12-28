@@ -127,6 +127,38 @@ describe('netflixManifestsSeen: bounded and reset-able', () => {
   });
 });
 
+describe('R4B.6 Netflix manifest network hardening', () => {
+  it.each([
+    'http://127.0.0.1:8765/sub/es/seg.xml',
+    'http://192.168.1.1/sub/es/seg.xml',
+    'file:///etc/passwd',
+  ])('rejects non-HTTPS track URLs without fetching: %s', async (badUrl) => {
+    const fetchMock = vi.mocked(globalThis.fetch);
+    post({
+      source: NETFLIX_EVENT,
+      tracks: manifestWith(badUrl),
+      nativeBody: null,
+      nativeUrl: null,
+    });
+    await flush();
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(getTrackByLanguage('es')).toBeNull();
+  });
+
+  it('discards a downloaded body larger than 8 MB', async () => {
+    const huge = 'x'.repeat(8 * 1024 * 1024 + 1);
+    vi.mocked(globalThis.fetch).mockImplementation(async () => new Response(huge, { status: 200 }));
+    post({
+      source: NETFLIX_EVENT,
+      tracks: manifestWith(ES_URL),
+      nativeBody: null,
+      nativeUrl: null,
+    });
+    await flush();
+    expect(getTrackByLanguage('es')).toBeNull();
+  });
+});
+
 describe('target-language change reprocesses the last manifest', () => {
   it('publishes the NEW target track from the stored tracks, self-fetching its URL', async () => {
     const fetchMock = vi.mocked(globalThis.fetch);

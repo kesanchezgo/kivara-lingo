@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { strToU8, zipSync } from 'fflate';
-import { readZipDirectory, streamZipEntryBytes } from '../../src/content/nlp/yomitan-zip';
+import {
+  readZipDirectory,
+  readZipEntryBytes,
+  streamZipEntryBytes,
+} from '../../src/content/nlp/yomitan-zip';
 
 function centralOffset(bytes: Uint8Array, name: string): number {
   for (let p = 0; p + 46 <= bytes.length; p += 1) {
@@ -51,5 +55,12 @@ describe('R4A.3 Yomitan ZIP integrity', () => {
     altered[pos + 27] = (bumped >>> 24) & 0xff;
     const entry = readZipDirectory(altered).find((e) => e.name === 'entry.txt')!;
     await expect(streamZipEntryBytes(altered, entry, () => {})).rejects.toThrow(/size mismatch/i);
+  });
+
+  it('rejects an in-memory entry declaring more than 16 MiB before inflating', () => {
+    const bytes = zipSync({ 'index.json': strToU8('{"title":"x"}') });
+    const entry = readZipDirectory(bytes).find((e) => e.name === 'index.json')!;
+    const oversized = { ...entry, uncompressedSize: 16 * 1024 * 1024 + 1 };
+    expect(() => readZipEntryBytes(bytes, oversized)).toThrow(/too large/i);
   });
 });

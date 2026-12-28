@@ -59,12 +59,13 @@ function mountFetch(plans: FetchPlan[]): { calls: string[]; restore: () => void 
     i += 1;
     if ('throws' in plan) throw plan.throws;
     if (!plan.ok) {
-      return { ok: false, status: plan.status, json: async () => undefined } as Response;
+      return { ok: false, status: plan.status, text: async () => '' } as Response;
     }
     return {
       ok: true,
       status: 200,
-      json: async () => plan.payload,
+      body: null,
+      text: async () => JSON.stringify(plan.payload),
     } as Response;
   }));
   return {
@@ -255,7 +256,8 @@ describe('getMissingPhonetic', () => {
       resolveFetch({
         ok: true,
         status: 200,
-        json: async () => [{ phonetic: '/koʊ/' }],
+        body: null,
+        text: async () => JSON.stringify([{ phonetic: '/koʊ/' }]),
       } as Response);
       const [ra, rb, rc] = await Promise.all([a, b, c]);
       expect(ra).toBe('/koʊ/');

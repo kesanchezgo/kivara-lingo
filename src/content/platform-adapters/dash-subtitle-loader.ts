@@ -18,6 +18,72 @@
  */
 import { parseAny, type RawCue } from './parsers';
 
+export const MAX_TRACK_TEXT_BYTES = 8 * 1024 * 1024;
+const TRACK_FETCH_TIMEOUT_MS = 15_000;
+
+export function isHttpsUrl(raw: string): boolean {
+  try {
+    return new URL(raw).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+async function readTextBounded(res: Response, maxBytes: number): Promise<string | null> {
+  const declared = Number(res.headers?.get?.('content-length') ?? '0');
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await res.body?.cancel().catch(() => {});
+    return null;
+  }
+  if (!res.body) {
+    const text = await res.text();
+    return new TextEncoder().encode(text).length > maxBytes ? null : text;
+  }
+  const reader = res.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || value.length === 0) continue;
+      total += value.length;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    await reader.cancel().catch(() => {});
+    return null;
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return new TextDecoder().decode(out);
+}
+
+/** Fetch an HTTPS-only subtitle resource, bounded in time and bytes. */
+export async function fetchTrackTextHttpsBounded(
+  raw: string,
+  opts: { credentials?: RequestCredentials } = {},
+): Promise<string | null> {
+  if (!isHttpsUrl(raw)) return null;
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(TRACK_FETCH_TIMEOUT_MS)
+    : undefined;
+  const res = await fetch(raw, {
+    ...(opts.credentials ? { credentials: opts.credentials } : {}),
+    ...(signal ? { signal } : {}),
+  });
+  if (!res.ok) return null;
+  return readTextBounded(res, MAX_TRACK_TEXT_BYTES);
+}
+
 export interface DashSubtitleTrack {
   /** Adaptation set id from the MPD (`id="61"`). */
   id: string;
@@ -296,9 +362,8 @@ export async function downloadDashSubtitleTrack(
       // requests per the CORS spec. Subtitles are public CDN assets —
       // no cookies / auth needed. Default `credentials: 'same-origin'`
       // sends them anonymously, which the CDN accepts.
-      const res = await fetch(url);
-      if (!res.ok) continue;
-      const body = await res.text();
+      const body = await fetchTrackTextHttpsBounded(url);
+      if (body === null) continue;
       const cues = parseAny(url, body);
       // Cues from later periods need their absolute timestamps preserved —
       // WebVTT bodies already use absolute `00:11:23.456` timecodes for

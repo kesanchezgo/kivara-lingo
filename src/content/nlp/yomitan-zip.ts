@@ -14,6 +14,8 @@
  */
 import { Inflate, inflateSync } from 'fflate';
 
+const MAX_ENTRY_UNCOMPRESSED_BYTES = 16 * 1024 * 1024;
+
 export interface ZipDirectoryEntry {
   name: string;
   flags: number;
@@ -221,12 +223,18 @@ function zipEntrySlice(zipBytes: Uint8Array, entry: ZipDirectoryEntry): Uint8Arr
 
 /** Decompress a small entry (index.json) to a single buffer. */
 export function readZipEntryBytes(zipBytes: Uint8Array, entry: ZipDirectoryEntry): Uint8Array {
+  if (entry.uncompressedSize > MAX_ENTRY_UNCOMPRESSED_BYTES) {
+    throw new Error('ZIP entry too large for in-memory read: ' + entry.name);
+  }
   const slice = zipEntrySlice(zipBytes, entry);
   let out: Uint8Array;
   if (entry.method === 0) {
     out = slice.slice();
   } else {
     out = inflateSync(slice);
+  }
+  if (out.length > MAX_ENTRY_UNCOMPRESSED_BYTES) {
+    throw new Error('ZIP entry too large for in-memory read: ' + entry.name);
   }
   const state = crc32Update(0xffffffff, out);
   validateZipEntry(entry, out.length, state);
