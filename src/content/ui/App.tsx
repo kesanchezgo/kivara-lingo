@@ -1644,7 +1644,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           return;
         }
         attempts += 1;
-        const p = videoElement.play();
+        const p = episode.controller ? episode.controller.play() : videoElement.play();
         // Same shape note as the pause watchdog below: `p &&` puts a promise
         // in a boolean-conditional position; `typeof p?.then` does not.
         if (typeof p?.then === 'function') {
@@ -1720,6 +1720,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // `data-kivara-hover-zone="true"` (set on the subtitle and on each popover)
   // and, every ~350 ms, resumes the video if we ourselves paused it and the
   // cursor is no longer over any of our zones.
+  // controllerRef keeps the watchdog's 350 ms effect from re-subscribing on
+  // every controller identity change while still calling the live controller.
+  const controllerRef = useRef(episode.controller);
+  controllerRef.current = episode.controller;
   useEffect(() => {
     if (!videoElement) return;
 
@@ -1782,7 +1786,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           return;
         }
         attempts += 1;
-        const p = videoElement.play();
+        const p = controllerRef.current ? controllerRef.current.play() : videoElement.play();
         // `typeof p?.then === 'function'` instead of `p && typeof p.then…`:
         // play() is Promise-valued, and a promise in a boolean-conditional
         // position is exactly the accidental-await shape the lint rule bans.

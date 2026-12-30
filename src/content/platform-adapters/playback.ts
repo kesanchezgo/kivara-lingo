@@ -349,8 +349,8 @@ export function createNetflixPlaybackController(
     if (isPauseKey(event as KeyboardEvent)) disarmBoot();
   };
   const onBootPointerDown = (event: Event) => {
-    const target = event.target as Element | null;
-    if (target && (target === initialVideo || target.closest('.watch-video, #kivara-lingo-video-host'))) disarmBoot();
+    const target = event.target;
+    if (target === initialVideo || (target instanceof Element && target.closest('.watch-video, #kivara-lingo-video-host'))) disarmBoot();
   };
   const onBootVisibility = () => {
     if (document.hidden) disarmBoot();
@@ -388,7 +388,7 @@ export function createNetflixPlaybackController(
   if (initial && !initial.paused && initial.currentTime < 5) {
     initialVideo = initial;
     armBootRevert();
-  } else if (initial) {
+  } else if (initial && initial.paused) {
     initialVideo = initial;
     onInitialPlay = () => {
       if (!initial.paused) armBootRevert();

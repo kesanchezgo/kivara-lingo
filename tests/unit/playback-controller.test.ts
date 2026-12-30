@@ -502,6 +502,92 @@ describe('R4B.7 Netflix cold-start boot revert guard', () => {
   });
 });
 
+describe('R4B.7c pauseOnLookup symmetry (mapple holdPause)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('controller.pause() then controller.play() within the 1500 ms hold stays playing', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeVideo();
+    await fake.play();
+    const controller = createMediaPlaybackController(() => asVideo(fake), { platform: 'mapple' });
+    controller.pause();
+    expect(fake.paused).toBe(true);
+    await controller.play();
+    expect(fake.paused).toBe(false);
+    // The site's canplay/play events inside the hold window must NOT re-pause.
+    fake.dispatchEvent(new Event('canplay'));
+    fake.dispatchEvent(new Event('play'));
+    await vi.advanceTimersByTimeAsync(1_600);
+    expect(fake.paused, 'holdPauseAgainstSiteRestart was cancelled by controller.play()').toBe(false);
+  });
+
+  it('direct video.play() after controller.pause() WOULD be re-paused (the bug)', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeVideo();
+    await fake.play();
+    const controller = createMediaPlaybackController(() => asVideo(fake), { platform: 'mapple' });
+    controller.pause();
+    await fake.play();
+    fake.dispatchEvent(new Event('canplay'));
+    expect(fake.paused, 'holdPause still active without controller.play()').toBe(true);
+    controller.destroy?.();
+  });
+});
+
+describe('R4B.7c playback bootWatch edge cases', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('does not attach onInitialPlay or arm bootWatch when the video is already mid-episode (>= 5 s)', async () => {
+    const fake = new FakeVideo();
+    fake.paused = false;
+    Object.defineProperty(fake, 'currentTime', { value: 120, writable: true });
+    const add = vi.spyOn(fake, 'addEventListener');
+    const docAdd = vi.spyOn(document, 'addEventListener');
+    const playSpy = vi.spyOn(fake, 'play');
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+    expect(add.mock.calls.filter((c) => c[0] === 'play')).toEqual([]);
+    expect(docAdd.mock.calls.filter((c) => c[0] === 'keydown' || c[0] === 'pointerdown' || c[0] === 'visibilitychange')).toEqual([]);
+    // A later 'play' minutes into the episode must NOT arm bootWatch.
+    fake.dispatchEvent(new Event('play'));
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(docAdd.mock.calls.filter((c) => c[0] === 'keydown' || c[0] === 'pointerdown' || c[0] === 'visibilitychange')).toEqual([]);
+    expect(add.mock.calls.filter((c) => c[0] === 'pause')).toEqual([]);
+    controller.destroy?.();
+  });
+
+  it('does not throw on a pointerdown whose target is document (not an Element)', async () => {
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    platformRevertForR4B7c(fake, 900);
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+    await fake.play();
+    expect(() => document.dispatchEvent(new Event('pointerdown', { bubbles: true }))).not.toThrow();
+    await vi.advanceTimersByTimeAsync(950);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    controller.destroy?.();
+  });
+});
+
+function platformRevertForR4B7c(video: FakeVideo, delayMs: number): void {
+  let first = true;
+  video.addEventListener('play', () => {
+    if (!first) return;
+    first = false;
+    setTimeout(() => video.pause(), delayMs);
+  });
+}
+
 describe('cueIndexAt', () => {
   const cues = [
     { id: 'a', start: 0, end: 1000, text: 'a', language: 'en' },

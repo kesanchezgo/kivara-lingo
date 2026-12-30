@@ -115,6 +115,18 @@ describe('the panel honours the requested tab', () => {
   });
 });
 
+describe('R4B.7c pauseOnLookup / watchdog controller symmetry', () => {
+  it('App resumes via the controller on hover exit and in the watchdog', () => {
+    const app = readFileSync(path.resolve(process.cwd(), 'src/content/ui/App.tsx'), 'utf8');
+    expect(app, 'hover resume uses controller.play()').toContain(
+      'const p = episode.controller ? episode.controller.play() : videoElement.play();',
+    );
+    expect(app, 'watchdog resume uses controllerRef.current.play()').toContain(
+      'const p = controllerRef.current ? controllerRef.current.play() : videoElement.play();',
+    );
+  });
+});
+
 describe('OPEN_PANEL contract', () => {
   it('App acknowledges OPEN_PANEL only when enabled and mounted', () => {
     const app = readFileSync(path.resolve(process.cwd(), 'src/content/ui/App.tsx'), 'utf8');

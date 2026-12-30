@@ -19,7 +19,6 @@ vi.mock('../../src/content/platform-adapters/netflix-main-bridge', () => ({
   selectSubtitleTrackThroughMainWorld: vi.fn(async () => ({ trackId: 'x', bcp47: 'en' })),
   rateThroughMainWorld: vi.fn(async () => {}),
   listEpisodesThroughMainWorld: vi.fn(async () => null),
-  navigateEpisodeThroughMainWorld: vi.fn(async () => {}),
   seekThroughMainWorld: vi.fn(async () => {}),
 }));
 
