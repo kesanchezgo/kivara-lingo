@@ -386,7 +386,6 @@ describe('R4B.7 Netflix cold-start boot revert guard', () => {
     platformRevert(fake, 900);
     createNetflixPlaybackController(() => asVideo(fake));
 
-    // The platform starts playback on its own — controller.play() is NOT called.
     await fake.play();
     expect(playSpy).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(950);
@@ -396,19 +395,69 @@ describe('R4B.7 Netflix cold-start boot revert guard', () => {
     expect(playSpy, 'no loop').toHaveBeenCalledTimes(2);
   });
 
-  it('does NOT recover after a Space keydown (explicit user pause intent)', async () => {
+  it('arms immediately when the video was ALREADY playing early in the chapter', async () => {
+    const fake = new FakeVideo();
+    fake.paused = false;
+    Object.defineProperty(fake, 'currentTime', { value: 0.2, writable: true });
+    const playSpy = vi.spyOn(fake, 'play');
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+    // Cadmium's single safeVideoElementPause happens with no new `play` event.
+    await vi.advanceTimersByTimeAsync(900);
+    fake.pause();
+    expect(playSpy, 'the boot revert is recovered once').toHaveBeenCalledTimes(1);
+    expect(fake.paused).toBe(false);
+    controller.destroy?.();
+  });
+
+  it('Alt+K, Tab and visibilitychange(hidden=false) do NOT disarm bootWatch or controller.play()', async () => {
+    const fake = new FakeVideo();
+    platformRevert(fake, 900);
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+    await fake.play();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', altKey: true, bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(950);
+    expect(fake.paused, 'boot revert was still recovered').toBe(false);
+
+    // Same for the controller.play() watch: unrelated keys never cancel it.
+    fake.pause();
+    await controller.play();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', altKey: true, bubbles: true }));
+    await vi.advanceTimersByTimeAsync(950);
+    expect(fake.paused, 'play() revert was still recovered').toBe(false);
+    controller.destroy?.();
+  });
+
+  it.each([
+    ['Space', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))],
+    ['k', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true }))],
+    ['pointerdown on the player', () => {
+      const host = document.createElement('div');
+      host.className = 'watch-video';
+      document.body.appendChild(host);
+      host.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    }],
+    ['visibilitychange hidden', () => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+    }],
+  ])('disarms bootWatch on %s without resuming', async (_label, gesture) => {
     const fake = new FakeVideo();
     const playSpy = vi.spyOn(fake, 'play');
     platformRevert(fake, 900);
-    createNetflixPlaybackController(() => asVideo(fake));
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
     await fake.play();
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    gesture();
     await vi.advanceTimersByTimeAsync(950);
     expect(playSpy).toHaveBeenCalledTimes(1);
     expect(fake.paused).toBe(true);
+    controller.destroy?.();
   });
 
-  it('does NOT recover after controller.pause()', async () => {
+  it('controller.pause() (pauseOnLookup) disarms bootWatch and never resumes', async () => {
     const fake = new FakeVideo();
     const playSpy = vi.spyOn(fake, 'play');
     platformRevert(fake, 900);
@@ -420,17 +469,36 @@ describe('R4B.7 Netflix cold-start boot revert guard', () => {
     expect(fake.paused).toBe(true);
   });
 
-  it('never enters a loop on a second pause', async () => {
+  it('destroy() removes all document and video listeners', async () => {
     const fake = new FakeVideo();
-    const playSpy = vi.spyOn(fake, 'play');
-    fake.addEventListener('play', () => setTimeout(() => fake.pause(), 800));
+    const docAdd = vi.spyOn(document, 'addEventListener');
+    const docRemove = vi.spyOn(document, 'removeEventListener');
+    const videoAdd = vi.spyOn(fake, 'addEventListener');
+    const videoRemove = vi.spyOn(fake, 'removeEventListener');
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+    await fake.play();
+    controller.destroy?.();
+    const docTypes = docAdd.mock.calls.map((c) => c[0]).filter((t) =>
+      t === 'keydown' || t === 'pointerdown' || t === 'visibilitychange');
+    const removedDocTypes = docRemove.mock.calls.map((c) => c[0]);
+    for (const t of docTypes) expect(removedDocTypes, `document ${t}`).toContain(t);
+    const videoTypes = videoAdd.mock.calls.map((c) => c[0]);
+    const removedVideoTypes = videoRemove.mock.calls.map((c) => c[0]);
+    for (const t of videoTypes) expect(removedVideoTypes, `video ${t}`).toContain(t);
+  });
+
+  it('COLD_REVERT_WINDOW_MS expiry removes all listeners too', async () => {
+    const fake = new FakeVideo();
+    const docAdd = vi.spyOn(document, 'addEventListener');
+    const docRemove = vi.spyOn(document, 'removeEventListener');
+    const videoRemove = vi.spyOn(fake, 'removeEventListener');
     createNetflixPlaybackController(() => asVideo(fake));
     await fake.play();
-    await vi.advanceTimersByTimeAsync(900);
-    expect(playSpy).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(8_000);
-    expect(playSpy).toHaveBeenCalledTimes(2);
-    expect(fake.paused).toBe(true);
+    await vi.advanceTimersByTimeAsync(3_000);
+    const docTypes = docAdd.mock.calls.map((c) => c[0]).filter((t) =>
+      t === 'keydown' || t === 'pointerdown' || t === 'visibilitychange');
+    for (const t of docTypes) expect(docRemove.mock.calls.map((c) => c[0])).toContain(t);
+    expect(videoRemove.mock.calls.map((c) => c[0])).toContain('pause');
   });
 });
 

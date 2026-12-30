@@ -15,6 +15,8 @@ const video = new FakeVideo();
 
 vi.mock('../../src/content/platform-adapters/netflix-main-bridge', () => ({
   mediaThroughMainWorld: vi.fn(async () => ({ videoId: '80077375', title: 'Test' })),
+  listSubtitleTracks: vi.fn(async () => ({ tracks: [], current: null })),
+  selectSubtitleTrackThroughMainWorld: vi.fn(async () => ({ trackId: 'x', bcp47: 'en' })),
   rateThroughMainWorld: vi.fn(async () => {}),
   listEpisodesThroughMainWorld: vi.fn(async () => null),
   navigateEpisodeThroughMainWorld: vi.fn(async () => {}),
@@ -31,6 +33,8 @@ beforeEach(() => {
     selector === 'video' ? (video as unknown as HTMLVideoElement) : null,
   );
   vi.mocked(bridge.mediaThroughMainWorld).mockClear();
+  vi.mocked(bridge.listSubtitleTracks).mockClear();
+  vi.mocked(bridge.selectSubtitleTrackThroughMainWorld).mockClear();
 });
 
 afterEach(() => {
@@ -43,6 +47,8 @@ describe('R4B.7 Netflix adapter boot deferral', () => {
     const adapter = createNetflixAdapter();
     vi.advanceTimersByTime(200);
     expect(bridge.mediaThroughMainWorld).not.toHaveBeenCalled();
+    expect(bridge.listSubtitleTracks).not.toHaveBeenCalled();
+    expect(bridge.selectSubtitleTrackThroughMainWorld).not.toHaveBeenCalled();
     adapter.destroy?.();
   });
 
@@ -62,5 +68,18 @@ describe('R4B.7 Netflix adapter boot deferral', () => {
     adapter.destroy?.();
     await vi.advanceTimersByTimeAsync(1_000);
     expect(bridge.mediaThroughMainWorld).not.toHaveBeenCalled();
+    expect(bridge.listSubtitleTracks).not.toHaveBeenCalled();
+  });
+
+  it('does not start when bootVideo left the DOM and fires loadedmetadata later', async () => {
+    const adapter = createNetflixAdapter();
+    const remove = vi.spyOn(video, 'removeEventListener');
+    adapter.destroy?.();
+    expect(remove.mock.calls.some((c) => c[0] === 'loadedmetadata')).toBe(true);
+    expect(remove.mock.calls.some((c) => c[0] === 'canplay')).toBe(true);
+    video.dispatchEvent(new Event('loadedmetadata'));
+    await vi.advanceTimersByTimeAsync(2_000);
+    expect(bridge.mediaThroughMainWorld).not.toHaveBeenCalled();
+    expect(bridge.listSubtitleTracks).not.toHaveBeenCalled();
   });
 });

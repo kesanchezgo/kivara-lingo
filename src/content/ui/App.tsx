@@ -1615,7 +1615,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           kivaraPausedRef.current = true;
           pauseOwnerRef.current = 'lookup';
           try {
-            videoElement.pause();
+            if (episode.controller) episode.controller.pause();
+            else videoElement.pause();
             setLookupPaused(true);
           } catch (err) {
             console.warn('[Kivara Lingo] pause() failed', err);
@@ -1672,7 +1673,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       };
       tryPlay();
     },
-    [videoElement],
+    [videoElement, episode.controller],
   );
 
   // The platform resumed on its own (or the user pressed play): the "paused
@@ -2148,7 +2149,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         const requested = requestedPanelTab(msg);
         if (requested) setPanelTab(requested);
         setPanelOpen(true);
-        sendResponse({ ok: true });
+        sendResponse?.({ ok: true });
       } else if (msg?.type === 'CLOSE_PANEL') {
         setPanelOpen(false);
       } else if (msg?.type === 'RUN_COMMAND') {
@@ -2309,14 +2310,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       await waitForVideoTime(videoElement, targetSeconds, timeoutMs);
       const audioAnchor = videoElement.currentTime * 1000;
       const wallClockAtSave = Date.now();
-      videoElement.pause();
+      if (episode.controller) episode.controller.pause();
+      else videoElement.pause();
       await restore();
       kivaraPausedRef.current = originalKivaraPaused;
       pauseOwnerRef.current = originalPauseOwner;
       return captureAnchor(audioAnchor, false, wallClockAtSave);
     } catch (err) {
       try {
-        if (!videoElement.paused) videoElement.pause();
+        if (!videoElement.paused) {
+          if (episode.controller) episode.controller.pause();
+          else videoElement.pause();
+        }
       } catch {
         // ignore pause failures
       }

@@ -16,7 +16,6 @@ import { FilmSlate, Play } from '../../ui/icons';
 import { t } from '../../shared/i18n';
 import { onRadioKeyDown, radioTabIndex } from '../../ui/primitives/settings-primitives';
 import { episodeWatchUrl } from '../platform-adapters/netflix-episodes';
-import { navigateEpisodeThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 
 import type { NetflixEpisodesCatalog, NetflixSeasonItem } from '../platform-adapters/netflix-episodes';
 
@@ -52,12 +51,11 @@ export function PlayerEpisodesPopover({ catalog, onClose, availableAbovePx, seri
     const url = episodeWatchUrl(id);
     if (!url) return;
     onClose();
-    // R4B.7: try Netflix's SPA route first so the document (and its video
-    // element) survives. A full location.assign is a cold load that triggers
-    // the autoplay-blocked layer and Cadmium's safeVideoElementPause.
-    void navigateEpisodeThroughMainWorld(id).catch(() => {
-      if (!(window.location.pathname ?? '').includes(id)) window.location.assign(url);
-    });
+    // The site's own route: a real navigation keeps Netflix's session,
+    // history and player bootstrapping exactly as a click on its list would.
+    // A guessed SPA route only changes the URL without changing Cadmium's
+    // stream, so never fake one.
+    window.location.assign(url);
   };
 
   return (

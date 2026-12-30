@@ -77,6 +77,16 @@ describe('switchSubtitleToLanguage', () => {
     expect(result.reason).toMatch(/kept its track/);
   });
 
+  it('does not dispatch a bubbling Escape to the document when the menu is still open', async () => {
+    mountMenu();
+    const escape = vi.fn<(event: KeyboardEvent) => void>();
+    document.addEventListener('keydown', escape);
+    const result = await switchSubtitleToLanguage('en');
+    expect(result).toMatchObject({ ok: true, via: 'menu' });
+    expect(escape.mock.calls.filter(([event]) => event.key === 'Escape')).toEqual([]);
+    document.removeEventListener('keydown', escape);
+  });
+
   it('does nothing when the language is already on', async () => {
     player.current = player.tracks[1];
     const result = await switchSubtitleToLanguage('en');

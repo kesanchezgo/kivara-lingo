@@ -118,7 +118,7 @@ describe('the panel honours the requested tab', () => {
 describe('OPEN_PANEL contract', () => {
   it('App acknowledges OPEN_PANEL only when enabled and mounted', () => {
     const app = readFileSync(path.resolve(process.cwd(), 'src/content/ui/App.tsx'), 'utf8');
-    expect(app).toMatch(/msg\??\.type === 'OPEN_PANEL'\)\s*\{[\s\S]*?sendResponse\(\{ ok: true \}\)/);
+    expect(app).toMatch(/msg\??\.type === 'OPEN_PANEL'\)\s*\{[\s\S]*?sendResponse\?\.\(\{ ok: true \}\)/);
     expect(app).toMatch(/msg\??\.type === 'OPEN_PANEL'\)\s*\{[\s\S]*?if \(!useKivaraStore\.getState\(\)\.enabled\) return;/);
   });
 });

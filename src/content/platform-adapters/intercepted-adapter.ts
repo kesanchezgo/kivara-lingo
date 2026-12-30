@@ -251,6 +251,10 @@ export function createInterceptedAdapter(opts: InterceptedAdapterOptions): Subti
     console.warn('[Kivara Lingo] adapter onMount threw', err);
   }
 
+  const playback = opts.playback === 'netflix'
+    ? createNetflixPlaybackController(() => getVideo() ?? lastVideo)
+    : createMediaPlaybackController(() => getVideo() ?? lastVideo, { platform: opts.platform });
+
   return {
     platform: opts.platform,
     onCueChange(listener) {
@@ -325,13 +329,12 @@ export function createInterceptedAdapter(opts: InterceptedAdapterOptions): Subti
     markManualTrack() {
       manualTrackSelected = true;
     },
-    playback: opts.playback === 'netflix'
-      ? createNetflixPlaybackController(() => getVideo() ?? lastVideo)
-      : createMediaPlaybackController(() => getVideo() ?? lastVideo, { platform: opts.platform }),
+    playback,
     ...(opts.getMediaInfo ? { getMediaInfo: opts.getMediaInfo } : {}),
     destroy() {
       // Everything this context started, undone. Anything left running would
       // survive a SPA navigation — see SubtitleSource.destroy.
+      playback.destroy?.();
       manualTrackSelected = false;
       stopPolling();
       offTrack();

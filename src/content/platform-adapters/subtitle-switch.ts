@@ -43,12 +43,13 @@ async function openSubtitleMenu(): Promise<boolean> {
 }
 
 async function closeSubtitleMenu(): Promise<void> {
-  // Escape reaches Netflix's player shortcuts and can pause playback when no
-  // menu actually opened. Only dispatch it if we really see our own menu.
-  const items = document.querySelectorAll('[data-uia^="subtitle-item"]');
-  if (items.length === 0) return;
-  const menu = items[0].closest('[role="menu"], [data-uia*="subtitle-menu"]') ?? items[0].parentElement;
-  menu?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+  // After clicking a row Netflix usually closes its own menu. Escape reaching
+  // `document` triggers the player's global shortcuts (including pause), so
+  // only toggle the menu button when our rows are STILL open, and never send
+  // a bubbling Escape to the document.
+  if (document.querySelectorAll('[data-uia^="subtitle-item"]').length === 0) return;
+  const button = document.querySelector<HTMLElement>(MENU_BUTTON);
+  if (button) button.click();
   await sleep(300);
 }
 

@@ -451,19 +451,28 @@ export function createNetflixAdapter(): SubtitleSource {
   // already delivered without touching Cadmium).
   let manifestSyncTimer: number | null = null;
   let settleListener: (() => void) | null = null;
+  let settleVideo: HTMLVideoElement | null = null;
+  let destroyed = false;
   const armDeferredNativeTrack = () => {
-    const video = findNetflixVideo();
     const arm = () => {
-      manifestSyncTimer = window.setTimeout(requestNativeTrack, 1500);
+      if (settleVideo && settleListener) {
+        settleVideo.removeEventListener('loadedmetadata', settleListener);
+        settleVideo.removeEventListener('canplay', settleListener);
+      }
+      settleListener = null;
+      settleVideo = null;
+      if (destroyed) return;
+      manifestSyncTimer = window.setTimeout(() => {
+        manifestSyncTimer = null;
+        if (!destroyed) requestNativeTrack();
+      }, 1500);
     };
-    if (!video) {
+    const video = findNetflixVideo();
+    if (!video || video.readyState >= 1) {
       arm();
       return;
     }
-    if (video.readyState >= 1) {
-      arm();
-      return;
-    }
+    settleVideo = video;
     settleListener = arm;
     video.addEventListener('loadedmetadata', arm, { once: true });
     video.addEventListener('canplay', arm, { once: true });
@@ -475,14 +484,22 @@ export function createNetflixAdapter(): SubtitleSource {
   // cancels the timer and listeners.
   let bootTimer: number | null = null;
   let bootListener: (() => void) | null = null;
+  let bootVideo: HTMLVideoElement | null = null;
   const startBoot = () => {
-    if (bootTimer !== null || bootListener === null) return;
+    if (destroyed || bootTimer !== null || bootListener === null) return;
+    if (bootVideo) {
+      bootVideo.removeEventListener('loadedmetadata', bootListener);
+      bootVideo.removeEventListener('canplay', bootListener);
+    }
+    bootListener = null;
+    bootVideo = null;
     bootTimer = window.setTimeout(() => {
       bootTimer = null;
-      bootListener = null;
+      if (destroyed) return;
       trackWatcher.start();
       void mediaThroughMainWorld()
         .then((media) => {
+          if (destroyed) return;
           mainMedia = media;
           const video = findNetflixVideo();
           if (video) mainMediaByVideo.set(video, media);
@@ -490,7 +507,7 @@ export function createNetflixAdapter(): SubtitleSource {
         .catch(() => {});
     }, 300);
   };
-  const bootVideo = findNetflixVideo();
+  bootVideo = findNetflixVideo();
   if (!bootVideo || bootVideo.readyState >= 1) {
     bootListener = () => {};
     startBoot();
@@ -512,17 +529,20 @@ export function createNetflixAdapter(): SubtitleSource {
       trackWatcher.markManualChoice();
     },
     destroy() {
+      destroyed = true;
       if (manifestSyncTimer !== null) window.clearTimeout(manifestSyncTimer);
       if (hydrationTimer !== null) window.clearInterval(hydrationTimer);
       if (bootTimer !== null) window.clearTimeout(bootTimer);
-      if (settleListener !== null) {
-        findNetflixVideo()?.removeEventListener('loadedmetadata', settleListener);
-        findNetflixVideo()?.removeEventListener('canplay', settleListener);
+      if (settleListener && settleVideo) {
+        settleVideo.removeEventListener('loadedmetadata', settleListener);
+        settleVideo.removeEventListener('canplay', settleListener);
       }
-      if (bootListener !== null) {
-        findNetflixVideo()?.removeEventListener('loadedmetadata', bootListener);
-        findNetflixVideo()?.removeEventListener('canplay', bootListener);
+      if (bootListener && bootVideo) {
+        bootVideo.removeEventListener('loadedmetadata', bootListener);
+        bootVideo.removeEventListener('canplay', bootListener);
       }
+      settleListener = bootListener = null;
+      settleVideo = bootVideo = null;
       trackWatcher.stop();
       adapter.destroy?.();
     },

@@ -117,7 +117,7 @@ describe('study jump guard uses real elapsed time', () => {
   });
 });
 
-describe('R4B.7 study speed on mount (zero Cadmium traffic at t = 0)', () => {
+describe('R4B.7 study speed (zero Cadmium traffic at t = 0)', () => {
   it('does not call setRate(1) when the controller is already at 1x', () => {
     const controller = fakeController();
     const setRate = vi.spyOn(controller.api, 'setRate');
@@ -125,17 +125,20 @@ describe('R4B.7 study speed on mount (zero Cadmium traffic at t = 0)', () => {
     expect(setRate).not.toHaveBeenCalled();
   });
 
-  it('still applies a different rate when a speed change is needed', () => {
+  it('calls setRate(1.25) when the user speed differs from the controller', async () => {
+    vi.useRealTimers();
+    vi.resetModules();
+    const local = chrome.storage.local as unknown as { get: ReturnType<typeof vi.fn>; set: ReturnType<typeof vi.fn> };
+    local.get.mockImplementation(() => ({ 'kvl:study.speed': 1.25 }) as never);
+    const { useStudyPlayback: freshHook } = await import('../../src/content/ui/useStudyPlayback');
     const controller = fakeController();
     const setRate = vi.spyOn(controller.api, 'setRate');
-    const pausedByKivara = { current: false };
-    const { rerender } = renderHook(
-      ({ suspended }: { suspended: boolean }) => useStudyPlayback({
-        controller: controller.api, cues: CUES, pausedByKivara, suspended,
-      }),
-      { initialProps: { suspended: false } },
+    renderHook(() =>
+      freshHook({ controller: controller.api, cues: CUES, pausedByKivara: { current: false } }),
     );
-    rerender({ suspended: true });
-    expect(setRate).toHaveBeenCalledWith(1);
+    await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+    expect(setRate).toHaveBeenCalledWith(1.25);
+    local.get.mockImplementation(() => ({}) as never);
+    vi.resetModules();
   });
 });

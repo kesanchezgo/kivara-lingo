@@ -320,42 +320,81 @@ export function createNetflixPlaybackController(
     if (typeof window !== 'undefined') window.clearTimeout(watch.timer);
     watch = null;
   };
-  /**
-   * R4B.7: a chapter navigation (or Netflix's own blocked-play button) can
-   * start playback and trigger Cadmium's single `safeVideoElementPause`
-   * WITHOUT `controller.play()` ever being called. Watch the FIRST `play` on
-   * the element; any user/Kivara pause intent (Space/K, pointerdown on
-   * video/controls, document.hidden, controller.pause(), pauseOnLookup,
-   * autoPauseCue) disarms the boot watch immediately.
-   */
-  let bootArmed = false;
+  /** One-shot boot watch for a start Netflix initiated without controller.play(). */
+  let boot: { timer: number; detach: () => void } | null = null;
+  let bootUsed = false;
+  let initialVideo: HTMLVideoElement | null = null;
+  let onInitialPlay: (() => void) | null = null;
+  const detachBootListeners = () => {
+    document.removeEventListener('keydown', onBootKeyDown, true);
+    document.removeEventListener('pointerdown', onBootPointerDown, true);
+    document.removeEventListener('visibilitychange', onBootVisibility);
+  };
   const disarmBoot = () => {
-    if (!bootArmed) return;
-    bootArmed = false;
-    disarm();
-    document.removeEventListener('keydown', disarmBoot, true);
-    document.removeEventListener('pointerdown', disarmBoot, true);
-    document.removeEventListener('visibilitychange', disarmBoot);
+    if (initialVideo && onInitialPlay) initialVideo.removeEventListener('play', onInitialPlay);
+    onInitialPlay = null;
+    detachBootListeners();
+    if (!boot) return;
+    boot.detach();
+    if (typeof window !== 'undefined') window.clearTimeout(boot.timer);
+    boot = null;
   };
-  const armInitialRevert = () => {
-    if (typeof document === 'undefined' || bootArmed) return;
-    bootArmed = true;
-    document.addEventListener('keydown', disarmBoot, true);
-    document.addEventListener('pointerdown', disarmBoot, true);
-    document.addEventListener('visibilitychange', disarmBoot);
-    armRevertWatch();
+  const isPauseKey = (event: KeyboardEvent): boolean => {
+    if (event.ctrlKey || event.altKey || event.metaKey) return false;
+    const t = event.target as HTMLElement | null;
+    if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
+    return [' ', 'k', 'K', 'MediaPlayPause'].includes(event.key) || event.code === 'Space';
   };
-  const onInitialPlay = () => {
-    const video = getVideo();
-    if (!video || video.paused) return;
-    video.removeEventListener('play', onInitialPlay);
-    armInitialRevert();
+  const onBootKeyDown = (event: Event) => {
+    if (isPauseKey(event as KeyboardEvent)) disarmBoot();
   };
-  if (typeof document !== 'undefined') {
-    document.addEventListener('keydown', disarmBoot, true);
-    document.addEventListener('pointerdown', disarmBoot, true);
-    document.addEventListener('visibilitychange', disarmBoot);
-    getVideo()?.addEventListener('play', onInitialPlay);
+  const onBootPointerDown = (event: Event) => {
+    const target = event.target as Element | null;
+    if (target && (target === initialVideo || target.closest('.watch-video, #kivara-lingo-video-host'))) disarmBoot();
+  };
+  const onBootVisibility = () => {
+    if (document.hidden) disarmBoot();
+  };
+  const armBootRevert = () => {
+    if (typeof document === 'undefined' || typeof window === 'undefined' || bootUsed) return;
+    disarmBoot();
+    bootUsed = true;
+    document.addEventListener('keydown', onBootKeyDown, true);
+    document.addEventListener('pointerdown', onBootPointerDown, true);
+    document.addEventListener('visibilitychange', onBootVisibility);
+    const video = initialVideo ?? getVideo();
+    if (!video) { disarmBoot(); return; }
+    let retried = false;
+    const onPause = () => {
+      if (retried) { disarmBoot(); return; }
+      retried = true;
+      const again = blockedPlayButton();
+      if (again) {
+        again.click();
+        disarmBoot();
+        return;
+      }
+      const target = getVideo();
+      if (target) void target.play().catch(() => {});
+      disarmBoot();
+    };
+    video.addEventListener('pause', onPause);
+    const timer = window.setTimeout(disarmBoot, COLD_REVERT_WINDOW_MS);
+    boot = { timer, detach: () => video.removeEventListener('pause', onPause) };
+  };
+  // Only arm on a video already playing early in a chapter (< 5 s); otherwise
+  // wait for the first `play` event on that exact element.
+  const initial = typeof document !== 'undefined' ? getVideo() : null;
+  if (initial && !initial.paused && initial.currentTime < 5) {
+    initialVideo = initial;
+    armBootRevert();
+  } else if (initial) {
+    initialVideo = initial;
+    onInitialPlay = () => {
+      if (!initial.paused) armBootRevert();
+      else disarmBoot();
+    };
+    initial.addEventListener('play', onInitialPlay, { once: true });
   }
   /**
    * Wait for the platform's one revert and, when it arrives, re-request
@@ -400,6 +439,7 @@ export function createNetflixPlaybackController(
       // platform's revert of THAT start. Only a real (re)start re-arms it, so
       // the early return comes BEFORE the disarm.
       if (!video.paused) return;
+      disarmBoot();
       disarm();
       // Cold start with autoplay blocked: Cadmium ignores/reverts an external
       // `play()` and waits for its OWN button, so press that instead of the
@@ -486,6 +526,10 @@ export function createNetflixPlaybackController(
         .catch(() => {
           if (video) video.muted = muted;
         });
+    },
+    destroy() {
+      disarm();
+      disarmBoot();
     },
   };
 }

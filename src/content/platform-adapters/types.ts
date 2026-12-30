@@ -52,6 +52,8 @@ export interface PlaybackController {
   setMuted?(muted: boolean): void;
   getVolume?(): number;
   isMuted?(): boolean;
+  /** Release timers and listeners owned by the controller (e.g. Netflix cold-start watch). */
+  destroy?(): void;
 }
 
 export interface SubtitleSource {

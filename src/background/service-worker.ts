@@ -1401,12 +1401,11 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message?.type === 'OPEN_ONBOARDING') {
+    const fail = (err: unknown) => sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) });
     try {
       void Promise.resolve(chrome.tabs.create({ url: chrome.runtime.getURL('src/onboarding/index.html') }))
-        .then(() => sendResponse({ ok: true }), (err) => sendResponse({ ok: false, error: (err as Error).message }));
-    } catch (err) {
-      sendResponse({ ok: false, error: (err as Error).message });
-    }
+        .then(() => sendResponse({ ok: true }), fail);
+    } catch (err) { fail(err); }
     return true;
   }
   // Content script requests the list of installed dict packs. The content
