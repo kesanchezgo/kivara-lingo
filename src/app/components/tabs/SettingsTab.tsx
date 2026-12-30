@@ -263,14 +263,24 @@ export function SettingsTab({
     );
   };
 
-  // The message rejects asynchronously (SW asleep, no receiver) — a sync
-  // try/catch never sees it, so the awaited call is what the catch guards.
+  // OPEN_URL is strictly http(s); the internal onboarding page needs a
+  // dedicated SW message (window.open('chrome-extension://…') is blocked from
+  // a content script). Only an extension page can use the local fallback.
   async function reopenOnboarding() {
     const url = chrome.runtime.getURL('src/onboarding/index.html');
     try {
-      await chrome.runtime.sendMessage({ type: 'OPEN_URL', url });
-    } catch {
-      window.open(url, '_blank');
+      const response = await chrome.runtime.sendMessage({ type: 'OPEN_ONBOARDING' });
+      if (response?.ok !== true) {
+        console.warn('[Kivara Lingo] could not open onboarding', response?.error);
+        if (window.location.protocol === 'chrome-extension:' || window.location.protocol === 'moz-extension:') {
+          window.open(url, '_blank');
+        }
+      }
+    } catch (err) {
+      console.warn('[Kivara Lingo] could not open onboarding', err);
+      if (window.location.protocol === 'chrome-extension:' || window.location.protocol === 'moz-extension:') {
+        window.open(url, '_blank');
+      }
     }
   }
 

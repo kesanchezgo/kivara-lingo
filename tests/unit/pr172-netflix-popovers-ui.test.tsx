@@ -22,6 +22,7 @@ const selectAudioTrackThroughMainWorld = vi.fn(async (_trackId: string) => ({ ap
 const selectSubtitleTrackByIdThroughMainWorld = vi.fn(async (_trackId: string | null) => ({ applied: true }));
 
 vi.mock('../../src/content/platform-adapters/netflix-main-bridge', () => ({
+  navigateEpisodeThroughMainWorld: vi.fn(async () => {}),
   syncNetflixManifestThroughMainWorld: vi.fn(async () => undefined),
   listAudioTracks: () => listAudioTracks(),
   listSubtitleTracks: () => listSubtitleTracks(),
@@ -276,8 +277,10 @@ describe('PR #172 · the episodes menu', () => {
     expect(assign, 'nothing navigated for a non-numeric id').not.toHaveBeenCalled();
     expect(onClose, 'and the menu stayed open').not.toHaveBeenCalled();
 
+    const { navigateEpisodeThroughMainWorld } = await import('../../src/content/platform-adapters/netflix-main-bridge');
+    vi.mocked(navigateEpisodeThroughMainWorld).mockRejectedValueOnce(new Error('no SPA route'));
     fireEvent.click(screen.getByText('Uno'));
-    expect(assign, 'a real episode id goes to /watch').toHaveBeenCalledWith('https://www.netflix.com/watch/1');
+    await vi.waitFor(() => expect(assign, 'a real episode id goes to /watch').toHaveBeenCalledWith('https://www.netflix.com/watch/1'));
     expect(onClose).toHaveBeenCalled();
   });
 

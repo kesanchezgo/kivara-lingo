@@ -475,8 +475,11 @@ export function useStudyPlayback({
   }, [disabled, clearHeld]);
 
   // Switching the study speed sets the live rate, except during a slow pass.
+  // On mount a default 1x already matches the element: skip the redundant
+  // bridge command so Netflix's Cadmium sees zero traffic at t = 0.
   useEffect(() => {
     if (!controller || slowOnceRef.current) return;
+    if (Math.abs(controller.getRate() - speed) < 0.01) return;
     applyRateRef.current(speed);
   }, [controller, speed]);
 

@@ -307,14 +307,6 @@ export function createNetflixAdapter(): SubtitleSource {
   // for `readNetflixMedia`. Failure is silent — document.title still answers.
   // One watcher per adapter: it starts and stops with the mount.
   const trackWatcher = makeTrackWatcher();
-  trackWatcher.start();
-  void mediaThroughMainWorld()
-    .then((media) => {
-      mainMedia = media;
-      const video = findNetflixVideo();
-      if (video) mainMediaByVideo.set(video, media);
-    })
-    .catch(() => {});
   const adapter = createInterceptedAdapter({
     platform: 'netflix',
     // Netflix doesn't expose the cue language in the URL; the shared factory
@@ -478,6 +470,36 @@ export function createNetflixAdapter(): SubtitleSource {
   };
   armDeferredNativeTrack();
   armNativeHydration();
+  // PR #177: ZERO Cadmium traffic at t = 0. Defer both the watcher and the
+  // metadata probe until the <video> has loadedmetadata / canplay; teardown
+  // cancels the timer and listeners.
+  let bootTimer: number | null = null;
+  let bootListener: (() => void) | null = null;
+  const startBoot = () => {
+    if (bootTimer !== null || bootListener === null) return;
+    bootTimer = window.setTimeout(() => {
+      bootTimer = null;
+      bootListener = null;
+      trackWatcher.start();
+      void mediaThroughMainWorld()
+        .then((media) => {
+          mainMedia = media;
+          const video = findNetflixVideo();
+          if (video) mainMediaByVideo.set(video, media);
+        })
+        .catch(() => {});
+    }, 300);
+  };
+  const bootVideo = findNetflixVideo();
+  if (!bootVideo || bootVideo.readyState >= 1) {
+    bootListener = () => {};
+    startBoot();
+  } else {
+    bootListener = startBoot;
+    bootVideo.addEventListener('loadedmetadata', startBoot, { once: true });
+    bootVideo.addEventListener('canplay', startBoot, { once: true });
+  }
+
   return {
     ...adapter,
     // PR #172: a track chosen in OUR menu must survive the automatic switch.
@@ -492,9 +514,14 @@ export function createNetflixAdapter(): SubtitleSource {
     destroy() {
       if (manifestSyncTimer !== null) window.clearTimeout(manifestSyncTimer);
       if (hydrationTimer !== null) window.clearInterval(hydrationTimer);
+      if (bootTimer !== null) window.clearTimeout(bootTimer);
       if (settleListener !== null) {
         findNetflixVideo()?.removeEventListener('loadedmetadata', settleListener);
         findNetflixVideo()?.removeEventListener('canplay', settleListener);
+      }
+      if (bootListener !== null) {
+        findNetflixVideo()?.removeEventListener('loadedmetadata', bootListener);
+        findNetflixVideo()?.removeEventListener('canplay', bootListener);
       }
       trackWatcher.stop();
       adapter.destroy?.();

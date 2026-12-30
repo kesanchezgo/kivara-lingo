@@ -43,7 +43,7 @@ const PlayerEpisodesPopover = lazy(() => import('./PlayerEpisodesPopover').then(
  *  cuando se abre (§8), como los demás popovers. */
 const PlatformMenuPopover = lazy(() => import('./PlatformMenuPopover').then((m) => ({ default: m.PlatformMenuPopover })));
 import { episodeWatchUrl } from '../platform-adapters/netflix-episodes';
-import { listEpisodesThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
+import { listEpisodesThroughMainWorld, navigateEpisodeThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 import type { NetflixEpisodesCatalog } from '../platform-adapters/netflix-episodes';
 import type { MediaPlatform } from '../../shared/types';
 
@@ -1443,7 +1443,10 @@ export function PlayerBar({
                 const target = nextEpisodeId ? episodeWatchUrl(nextEpisodeId) : null;
                 if (target) {
                   window.setTimeout(() => {
-                    if (!window.location.pathname.includes(nextEpisodeId!)) window.location.assign(target);
+                    if (window.location.pathname.includes(nextEpisodeId!)) return;
+                    void navigateEpisodeThroughMainWorld(nextEpisodeId!).catch(() => {
+                      if (!window.location.pathname.includes(nextEpisodeId!)) window.location.assign(target);
+                    });
                   }, 180);
                 }
               }}

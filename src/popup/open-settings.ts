@@ -41,9 +41,14 @@ export async function openSettingsOnPanel(
   try {
     const tab = await deps.queryActiveTab();
     if (tab?.id !== undefined) {
-      await deps.sendToTab(tab.id, { type: 'OPEN_PANEL', tab: 'settings' });
-      deps.close();
-      return 'panel';
+      const reply = await deps.sendToTab(tab.id, { type: 'OPEN_PANEL', tab: 'settings' });
+      // Routes without a mounted App (netflix.com/browse) still have content
+      // scripts listening, so `sendMessage` resolves to `undefined` instead of
+      // rejecting. Only an explicit ack proves the panel opened.
+      if ((reply as { ok?: unknown } | null | undefined)?.ok === true) {
+        deps.close();
+        return 'panel';
+      }
     }
   } catch {
     // No content script on this tab: nothing to open there.

@@ -43,8 +43,12 @@ async function openSubtitleMenu(): Promise<boolean> {
 }
 
 async function closeSubtitleMenu(): Promise<void> {
-  if (!document.querySelector('[data-uia^="subtitle-item"]')) return;
-  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
+  // Escape reaches Netflix's player shortcuts and can pause playback when no
+  // menu actually opened. Only dispatch it if we really see our own menu.
+  const items = document.querySelectorAll('[data-uia^="subtitle-item"]');
+  if (items.length === 0) return;
+  const menu = items[0].closest('[role="menu"], [data-uia*="subtitle-menu"]') ?? items[0].parentElement;
+  menu?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }));
   await sleep(300);
 }
 

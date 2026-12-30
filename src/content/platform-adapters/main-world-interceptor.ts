@@ -1293,6 +1293,70 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
       return;
     }
 
+    // R4B.7: a clean in-app episode change without destroying the document.
+    // Netflix keeps an SPA router / history; a full `location.assign` is a
+    // cold load that triggers `.watch-video--autoplay-blocked` and Cadmium's
+    // single `safeVideoElementPause`. We try only defensive, guarded routes
+    // on the page's own objects and refuse anything unknown — the isolated
+    // side then falls back to `window.location.assign`.
+    if (data.cmd === 'navigateEpisode') {
+      const id = (data as { episodeId?: unknown }).episodeId;
+      const url = typeof id === 'string' && /^\d+$/.test(id)
+        ? `https://www.netflix.com/watch/${id}`
+        : null;
+      if (!url) {
+        reply(false, 'invalid episode id');
+        return;
+      }
+      try {
+        const win = window as Window & {
+          netflix?: {
+            appContext?: {
+              state?: {
+                playerApp?: {
+                  getAPI?: () => {
+                    player?: { load?: (videoId: number) => void; play?: (videoId: number) => void };
+                    videoPlayer?: { load?: (videoId: number) => void };
+                  };
+                };
+              };
+            };
+          };
+        };
+        const api = win.netflix?.appContext?.state?.playerApp?.getAPI?.();
+        const numericId = Number(id);
+        if (typeof api?.player?.load === 'function') {
+          api.player.load(numericId);
+          reply(true, undefined, { via: 'player.load' });
+          return;
+        }
+        if (typeof api?.player?.play === 'function') {
+          api.player.play(numericId);
+          reply(true, undefined, { via: 'player.play' });
+          return;
+        }
+        if (typeof api?.videoPlayer?.load === 'function') {
+          api.videoPlayer.load(numericId);
+          reply(true, undefined, { via: 'videoPlayer.load' });
+          return;
+        }
+      } catch {
+        /* fall through to the guarded SPA history route */
+      }
+      try {
+        // Netflix's own SPA router listens to popstate; pushState keeps the
+        // document (and its video element) alive, unlike location.assign.
+        window.history.pushState({ kivaraEpisode: id }, '', url);
+        window.dispatchEvent(new PopStateEvent('popstate', { state: { kivaraEpisode: id } }));
+        reply(true, undefined, { via: 'history' });
+        return;
+      } catch {
+        /* fall through to the full-navigation fallback */
+      }
+      reply(false, 'no SPA episode route');
+      return;
+    }
+
     // Point 5: the player's own metadata for the CURRENT video. The page's
     // DOM is full of interface strings ("Así aprenderás"); the session id and
     // the document title are the only title facts that belong to the video.

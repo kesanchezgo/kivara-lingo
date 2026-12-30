@@ -26,7 +26,7 @@ import { openSettingsOnPanel } from '../../src/popup/open-settings';
 import { requestedPanelTab } from '../../src/content/ui/panel-message';
 
 const deps = (over: Partial<Parameters<typeof openSettingsOnPanel>[0]> = {}) => {
-  const sendToTab = vi.fn(async () => undefined);
+  const sendToTab = vi.fn(async () => ({ ok: true }));
   const openOptionsPage = vi.fn(async () => undefined);
   const close = vi.fn();
   return {
@@ -50,6 +50,21 @@ describe('the popup gear opens the PANEL, like the mock', () => {
     expect(d.spies.sendToTab).toHaveBeenCalledWith(7, { type: 'OPEN_PANEL', tab: 'settings' });
     expect(d.spies.close, 'the popup closes, as the mock hides it').toHaveBeenCalledTimes(1);
     expect(d.spies.openOptionsPage, 'no detour to the options page').not.toHaveBeenCalled();
+  });
+
+  it('falls back to the options page when the tab resolves without an ack (netflix.com/browse)', async () => {
+    const d = deps({ sendToTab: vi.fn(async () => undefined) });
+    const landed = await openSettingsOnPanel(d);
+
+    expect(landed, 'content scripts answered, but App never mounted').toBe('options');
+    expect(d.spies.openOptionsPage).toHaveBeenCalledTimes(1);
+    expect(d.spies.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back when the panel explicitly refuses the request', async () => {
+    const d = deps({ sendToTab: vi.fn(async () => ({ ok: false })) });
+    expect(await openSettingsOnPanel(d)).toBe('options');
+    expect(d.spies.openOptionsPage).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to the options page when the tab cannot host a panel', async () => {
@@ -90,5 +105,20 @@ describe('the panel honours the requested tab', () => {
   it('is wired into the popup, whose gear no longer opens the options page directly', () => {
     const popup = readFileSync(path.resolve(process.cwd(), 'src/popup/Popup.tsx'), 'utf8');
     expect(popup, 'the gear goes through the panel first').toContain('openSettingsOnPanel(');
+  });
+
+  it('the Options page defaults to the Preferences tab', () => {
+    const options = readFileSync(path.resolve(process.cwd(), 'src/options/Options.tsx'), 'utf8');
+    expect(options).toMatch(/<SidePanel[\s\S]*?defaultTab="settings"/);
+    const panel = readFileSync(path.resolve(process.cwd(), 'src/content/ui/SidePanel.tsx'), 'utf8');
+    expect(panel, 'SidePanel honours defaultTab').toContain('useState<PanelTab>(defaultTab)');
+  });
+});
+
+describe('OPEN_PANEL contract', () => {
+  it('App acknowledges OPEN_PANEL only when enabled and mounted', () => {
+    const app = readFileSync(path.resolve(process.cwd(), 'src/content/ui/App.tsx'), 'utf8');
+    expect(app).toMatch(/msg\??\.type === 'OPEN_PANEL'\)\s*\{[\s\S]*?sendResponse\(\{ ok: true \}\)/);
+    expect(app).toMatch(/msg\??\.type === 'OPEN_PANEL'\)\s*\{[\s\S]*?if \(!useKivaraStore\.getState\(\)\.enabled\) return;/);
   });
 });

@@ -55,6 +55,7 @@ vi.mock('../../src/content/platform-adapters/netflix-main-bridge', async (import
       Promise.resolve(extractNetflixEpisodesCatalog({ netflix: { falcorCache: cache } }, '80057281')),
     listAudioTracks: () => Promise.resolve({ tracks: [], current: null }),
     listSubtitleTracks: () => Promise.resolve({ tracks: [], current: null }),
+    navigateEpisodeThroughMainWorld: vi.fn(async () => {}),
   };
 });
 
@@ -437,8 +438,10 @@ describe('PR #176 · the series controls outlive the native bar', () => {
       // The deferred catalog read (2.5 s, PR #173) fills nextEpisodeId.
       await act(async () => { await vi.advanceTimersByTimeAsync(2_700); });
       expect(nextButton(), 'the catalog knows what is next').not.toBeNull();
+      const bridge = await import('../../src/content/platform-adapters/netflix-main-bridge');
+      vi.mocked(bridge.navigateEpisodeThroughMainWorld).mockRejectedValueOnce(new Error('no SPA route'));
       fireEvent.click(nextButton()!);
-      await act(async () => { await vi.advanceTimersByTimeAsync(200); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(300); });
       expect(assign, 'no native node: the catalog id navigates').toHaveBeenCalledWith('https://www.netflix.com/watch/80057282');
     } finally {
       vi.useRealTimers();

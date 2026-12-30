@@ -161,3 +161,26 @@ describe('SettingsTab behavior across the split', { timeout: 30_000 }, () => {
     expect([...new Set(remove.mock.calls[0][0].origins)].sort()).toEqual([...new Set(dictOrigins)].sort());
   });
 });
+
+describe('R4B.7 "Repetir configuración inicial"', () => {
+  it('sends OPEN_ONBOARDING to the SW instead of the http-only OPEN_URL', async () => {
+    const send = vi.mocked(chrome.runtime.sendMessage) as unknown as ReturnType<typeof vi.fn>;
+    send.mockResolvedValueOnce({ ok: true });
+    await mountSettings();
+    fireEvent.click(screen.getByRole('button', { name: 'Repetir configuración inicial' }));
+    await waitFor(() => expect(send).toHaveBeenCalledWith({ type: 'OPEN_ONBOARDING' }));
+    expect(send).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'OPEN_URL' }));
+  });
+
+  it('does not fall back to window.open from a content script when the SW refuses', async () => {
+    const send = vi.mocked(chrome.runtime.sendMessage) as unknown as ReturnType<typeof vi.fn>;
+    send.mockResolvedValueOnce({ ok: false, error: 'blocked' });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    await mountSettings();
+    fireEvent.click(screen.getByRole('button', { name: 'Repetir configuración inicial' }));
+    await waitFor(() => expect(warn).toHaveBeenCalled());
+    expect(open).not.toHaveBeenCalled();
+    expect(send).toHaveBeenCalledWith({ type: 'OPEN_ONBOARDING' });
+  });
+});

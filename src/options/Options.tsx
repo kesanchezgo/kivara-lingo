@@ -36,6 +36,7 @@ export function Options() {
       <div className="w-[460px] h-[860px] shadow-2xl overflow-hidden rounded-xl">
         <SidePanel
           isPopupMode={false}
+          defaultTab="settings"
           isDarkMode={isDarkMode}
           toggleDarkMode={() => setIsDarkMode(!isDarkMode)}
           styles={subtitleStyles}

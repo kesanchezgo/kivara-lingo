@@ -321,6 +321,43 @@ export function createNetflixPlaybackController(
     watch = null;
   };
   /**
+   * R4B.7: a chapter navigation (or Netflix's own blocked-play button) can
+   * start playback and trigger Cadmium's single `safeVideoElementPause`
+   * WITHOUT `controller.play()` ever being called. Watch the FIRST `play` on
+   * the element; any user/Kivara pause intent (Space/K, pointerdown on
+   * video/controls, document.hidden, controller.pause(), pauseOnLookup,
+   * autoPauseCue) disarms the boot watch immediately.
+   */
+  let bootArmed = false;
+  const disarmBoot = () => {
+    if (!bootArmed) return;
+    bootArmed = false;
+    disarm();
+    document.removeEventListener('keydown', disarmBoot, true);
+    document.removeEventListener('pointerdown', disarmBoot, true);
+    document.removeEventListener('visibilitychange', disarmBoot);
+  };
+  const armInitialRevert = () => {
+    if (typeof document === 'undefined' || bootArmed) return;
+    bootArmed = true;
+    document.addEventListener('keydown', disarmBoot, true);
+    document.addEventListener('pointerdown', disarmBoot, true);
+    document.addEventListener('visibilitychange', disarmBoot);
+    armRevertWatch();
+  };
+  const onInitialPlay = () => {
+    const video = getVideo();
+    if (!video || video.paused) return;
+    video.removeEventListener('play', onInitialPlay);
+    armInitialRevert();
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('keydown', disarmBoot, true);
+    document.addEventListener('pointerdown', disarmBoot, true);
+    document.addEventListener('visibilitychange', disarmBoot);
+    getVideo()?.addEventListener('play', onInitialPlay);
+  }
+  /**
    * Wait for the platform's one revert and, when it arrives, re-request
    * playback ONCE — over the same route as the original request (the platform
    * button while its layer is still up, otherwise the element). A second
@@ -382,6 +419,7 @@ export function createNetflixPlaybackController(
     },
     pause() {
       disarm();
+      disarmBoot();
       const video = getVideo();
       if (!video) return;
       try {

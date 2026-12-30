@@ -116,3 +116,26 @@ describe('study jump guard uses real elapsed time', () => {
     expect(seek.pause).not.toHaveBeenCalled();
   });
 });
+
+describe('R4B.7 study speed on mount (zero Cadmium traffic at t = 0)', () => {
+  it('does not call setRate(1) when the controller is already at 1x', () => {
+    const controller = fakeController();
+    const setRate = vi.spyOn(controller.api, 'setRate');
+    mount(controller);
+    expect(setRate).not.toHaveBeenCalled();
+  });
+
+  it('still applies a different rate when a speed change is needed', () => {
+    const controller = fakeController();
+    const setRate = vi.spyOn(controller.api, 'setRate');
+    const pausedByKivara = { current: false };
+    const { rerender } = renderHook(
+      ({ suspended }: { suspended: boolean }) => useStudyPlayback({
+        controller: controller.api, cues: CUES, pausedByKivara, suspended,
+      }),
+      { initialProps: { suspended: false } },
+    );
+    rerender({ suspended: true });
+    expect(setRate).toHaveBeenCalledWith(1);
+  });
+});

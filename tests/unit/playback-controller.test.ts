@@ -359,6 +359,81 @@ describe('Netflix cold start with autoplay blocked', () => {
   });
 });
 
+
+describe('R4B.7 Netflix cold-start boot revert guard', () => {
+  function platformRevert(video: FakeVideo, delayMs: number) {
+    let first = true;
+    video.addEventListener('play', () => {
+      if (!first) return;
+      first = false;
+      setTimeout(() => video.pause(), delayMs);
+    });
+  }
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('recovers ONCE when Cadmium pauses a boot start with no user gesture', async () => {
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    platformRevert(fake, 900);
+    createNetflixPlaybackController(() => asVideo(fake));
+
+    // The platform starts playback on its own — controller.play() is NOT called.
+    await fake.play();
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(950);
+    expect(playSpy, 'the single boot revert is chased once').toHaveBeenCalledTimes(2);
+    expect(fake.paused).toBe(false);
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(playSpy, 'no loop').toHaveBeenCalledTimes(2);
+  });
+
+  it('does NOT recover after a Space keydown (explicit user pause intent)', async () => {
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    platformRevert(fake, 900);
+    createNetflixPlaybackController(() => asVideo(fake));
+    await fake.play();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    await vi.advanceTimersByTimeAsync(950);
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(fake.paused).toBe(true);
+  });
+
+  it('does NOT recover after controller.pause()', async () => {
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    platformRevert(fake, 900);
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+    await fake.play();
+    controller.pause();
+    await vi.advanceTimersByTimeAsync(950);
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    expect(fake.paused).toBe(true);
+  });
+
+  it('never enters a loop on a second pause', async () => {
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    fake.addEventListener('play', () => setTimeout(() => fake.pause(), 800));
+    createNetflixPlaybackController(() => asVideo(fake));
+    await fake.play();
+    await vi.advanceTimersByTimeAsync(900);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(8_000);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+    expect(fake.paused).toBe(true);
+  });
+});
+
 describe('cueIndexAt', () => {
   const cues = [
     { id: 'a', start: 0, end: 1000, text: 'a', language: 'en' },

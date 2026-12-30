@@ -1400,6 +1400,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     sendResponse({ ok: true });
     return true;
   }
+  if (message?.type === 'OPEN_ONBOARDING') {
+    try {
+      void Promise.resolve(chrome.tabs.create({ url: chrome.runtime.getURL('src/onboarding/index.html') }))
+        .then(() => sendResponse({ ok: true }), (err) => sendResponse({ ok: false, error: (err as Error).message }));
+    } catch (err) {
+      sendResponse({ ok: false, error: (err as Error).message });
+    }
+    return true;
+  }
   // Content script requests the list of installed dict packs. The content
   // script can't access the extension's IndexedDB directly (it sees the
   // site's DB), so we proxy through the SW which has the right origin.

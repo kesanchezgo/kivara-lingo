@@ -92,6 +92,18 @@ export function rateThroughMainWorld(rate: number, timeoutMs = DEFAULT_TIMEOUT_M
 }
 
 /** Test seam: drop every pending request (module reloads in unit tests). */
+/**
+ * Ask Netflix's MAIN world to switch episodes without a full document reload.
+ * Uses only guarded, defensive checks on the player's own API: when no SPA
+ * route is available the caller falls back to `window.location.assign`.
+ */
+export function navigateEpisodeThroughMainWorld(
+  episodeId: string,
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<void> {
+  return playbackCommand({ cmd: 'navigateEpisode', episodeId }, timeoutMs);
+}
+
 export function resetPlaybackBridgeForTests(): void {
   for (const entry of pending.values()) window.clearTimeout(entry.timer);
   pending.clear();

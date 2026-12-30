@@ -77,6 +77,8 @@ interface SidePanelProps {
   /** Width reserved by an open transcript rail (floating panel positioning). */
   reserveRight?: () => number;
   controlledTab?: PanelTab;
+  /** Initial tab for standalone hosts (Options) that have no controlled tab. */
+  defaultTab?: PanelTab;
   onTabChange?: (tab: PanelTab) => void;
   /** Language of the playing subtitles; the Cards tab badges its deck row. */
   episodeLang?: string;
@@ -167,6 +169,7 @@ export function SidePanel({
   onShowTranscript,
   reserveRight,
   controlledTab,
+  defaultTab = 'cards',
   onTabChange,
   episodeLang,
 }: SidePanelProps) {
@@ -177,7 +180,7 @@ export function SidePanel({
     requestAnimationFrame(() => toRailRef.current?.focus());
   }, []);
   const shortcuts = useKivaraStore((state) => state.shortcuts);
-  const [internalTab, setInternalTab] = useState<PanelTab>('cards');
+  const [internalTab, setInternalTab] = useState<PanelTab>(defaultTab);
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = useCallback((tab: PanelTab) => { setInternalTab(tab); onTabChange?.(tab); }, [onTabChange]);
 

@@ -2113,7 +2113,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         }
       });
     };
-    const handler = (msg: { type?: string; command?: string }) => {
+    const handler = (msg: { type?: string; command?: string }, _sender: unknown, sendResponse: (response: { ok: boolean }) => void) => {
       // Same gate as the in-page handler (#6-2 from the review): a
       // chrome.commands message from the service worker fires VERBATIM
       // even when the user disabled the extension from Settings, so
@@ -2137,12 +2137,18 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       } else if (msg?.type === 'TOGGLE_PANEL') {
         setPanelOpen(!useKivaraStore.getState().panelOpen);
       } else if (msg?.type === 'OPEN_PANEL') {
+        // Only the mounted App can answer the popup's gear. An explicit ack
+        // lets `openSettingsOnPanel` fall back to the options page on routes
+        // where content scripts are loaded but App never mounts (e.g.
+        // netflix.com/browse): there `sendMessage` resolves to undefined.
+        if (!useKivaraStore.getState().enabled) return;
         // The popup's gear names the tab it wants (the mock's gear opens the
         // panel's Preferences); the toolbar button sends nothing and the panel
         // keeps whatever tab it was on.
         const requested = requestedPanelTab(msg);
         if (requested) setPanelTab(requested);
         setPanelOpen(true);
+        sendResponse({ ok: true });
       } else if (msg?.type === 'CLOSE_PANEL') {
         setPanelOpen(false);
       } else if (msg?.type === 'RUN_COMMAND') {

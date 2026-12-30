@@ -165,7 +165,7 @@ describe('createNetflixAdapter asks the player for the learning-language track',
     bus.tracks.set('es', track('es'));
     const adapter = createNetflixAdapter();
     try {
-      await new Promise((r) => setTimeout(r, 50));
+      await new Promise((r) => setTimeout(r, 400));
 
       expect(bridgeCalls.select).toContain('en');
     } finally {
