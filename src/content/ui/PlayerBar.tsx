@@ -1150,12 +1150,6 @@ export function PlayerBar({
     }
   }, [openPopover, playing]);
   useEffect(() => {
-    // Signal the MAIN-world interceptor to consume stage clicks while a menu
-    // is open (its listener runs in the page's JS world, ahead of ours).
-    document.documentElement.setAttribute('data-kivara-menu-open', '1');
-    return () => document.documentElement.removeAttribute('data-kivara-menu-open');
-  }, [openPopover]);
-  useEffect(() => {
     if (openPopover === null) return;
     const close = () => setOpenPopover(null);
     const onKey = (event: KeyboardEvent) => {
@@ -1204,42 +1198,15 @@ export function PlayerBar({
       if (insideMenu(target)) return;
       close();
     };
-    // Mock's stage-click rule: clicking the VIDEO while a menu is open
-    // dismisses ONLY the menu and consumes the gesture, so the site's own
-    // <video> listener cannot toggle playback on the same press. The site's
-    // <video> is OUTSIDE our closed shadow root: the event's target is real
-    // (not retargeted to our host), so a window capture listener sees it
-    // before any target/bubble listener on <video> in either JS world.
-    const onStageDismiss = (event: Event) => {
-      const target = event.target as HTMLElement | null;
-      if (target !== video && !target?.closest?.('.watch-video, #kivara-lingo-video-host')) return;
-      if (insideMenu(target)) return;
-      event.stopImmediatePropagation();
-      event.stopPropagation();
-      event.preventDefault();
-      close();
-    };
-    const onStageClickDismiss = (event: Event) => {
-      const target = event.target as HTMLElement | null;
-      if (target !== video && !target?.closest?.('.watch-video, #kivara-lingo-video-host')) return;
-      if (insideMenu(target)) return;
-      event.stopImmediatePropagation();
-      event.stopPropagation();
-      event.preventDefault();
-    };
     window.addEventListener('keydown', onKey, true);
     root?.addEventListener('pointerdown', onInside, true);
     window.addEventListener('pointerdown', onPage, true);
-    window.addEventListener('pointerdown', onStageDismiss, true);
-    window.addEventListener('click', onStageClickDismiss, true);
     return () => {
       window.removeEventListener('keydown', onKey, true);
       root?.removeEventListener('pointerdown', onInside, true);
       window.removeEventListener('pointerdown', onPage, true);
-      window.removeEventListener('pointerdown', onStageDismiss, true);
-      window.removeEventListener('click', onStageClickDismiss, true);
     };
-  }, [openPopover, video]);
+  }, [openPopover]);
   /**
    * Abre un menú del sitio EN NUESTRO DISEÑO si la plataforma lo declara
    * (`PLATFORM_MENUS`); si no, devuelve `false` y el llamador usa el puente

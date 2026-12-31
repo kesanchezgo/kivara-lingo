@@ -130,20 +130,6 @@
           },
         },
       };
-      // Realistic site stage-click handler: Netflix toggles playback on a click
-      // on <video> (in the MAIN world, registered before our isolated script).
-      window.__kivaraSiteStageClicks = 0;
-      const siteStageToggle = () => {
-        window.__kivaraSiteStageClicks += 1;
-        const v = document.getElementById('player');
-        if (v.paused) v.play().catch(() => {}); else v.pause();
-      };
-      // Bubble handler on <video> AND an early document-capture handler, the
-      // two shapes streaming players use for stage clicks.
-      document.getElementById('player').addEventListener('click', siteStageToggle);
-      document.addEventListener('click', (e) => {
-        if ((e.target as HTMLElement)?.id === 'player') siteStageToggle();
-      }, true);
       window.netflix_falcor = { profilesList: {}, profiles: {}, avatars: {}, socialLinks: {}, sessionContext: {} };
       window.netflix.falcorCache = window.netflix_falcor;
     </script>
