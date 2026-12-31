@@ -40,6 +40,7 @@ import type {
 } from '../../shared/types';
 import type { SubtitleSource } from '../platform-adapters/types';
 import { getActiveTrackCues, getTrackByLanguage, onTrack } from '../platform-adapters/intercepted-bus';
+import { applySubtitlesOffThroughMainWorld } from '../platform-adapters/netflix-main-bridge';
 import { buildPreviewData } from '../../shared/preview-data';
 import { buildCardTags, cardSourceFromMedia, newCardId } from '../../shared/cards';
 import { buildIdentityNoteQuery } from '../../shared/anki-search';
@@ -1151,7 +1152,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // captions so they're not left invisible.
   useEffect(() => {
     if (!adapter) return;
-    if (enabled && subtitlesVisible) {
+    if (enabled && (subtitlesVisible || adapter.platform === 'netflix')) {
       adapter.hideNativeSubtitles();
     } else {
       adapter.showNativeSubtitles();
@@ -1160,6 +1161,35 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       adapter.showNativeSubtitles();
     };
   }, [adapter, enabled, subtitlesVisible]);
+
+  // After F5, Netflix restores the profile's subtitle track even when the user
+  // chose Off before reloading. Re-apply Off (and keep the checkmark right)
+  // once the player settles, without ever switching the selected track.
+  useEffect(() => {
+    if (!enabled || !subtitlesVisible || adapter?.platform !== 'netflix') return;
+    let cancelled = false;
+    let tries = 0;
+    let settleTimer: number | null = null;
+    const apply = () => {
+      if (cancelled) return;
+      tries += 1;
+      void applySubtitlesOffThroughMainWorld().then(({ off }) => {
+        if (cancelled) return;
+        if (off) {
+          setSubtitlesVisible(false);
+        } else if (tries < 4) {
+          settleTimer = window.setTimeout(apply, 750);
+        }
+      }).catch(() => {
+        if (!cancelled && tries < 4) settleTimer = window.setTimeout(apply, 750);
+      });
+    };
+    settleTimer = window.setTimeout(apply, 600);
+    return () => {
+      cancelled = true;
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
+    };
+  }, [adapter, enabled, subtitlesVisible, setSubtitlesVisible]);
 
   // E2E-ONLY: publish the clickable centers of both closed roots (video
   // overlay and panel) so the Playwright suite can click real controls with

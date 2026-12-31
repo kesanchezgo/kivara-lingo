@@ -377,6 +377,12 @@ export function createNetflixPlaybackController(
       }
       const target = getVideo();
       if (target) void target.play().catch(() => {});
+      // Netflix's cold-load revert can re-enable captions on the retry.
+      try {
+        if (sessionStorage.getItem('kivara:subtitles-off') === '1') {
+          window.postMessage({ source: 'kivara-lingo:reapply-subtitles-off' }, '*');
+        }
+      } catch { /* best effort */ }
       disarmBoot();
     };
     video.addEventListener('pause', onPause);

@@ -92,6 +92,14 @@ export function rateThroughMainWorld(rate: number, timeoutMs = DEFAULT_TIMEOUT_M
 }
 
 /** Test seam: drop every pending request (module reloads in unit tests). */
+/** Re-apply the user's Off choice after a cold load (Netflix forgets it on F5). */
+export function applySubtitlesOffThroughMainWorld(
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<{ off?: boolean }> {
+  return playbackCommand<{ off?: boolean }>({ cmd: 'subtitles', action: 'applySubtitlesOff' }, timeoutMs)
+    .then((data) => ({ off: data?.off }));
+}
+
 export function resetPlaybackBridgeForTests(): void {
   for (const entry of pending.values()) window.clearTimeout(entry.timer);
   pending.clear();

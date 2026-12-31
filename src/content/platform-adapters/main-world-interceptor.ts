@@ -808,6 +808,17 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
       | null;
     if (!data || typeof data !== 'object') return;
 
+    // Netflix's cold-load revert (`safeVideoElementPause`) can re-enable
+    // captions when playback resumes. If the user chose Off, keep them off.
+    if (data.source === 'kivara-lingo:reapply-subtitles-off') {
+      let off = false;
+      try { off = sessionStorage.getItem('kivara:subtitles-off') === '1'; } catch { /* storage unavailable */ }
+      if (off) {
+        try { netflixSessionPlayer()?.setTimedTextVisible?.(false); } catch { /* best effort */ }
+      }
+      return;
+    }
+
     // Metadata query — answered straight from the player response this world
     // owns. No `id`: the ISOLATED side only caches the latest title per video.
     if (data.source === MEDIA_INFO_CMD) {
@@ -844,6 +855,18 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
     // configures what they are learning; Kivara does the switching.
     if (data.cmd === 'subtitles') {
       const session = netflixSessionPlayer();
+      // On a cold load Netflix restores its profile's subtitle track even if
+      // the user chose Off before F5. Re-apply the persisted Off choice once
+      // the player is up, without touching which track is selected.
+      if (data.action === 'applySubtitlesOff') {
+        let off = false;
+        try { off = sessionStorage.getItem('kivara:subtitles-off') === '1'; } catch { /* storage unavailable */ }
+        if (off && session) {
+          try { session.setTimedTextVisible?.(false); } catch { /* best effort */ }
+        }
+        reply(true, undefined, { off });
+        return;
+      }
       if (!session || typeof session.getTimedTextTrackList !== 'function') {
         reply(false, 'no subtitle API');
         return;
@@ -1165,6 +1188,10 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
             } catch { /* both refused: visibility below is the honest answer */ }
           }
           try { session.setTimedTextVisible?.(false); } catch { /* best effort */ }
+          // Remember the user's own Off choice on this origin: Netflix does not
+          // persist setTimedTextVisible(false) across a cold load, so after F5
+          // it would turn captions back on and fight Kivara's Off state.
+          try { sessionStorage.setItem('kivara:subtitles-off', '1'); } catch { /* storage unavailable */ }
           reply(true, undefined, { trackId: noneTrack?.trackId ?? null, off: true, applied: true });
           return;
         }
@@ -1181,6 +1208,7 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
             try { session.setTimedTextTrack?.(target.trackId as string); } catch { /* give up, report below */ }
           }
           try { session.setTimedTextVisible?.(true); } catch { /* best effort */ }
+          try { sessionStorage.removeItem('kivara:subtitles-off'); } catch { /* storage unavailable */ }
           let applied = false;
           try { applied = session.getTimedTextTrack?.()?.trackId === target.trackId; } catch { /* unreadable */ }
           reply(true, undefined, { trackId: target.trackId, bcp47: target.bcp47, applied });
@@ -1224,6 +1252,7 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
       }
       try {
         if (session.getTimedTextVisibility?.() === false) session.setTimedTextVisible?.(true);
+        try { sessionStorage.removeItem('kivara:subtitles-off'); } catch { /* storage unavailable */ }
       } catch { /* visibility is best effort */ }
       reply(true, undefined, { trackId: picked.trackId, bcp47: picked.bcp47, applied });
       return;
