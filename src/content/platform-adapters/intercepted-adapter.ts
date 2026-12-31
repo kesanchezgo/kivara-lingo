@@ -206,15 +206,6 @@ export function createInterceptedAdapter(opts: InterceptedAdapterOptions): Subti
       return;
     }
     const nextLang = next.language?.split(/[-_]/)[0].toLowerCase() ?? null;
-    // When the user turned OFF "Switch subtitles to the language I am
-    // learning", they chose to keep the player's track. Do not let a bus
-    // publication (e.g. SDH/CC effects) overwrite the source caption with a
-    // track whose language differs from the learner's.
-    if (document.documentElement.getAttribute('data-kivara-auto-subtitle') === '0'
-      && nextLang && nextLang !== primaryLang() && track) {
-      startPolling();
-      return;
-    }
     if (nextLang && nextLang !== primaryLang()) {
       // A track in another language. It stays on the bus for the alt-cue
       // lookup, and it is used as the caption ONLY while no source-language

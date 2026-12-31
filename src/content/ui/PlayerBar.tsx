@@ -925,7 +925,10 @@ export function PlayerBar({
       setVisible(true);
       if (hideTimer.current !== null) window.clearTimeout(hideTimer.current);
       if (!playing || openPopoverRef.current !== null) return;
-      hideTimer.current = window.setTimeout(() => setVisible(false), HIDE_AFTER_MS);
+      hideTimer.current = window.setTimeout(() => {
+        hideTimer.current = null;
+        setVisible(false);
+      }, HIDE_AFTER_MS);
     };
     wake();
     window.addEventListener('pointermove', wake, true);
@@ -1177,13 +1180,12 @@ export function PlayerBar({
     // capture listener sees the real node. Where nothing is retargeted (tests,
     // or a host that mounts us openly) both apply the same `insideTray` rule.
     const root = barRef.current?.getRootNode() as (ParentNode & EventTarget) | null;
-    const MENU_SEL = '[data-kvl-track-popover], [data-kvl-episodes-popover], [data-kvl-speed-popover], [data-kvl-platform-popover]';
+    const MENU_SEL = '[data-kvl-track-popover], [data-kvl-episodes-popover], [data-kvl-speed-popover], [data-kvl-platform-menu]';
     const TRIGGER_SEL = '[data-kvl-trigger], [data-kvl-platform-menu-trigger]';
-    const insideMenu = (target: Node | null): boolean =>
-      !!target && (
-        (target as Element).closest?.(MENU_SEL) != null
-        || (target as Element).closest?.(TRIGGER_SEL) != null
-      );
+    const insideMenu = (target: Node | null): boolean => {
+      const el = target instanceof Element ? target : target?.parentElement ?? null;
+      return !!el && (el.closest(MENU_SEL) != null || el.closest(TRIGGER_SEL) != null);
+    };
     const onInside = (event: Event) => {
       if (insideMenu(event.target as Node | null)) return;
       close();

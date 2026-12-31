@@ -537,6 +537,37 @@ describe('R4B.7c pauseOnLookup symmetry (mapple holdPause)', () => {
   });
 });
 
+describe('R4B.7e Netflix seek disarms bootWatch', () => {
+  beforeEach(() => {
+    document.body.innerHTML = '';
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    document.body.innerHTML = '';
+  });
+
+  it('controller.seek() disarms bootWatch so a later pause is not auto-resumed', async () => {
+    const fake = new FakeVideo();
+    const playSpy = vi.spyOn(fake, 'play');
+    const controller = createNetflixPlaybackController(() => asVideo(fake));
+    await fake.play();
+    // Study seek (e.g. clicking a line in the transcript rail) happens while
+    // the boot watch is armed. The bridge nonce is absent here, so seek
+    // rejects — but disarmBoot() has already run before the await.
+    const removal = vi.spyOn(document, 'removeEventListener');
+    const pending = controller.seek(12_000);
+    expect(removal.mock.calls.some((c) => c[0] === 'keydown' || c[0] === 'pointerdown' || c[0] === 'visibilitychange')).toBe(true);
+    void pending.catch(() => {});
+    fake.pause();
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(playSpy, 'no boot retry after the study seek').toHaveBeenCalledTimes(1);
+    expect(fake.paused).toBe(true);
+    controller.destroy?.();
+  });
+});
+
 describe('R4B.7c playback bootWatch edge cases', () => {
   beforeEach(() => {
     document.body.innerHTML = '';

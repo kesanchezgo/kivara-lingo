@@ -268,3 +268,39 @@ describe('the three menus are mutually exclusive', () => {
     expect(speedMenu(), 'the speed menu yielded').toBeNull();
   });
 });
+
+describe('R4B.7e platform menu & auto-hide', () => {
+  it('a pointerdown inside [data-kvl-platform-menu] does not close it; another bar control does', async () => {
+    render(<PlayerBar {...barProps()} platform="mapple" />);
+    const trigger = document.querySelector<HTMLElement>('[data-kvl-platform-menu-trigger]');
+    expect(trigger, 'mapple has a platform mirror trigger').not.toBeNull();
+    realClick(trigger!);
+    await waitFor(() => expect(document.querySelector('[data-kvl-platform-menu]')).not.toBeNull());
+    const menu = document.querySelector<HTMLElement>('[data-kvl-platform-menu]')!;
+    const inner = document.createElement('button');
+    inner.textContent = 'Opción del menú';
+    menu.appendChild(inner);
+    fireEvent.pointerDown(inner);
+    expect(document.querySelector('[data-kvl-platform-menu]'), 'menu stayed open on inner press').not.toBeNull();
+    realClick(screen.getByRole('button', { name: t('player.pause') }));
+    expect(document.querySelector('[data-kvl-platform-menu]'), 'another bar control closed the menu').toBeNull();
+  });
+
+  it('re-arms auto-hide after a menu closes while playing, without moving the pointer', () => {
+    vi.useFakeTimers();
+    try {
+      render(<PlayerBar {...barProps()} playing />);
+      realClick(speedPill());
+      expect(speedMenu()).not.toBeNull();
+      realClick(screen.getByRole('button', { name: t('player.pause') }));
+      expect(speedMenu()).toBeNull();
+      act(() => { vi.advanceTimersByTime(3_100); });
+      expect(
+        document.querySelector('[data-kvl-player-row]')?.parentElement?.className,
+        'bar returned to its hidden opacity after HIDE_AFTER_MS',
+      ).toContain('opacity-0');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

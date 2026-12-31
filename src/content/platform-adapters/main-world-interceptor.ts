@@ -858,9 +858,6 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
       if (data.action === 'list') {
         let current: unknown = undefined;
         try { current = session.getTimedTextTrack?.(); } catch { /* none */ }
-        // When auto-switch is OFF, report NO current subtitle track so the
-        // adapter cannot mistake an SDH/CC track for the learner's source.
-        if (document.documentElement.getAttribute('data-kivara-auto-subtitle') === '0') current = null;
         reply(true, undefined, { tracks, current });
         return;
       }

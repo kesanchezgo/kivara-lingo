@@ -345,7 +345,6 @@ export function createNetflixAdapter(): SubtitleSource {
    * firmada por su cuenta (ver `syncManifest`).
    */
   const requestNativeTrack = () => {
-    if (!autoSubtitleEnabled()) return;
     const target = targetPrimary();
     const source = sourcePrimary();
     if (getTrackByLanguage(target) && (!source || getTrackByLanguage(source))) return;

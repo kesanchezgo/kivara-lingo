@@ -1199,6 +1199,11 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     });
   }, [isDarkMode, videoOverlayRoot]);
 
+  /** True when a platform native track (bus or adapter) already serves the
+   *  second line: skip redundant MT prefetch, keeping the mock's instant pair. */
+  const hasNativeTrackFor = useCallback((lang: string): boolean =>
+    (adapter?.getNativeTrack?.()?.cues.length ?? 0) > 0 || !!getTrackByLanguage(lang), [adapter]);
+
   // Listen to adapter cue changes.
   useEffect(() => {
     if (!adapter) return;
@@ -1268,7 +1273,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       if (
         useKivaraStore.getState().study.translation !== 'hidden'
         && warmSource !== warmTarget
-        && !getTrackByLanguage(warmTarget)
+        && !hasNativeTrackFor(warmTarget)
       ) {
         warmCueTranslation(first.text ?? '', warmSource, warmTarget, (line) =>
           sendMessage(
@@ -1311,7 +1316,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         }
       }
     }
-  }, [adapter]);
+  }, [adapter, hasNativeTrackFor]);
 
   // Prefetch translation for upcoming cues — fallback only.
   //
@@ -1363,7 +1368,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     if (sourceLang === nativeLang) return;
     // Skip MT prefetch when YouTube's translated track is already loaded —
     // the bilingual line will use it directly via `getAltCueAt`.
-    if (getTrackByLanguage(nativeLang)) return;
+    if (hasNativeTrackFor(nativeLang)) return;
     let cancelled = false;
     const activeIdx = prefetchWindowStart(allCues, activeStart);
     if (activeIdx < 0) return;
@@ -1424,7 +1429,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     return () => {
       cancelled = true;
     };
-  }, [activeCueStart, activeCueLanguage, showDualSubtitlePref, prefetchTick, prefetchTargetLang]);
+  }, [activeCueStart, activeCueLanguage, showDualSubtitlePref, prefetchTick, prefetchTargetLang, hasNativeTrackFor]);
 
   // Native-language alt cue poll. Runs at 20 Hz — fast enough that the
   // dual caption snaps in within the same frame as the source for most
@@ -3438,7 +3443,6 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               newMarks={study.newMarks}
               savedWords={initialSavedWords}
               aiBlocks={aiLookahead.blocks}
-              hasPlatformNative={!!nativeLines}
               media={episode.media}
               view={railView}
               onViewChange={(view) => railViewStore.set(view)}

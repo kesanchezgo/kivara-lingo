@@ -156,6 +156,12 @@ useKivaraStore.subscribe((state, prev) => {
 // re-publish both manifest flows once hydration lands.
 const initialTargetLang = (useKivaraStore.getState().translate.targetLanguage || 'es').trim().toLowerCase();
 function resyncTargetLangAfterHydration(): void {
+  // Always mirror the persisted study flags after hydration — the MAIN-world
+  // interceptor reads them from <html> before borrowing the player's subtitle
+  // track, so writing them only when the target language changed left a
+  // persisted autoSubtitleTrack=false invisible after F5.
+  syncAutoSubtitleToDOM();
+  syncAutoSourceAudioToDOM();
   const lang = (useKivaraStore.getState().translate.targetLanguage || 'es').trim().toLowerCase();
   if (lang === initialTargetLang) return;
   syncTargetLangToDOM();
