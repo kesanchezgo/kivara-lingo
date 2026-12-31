@@ -1198,15 +1198,39 @@ export function PlayerBar({
       if (insideMenu(target)) return;
       close();
     };
+    // The mock's stage-click rule: clicking the VIDEO while a menu is open
+    // dismisses ONLY the menu and consumes the gesture, so the site's own
+    // <video> click handler cannot toggle playback on the same press. The
+    // NEXT click on the stage is the user's play/pause gesture.
+    // Capture on window wins over the site's bubble listeners on <video>.
+    const onStageDismiss = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target !== video && !target?.closest?.('.watch-video, #kivara-lingo-video-host')) return;
+      if (insideMenu(target)) return;
+      event.stopPropagation();
+      event.preventDefault();
+      close();
+    };
+    const onStageClickDismiss = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target !== video && !target?.closest?.('.watch-video, #kivara-lingo-video-host')) return;
+      if (insideMenu(target)) return;
+      event.stopPropagation();
+      event.preventDefault();
+    };
     window.addEventListener('keydown', onKey, true);
     root?.addEventListener('pointerdown', onInside, true);
     window.addEventListener('pointerdown', onPage, true);
+    window.addEventListener('pointerdown', onStageDismiss, true);
+    window.addEventListener('click', onStageClickDismiss, true);
     return () => {
       window.removeEventListener('keydown', onKey, true);
       root?.removeEventListener('pointerdown', onInside, true);
       window.removeEventListener('pointerdown', onPage, true);
+      window.removeEventListener('pointerdown', onStageDismiss, true);
+      window.removeEventListener('click', onStageClickDismiss, true);
     };
-  }, [openPopover]);
+  }, [openPopover, video]);
   /**
    * Abre un menú del sitio EN NUESTRO DISEÑO si la plataforma lo declara
    * (`PLATFORM_MENUS`); si no, devuelve `false` y el llamador usa el puente

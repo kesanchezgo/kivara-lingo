@@ -304,3 +304,29 @@ describe('R4B.7e platform menu & auto-hide', () => {
     }
   });
 });
+
+describe('R4B.7i stage click dismisses menu without toggling playback', () => {
+  it('first click on the video only closes the menu; the next click toggles play', async () => {
+    const video = document.createElement('video');
+    document.body.appendChild(video);
+    const siteToggle = vi.fn();
+    video.addEventListener('click', siteToggle);
+    const props = { ...barProps(), video };
+    render(<PlayerBar {...props} />);
+    realClick(speedPill());
+    await waitFor(() => expect(speedMenu()).not.toBeNull());
+
+    // First click on the video: dismisses the menu and consumes the gesture.
+    fireEvent.pointerDown(video);
+    fireEvent.click(video);
+    expect(speedMenu(), 'menu closed').toBeNull();
+    expect(props.onTogglePlay, 'no play toggle on the dismiss click').not.toHaveBeenCalled();
+
+    // Give the 220 ms double-click guard time to expire, then a real click.
+    await new Promise((r) => setTimeout(r, 260));
+    fireEvent.pointerDown(video);
+    fireEvent.click(video);
+    await waitFor(() => expect(props.onTogglePlay).toHaveBeenCalledTimes(1));
+    expect(siteToggle).toHaveBeenCalled();
+  });
+});
