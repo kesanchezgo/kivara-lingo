@@ -130,6 +130,14 @@
           },
         },
       };
+      // Realistic site stage-click handler: Netflix toggles playback on a click
+      // on <video> (in the MAIN world, registered before our isolated script).
+      window.__kivaraSiteStageClicks = 0;
+      document.getElementById('player').addEventListener('click', () => {
+        window.__kivaraSiteStageClicks += 1;
+        const v = document.getElementById('player');
+        if (v.paused) v.play().catch(() => {}); else v.pause();
+      });
       window.netflix_falcor = { profilesList: {}, profiles: {}, avatars: {}, socialLinks: {}, sessionContext: {} };
       window.netflix.falcorCache = window.netflix_falcor;
     </script>

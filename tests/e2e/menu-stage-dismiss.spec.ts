@@ -32,8 +32,11 @@ test('clicking the video with a menu open dismisses the menu without toggling pl
     expect(box).not.toBeNull();
     await page.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2);
     await expect.poll(async () => !(await hitsOf(page, VIDEO_HOST)).some((h) => h.label === '1×Normal'), { timeout: 5_000 }).toBe(true);
+    const siteClicks = await page.evaluate(() => (window as Window & { __kivaraSiteStageClicks?: number }).__kivaraSiteStageClicks ?? 0);
+    expect(siteClicks, 'site stage handler did not see the dismiss click').toBe(0);
     expect(await paused(page), 'the dismiss click did not toggle playback').toBe(wasPaused);
   } finally {
     await page.close();
   }
 });
+
