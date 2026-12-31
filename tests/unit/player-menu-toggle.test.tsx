@@ -144,14 +144,14 @@ describe('the speed menu toggles', () => {
     expect(speedMenu(), 'choosing closes the list').toBeNull();
   });
 
-  it('a press anywhere else inside the tray does not close it', async () => {
+  it('a press on another control outside the menu closes it', async () => {
     render(<PlayerBar {...barProps()} />);
     realClick(speedPill());
     await waitFor(() => expect(speedMenu()).not.toBeNull());
-    // The play button lives in the same tray, not in the menu: pressing it
-    // keeps the menu open (the prototype exempts the WHOLE bar).
+    // The play button is outside the open menu: pressing it dismisses the
+    // menu and toggles playback, as in any standard media player.
     realClick(screen.getByRole('button', { name: t('player.pause') }));
-    expect(speedMenu(), 'our own chrome is not "outside"').not.toBeNull();
+    expect(speedMenu(), 'the menu closed on the outside press').toBeNull();
   });
 
   it('a press inside the menu body (not on a row) does not close it', async () => {
@@ -233,12 +233,12 @@ describe('the episodes menu toggles', () => {
     expect(episodesButton().getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('does not close when another tray control is pressed', async () => {
+  it('closes when another tray control is pressed', async () => {
     render(<PlayerBar {...barProps()} isSeries />);
     realClick(episodesButton());
     await waitFor(() => expect(episodesMenu()).not.toBeNull());
     realClick(screen.getByRole('button', { name: t('player.pause') }));
-    expect(episodesMenu()).not.toBeNull();
+    expect(episodesMenu()).toBeNull();
   });
 
   it('closes with Escape and with a click outside', async () => {

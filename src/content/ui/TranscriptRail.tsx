@@ -235,6 +235,8 @@ export interface TranscriptRailProps {
   visible?: boolean;
   /** R4B: validated AI lookahead blocks by cue index (translations/mwes/words). */
   aiBlocks?: ReadonlyMap<number, SubtitleAiBlock>;
+  /** True when the platform's own translated track feeds the second line. */
+  hasPlatformNative?: boolean;
 }
 
 function targetForTextInSentence(sentence: string, text: string): LexicalTarget | undefined {
@@ -258,7 +260,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel,
     isDarkMode, onToggleDarkMode, onClose,
     nativeCues = null, translation, onTranslationChange, listenFirst, peekActive = false,
-    onSaveWord, visible = true, aiBlocks,
+    onSaveWord, visible = true, aiBlocks, hasPlatformNative = false,
   } = props;
   const shortcuts = useKivaraStore((state) => state.shortcuts);
   const cardThemeChoice = useKivaraStore((state) => state.subtitleStyles.cardTheme);
@@ -577,7 +579,11 @@ export function TranscriptRail(props: TranscriptRailProps) {
    */
   useEffect(() => {
     if (translation === 'hidden') return;
-    if (platformNative.some(Boolean)) return;
+    // With the platform's own native track, MAKE that track (and the AI
+    // lookahead already in cache) the source of the rail's second lines
+    // instead of firing MT requests one by one through the 200 ms serial
+    // debounce — that is what made lines appear seconds late / missing.
+    if (hasPlatformNative || platformNative.some(Boolean)) return;
     const source = (lang ?? 'en').slice(0, 2).toLowerCase();
     const target = (nativeLang ?? '').slice(0, 2).toLowerCase();
     if (source === target || target === '') return;
@@ -624,7 +630,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     return () => {
       cancelled = true;
     };
-  }, [cues, activeIndex, translation, lang, nativeLang, platformNative, unitByCue]);
+  }, [cues, activeIndex, translation, lang, nativeLang, platformNative, unitByCue, hasPlatformNative]);
 
   const searchHits = useMemo(
     () =>

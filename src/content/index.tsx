@@ -82,6 +82,18 @@ function syncTargetLangToDOM() {
 }
 syncTargetLangToDOM();
 
+// Same contract for the "Switch subtitles to the language I am learning"
+// toggle: the MAIN-world interceptor checks it before borrowing the player's
+// subtitle track for native-line hydration.
+function syncAutoSubtitleToDOM() {
+  const on = useKivaraStore.getState().study.autoSubtitleTrack !== false;
+  document.documentElement.setAttribute('data-kivara-auto-subtitle', on ? '1' : '0');
+}
+syncAutoSubtitleToDOM();
+useKivaraStore.subscribe((state, previous) => {
+  if (state.study.autoSubtitleTrack !== previous.study.autoSubtitleTrack) syncAutoSubtitleToDOM();
+});
+
 // Audio auto-selection toggle — see TranslateSettings.autoSelectSourceAudio
 // for rationale. Stored as a DOM attribute so the ISOLATED-world bus can
 // branch on it without importing the Zustand store.

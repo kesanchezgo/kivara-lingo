@@ -858,6 +858,9 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
       if (data.action === 'list') {
         let current: unknown = undefined;
         try { current = session.getTimedTextTrack?.(); } catch { /* none */ }
+        // When auto-switch is OFF, report NO current subtitle track so the
+        // adapter cannot mistake an SDH/CC track for the learner's source.
+        if (document.documentElement.getAttribute('data-kivara-auto-subtitle') === '0') current = null;
         reply(true, undefined, { tracks, current });
         return;
       }
@@ -990,6 +993,14 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
        * caption of its own while paused either).
        */
       if (data.action === 'hydrateNative') {
+        // The UI's "Switch subtitles to the language I am learning" toggle is
+        // mirrored onto <html> by the content entry point. When OFF, Kivara
+        // must not temporarily select the native track to read its signed URL
+        // — that selection can survive and pause playback.
+        if (document.documentElement.getAttribute('data-kivara-auto-subtitle') === '0') {
+          reply(false, 'auto subtitle switch disabled');
+          return;
+        }
         const wanted = String(data.lang ?? '').toLowerCase().split(/[-_]/)[0];
         type HydrationTrack = {
           trackId?: string;

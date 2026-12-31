@@ -466,6 +466,11 @@ describe('TranscriptRail', () => {
     );
   });
 
+  it('does not warm MT per cue when hasPlatformNative is true', () => {
+    render(<TranscriptRail {...props({ hasPlatformNative: true })} />);
+    expect(sendMessage).not.toHaveBeenCalled();
+  });
+
   it('does not request MT when the platform ships a translated track', () => {
     render(<TranscriptRail {...props({ nativeCues })} />);
     expect(sendMessage).not.toHaveBeenCalled();

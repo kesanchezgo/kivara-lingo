@@ -44,6 +44,8 @@ const SEEK_TIMEOUT_MS = 1200;
  * la ventana sólo tiene que cubrir un `canplay` tardío por buffer.
  */
 const SEEK_PAUSE_HOLD_MS = 1500;
+/** Set by the Netflix controller so a study seek can disarm its boot revert. */
+let disarmBootHook: (() => void) | null = null;
 /**
  * Plataformas cuyo reproductor arranca el vídeo en CADA `canplay` (medido).
  *
@@ -183,6 +185,7 @@ export function createMediaPlaybackController(
       const requestAtSeek = playRequests;
       await seekElement(video, seconds);
       if (holdPause && wasPaused) holdPauseAfterSeek(video, requestAtSeek);
+      else cancelPauseHold?.();
     },
     async play() {
       const video = getVideo();
@@ -191,6 +194,10 @@ export function createMediaPlaybackController(
       // Pedir reproducir retira cualquier reafirmación de pausa en vuelo.
       cancelPauseHold?.();
       cancelPauseHold = null;
+      // A paused study seek (e.g. clicking a line in the transcript rail) is
+      // NOT a user pause gesture: an in-flight boot revert must not restart
+      // the video while the user is reading.
+      if (holdPause) disarmBootHook?.();
       // OJO: esto resuelve sólo cuando el vídeo ARRANCA de verdad, así que una
       // fuente atascada lo deja pendiente para siempre. Quien lo ESPERE en un
       // camino que el usuario no puede cancelar tiene que acotarlo
@@ -355,6 +362,7 @@ export function createNetflixPlaybackController(
   const onBootVisibility = () => {
     if (document.hidden) disarmBoot();
   };
+  disarmBootHook = disarmBoot;
   const armBootRevert = () => {
     if (typeof document === 'undefined' || typeof window === 'undefined' || bootUsed) return;
     disarmBoot();
@@ -530,6 +538,7 @@ export function createNetflixPlaybackController(
     destroy() {
       disarm();
       disarmBoot();
+      disarmBootHook = null;
     },
   };
 }

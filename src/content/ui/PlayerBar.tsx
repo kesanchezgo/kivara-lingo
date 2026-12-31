@@ -1129,10 +1129,23 @@ export function PlayerBar({
   // armed one up to 3s before the click): otherwise the tray — and the menu it
   // anchors — fade out while the user is reading it.
   useEffect(() => {
-    if (openPopover === null || hideTimer.current === null) return;
-    window.clearTimeout(hideTimer.current);
-    hideTimer.current = null;
-  }, [openPopover]);
+    if (openPopover === null) {
+      // Closing a menu must re-arm the idle timer even if the pointer does not
+      // move again: otherwise the tray stays stuck on screen for the rest of
+      // the video until a mouse twitch (the "bottom bar stays forever" bug).
+      if (playing && hideTimer.current === null) {
+        hideTimer.current = window.setTimeout(() => {
+          hideTimer.current = null;
+          setVisible(false);
+        }, HIDE_AFTER_MS);
+      }
+      return;
+    }
+    if (hideTimer.current !== null) {
+      window.clearTimeout(hideTimer.current);
+      hideTimer.current = null;
+    }
+  }, [openPopover, playing]);
   useEffect(() => {
     if (openPopover === null) return;
     const close = () => setOpenPopover(null);
@@ -1164,18 +1177,23 @@ export function PlayerBar({
     // capture listener sees the real node. Where nothing is retargeted (tests,
     // or a host that mounts us openly) both apply the same `insideTray` rule.
     const root = barRef.current?.getRootNode() as (ParentNode & EventTarget) | null;
-    const insideTray = (target: Node | null): boolean =>
-      !!target && !!barRef.current?.contains(target);
+    const MENU_SEL = '[data-kvl-track-popover], [data-kvl-episodes-popover], [data-kvl-speed-popover], [data-kvl-platform-popover]';
+    const TRIGGER_SEL = '[data-kvl-trigger], [data-kvl-platform-menu-trigger]';
+    const insideMenu = (target: Node | null): boolean =>
+      !!target && (
+        (target as Element).closest?.(MENU_SEL) != null
+        || (target as Element).closest?.(TRIGGER_SEL) != null
+      );
     const onInside = (event: Event) => {
-      if (insideTray(event.target as Node | null)) return;
+      if (insideMenu(event.target as Node | null)) return;
       close();
     };
     const onPage = (event: Event) => {
       const target = event.target as HTMLElement | null;
-      // Retargeted to our host means the press was inside our chrome…
+      // A press retargeted to our shadow host is inside our chrome: the
+      // root's capture listener sees the real node and decides.
       if (target?.id?.startsWith('kivara-lingo')) return;
-      // …and a non-retargeted press inside the tray is still ours.
-      if (insideTray(target)) return;
+      if (insideMenu(target)) return;
       close();
     };
     window.addEventListener('keydown', onKey, true);

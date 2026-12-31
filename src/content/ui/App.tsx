@@ -3438,6 +3438,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               newMarks={study.newMarks}
               savedWords={initialSavedWords}
               aiBlocks={aiLookahead.blocks}
+              hasPlatformNative={!!nativeLines}
               media={episode.media}
               view={railView}
               onViewChange={(view) => railViewStore.set(view)}

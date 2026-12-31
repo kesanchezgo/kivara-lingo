@@ -868,6 +868,11 @@ export function SubtitleOverlay({
   useEffect(() => {
     if (!dualWanted || !dualUnit) return;
     const cached = readTranslation(dualUnit, sourceLang, nativeLanguage);
+    // A platform native track (or AI lookahead block) is about to supply the
+    // exact line: do NOT fire a per-cue MT request that would go through the
+    // 200 ms serial debounce and arrive late / overwrite the synchronized
+    // second line. The plate reads the native track synchronously.
+    if (nativeAltText) return;
     // The render-time read already painted the line: no TRANSLATE to make.
     // EXCEPT when the answer landed between render and this effect (a
     // prefetch resolving in the same tick): then the render saw null and the

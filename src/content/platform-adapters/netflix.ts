@@ -247,6 +247,13 @@ function readNetflixMedia(): MediaInfo {
   };
 }
 
+/** The user's "Switch subtitles to the language I am learning" setting.
+ *  When OFF, Kivara NEVER changes the player's subtitle track — not the
+ *  watcher, not the native-track hydration, not the restore guards. */
+function autoSubtitleEnabled(): boolean {
+  return useKivaraStore.getState().study.autoSubtitleTrack !== false;
+}
+
 /**
  * Keep the player's subtitle language in step with what the user learns.
  *
@@ -265,7 +272,7 @@ function makeTrackWatcher() {
       return useKivaraStore.getState().enabled !== false;
     },
     learningLang: () => (useKivaraStore.getState().translate.sourceLang || 'en').split(/[-_]/)[0].toLowerCase(),
-    autoEnabled: () => useKivaraStore.getState().study.autoSubtitleTrack !== false,
+    autoEnabled: () => autoSubtitleEnabled(),
     // Quiet while the native-track hydration borrows the player's track.
     isSuspended: () => hydratingNative,
     hasTrackFor: (lang) => {
@@ -338,6 +345,7 @@ export function createNetflixAdapter(): SubtitleSource {
    * firmada por su cuenta (ver `syncManifest`).
    */
   const requestNativeTrack = () => {
+    if (!autoSubtitleEnabled()) return;
     const target = targetPrimary();
     const source = sourcePrimary();
     if (getTrackByLanguage(target) && (!source || getTrackByLanguage(source))) return;
@@ -366,6 +374,10 @@ export function createNetflixAdapter(): SubtitleSource {
       try {
         await hydrateNativeTrackThroughMainWorld(primary).catch(() => undefined);
       } finally {
+        if (!autoSubtitleEnabled() || manualTrackChoice) {
+          hydratingNative = false;
+          return undefined;
+        }
         /**
          * Put the LEARNED language back, and make sure it stuck.
          *
@@ -397,7 +409,7 @@ export function createNetflixAdapter(): SubtitleSource {
         return undefined;
       }
     },
-    enabled: () => useKivaraStore.getState().enabled !== false,
+    enabled: () => useKivaraStore.getState().enabled !== false && autoSubtitleEnabled(),
     log: (...args) => devLog('netflix', 'native track', ...args),
   });
   let hydrationTimer: number | null = null;
@@ -415,7 +427,7 @@ export function createNetflixAdapter(): SubtitleSource {
    * Bounded: a couple of checks per episode, and never after a manual choice.
    */
   const restoreSourceTrack = (): void => {
-    if (manualTrackChoice) return;
+    if (manualTrackChoice || !autoSubtitleEnabled()) return;
     const source = (useKivaraStore.getState().translate.sourceLang || 'en')
       .split(/[-_]/)[0]
       .toLowerCase();
