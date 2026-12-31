@@ -88,9 +88,18 @@ describe('R4B.7e autoSubtitleTrack OFF blocks writes, keeps reads', () => {
     adapter.destroy?.();
   });
 
-  it('MAIN-world list reads real current while hydrateNative refuses when auto-switch is off', async () => {
-    const posted: Array<{ id?: string; ok?: boolean; data?: unknown }> = [];
+  it('real MAIN-world list reads current while hydrateNative refuses when auto-switch is off', async () => {
+    // Install fetch BEFORE importing the interceptor (it patches window.fetch
+    // at module load).
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })));
+    await import('../../src/content/platform-adapters/main-world-interceptor');
+    const posted: Array<{ id?: string; ok?: boolean; error?: string; data?: unknown }> = [];
+    const onReply = (message: unknown) => {
+      const d = message as { source?: string; id?: string; ok?: boolean; error?: string; data?: unknown };
+      if (d?.source === 'kivara-lingo:playback-result') posted.push(d);
+    };
     const session = {
+      seek: () => {},
       getTimedTextTrackList: () => [{ trackId: 'T:es', bcp47: 'es' }],
       getTimedTextTrack: () => ({ trackId: 'T:es', bcp47: 'es' }),
     };
@@ -101,23 +110,31 @@ describe('R4B.7e autoSubtitleTrack OFF blocks writes, keeps reads', () => {
       } }) } } },
     };
     document.documentElement.setAttribute('data-kivara-nonce', 'r4b7e');
-    const listener = (event: MessageEvent) => {
-      const d = event.data as { source?: string; id?: string; cmd?: string; action?: string; nonce?: string };
-      if (d?.source !== 'kivara-lingo:playback' || d.nonce !== 'r4b7e' || d.cmd !== 'subtitles') return;
-      if (d.action === 'list') posted.push({ id: d.id, ok: true, data: { tracks: [], current: session.getTimedTextTrack() } });
-      if (d.action === 'hydrateNative') posted.push({ id: d.id, ok: false, data: { error: 'auto subtitle switch disabled' } });
-    };
-    window.addEventListener('message', listener);
+    vi.spyOn(window, 'postMessage').mockImplementation(onReply);
     try {
       window.dispatchEvent(new MessageEvent('message', {
         source: window,
-        data: { source: 'kivara-lingo:playback', id: 'q1', cmd: 'subtitles', action: 'list', nonce: 'r4b7e' },
+        data: { source: 'kivara-lingo:playback', id: 'q-list', cmd: 'subtitles', action: 'list', nonce: 'r4b7e' },
       }));
-      expect(posted[0]?.data).toMatchObject({ current: { trackId: 'T:es' } });
+      window.dispatchEvent(new MessageEvent('message', {
+        source: window,
+        data: { source: 'kivara-lingo:playback', id: 'q-hydrate', cmd: 'subtitles', action: 'hydrateNative', lang: 'es', nonce: 'r4b7e' },
+      }));
+      const list = posted.find((p) => p.id === 'q-list');
+      const hydrate = posted.find((p) => p.id === 'q-hydrate');
+      expect(list?.ok, 'list answers').toBe(true);
+      expect(list?.data, 'list returns the real current track').toMatchObject({
+        current: { trackId: 'T:es' },
+      });
+      expect(hydrate, 'hydrateNative answers').toMatchObject({
+        ok: false,
+        error: 'auto subtitle switch disabled',
+      });
+      expect(session.getTimedTextTrackList()).toHaveLength(1);
     } finally {
-      window.removeEventListener('message', listener);
       delete (window as unknown as { netflix?: unknown }).netflix;
       document.documentElement.removeAttribute('data-kivara-nonce');
+      vi.unstubAllGlobals();
     }
   });
 });
