@@ -1151,6 +1151,20 @@ export function PlayerBar({
   }, [openPopover, playing]);
   useEffect(() => {
     if (openPopover === null) return;
+    // Latch a short-lived DOM flag when the stage is pressed while a menu is
+    // open. The MAIN-world interceptor checks it on the subsequent `click`
+    // and consumes the event BEFORE Netflix's own <video> handler plays/pauses.
+    const onStagePress = (event: Event) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.tagName !== 'VIDEO' && !target?.closest?.('.watch-video')) return;
+      document.documentElement.setAttribute('data-kivara-stage-dismiss', '1');
+      window.setTimeout(() => document.documentElement.removeAttribute('data-kivara-stage-dismiss'), 150);
+    };
+    window.addEventListener('pointerdown', onStagePress, true);
+    return () => window.removeEventListener('pointerdown', onStagePress, true);
+  }, [openPopover]);
+  useEffect(() => {
+    if (openPopover === null) return;
     const close = () => setOpenPopover(null);
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;

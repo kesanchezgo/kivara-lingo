@@ -801,6 +801,22 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
     return null;
   }
 
+  // R4B.7n: consume the stage click that dismisses one of our menus. Netflix's
+  // own <video> click handler toggles playback on that gesture; this listener
+  // runs in the MAIN world at document_start and checks a short-lived latch
+  // set by the isolated side's pointerdown handler when a menu was open.
+  // Because it lives in the page's JS world, it preempts Netflix's own handler
+  // on that one click. The latch clears after 150 ms so normal clicks pass.
+  const onDismissStage = (event: Event) => {
+    if (event.type !== 'click') return;
+    if (document.documentElement.getAttribute('data-kivara-stage-dismiss') !== '1') return;
+    if (event.target !== document.querySelector('video')) return;
+    event.stopImmediatePropagation();
+    event.stopPropagation();
+    event.preventDefault();
+  };
+  document.addEventListener('click', onDismissStage, true);
+
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
     const data = event.data as
