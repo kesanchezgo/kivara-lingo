@@ -75,6 +75,7 @@ export function PlayerTrackPopover({
   const subtitleStyles = useKivaraStore((state) => state.subtitleStyles);
   const setSubtitleStyles = useKivaraStore((state) => state.setSubtitleStyles);
   const setStudy = useKivaraStore((state) => state.setStudy);
+  const subtitlesVisible = useKivaraStore((state) => state.subtitlesVisible);
   const setSubtitlesVisible = useKivaraStore((state) => state.setSubtitlesVisible);
 
   // The player's own lists, read once when the panel opens.
@@ -91,10 +92,14 @@ export function PlayerTrackPopover({
       // An "off" pseudo-track is not a list entry: the Off row is ours, always
       // in the same place, and the image-based tracks cannot be learned from.
       setSubtitles(subtitleList.tracks.filter((track) => !track.isNoneTrack && !track.isImageBased));
-      setSubtitleCurrent(subtitleList.current?.trackId ?? null);
+      setSubtitleCurrent(subtitlesVisible ? (subtitleList.current?.trackId ?? null) : null);
       setLoaded(true);
     })();
     return () => { cancelled = true; };
+    // `subtitlesVisible` is read once on open to decide whether the player's
+    // current track may mark a row active; re-reading on every toggle would
+    // reset the optimistic selection.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const chooseAudio = useCallback((track: NetflixAudioTrackInfo) => {
@@ -220,17 +225,17 @@ export function PlayerTrackPopover({
             <button
               type="button"
               role="radio"
-              aria-checked={subtitleCurrent === null}
+              aria-checked={!subtitlesVisible}
               onClick={() => chooseSubtitle(null)}
               className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left text-[12.5px] kvl-press outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/45 ${
-                subtitleCurrent === null ? 'bg-indigo-500/[0.16] text-white font-medium' : SOFT
+                !subtitlesVisible ? 'bg-indigo-500/[0.16] text-white font-medium' : SOFT
               }`}
             >
-              <span className="w-4 h-4 shrink-0 flex items-center justify-center">{subtitleCurrent === null && <Check size={13} weight="bold" className="text-indigo-400" />}</span>
+              <span className="w-4 h-4 shrink-0 flex items-center justify-center">{!subtitlesVisible && <Check size={13} weight="bold" className="text-indigo-400" />}</span>
               <span className="truncate">{t('player.subtitlesOff')}</span>
             </button>
             {subtitles.map((track) => {
-              const active = track.trackId === subtitleCurrent;
+              const active = subtitlesVisible && track.trackId === subtitleCurrent;
               const cc = track.rawTrackType === 'CLOSEDCAPTIONS' || track.trackType === 'ASSISTIVE';
               return (
                 <button
