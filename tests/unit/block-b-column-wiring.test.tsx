@@ -83,10 +83,8 @@ describe('B1 — real SlideColumn animation and coupled container', () => {
       <SlideColumn open widthPx={STUDY_COLUMN_WIDTH_PX}><div data-testid="lazy-rail">rail</div></SlideColumn>,
     );
     const outer = screen.getByTestId('lazy-rail').parentElement!.parentElement!;
-    // Matches the mock: the 0px start frame is committed synchronously and
-    // the 300 ms slide begins immediately — no dark 0px / opacity-0 frame.
-    expect(outer.className).not.toContain('w-0');
-    expect(outer.style.width).toBe(`${STUDY_COLUMN_WIDTH_PX}px`);
+    expect(outer.className).toContain('w-0');
+    expect(outer.style.width).toBe('');
 
     await settle();
     // PR #170: ONE study-column width for both columns (420).

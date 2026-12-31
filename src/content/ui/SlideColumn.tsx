@@ -28,9 +28,8 @@ export interface SlideColumnProps {
 
 export function SlideColumn({ open, widthPx, children, hostRef, className = '', instant = false }: SlideColumnProps) {
   const [mounted, setMounted] = useState(open);
-  // Even an initially open column starts collapsed: the layout effect commits
-  // the 0px start state synchronously before animating 0px → widthPx on the
-  // FIRST open, not just later ones.
+  // Even an initially open column starts collapsed: the double-rAF in the
+  // layout effect animates 0px → widthPx on the FIRST open, not just later ones.
   const [shown, setShown] = useState(instant && open);
   const outer = useRef<HTMLDivElement | null>(null);
   const inner = useRef<HTMLDivElement | null>(null);
@@ -49,12 +48,21 @@ export function SlideColumn({ open, widthPx, children, hostRef, className = '', 
       setShown(true);
       return;
     }
-    // Match the mock: commit the 0-width start frame synchronously and set
-    // `shown` in the SAME layout effect, so the 300 ms slide starts on the
-    // very first frame instead of leaving a 0px / opacity-0 dark frame.
-    void outer.current?.offsetWidth;
-    setShown(true);
-    return undefined;
+    let id2 = 0;
+    let settled = false;
+    const reveal = () => {
+      if (settled) return;
+      settled = true;
+      setShown(true);
+    };
+    const id = requestAnimationFrame(() => { id2 = requestAnimationFrame(reveal); });
+    // An occluded tab can starve rAF; the column must still open.
+    const fallback = window.setTimeout(reveal, 80);
+    return () => {
+      cancelAnimationFrame(id);
+      cancelAnimationFrame(id2);
+      window.clearTimeout(fallback);
+    };
   }, [open, mounted, shown, widthPx, instant]);
 
   // Fallback: a hidden tab never delivers transitionend; unmount anyway.
