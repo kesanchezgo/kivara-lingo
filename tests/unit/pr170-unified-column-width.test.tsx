@@ -90,7 +90,7 @@ describe('PR #170 · one width for both coupled columns', () => {
       </SlideColumn>,
     );
     const outer = screen.getByTestId('open-child').parentElement!.parentElement!;
-    expect(outer.style.width, 'the column starts collapsed and the rAF grows it').toBe('');
+    expect(outer.style.width, 'the 0px start frame is committed synchronously and the slide starts immediately').toBe(`${STUDY_COLUMN_WIDTH_PX}px`);
     expect(outer.className).toContain('duration-300');
   });
 });
