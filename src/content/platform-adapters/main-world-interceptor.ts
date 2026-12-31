@@ -801,6 +801,32 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
     return null;
   }
 
+  // R4B.7l: the site's OWN <video> click handler toggles playback when the
+  // user clicks the stage to dismiss one of our menus. That handler lives in
+  // THIS world and is registered before/around our isolated-world listener,
+  // so an isolated-world capture listener cannot reliably preempt it.
+  // The isolated side sets this attribute while a menu is open; we consume
+  // the click here in the MAIN world, before Netflix's own listeners.
+  const DISMISS_ATTR = 'data-kivara-menu-open';
+  const shield = (event: Event) => {
+    if (document.documentElement.getAttribute(DISMISS_ATTR) !== '1') return;
+    if (event.defaultPrevented) return;
+    const target = event.target as HTMLElement | null;
+    // Clicks inside our closed shadow roots are retargeted to our host: they
+    // are OUR menu/panel controls and must reach React untouched.
+    if (!target || target.id === 'kivara-lingo-video-host' || target.id === 'kivara-lingo-host') return;
+    // Only the site's stage (<video> or its player container) toggles
+    // playback on click; keep every other site control working — especially
+    // the cold-load blocked-play button, which must never be swallowed.
+    if (target.closest('[data-uia="player-blocked-play"]')) return;
+    if (target.tagName !== 'VIDEO' && !target.closest('.watch-video')) return;
+    event.stopImmediatePropagation();
+    event.stopPropagation();
+    event.preventDefault();
+  };
+  window.addEventListener('pointerdown', shield, true);
+  window.addEventListener('click', shield, true);
+
   window.addEventListener('message', (event) => {
     if (event.source !== window) return;
     const data = event.data as

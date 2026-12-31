@@ -1150,6 +1150,12 @@ export function PlayerBar({
     }
   }, [openPopover, playing]);
   useEffect(() => {
+    // Signal the MAIN-world interceptor to consume stage clicks while a menu
+    // is open (its listener runs in the page's JS world, ahead of ours).
+    document.documentElement.setAttribute('data-kivara-menu-open', '1');
+    return () => document.documentElement.removeAttribute('data-kivara-menu-open');
+  }, [openPopover]);
+  useEffect(() => {
     if (openPopover === null) return;
     const close = () => setOpenPopover(null);
     const onKey = (event: KeyboardEvent) => {
