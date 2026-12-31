@@ -1198,15 +1198,17 @@ export function PlayerBar({
       if (insideMenu(target)) return;
       close();
     };
-    // The mock's stage-click rule: clicking the VIDEO while a menu is open
+    // Mock's stage-click rule: clicking the VIDEO while a menu is open
     // dismisses ONLY the menu and consumes the gesture, so the site's own
-    // <video> click handler cannot toggle playback on the same press. The
-    // NEXT click on the stage is the user's play/pause gesture.
-    // Capture on window wins over the site's bubble listeners on <video>.
+    // <video> listener cannot toggle playback on the same press. The site's
+    // <video> is OUTSIDE our closed shadow root: the event's target is real
+    // (not retargeted to our host), so a window capture listener sees it
+    // before any target/bubble listener on <video> in either JS world.
     const onStageDismiss = (event: Event) => {
       const target = event.target as HTMLElement | null;
       if (target !== video && !target?.closest?.('.watch-video, #kivara-lingo-video-host')) return;
       if (insideMenu(target)) return;
+      event.stopImmediatePropagation();
       event.stopPropagation();
       event.preventDefault();
       close();
@@ -1215,6 +1217,7 @@ export function PlayerBar({
       const target = event.target as HTMLElement | null;
       if (target !== video && !target?.closest?.('.watch-video, #kivara-lingo-video-host')) return;
       if (insideMenu(target)) return;
+      event.stopImmediatePropagation();
       event.stopPropagation();
       event.preventDefault();
     };
