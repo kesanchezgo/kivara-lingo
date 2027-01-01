@@ -236,9 +236,13 @@ export const IRREGULAR_LEMMAS: Record<string, string> = {
  * Returned candidates are guaranteed to be lowercase, distinct, and at least
  * 2 characters long (to avoid silly matches like "i" → "i").
  */
+const LEGMA_CACHE = new Map<string, string[]>();
+
 export function lemmaCandidates(token: string): string[] {
   const lower = token.trim().toLowerCase();
   if (!lower) return [];
+  const cached = LEGMA_CACHE.get(lower);
+  if (cached) return cached;
 
   const out: string[] = [lower];
   const push = (c: string) => {
@@ -333,6 +337,8 @@ export function lemmaCandidates(token: string): string[] {
     if (stem.endsWith('l')) push(stem.slice(0, -1)); // fully → ful? rare; cheap fallback
   }
 
+  if (LEGMA_CACHE.size > 4096) LEGMA_CACHE.clear();
+  LEGMA_CACHE.set(lower, out);
   return out;
 }
 
@@ -347,12 +353,14 @@ export function lemmaCandidates(token: string): string[] {
  * The caller is responsible for the dictionary check — this function is pure
  * regex / index inspection.
  */
+const STARTS_UPPER = /^[A-Z]/;
+
 export function isLikelyProperNoun(
   surfaceForm: string,
   cuePosition: 'start' | 'middle' | 'end',
 ): boolean {
   if (cuePosition === 'start') return false;
-  if (!/^[A-Z]/.test(surfaceForm)) return false;
+  if (!STARTS_UPPER.test(surfaceForm)) return false;
   // All-caps acronyms aren't proper nouns in our sense, but they're also not
   // useful for vocab learning — leave them as unknown for now.
   if (surfaceForm.length >= 2 && surfaceForm === surfaceForm.toUpperCase()) return false;

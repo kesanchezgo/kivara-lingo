@@ -359,24 +359,35 @@ function notifyPlayerResize(platform: Platform): void {
  * ours (YouTube's flex player) keeps its own transition: the sheet only ever
  * names the selectors we drive.
  */
-function applyColumnMotion(platform: Platform, enabled: boolean): void {
+function applyColumnMotion(platform: Platform): void {
   const id = `kivara-col-motion-${platform}`;
-  const existing = document.getElementById(id) as HTMLStyleElement | null;
+  // R4B.8.1: install once, never remove on close. Closing the last column must
+  // not drop the ease for the next open — and re-writing an existing sheet
+  // would force a full re-style of the page on every apply (PR #177 swapchain
+  // churn). Only teardown / disable removes it (see applyColumnsCss).
+  if (document.getElementById(id)) return;
   const rules = RULES[platform] ?? RULES.generic;
   const selectors = [...rules.shrink, ...rules.resize];
-  if (!enabled || selectors.length === 0) {
-    existing?.remove();
-    return;
-  }
-  const style = existing ?? document.createElement('style');
+  if (selectors.length === 0) return;
+  const style = document.createElement('style');
+  const transition = '300ms cubic-bezier(.32, .72, 0, 1)';
+  // `max-width` is set by the reservation rule too: without transitioning it
+  // the browser clamps the box to the final width on frame one and the width
+  // transition becomes invisible (measured live on Netflix 2026-12-31).
+  // The base `max-width: 100vw` gives the transition a measurable start value
+  // (`none` → length is not interpolable).
+  const maxWidthBase = rules.resize.length > 0
+    ? `${rules.resize.join(', ')} { max-width: 100vw; }`
+    : '';
   style.id = id;
   style.textContent = `${selectors.join(', ')} {
-  transition: width 300ms cubic-bezier(.32, .72, 0, 1), right 300ms cubic-bezier(.32, .72, 0, 1) !important;
+  transition: width ${transition}, max-width ${transition}, right ${transition} !important;
 }
+${maxWidthBase}
 @media (prefers-reduced-motion: reduce) {
   ${selectors.join(', ')} { transition: none !important; }
 }`;
-  if (!existing) document.documentElement.appendChild(style);
+  document.documentElement.appendChild(style);
 }
 
 /** Inject (or remove) the reservation style. Idempotent per platform. */
@@ -395,12 +406,30 @@ export function applyColumnsCss(options: ColumnsCssOptions): void {
   // The FIRST reservation is not animated: the prototype opens with its rail
   // already in place, and animating the mount made the player settle for 300 ms
   // before anything could be measured or clicked. The ease is for the toggles.
-  // `data-kvl-columns` is the flag the sheet itself already publishes: set means
-  // the page has reserved before, so THIS apply is a change worth easing.
-  const reservedBefore = document.documentElement.getAttribute('data-kvl-columns') === '1';
-  applyColumnMotion(platform, options.enabled === true && reservedBefore);
+  // R4B.8.1: `data-kvl-columns` is cleared on close, so it cannot drive the
+  // ease on the next open. `data-kvl-columns-ready` marks "the first enabled
+  // apply already happened" (boot initial): after that every reservation /
+  // removal keeps the motion sheet installed, and only teardown / disable
+  // (`enabled: false`) clears it. The very first enabled apply stays un-eased.
+  const disabled = options.enabled === false;
+  if (disabled) {
+    document.getElementById(`kivara-col-motion-${platform}`)?.remove();
+    document.documentElement.removeAttribute('data-kvl-columns-ready');
+  }
+  const readyBefore = document.documentElement.getAttribute('data-kvl-columns-ready') === '1';
+  if (options.enabled === true) {
+    // Install the ease on the boot apply too (rail closed at boot): no width
+    // changes then, so the first user toggle is already animated. The only
+    // un-eased apply is a boot that starts with a column already open.
+    if ((css && readyBefore) || !css) applyColumnMotion(platform);
+    document.documentElement.setAttribute('data-kvl-columns-ready', '1');
+  }
 
   if (!css) {
+    // Closing the first reservation after boot: install the ease BEFORE the
+    // width rule leaves so the player gives its space back with the same
+    // 300 ms motion as the column.
+    if (options.enabled === true && existing !== null) applyColumnMotion(platform);
     const removed = existing !== null;
     existing?.remove();
     document.documentElement.removeAttribute('data-kvl-columns');

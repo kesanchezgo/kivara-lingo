@@ -74,17 +74,20 @@ afterEach(() => {
     style.remove();
   }
   document.documentElement.removeAttribute('data-kvl-columns');
+  document.documentElement.removeAttribute('data-kvl-columns-ready');
   vi.unstubAllGlobals();
 });
 
 describe('B1 — real SlideColumn animation and coupled container', () => {
-  it('starts an initially open column at 0px and grows to the target width', async () => {
+  it('mounts an initially open column already at the target width like the mock', async () => {
     const view = render(
       <SlideColumn open widthPx={STUDY_COLUMN_WIDTH_PX}><div data-testid="lazy-rail">rail</div></SlideColumn>,
     );
     const outer = screen.getByTestId('lazy-rail').parentElement!.parentElement!;
-    expect(outer.className).toContain('w-0');
-    expect(outer.style.width).toBe('');
+    // Mock parity: the boot column is placed at its width (the first
+    // reservation is un-eased too), so no dark 0px/opacity-0 frame is painted.
+    expect(outer.className).not.toContain('w-0');
+    expect(outer.style.width).toBe(`${STUDY_COLUMN_WIDTH_PX}px`);
 
     await settle();
     // PR #170: ONE study-column width for both columns (420).

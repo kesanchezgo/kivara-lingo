@@ -35,13 +35,14 @@ export interface TokenMark {
 
 /** Kinds that carry a word status: vocabulary the learner can mark. */
 const MARKABLE = new Set<Token['kind']>(['mwe', 'known', 'unknown', 'mastered']);
+const HAS_LETTER = /\p{L}/u;
 
 /**
  * Mark of a tokenizer token. `statusOf` resolves the profile's status by
  * lemma; without it only the type axis is drawn (F3 behaviour).
  */
 export function isLearnableToken(tok: Token): boolean {
-  return MARKABLE.has(tok.kind) && /\p{L}/u.test(tok.text);
+  return MARKABLE.has(tok.kind) && HAS_LETTER.test(tok.text);
 }
 
 export function markOf(tok: Token, statusOf?: (tokenKey: string) => WordStatus): TokenMark {

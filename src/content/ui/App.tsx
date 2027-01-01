@@ -3,7 +3,7 @@ import { t, currentLocale } from '../../shared/i18n';
 import { createPortal } from 'react-dom';
 import { Toaster, toast } from 'sonner';
 import { sendMessage } from 'webext-bridge/content-script';
-import { SidePanel } from './SidePanel';
+import { SidePanel, preparePanelTab } from './SidePanel';
 import { SubtitleOverlay } from './SubtitleOverlay';
 import { CaptureOverlay, type CaptureAudio, type CaptureView } from './CaptureOverlay';
 import { applyCleanupCss, applyOwnedBarCss, wakeNativeRow } from './cleanup-css';
@@ -921,17 +921,28 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       if (deferredRead !== null) window.clearTimeout(deferredRead);
     };
   }, []);
-  // The two columns share ONE slot and ONE width. When the user alternates
-  // them the slot must not animate: the 300 ms width transition would reserve
-  // neither column (or both) in between and re-letterbox the video. The swap
-  // is detected from the previous render and the content carries the fade.
-  const prevColumnsRef = useRef({ rail: false, panel: false });
-  const swappingColumn = (prevColumnsRef.current.rail !== railVisible || prevColumnsRef.current.panel !== panelDocked)
-    && (railVisible || panelDocked)
-    && (prevColumnsRef.current.rail || prevColumnsRef.current.panel);
-  useEffect(() => {
-    prevColumnsRef.current = { rail: railVisible, panel: panelDocked };
-  }, [railVisible, panelDocked]);
+  // R4B.8: ONE study column (mock parity). The rail and the docked panel are
+  // two panes of the SAME SlideColumn: switching them toggles `hidden`, it does
+  // not close/reopen the width or mount two competing columns. `visitedPanes`
+  // keeps a pane mounted (hidden) once visited during this open cycle; on close
+  // only the last active pane stays rendered for the exit transition.
+  const activePane: 'rail' | 'panel' | null = railVisible ? 'rail' : panelDocked ? 'panel' : null;
+  const wasColumnOpenRef = useRef(false);
+  const visitedPanesRef = useRef<{ rail: boolean; panel: boolean }>({ rail: false, panel: false });
+  const lastPaneRef = useRef<'rail' | 'panel' | null>(null);
+  if (activePane) {
+    if (!wasColumnOpenRef.current) visitedPanesRef.current = { rail: false, panel: false };
+    wasColumnOpenRef.current = true;
+    visitedPanesRef.current[activePane] = true;
+    lastPaneRef.current = activePane;
+  } else {
+    wasColumnOpenRef.current = false;
+  }
+  const renderedPane = activePane ?? lastPaneRef.current;
+  const railPaneMounted = renderedPane === 'rail' || (activePane !== null && visitedPanesRef.current.rail);
+  const panelPaneMounted = renderedPane === 'panel' || (activePane !== null && visitedPanesRef.current.panel);
+  const railPaneShown = railVisible || (activePane === null && renderedPane === 'rail');
+  const panelPaneShown = panelDocked || (activePane === null && renderedPane === 'panel');
   const columnLayout = useMemo(
     () => computeColumnLayout(columnVisibility, viewportWidth),
     [columnVisibility, viewportWidth],
@@ -945,10 +956,30 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     : panelDocked
       ? columnLayout.panelWidth || PANEL_WIDTH_PX
       : 0;
-  // The two columns are separate subtrees: a button in one hands the keyboard
+  // The two panes are separate subtrees: a button in one hands the keyboard
   // to the other instead of leaving focus on the player.
   const railHostRef = useRef<HTMLDivElement | null>(null);
   const panelHostRef = useRef<HTMLDivElement | null>(null);
+  // Warm the active panel tab's chunk on hover/idle: by the time the user
+  // clicks the Panel button the module is already in memory, so the first
+  // paint is not a Suspense blank frame.
+  const warmPanelTab = useCallback(() => {
+    void preparePanelTab(panelTab);
+  }, [panelTab]);
+  useEffect(() => {
+    if (!enabled) return;
+    const warm = () => warmPanelTab();
+    const idle = (globalThis as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout?: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    });
+    if (typeof idle.requestIdleCallback === 'function') {
+      const id = idle.requestIdleCallback(warm, { timeout: 2000 });
+      return () => idle.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(warm, 1200);
+    return () => window.clearTimeout(timer);
+  }, [enabled, warmPanelTab]);
   const toggleRail = useCallback(() => {
     // Fresh state: the native bar, the floating bar and the Alt+T shortcut
     // can all fire in the same tick after a panel switch.
@@ -2156,7 +2187,10 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         // panel's Preferences); the toolbar button sends nothing and the panel
         // keeps whatever tab it was on.
         const requested = requestedPanelTab(msg);
-        if (requested) setPanelTab(requested);
+        if (requested) {
+          setPanelTab(requested);
+          void preparePanelTab(requested);
+        }
         setPanelOpen(true);
         sendResponse?.({ ok: true });
       } else if (msg?.type === 'CLOSE_PANEL') {
@@ -3296,6 +3330,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               onSpeed={studyPlayback.setSpeed}
               onToggleRail={toggleRail}
               onTogglePanel={() => setPanelOpen(!panelOpen)}
+              onPanelHover={warmPanelTab}
               capturing={captureView !== null}
               onSetVolume={setVolumeOwned}
               onSetMuted={setMutedOwned}
@@ -3369,6 +3404,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                 onToggleRail={toggleRail}
                 panelOpen={panelOpen}
                 onTogglePanel={() => setPanelOpen(!panelOpen)}
+                onPanelHover={warmPanelTab}
               />
             </div>
           </PortalContainerProvider>,
@@ -3401,13 +3437,14 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             onToggleRail={toggleRail}
             panelOpen={panelOpen}
             onTogglePanel={() => setPanelOpen(!panelOpen)}
+            onPanelHover={warmPanelTab}
           />,
           nativeBar.reactRoot,
         )}
 
-      {/* F6: ONE right-edge flex layer while the extension is enabled. Both
-          columns stay in the JSX so SlideColumn can animate width on entry
-          and exit; the visibility rule decides which one is actually open. */}
+      {/* F6 / R4B.8: ONE right-edge slide column for both panes (mock parity).
+          The width animates only when the column opens from closed or closes;
+          alternating rail ⇄ docked panel just toggles the pane's `hidden`. */}
       {enabled && (
         <div
           className="pointer-events-none"
@@ -3417,7 +3454,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             right: 0,
             bottom: 0,
             // The panel host is 0px tall: without an explicit width this flex
-            // container shrink-wraps to 0 and clips both columns.
+            // container shrink-wraps to 0 and clips the column.
             left: 0,
             width: '100%',
             display: 'flex',
@@ -3425,96 +3462,104 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           }}
         >
           <SlideColumn
-            open={railVisible}
-            instant={swappingColumn}
-            widthPx={columnLayout.railWidth || RAIL_WIDTH_PX}
-            hostRef={railHostRef}
-            className={railVisible ? 'pointer-events-auto' : 'pointer-events-none'}
+            open={railVisible || panelDocked}
+            widthPx={columnLayout.railWidth || columnLayout.panelWidth || RAIL_WIDTH_PX}
+            className={activePane ? 'pointer-events-auto' : 'pointer-events-none'}
           >
-            <TranscriptRail
-              noCuesNotice={noCuesNotice}
-              noticePlatform={adapter?.platform}
-              languageMismatch={languageMismatch}
-              visible={railVisible}
-              cues={episode.cues}
-              activeIndex={activeCueIndex}
-              lang={cueLanguage}
-              study={studyBinding}
-              newMarks={study.newMarks}
-              savedWords={initialSavedWords}
-              aiBlocks={aiLookahead.blocks}
-              media={episode.media}
-              view={railView}
-              onViewChange={(view) => railViewStore.set(view)}
-              onSeek={(index) => studyPlayback.seekCue(index)}
-              onReplay={studyPlayback.replay}
-              // Explicit wrappers: the raw callback would receive the click
-              // event as its cue index.
-              onReplaySlow={() => studyPlayback.replaySlow()}
-              onReplaySlowLine={(index) => studyPlayback.replaySlow(index)}
-              capturing={captureView !== null}
-              autoPause={study.autoPauseCue}
-              onToggleAutoPause={() => {
-                const next = !useKivaraStore.getState().study.autoPauseCue;
-                setStudy((prev) => ({ ...prev, autoPauseCue: next }));
-              }}
-              loop={studyPlayback.loop}
-              onToggleLoop={() => studyPlayback.setLoop(!studyPlayback.loop)}
-              loopRange={studyLoopRange}
-              onLoopRangeChange={setStudyLoopRange}
-              speed={studyPlayback.speed}
-              onSpeed={studyPlayback.setSpeed}
-              playing={playing}
-              pauseOnExplain={study.pauseOnLookup}
-              onStudyPause={studyPlayback.pauseForStudy}
-              onStudyResume={studyPlayback.resumeIfKivaraPaused}
-              ai={aiOn ? aiPort : null}
-              explainRequest={explainTick}
-              nativeCues={nativeLines}
-              translation={study.translation}
-              onTranslationChange={(next) => setStudy((prev) => ({ ...prev, translation: next }))}
-              listenFirst={study.listenFirst}
-              peekActive={peekActive}
-              onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine, glossSource, railIdentityKey, target, decision, railNativeHintKind, forceNewSense) => {
-                // Word path: phrase-level only above four words. Phrase-level
-                // saves carry no gloss — no sense identity. The rail passes
-                // the gloss its card showed, the episode index of the word's
-                // line, the visible native line and forceNewSense — all travel.
-                const phrase = isPhraseLevelSave(word, sentence, 'word');
-                const gloss = phrase
-                  ? undefined
-                  : shownGloss
-                    ?? resolveContextGloss(word, sentence, cueLanguageRef.current)
-                      .then(({ gloss: g }) => g);
-                void Promise.resolve(gloss).then((g) =>
-                  handleSaveCard(word, sentence, undefined, g, nativeLine, forceNewSense, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence), glossSource ?? (shownGloss ? 'contextual' : 'local-default'), railIdentityKey, target, decision, nativeLine, railNativeHintKind));
-              }}
-              onSeeInAnki={handleSeeInAnki}
-              onAddContext={handleAddContext}
-              uiLang={currentLocale()}
-              nativeLang={useKivaraStore.getState().translate.targetLanguage}
-              panelOpen={panelOpen}
-              onTogglePanel={railTogglePanel}
-              isDarkMode={isDarkMode}
-              onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
-              onClose={() => railOpenStore.set(false)}
-            />
-          </SlideColumn>
-
-          <SlideColumn
-            open={panelDocked}
-            instant={swappingColumn}
-            widthPx={columnLayout.panelWidth || PANEL_WIDTH_PX}
-            hostRef={panelHostRef}
-            className={panelDocked ? 'pointer-events-auto' : 'pointer-events-none'}
-          >
-            <SidePanel
-              {...commonPanelProps}
-              isPopupMode={false}
-              onClose={() => setPanelOpen(false)}
-              togglePopupMode={() => setIsPopupMode(true)}
-              onShowTranscript={panelToTranscript}
-            />
+            {railPaneMounted && (
+              <div
+                ref={railHostRef}
+                hidden={!railPaneShown}
+                data-kvl-closing={!railVisible ? '' : undefined}
+                className={`${railPaneShown ? 'block kvl-view-enter' : 'hidden'} w-full shrink-0 h-full overflow-hidden [&>*]:!w-full`}
+              >
+                <TranscriptRail
+                  noCuesNotice={noCuesNotice}
+                  noticePlatform={adapter?.platform}
+                  languageMismatch={languageMismatch}
+                  visible={railVisible}
+                  cues={episode.cues}
+                  activeIndex={activeCueIndex}
+                  lang={cueLanguage}
+                  study={studyBinding}
+                  newMarks={study.newMarks}
+                  savedWords={initialSavedWords}
+                  aiBlocks={aiLookahead.blocks}
+                  media={episode.media}
+                  view={railView}
+                  onViewChange={(view) => railViewStore.set(view)}
+                  onSeek={(index) => studyPlayback.seekCue(index)}
+                  onReplay={studyPlayback.replay}
+                  // Explicit wrappers: the raw callback would receive the click
+                  // event as its cue index.
+                  onReplaySlow={() => studyPlayback.replaySlow()}
+                  onReplaySlowLine={(index) => studyPlayback.replaySlow(index)}
+                  capturing={captureView !== null}
+                  autoPause={study.autoPauseCue}
+                  onToggleAutoPause={() => {
+                    const next = !useKivaraStore.getState().study.autoPauseCue;
+                    setStudy((prev) => ({ ...prev, autoPauseCue: next }));
+                  }}
+                  loop={studyPlayback.loop}
+                  onToggleLoop={() => studyPlayback.setLoop(!studyPlayback.loop)}
+                  loopRange={studyLoopRange}
+                  onLoopRangeChange={setStudyLoopRange}
+                  speed={studyPlayback.speed}
+                  onSpeed={studyPlayback.setSpeed}
+                  playing={playing}
+                  pauseOnExplain={study.pauseOnLookup}
+                  onStudyPause={studyPlayback.pauseForStudy}
+                  onStudyResume={studyPlayback.resumeIfKivaraPaused}
+                  ai={aiOn ? aiPort : null}
+                  explainRequest={explainTick}
+                  nativeCues={nativeLines}
+                  translation={study.translation}
+                  onTranslationChange={(next) => setStudy((prev) => ({ ...prev, translation: next }))}
+                  listenFirst={study.listenFirst}
+                  peekActive={peekActive}
+                  onSaveWord={(word, sentence, cueIndex, shownGloss, nativeLine, glossSource, railIdentityKey, target, decision, railNativeHintKind, forceNewSense) => {
+                    // Word path: phrase-level only above four words. Phrase-level
+                    // saves carry no gloss — no sense identity. The rail passes
+                    // the gloss its card showed, the episode index of the word's
+                    // line, the visible native line and forceNewSense — all travel.
+                    const phrase = isPhraseLevelSave(word, sentence, 'word');
+                    const gloss = phrase
+                      ? undefined
+                      : shownGloss
+                        ?? resolveContextGloss(word, sentence, cueLanguageRef.current)
+                          .then(({ gloss: g }) => g);
+                    void Promise.resolve(gloss).then((g) =>
+                      handleSaveCard(word, sentence, undefined, g, nativeLine, forceNewSense, phrase, undefined, cueIndex, phrase ? undefined : sentencePosHint(word, sentence), glossSource ?? (shownGloss ? 'contextual' : 'local-default'), railIdentityKey, target, decision, nativeLine, railNativeHintKind));
+                  }}
+                  onSeeInAnki={handleSeeInAnki}
+                  onAddContext={handleAddContext}
+                  uiLang={currentLocale()}
+                  nativeLang={useKivaraStore.getState().translate.targetLanguage}
+                  panelOpen={panelOpen}
+                  onTogglePanel={railTogglePanel}
+                  onPanelHover={warmPanelTab}
+                  isDarkMode={isDarkMode}
+                  onToggleDarkMode={() => setIsDarkMode(!isDarkMode)}
+                  onClose={() => railOpenStore.set(false)}
+                />
+              </div>
+            )}
+            {panelPaneMounted && (
+              <div
+                ref={panelHostRef}
+                hidden={!panelPaneShown}
+                data-kvl-closing={!panelDocked ? '' : undefined}
+                className={`${panelPaneShown ? 'block kvl-view-enter' : 'hidden'} w-full shrink-0 h-full overflow-hidden [&>*]:!w-full`}
+              >
+                <SidePanel
+                  {...commonPanelProps}
+                  isPopupMode={false}
+                  onClose={() => setPanelOpen(false)}
+                  togglePopupMode={() => setIsPopupMode(true)}
+                  onShowTranscript={panelToTranscript}
+                />
+              </div>
+            )}
           </SlideColumn>
         </div>
       )}

@@ -22,8 +22,14 @@ export interface ContractionInfo {
   ambiguous?: boolean;
 }
 
+const APOSTROPHE_RE = /[\u2018\u2019\u02BC]/g;
+
 function foldApostrophes(value: string): string {
-  return value.replace(/[\u2018\u2019\u02BC]/g, "'").toLowerCase();
+  const lower = value.trim().toLowerCase();
+  if (lower.includes('\u2018') || lower.includes('\u2019') || lower.includes('\u02bc')) {
+    return lower.replace(APOSTROPHE_RE, "'");
+  }
+  return lower;
 }
 
 const INFO: Record<string, ContractionInfo> = {
@@ -99,19 +105,17 @@ const NEGATIVE_WORDS = new Set([
 ]);
 
 export function contractionInfo(surface: string): ContractionInfo | null {
-  const key = foldApostrophes(surface.trim());
+  const key = foldApostrophes(surface);
   return INFO[key] ?? null;
 }
 
-export function isContractionSurface(surface: string): boolean {
-  return contractionInfo(surface) !== null;
-}
-
 /** Polaridad de la unidad léxica objetivo (negativa explícita o afirmativa). */
-export function tokenPolarity(surface: string): LexicalPolarity {
-  const info = contractionInfo(surface);
-  if (info) return info.polarity;
-  const key = foldApostrophes(surface.trim());
+export function tokenPolarity(
+  surface: string,
+  known: ContractionInfo | null = contractionInfo(surface),
+): LexicalPolarity {
+  if (known) return known.polarity;
+  const key = foldApostrophes(surface);
   if (NEGATIVE_WORDS.has(key)) return 'negative';
   return 'affirmative';
 }

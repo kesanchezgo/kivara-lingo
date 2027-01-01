@@ -90,8 +90,12 @@ describe('PR #170 · one width for both coupled columns', () => {
       </SlideColumn>,
     );
     const outer = screen.getByTestId('open-child').parentElement!.parentElement!;
-    expect(outer.style.width, 'the column starts collapsed and the rAF grows it').toBe('');
+    // R4B.8: the collapsed frame is committed synchronously and the reveal
+    // happens in the SAME layout effect (mock parity, no double-rAF tween).
+    expect(outer.style.width, 'the slide starts on the first frame').toBe(`${STUDY_COLUMN_WIDTH_PX}px`);
+    expect(outer.className).not.toContain('w-0');
     expect(outer.className).toContain('duration-300');
+    expect(outer.className).toContain('ease-[cubic-bezier(.32,.72,0,1)]');
   });
 });
 

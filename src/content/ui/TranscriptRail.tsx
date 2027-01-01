@@ -152,6 +152,342 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
  */
 const railScrollMemory = { follow: true, savedScroll: 0 };
 
+/**
+ * Token cache by episode/track + language (R4B.8). `cues` is the array the
+ * episode hook keeps stable, so closing and reopening the rail (or switching
+ * to the Words view and back) reuses the tokenization instead of re-running
+ * `tokenizeSentence` over ~1 965 lines on every mount.
+ *
+ * Tokens are cached PER LINE: a large first open tokenizes only the visible
+ * window for its first paint and fills the rest in background slices (see the
+ * progressive effect in TranscriptRail). Small lists / layout-less tests call
+ * `ensureAllLines` synchronously and keep the exact previous behaviour.
+ */
+interface CueTokenStore {
+  cues: readonly SubtitleCue[];
+  lang: string;
+  tokens: (Token[] | undefined)[];
+  starts: (number[] | undefined)[];
+  fullTokens: Token[][] | null;
+  fullStarts: number[][] | null;
+  complete: boolean;
+}
+const tokenStores = new WeakMap<readonly SubtitleCue[], Map<string, CueTokenStore>>();
+function tokenStoreFor(cues: readonly SubtitleCue[], lang: string): CueTokenStore {
+  let byLang = tokenStores.get(cues);
+  if (!byLang) {
+    byLang = new Map();
+    tokenStores.set(cues, byLang);
+  }
+  const hit = byLang.get(lang);
+  if (hit) return hit;
+  const store: CueTokenStore = {
+    cues,
+    lang,
+    tokens: new Array(cues.length),
+    starts: new Array(cues.length),
+    fullTokens: null,
+    fullStarts: null,
+    complete: false,
+  };
+  byLang.set(lang, store);
+  return store;
+}
+const startsByTokens = new WeakMap<Token[], number[]>();
+function startsForTokenLine(tokens: Token[]): number[] {
+  const hit = startsByTokens.get(tokens);
+  if (hit) return hit;
+  const starts = tokens.map((token) => {
+    // sequential offsets from the token text lengths (unchanged contract)
+    return token.text.length;
+  });
+  let at = 0;
+  for (let i = 0; i < starts.length; i += 1) {
+    const len = starts[i]!;
+    starts[i] = at;
+    at += len;
+  }
+  startsByTokens.set(tokens, starts);
+  return starts;
+}
+function ensureLineTokens(store: CueTokenStore, index: number): Token[] {
+  let line = store.tokens[index];
+  if (!line) {
+    line = tokenizeSentence(store.cues[index]!.text, new Set(), store.lang);
+    store.tokens[index] = line;
+    store.starts[index] = startsForTokenLine(line);
+  }
+  return line;
+}
+function ensureLineStarts(store: CueTokenStore, index: number): number[] {
+  ensureLineTokens(store, index);
+  return store.starts[index]!;
+}
+function ensureAllLines(store: CueTokenStore): void {
+  if (store.complete) return;
+  for (let index = 0; index < store.cues.length; index += 1) {
+    if (!store.tokens[index]) {
+      const line = tokenizeSentence(store.cues[index]!.text, new Set(), store.lang);
+      store.tokens[index] = line;
+      store.starts[index] = startsForTokenLine(line);
+    } else if (!store.starts[index]) {
+      store.starts[index] = startsForTokenLine(store.tokens[index]!);
+    }
+  }
+  store.fullTokens = store.tokens as Token[][];
+  store.fullStarts = store.starts as number[][];
+  store.complete = true;
+}
+
+/** Lines view virtualizer: small lists (or a zero-height/jsdom container) keep
+ * the exact full-list fallback the unit suite depends on. */
+const VIRTUAL_MIN_ROWS = 60;
+const ROW_GAP_PX = 4; // space-y-1
+const LIST_PAD_TOP_PX = 10; // py-2.5
+const VIRTUAL_OVERSCAN_PX = 160;
+const ROW_ESTIMATE_PX = 62;
+const ROW_ESTIMATE_NATIVE_PX = 84;
+const EMPTY_POSITIONS: ReadonlyMap<number, number> = new Map();
+const EMPTY_INDEX_SET: Set<number> = new Set();
+
+/**
+ * Per-episode derived data caches (R4B.8): opening the rail must not re-run
+ * thousands of estimator lookups (`statusOf`) or token scans. Every cache is
+ * keyed by the identity of its real inputs (token array, resolver function,
+ * saved set, queued set) and invalidates automatically when study state
+ * changes — `statusOf` gets a new identity from `useWordStudy` on every mark /
+ * Anki / estimator change.
+ */
+type StatusResolver = StudyBinding['statusOf'];
+
+interface CachedMergedCues {
+  aiBlocks: ReadonlyMap<number, SubtitleAiBlock>;
+  tokens: Token[][];
+  starts: number[][];
+}
+const mergedCuesCache = new WeakMap<readonly Token[][], CachedMergedCues>();
+const mergedLineCache = new WeakMap<object, { mwes: readonly SubtitleAiMwe[]; tokens: Token[] }>();
+
+const statusResolvers = new WeakMap<StatusResolver, StatusResolver>();
+function cachedStatusResolver(statusOf: StatusResolver | undefined): StatusResolver | undefined {
+  if (typeof statusOf !== 'function') return undefined;
+  const existing = statusResolvers.get(statusOf);
+  if (existing) return existing;
+  const memo = new Map<string, ReturnType<StatusResolver>>();
+  const wrapped: StatusResolver = (key) => {
+    const hit = memo.get(key);
+    if (hit !== undefined) return hit;
+    const value = statusOf(key);
+    memo.set(key, value);
+    return value;
+  };
+  statusResolvers.set(statusOf, wrapped);
+  return wrapped;
+}
+
+interface OneNewEntry {
+  lines: Set<number>;
+  words: Map<number, string>;
+}
+const oneNewCache = new WeakMap<readonly Token[][], WeakMap<StatusResolver, OneNewEntry>>();
+function cachedOneNew(lineTokens: readonly Token[][], statusOf: StatusResolver | undefined): OneNewEntry {
+  const build = (): OneNewEntry => {
+    const lines = oneNewLineIndices(lineTokens, statusOf);
+    const words = new Map<number, string>();
+    lineTokens.forEach((tokens, index) => {
+      if (!lines.has(index)) return;
+      const token = tokens.find(
+        (candidate) => isLearnableToken(candidate)
+          && markOf(candidate, statusOf).status === 'new',
+      );
+      if (token) words.set(index, token.text);
+    });
+    return { lines, words };
+  };
+  // Older test stubs (and legacy callers) pass a partial study binding with no
+  // resolver: preserve the mark-less behaviour, just without caching.
+  if (!statusOf) return build();
+  let byResolver = oneNewCache.get(lineTokens);
+  if (!byResolver) {
+    byResolver = new WeakMap();
+    oneNewCache.set(lineTokens, byResolver);
+  }
+  const hit = byResolver.get(statusOf);
+  if (hit) return hit;
+  const entry = build();
+  byResolver.set(statusOf, entry);
+  return entry;
+}
+
+interface SavedLinesEntry {
+  savedWords: ReadonlySet<string>;
+  inAnki: StudyBinding['inAnki'] | undefined;
+  result: Set<number>;
+}
+const savedLinesCache = new WeakMap<readonly Token[][], SavedLinesEntry[]>();
+function cachedSavedLines(
+  lineTokens: readonly Token[][],
+  savedWords: ReadonlySet<string>,
+  inAnki: StudyBinding['inAnki'] | undefined,
+): Set<number> {
+  let entries = savedLinesCache.get(lineTokens);
+  if (!entries) {
+    entries = [];
+    savedLinesCache.set(lineTokens, entries);
+  }
+  const hit = entries.find((entry) => entry.savedWords === savedWords && entry.inAnki === inAnki);
+  if (hit) return hit.result;
+  const result = new Set<number>();
+  lineTokens.forEach((tokens, index) => {
+    if (
+      tokens.some(
+        (token) =>
+          token.kind !== 'punct'
+          && (savedWords.has(token.key)
+            || savedWords.has(token.lemma ?? token.key)
+            || (typeof inAnki === 'function' && inAnki(token.lemma ?? token.key))),
+      )
+    ) {
+      result.add(index);
+    }
+  });
+  entries.push({ savedWords, inAnki, result });
+  if (entries.length > 4) entries.shift();
+  return result;
+}
+
+interface QueuedLinesEntry {
+  queuedKeys: ReadonlySet<string>;
+  savedLines: Set<number>;
+  result: Set<number>;
+}
+const queuedLinesCache = new WeakMap<readonly Token[][], QueuedLinesEntry[]>();
+
+const inAnkiResolvers = new WeakMap<NonNullable<StudyBinding['inAnki']>, NonNullable<StudyBinding['inAnki']>>();
+function cachedInAnkiResolver(inAnki: StudyBinding['inAnki'] | undefined): StudyBinding['inAnki'] | undefined {
+  if (typeof inAnki !== 'function') return undefined;
+  const existing = inAnkiResolvers.get(inAnki);
+  if (existing) return existing;
+  const memo = new Map<string, boolean>();
+  const wrapped: NonNullable<StudyBinding['inAnki']> = (key) => {
+    const hit = memo.get(key);
+    if (hit !== undefined) return hit;
+    const value = inAnki(key);
+    memo.set(key, value);
+    return value;
+  };
+  inAnkiResolvers.set(inAnki, wrapped);
+  return wrapped;
+}
+
+const unitByCueCache = new WeakMap<readonly SubtitleCue[], string[]>();
+function cachedCueUnits(cues: readonly SubtitleCue[]): string[] {
+  const hit = unitByCueCache.get(cues);
+  if (hit) return hit;
+  const units = cues.map((cue) => cueTranslationText(cue.text));
+  unitByCueCache.set(cues, units);
+  return units;
+}
+
+interface AlignEntry {
+  nativeKey: readonly NativeLineCue[] | null;
+  result: (string | null)[];
+}
+const alignCache = new WeakMap<readonly SubtitleCue[], AlignEntry[]>();
+function cachedAlignNative(
+  cues: readonly SubtitleCue[],
+  nativeCues: readonly NativeLineCue[] | null | undefined,
+): (string | null)[] {
+  const nativeKey = nativeCues && nativeCues.length > 0 ? nativeCues : null;
+  let entries = alignCache.get(cues);
+  if (!entries) {
+    entries = [];
+    alignCache.set(cues, entries);
+  }
+  const hit = entries.find((entry) => entry.nativeKey === nativeKey);
+  if (hit) return hit.result;
+  const result = alignNativeLines(cues, nativeKey ?? []);
+  entries.push({ nativeKey, result });
+  if (entries.length > 4) entries.shift();
+  return result;
+}
+
+interface GlossEntry {
+  version: number;
+  platformNative: (string | null)[];
+  unitByCue: string[];
+  lang: string;
+  nativeLang: string;
+  result: (string | null)[];
+}
+const glossCache = new WeakMap<readonly SubtitleCue[], GlossEntry[]>();
+function cachedGlossLines(
+  cues: readonly SubtitleCue[],
+  platformNative: (string | null)[],
+  unitByCue: string[],
+  lang: string,
+  nativeLang: string,
+  version: number,
+): (string | null)[] {
+  let entries = glossCache.get(cues);
+  if (!entries) {
+    entries = [];
+    glossCache.set(cues, entries);
+  }
+  const hit = entries.find(
+    (entry) => entry.version === version
+      && entry.platformNative === platformNative
+      && entry.unitByCue === unitByCue
+      && entry.lang === lang
+      && entry.nativeLang === nativeLang,
+  );
+  if (hit) return hit.result;
+  const source = (lang ?? 'en').slice(0, 2).toLowerCase();
+  const target = (nativeLang ?? '').slice(0, 2).toLowerCase();
+  const mtPossible = source !== target && target !== '';
+  const result = cues.map((_, index) => {
+    const platform = platformNative[index];
+    if (platform) return platform;
+    if (!mtPossible) return null;
+    const unit = unitByCue[index];
+    if (!unit) return null;
+    return readTranslation(unit, lang, nativeLang);
+  });
+  entries.push({ version, platformNative, unitByCue, lang, nativeLang, result });
+  if (entries.length > 4) entries.shift();
+  return result;
+}
+function cachedQueuedLines(
+  lineTokens: readonly Token[][],
+  queuedKeys: ReadonlySet<string>,
+  savedLines: Set<number>,
+): Set<number> {
+  let entries = queuedLinesCache.get(lineTokens);
+  if (!entries) {
+    entries = [];
+    queuedLinesCache.set(lineTokens, entries);
+  }
+  const hit = entries.find((entry) => entry.queuedKeys === queuedKeys && entry.savedLines === savedLines);
+  if (hit) return hit.result;
+  const result = new Set<number>();
+  lineTokens.forEach((tokens, index) => {
+    if (savedLines.has(index)) return;
+    if (
+      tokens.some(
+        (token) =>
+          isLearnableToken(token)
+          && (queuedKeys.has(normalizeStatusKey(token.lemma ?? token.key))
+            || queuedKeys.has(normalizeStatusKey(token.key))),
+      )
+    ) {
+      result.add(index);
+    }
+  });
+  entries.push({ queuedKeys, savedLines, result });
+  if (entries.length > 4) entries.shift();
+  return result;
+}
+
 const HIT =
   'rounded-[3px] bg-indigo-500/15 dark:bg-indigo-400/25 text-inherit ring-1 ring-inset ring-indigo-500/25 dark:ring-indigo-400/30';
 
@@ -223,6 +559,8 @@ export interface TranscriptRailProps {
   nativeLang: string;
   panelOpen: boolean;
   onTogglePanel(): void;
+  /** Pointer/focus is on the rail's panel button: warm the panel tab chunk. */
+  onPanelHover?: () => void;
   isDarkMode: boolean;
   onToggleDarkMode(): void;
   onClose(): void;
@@ -255,7 +593,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
     onSeek, onReplay, onReplaySlow, onReplaySlowLine, onSeeInAnki, onAddContext,
     capturing = false, autoPause, onToggleAutoPause,
     loop, onToggleLoop, loopRange = null, onLoopRangeChange, speed, onSpeed, playing, pauseOnExplain, onStudyPause,
-    onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel,
+    onStudyResume, ai, explainRequest = 0, uiLang, nativeLang, panelOpen, onTogglePanel, onPanelHover,
     isDarkMode, onToggleDarkMode, onClose,
     nativeCues = null, translation, onTranslationChange, listenFirst, peekActive = false,
     onSaveWord, visible = true, aiBlocks,
@@ -374,6 +712,36 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (follow) setFollow(false);
   };
   const listRef = useRef<HTMLDivElement>(null);
+  // Virtualized lines list (R4B.8): the list height comes from the real
+  // container; a zero-height container (happy-dom/jsdom, hidden tab) falls
+  // back to rendering every row so layout-less tests and refs stay exact.
+  const [viewportHeight, setViewportHeight] = useState(() =>
+    typeof window === 'undefined' ? 0 : Math.max(0, window.innerHeight || 0),
+  );
+  // Seed the scroll window at the follow target (or the remembered offset)
+  // so the FIRST commit already renders the active rows instead of mounting
+  // the top of the episode and re-rendering before the first paint.
+  const [scrollTopState, setScrollTopState] = useState(() => {
+    if (!railScrollMemory.follow) return railScrollMemory.savedScroll;
+    if (activeIndex <= 0) return 0;
+    const vh = typeof window === 'undefined' ? 0 : Math.max(0, window.innerHeight || 0);
+    const pitch = ROW_ESTIMATE_PX + ROW_GAP_PX;
+    return Math.max(0, LIST_PAD_TOP_PX + activeIndex * pitch - vh / 2 + ROW_ESTIMATE_PX / 2);
+  });
+  const rowHeightsRef = useRef<Map<number, number>>(new Map());
+  const [heightVersion, setHeightVersion] = useState(0);
+  const scrollFrameRef = useRef(0);
+  const onListScroll = useCallback(() => {
+    if (scrollFrameRef.current) return;
+    scrollFrameRef.current = requestAnimationFrame(() => {
+      scrollFrameRef.current = 0;
+      const top = listRef.current?.scrollTop ?? 0;
+      setScrollTopState((prev) => (Math.abs(prev - top) < 0.5 ? prev : top));
+    });
+  }, []);
+  useEffect(() => () => {
+    if (scrollFrameRef.current) cancelAnimationFrame(scrollFrameRef.current);
+  }, []);
   /** Where the lines list was left, mirrored into `railScrollMemory` so it also
    *  survives the unmount when the column closes. The tab switch reads it at the
    *  instant of the switch: the other view's scroller is clamped to 0 while
@@ -397,6 +765,31 @@ export function TranscriptRail(props: TranscriptRailProps) {
     list.addEventListener('scroll', captureLineScroll, { passive: true });
     return () => list.removeEventListener('scroll', captureLineScroll);
   }, [captureLineScroll]);
+  // Measure the list viewport (height + width) so the virtual window follows
+  // resizes/fullscreen. The lines panel is display:none on the Words tab; the
+  // effect re-measures when it becomes visible again instead of collapsing the
+  // window to zero while hidden.
+  const lastListWidthRef = useRef(-1);
+  useEffect(() => {
+    if (view !== 'lines') return;
+    const list = listRef.current;
+    if (!list) return;
+    const read = () => {
+      const h = list.clientHeight;
+      setViewportHeight((prev) => (prev === h ? prev : h));
+      const w = list.clientWidth;
+      if (lastListWidthRef.current !== w) {
+        const first = lastListWidthRef.current < 0;
+        lastListWidthRef.current = w;
+        if (!first) setHeightVersion((prev) => prev + 1);
+      }
+    };
+    read();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(read);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [view]);
   useEffect(() => { railScrollMemory.follow = follow; }, [follow]);
   // The unmount itself writes the last captured offset once more (the column
   // clamps the scroller as it collapses, so this is a copy, never a fresh read).
@@ -422,67 +815,104 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const [lineFilter, setLineFilter] = useState<LineFilter>('all');
 
   const queuedKeys = useQueuedWordKeys(lang);
+  const statusResolver = cachedStatusResolver(study.statusOf);
+  const inAnkiResolver = cachedInAnkiResolver(study.inAnki);
 
-  const baseLineTokens = useMemo(
-    () => cues.map((cue) => tokenizeSentence(cue.text, new Set(), lang)),
-    [cues, lang],
-  );
-  const mergedLineCache = useRef(new WeakMap<object, { mwes: readonly SubtitleAiMwe[]; tokens: ReturnType<typeof tokenizeSentence> }>());
-  const lineTokens = useMemo(
-    () => cues.map((cue, index) => {
+  const tokenStore = useMemo(() => tokenStoreFor(cues, lang), [cues, lang]);
+  const [tokenEpoch, setTokenEpoch] = useState(0);
+  // Large lists tokenize progressively: the first frame only tokenizes the
+  // visible window, the rest is cached in slices after the opening motion.
+  // Small lists and layout-less tests keep the synchronous full path.
+  const lazyTokens = cues.length > VIRTUAL_MIN_ROWS && viewportHeight > 0;
+  const merged = useMemo(() => {
+    void tokenEpoch;
+    if (lazyTokens && !tokenStore.complete) return null;
+    ensureAllLines(tokenStore);
+    const baseLineTokens = tokenStore.fullTokens!;
+    const baseLineStarts = tokenStore.fullStarts!;
+    const hasMwes = !!aiBlocks
+      && Array.from(aiBlocks.values()).some((block) => (block.mwes?.length ?? 0) > 0);
+    if (!hasMwes) return { tokens: baseLineTokens, starts: baseLineStarts };
+    const cached = mergedCuesCache.get(baseLineTokens);
+    if (cached && cached.aiBlocks === aiBlocks) return cached;
+    let changed = false;
+    const next = cues.map((cue, index) => {
       const base = baseLineTokens[index]!;
-      const mwes = aiBlocks?.get(index)?.mwes;
+      const mwes = aiBlocks!.get(index)?.mwes;
       if (!mwes?.length) return base;
-      const cached = mergedLineCache.current.get(base);
-      if (cached && cached.mwes === mwes) return cached.tokens;
+      const hit = mergedLineCache.get(base);
+      if (hit && hit.mwes === mwes) return hit.tokens;
       const tokens = mergeAiMwesIntoTokens(base, cue.text, mwes);
-      mergedLineCache.current.set(base, { mwes, tokens });
+      mergedLineCache.set(base, { mwes, tokens });
+      changed = true;
       return tokens;
-    }),
-    [cues, baseLineTokens, aiBlocks],
-  );
-  const tokenStarts = useMemo(
-    () =>
-      lineTokens.map((tokens) => {
-        let at = 0;
-        return tokens.map((token) => {
-          const start = at;
-          at += token.text.length;
-          return start;
-        });
-      }),
-    [lineTokens],
-  );
+    });
+    if (!changed) return { tokens: baseLineTokens, starts: baseLineStarts };
+    const starts = next.map((tokens) => startsForTokenLine(tokens));
+    const entry: CachedMergedCues = { aiBlocks: aiBlocks!, tokens: next, starts };
+    mergedCuesCache.set(baseLineTokens, entry);
+    return entry;
+  }, [cues, tokenStore, aiBlocks, lazyTokens, tokenEpoch]);
+  const lineTokens = merged?.tokens ?? null;
+
+  const ensureTokensNow = useCallback(() => {
+    if (tokenStore.complete) return;
+    ensureAllLines(tokenStore);
+    setTokenEpoch((value) => value + 1);
+  }, [tokenStore]);
+
+  // Fill the cache after the opening motion: 80 lines per slice keeps every
+  // task well below one long-task and never runs during the 300 ms slide.
+  useEffect(() => {
+    if (!lazyTokens || tokenStore.complete) return;
+    let cancelled = false;
+    let timer = 0;
+    const total = tokenStore.cues.length;
+    const warm = () => {
+      if (cancelled) return;
+      let cursor = 0;
+      const slice = () => {
+        if (cancelled) return;
+        const end = Math.min(total, cursor + 80);
+        for (; cursor < end; cursor += 1) ensureLineTokens(tokenStore, cursor);
+        if (cursor < total) {
+          timer = window.setTimeout(slice, 0);
+          return;
+        }
+        ensureAllLines(tokenStore);
+        setTokenEpoch((value) => value + 1);
+      };
+      slice();
+    };
+    timer = window.setTimeout(warm, 380);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [lazyTokens, tokenStore]);
 
   /** Lines whose text contains a word that already has a card. */
-  const savedLines = useMemo(() => {
-    const set = new Set<number>();
-    lineTokens.forEach((tokens, index) => {
-      if (
-        tokens.some(
-          (token) =>
-            token.kind !== 'punct' &&
-            (savedWords.has(token.key)
-              || savedWords.has(token.lemma ?? token.key)
-              // The F5 Anki cache is the same truth the overlay paints: a
-              // lemma with a card is saved even when the one-shot fetch set
-              // predates the save or the undo.
-              // Older test stubs (and legacy callers) pass a partial
-              // binding: only consult the cache when the method exists.
-              || (typeof study.inAnki === 'function' && study.inAnki(token.lemma ?? token.key))),
-        )
-      ) {
-        set.add(index);
-      }
-    });
-    return set;
-  }, [lineTokens, savedWords, study]);
+  const derivedFull = useMemo(() => {
+    if (!lineTokens) return null;
+    const saved = cachedSavedLines(lineTokens, savedWords, inAnkiResolver);
+    const queued = cachedQueuedLines(lineTokens, queuedKeys, saved);
+    const oneNew = cachedOneNew(lineTokens, statusResolver);
+    return {
+      savedLines: saved,
+      queuedLines: queued,
+      oneNewLines: oneNew.lines,
+      oneNewWord: oneNew.words,
+    };
+  }, [lineTokens, savedWords, inAnkiResolver, queuedKeys, statusResolver]);
+  const savedLines = derivedFull?.savedLines ?? EMPTY_INDEX_SET;
+  const queuedLines = derivedFull?.queuedLines ?? EMPTY_INDEX_SET;
+  const oneNewLines = derivedFull?.oneNewLines ?? EMPTY_INDEX_SET;
 
   /** Does this line hold a word waiting in the queue? The mock counts those
    *  as SAVED: the card exists, it is only waiting for Anki to answer. */
   const lineHasQueued = useCallback(
     (index: number) =>
-      (lineTokens[index] ?? []).some(
+      (lineTokens?.[index] ?? []).some(
         (token) =>
           isLearnableToken(token) &&
           (queuedKeys.has(normalizeStatusKey(token.lemma ?? token.key)) ||
@@ -490,25 +920,6 @@ export function TranscriptRail(props: TranscriptRailProps) {
       ),
     [lineTokens, queuedKeys],
   );
-
-  /**
-   * Lines with exactly ONE distinct new word (the i+1 mining criterion), plus
-   * that word's surface form — the save button sends the same token the line
-   * shows, through the overlay's capture flow.
-   */
-  const { oneNewLines, oneNewWord } = useMemo(() => {
-    const set = oneNewLineIndices(lineTokens, study.statusOf);
-    const words = new Map<number, string>();
-    lineTokens.forEach((tokens, index) => {
-      if (!set.has(index)) return;
-      const token = tokens.find(
-        (candidate) => isLearnableToken(candidate)
-          && markOf(candidate, study.statusOf).status === 'new',
-      );
-      if (token) words.set(index, token.text);
-    });
-    return { oneNewLines: set, oneNewWord: words };
-  }, [lineTokens, study.statusOf]);
 
   /**
    * The translated line under each sentence. TWO sources, in the mock's order:
@@ -528,7 +939,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
    * (an effect-owned copy would leave it blank until an unrelated update).
    */
   const platformNative = useMemo(
-    () => alignNativeLines(cues, nativeCues ?? []),
+    () => cachedAlignNative(cues, nativeCues),
     [cues, nativeCues],
   );
   /**
@@ -537,7 +948,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
    * requests — exactly what the video plate does.
    */
   const unitByCue = useMemo(
-    () => cues.map((cue) => cueTranslationText(cue.text)),
+    () => cachedCueUnits(cues),
     [cues],
   );
   const cacheVersion = useSyncExternalStore(
@@ -548,22 +959,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const glossLines = useMemo<(string | null)[]>(() => {
     // Only a signal: the cache's version makes this recompute when a
     // translation lands anywhere, then the reads below pick the fresh values.
-    void cacheVersion;
-    const source = (lang ?? 'en').slice(0, 2).toLowerCase();
-    const target = (nativeLang ?? '').slice(0, 2).toLowerCase();
-    const mtPossible = source !== target && target !== '';
-    return cues.map((_, index) => {
-      const platform = platformNative[index];
-      if (platform) return platform;
-      if (!mtPossible) return null;
-      const unit = unitByCue[index];
-      if (!unit) return null;
-      // ONE paragraph with `whitespace-pre-line`, exactly like the prototype:
-      // the file's own breaks survive, natural wrapping does the rest.
-      return readTranslation(unit, lang, nativeLang);
-    });
-    // `cacheVersion` is the signal that a translation landed anywhere; the
-    // fresh read is what actually refreshes the row.
+    return cachedGlossLines(cues, platformNative, unitByCue, lang, nativeLang, cacheVersion);
   }, [cues, platformNative, unitByCue, lang, nativeLang, cacheVersion]);
 
   /**
@@ -628,7 +1024,7 @@ export function TranscriptRail(props: TranscriptRailProps) {
 
   const searchHits = useMemo(
     () =>
-      searching
+      searching && lineTokens
         ? lineTokens.map((tokens) => findRanges(tokens.map((token) => token.text).join(''), foldedQuery))
         : null,
     [searching, foldedQuery, lineTokens],
@@ -668,15 +1064,108 @@ export function TranscriptRail(props: TranscriptRailProps) {
     // `isSavedLine` derives from savedLines, which is in the deps.
   }, [cues, searchHits, matchLines, searchOpen, lineFilter, oneNewLines, savedLines, lineHasQueued]);
 
+  // ── Virtualized «Frases» list (R4B.8) ──────────────────────────────────
+  // A 1 965-line episode mounted every CueRow synchronously on open. The list
+  // now mounts only the visible slice + overscan inside a measured-height
+  // container (absolute rows, exact offsets). On tiny lists or containers with
+  // no layout (happy-dom/clientHeight === 0) it renders the full list exactly
+  // as before.
+  const virtual = shown.length > VIRTUAL_MIN_ROWS && viewportHeight > 0;
+  const estimateRowHeight = nativeCues && nativeCues.length > 0 ? ROW_ESTIMATE_NATIVE_PX : ROW_ESTIMATE_PX;
+  const shownPosByIdx = useMemo(() => {
+    // Stable empty map when not virtualizing: a new identity here would
+    // recreate `virtualPositionOf` → `revealExplain` → re-render memoised rows.
+    if (!virtual) return EMPTY_POSITIONS;
+    const map = new Map<number, number>();
+    shown.forEach((cueIndex, pos) => map.set(cueIndex, pos));
+    return map;
+  }, [virtual, shown]);
+  const virtualMetrics = useMemo(() => {
+    void heightVersion;
+    if (!virtual) return null;
+    const offsets = new Array<number>(shown.length);
+    const heights = new Array<number>(shown.length);
+    let acc = 0;
+    const cache = rowHeightsRef.current;
+    for (let pos = 0; pos < shown.length; pos += 1) {
+      offsets[pos] = acc;
+      const height = cache.get(shown[pos]) ?? estimateRowHeight;
+      heights[pos] = height;
+      acc += height + ROW_GAP_PX;
+    }
+    const total = shown.length > 0 ? acc - ROW_GAP_PX : 0;
+    return { offsets, heights, total };
+  }, [virtual, shown, estimateRowHeight, heightVersion]);
+  const visibleWindow = useMemo(() => {
+    if (!virtualMetrics) return null;
+    const { offsets, heights } = virtualMetrics;
+    const viewTop = scrollTopState - LIST_PAD_TOP_PX - VIRTUAL_OVERSCAN_PX;
+    const viewBottom = scrollTopState + viewportHeight - LIST_PAD_TOP_PX + VIRTUAL_OVERSCAN_PX;
+    let lo = 0;
+    let hi = offsets.length - 1;
+    let start = 0;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (offsets[mid] + heights[mid] < viewTop) lo = mid + 1;
+      else { start = mid; hi = mid - 1; }
+    }
+    lo = start;
+    hi = offsets.length - 1;
+    let end = start;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (offsets[mid] <= viewBottom) { end = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    return { start, end };
+  }, [virtualMetrics, scrollTopState, viewportHeight]);
+  const virtualPositionOf = useCallback((cueIndex: number): { top: number; height: number } | null => {
+    if (!virtualMetrics) return null;
+    const pos = shownPosByIdx.get(cueIndex);
+    if (pos === undefined) return null;
+    return {
+      top: LIST_PAD_TOP_PX + virtualMetrics.offsets[pos],
+      height: virtualMetrics.heights[pos],
+    };
+  }, [virtualMetrics, shownPosByIdx]);
+  // Measure the rows currently in the window AFTER paint: the real height
+  // replaces the estimate in the next offsets pass (and picks up an opened
+  // explanation) without forcing a second render before the first paint.
+  useEffect(() => {
+    if (!virtualMetrics || !visibleWindow) return;
+    let changed = false;
+    for (let pos = visibleWindow.start; pos <= visibleWindow.end; pos += 1) {
+      const cueIndex = shown[pos];
+      const element = itemRefs.current[cueIndex];
+      if (!element) continue;
+      const height = element.offsetHeight;
+      if (height <= 0) continue;
+      const prev = rowHeightsRef.current.get(cueIndex);
+      if (prev === undefined || Math.abs(prev - height) >= 0.5) {
+        rowHeightsRef.current.set(cueIndex, height);
+        changed = true;
+      }
+    }
+    if (changed) setHeightVersion((prev) => prev + 1);
+  }, [virtualMetrics, visibleWindow, shown, explainLine, glossLines, translation, searchHits, nativeHits]);
+
   useEffect(() => {
     hitRef.current = -1;
     setHitIdx(-1);
   }, [foldedQuery]);
 
   const scrollToLine = (index: number) => {
-    const element = itemRefs.current[index];
     const list = listRef.current;
-    if (!element || !list) return;
+    if (!list) return;
+    const virtualPos = virtualPositionOf(index);
+    if (virtualPos) {
+      list.scrollTo({
+        top: Math.max(0, virtualPos.top - list.clientHeight / 2 + virtualPos.height / 2),
+        behavior: 'smooth',
+      });
+      return;
+    }
+    const element = itemRefs.current[index];
+    if (!element) return;
     list.scrollTo({
       top: element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2,
       behavior: 'smooth',
@@ -722,26 +1211,36 @@ export function TranscriptRail(props: TranscriptRailProps) {
       return;
     }
     if (activeIndex < 0) return;
-    const element = itemRefs.current[activeIndex];
-    if (!element) return;
 
     const filterChanged = !!prev && prev.lineFilter !== lineFilter;
     const resumedFollow = !!prev && !prev.follow && follow;
     const activeChanged = !prev || prev.active !== activeIndex;
     if (!justShown && !filterChanged && !resumedFollow && !activeChanged) return;
 
-    const target = Math.max(0, element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2);
+    let target: number;
+    const virtualPos = virtualPositionOf(activeIndex);
+    if (virtualPos) {
+      target = Math.max(0, virtualPos.top - list.clientHeight / 2 + virtualPos.height / 2);
+    } else {
+      const element = itemRefs.current[activeIndex];
+      if (!element) return;
+      target = Math.max(0, element.offsetTop - list.clientHeight / 2 + element.clientHeight / 2);
+    }
     const delta = target - list.scrollTop;
     const farJump = Math.abs(delta) > Math.max(320, list.clientHeight * 1.25);
     if (justShown || filterChanged || farJump) {
       // No animation where the prototype has none: assign and paint once.
       list.scrollTop = target;
+      // On first show the window was seeded at the follow target (or restored
+      // offset): the scroll event syncs the exact pixel after paint, so skip
+      // the pre-paint re-render.
+      if (virtualMetrics && !justShown) setScrollTopState(target);
       savedScrollRef.current = target;
       railScrollMemory.savedScroll = target;
     } else {
       list.scrollTo({ top: target, behavior: 'smooth' });
     }
-  }, [linesVisible, activeIndex, follow, lineFilter, searching]);
+  }, [linesVisible, activeIndex, follow, lineFilter, searching, virtualMetrics, virtualPositionOf]);
 
   const goToHit = (direction: 1 | -1) => {
     if (matchLines.length === 0) return;
@@ -759,6 +1258,9 @@ export function TranscriptRail(props: TranscriptRailProps) {
   };
 
   const openSearch = () => {
+    // Searching over the episode needs every token now (progressive cache
+    // fills in the background after the opening motion).
+    ensureTokensNow();
     setSearchOpen(true);
     requestAnimationFrame(() => searchRef.current?.focus());
   };
@@ -846,8 +1348,8 @@ export function TranscriptRail(props: TranscriptRailProps) {
   const isWordSaved = useCallback(
     (key: string) => savedWords.has(key)
       || savedWords.has(key.toLowerCase())
-      || (typeof study.inAnki === 'function' && study.inAnki(key)),
-    [savedWords, study],
+      || (typeof inAnkiResolver === 'function' && inAnkiResolver(key)),
+    [savedWords, inAnkiResolver],
   );
   const toggleExplain = useCallback((index: number) => {
     setExplainLine((current) => (current === index ? null : index));
@@ -878,25 +1380,15 @@ export function TranscriptRail(props: TranscriptRailProps) {
     (key: string) => queuedKeys.has(normalizeStatusKey(key)),
     [queuedKeys],
   );
-  /** Lines with a queued word: the row shows the amber clock and hides «+». */
-  const queuedLines = useMemo(() => {
-    const set = new Set<number>();
-    lineTokens.forEach((tokens, index) => {
-      if (savedLines.has(index)) return;
-      if (tokens.some((token) => isLearnableToken(token)
-        && (isWordQueued(token.lemma ?? token.key) || isWordQueued(token.key)))) set.add(index);
-    });
-    return set;
-  }, [lineTokens, savedLines, isWordQueued]);
 
   const isExpressionSaved = useCallback(
     (exprText: string) => {
       const key = normalizeIdentityKey(exprText);
       return savedWords.has(key)
-        || (typeof study.inAnki === 'function' && study.inAnki(key))
+        || (typeof inAnkiResolver === 'function' && inAnkiResolver(key))
         || isWordQueued(key);
     },
-    [savedWords, study, isWordQueued],
+    [savedWords, inAnkiResolver, isWordQueued],
   );
 
   /** The explain card pauses the video while it is open; its play buttons drop
@@ -914,8 +1406,11 @@ export function TranscriptRail(props: TranscriptRailProps) {
     const row = itemRefs.current[index];
     const list = listRef.current;
     if (!row || !list) return;
-    const top = row.offsetTop - 8;
-    const bottom = row.offsetTop + row.offsetHeight + 12;
+    const virtualPos = virtualPositionOf(index);
+    const rowTop = virtualPos ? virtualPos.top : row.offsetTop;
+    const rowHeight = virtualPos ? (row.offsetHeight || virtualPos.height) : row.offsetHeight;
+    const top = rowTop - 8;
+    const bottom = rowTop + rowHeight + 12;
     const visible = list.scrollTop;
     const target =
       bottom > visible + list.clientHeight
@@ -924,12 +1419,13 @@ export function TranscriptRail(props: TranscriptRailProps) {
           ? top
           : visible;
     if (Math.abs(target - visible) >= 2) list.scrollTo({ top: target, behavior: 'smooth' });
-  }, []);
+  }, [virtualPositionOf]);
 
   const lineCounts: Record<LineFilter, number> = {
     all: cues.length,
     oneNew: oneNewLines.size,
-    saved: cues.reduce((total, _, index) => total + (savedLines.has(index) || lineHasQueued(index) ? 1 : 0), 0),
+    // `queuedLines` already excludes saved lines, so the union is the sum.
+    saved: savedLines.size + queuedLines.size,
   };
   /** Closing the rail closes what is open on top of it, card included. */
   const closeRail = useCallback(() => {
@@ -966,6 +1462,134 @@ export function TranscriptRail(props: TranscriptRailProps) {
       ?? targetForTextInSentence(sentence, word.text);
     onSaveWord(word.text, sentence, cueIndex, word.note, glossLines[cueIndex] ?? undefined, 'local-default', word.key, target ?? undefined);
   }, [onSaveWord, contextCues, lang, cues, glossLines]);
+
+  const rowTokenData = (index: number): { tokens: Token[]; starts: number[] } => {
+    if (merged) return { tokens: merged.tokens[index]!, starts: merged.starts[index]! };
+    const base = ensureLineTokens(tokenStore, index);
+    const baseStarts = ensureLineStarts(tokenStore, index);
+    const mwes = aiBlocks?.get(index)?.mwes;
+    if (!mwes?.length) return { tokens: base, starts: baseStarts };
+    const hit = mergedLineCache.get(base);
+    if (hit && hit.mwes === mwes) return { tokens: hit.tokens, starts: startsForTokenLine(hit.tokens) };
+    const tokens = mergeAiMwesIntoTokens(base, cues[index]!.text, mwes);
+    mergedLineCache.set(base, { mwes, tokens });
+    return { tokens, starts: startsForTokenLine(tokens) };
+  };
+  /** First-paint flags for rows while the full derived sets fill in the
+   *  background (progressive open); once ready, the shared sets win. */
+  const rowDerived = (
+    index: number,
+    tokens: readonly Token[],
+  ): { saved: boolean; queued: boolean; saveWord: string | undefined } => {
+    if (derivedFull) {
+      return {
+        saved: derivedFull.savedLines.has(index),
+        queued: derivedFull.queuedLines.has(index),
+        saveWord: derivedFull.queuedLines.has(index) ? undefined : derivedFull.oneNewWord.get(index),
+      };
+    }
+    let saved = false;
+    for (const token of tokens) {
+      if (
+        token.kind !== 'punct'
+        && (savedWords.has(token.key)
+          || savedWords.has(token.lemma ?? token.key)
+          || (typeof inAnkiResolver === 'function' && inAnkiResolver(token.lemma ?? token.key)))
+      ) {
+        saved = true;
+        break;
+      }
+    }
+    let queued = false;
+    if (!saved) {
+      for (const token of tokens) {
+        if (
+          isLearnableToken(token)
+          && (queuedKeys.has(normalizeStatusKey(token.lemma ?? token.key))
+            || queuedKeys.has(normalizeStatusKey(token.key)))
+        ) {
+          queued = true;
+          break;
+        }
+      }
+    }
+    let saveWord: string | undefined;
+    if (!queued) {
+      const lemmas = new Set<string>();
+      let firstNew: Token | undefined;
+      for (const token of tokens) {
+        if (!isLearnableToken(token)) continue;
+        if (markOf(token, statusResolver).status !== 'new') continue;
+        const lemma = (token.lemma ?? token.key).toLowerCase();
+        if (lemmas.has(lemma)) continue;
+        lemmas.add(lemma);
+        if (lemmas.size === 1) firstNew = token;
+        else break;
+      }
+      if (lemmas.size === 1 && firstNew) saveWord = firstNew.text;
+    }
+    return { saved, queued, saveWord };
+  };
+
+  const renderCueRow = (index: number, virtualTop?: number) => {
+    const { tokens, starts } = rowTokenData(index);
+    const flags = rowDerived(index, tokens);
+    return (
+      <CueRow
+        key={cues[index].id}
+        cue={cues[index]}
+        index={index}
+        tokens={tokens}
+        starts={starts}
+        hits={searchHits?.[index]}
+        active={index === activeIndex}
+        past={index < activeIndex}
+        saved={flags.saved}
+        queued={flags.queued}
+        inLoop={!!loopRange && index >= loopRange.start && index <= loopRange.end}
+        openTokIdx={openWord?.line === index ? openWord.tokIdx : null}
+        onOpenWord={toggleWord}
+        explaining={explainLine === index && ai !== null}
+        capturing={capturing}
+        newMarks={newMarks}
+        statusOf={statusResolver}
+        prevText={cues[index - 1]?.text}
+        nextText={cues[index + 1]?.text}
+        lang={lang}
+        uiLang={uiLang}
+        nativeLang={nativeLang}
+        ai={ai}
+        registerRow={registerRow}
+        onSelect={selectRow}
+        onToggleExplain={toggleExplain}
+        onCloseExplain={closeExplain}
+        onRevealExplain={revealExplain}
+        onReplay={onReplay}
+        onReplaySlow={onReplaySlow}
+        onReplaySlowLine={onReplaySlowLine}
+        onSeekCue={onSeek}
+        onResumeExplainPause={resumeExplainPause}
+        nativeText={glossLines[index]}
+        nativeHits={nativeHits?.[index]}
+        nativeHidden={translation === 'hidden'}
+        peekActive={peekActive}
+        nativeBlurred={
+          (translation === 'blur' && !peekActive && !(nativeHits?.[index]?.length))
+          || (listenFirst && playing && index >= activeIndex && !peekActive)
+        }
+        // A queued line shows the amber clock instead of a second «+».
+        saveWord={flags.saveWord}
+        onSaveWord={onSaveWord}
+        onSaveExpr={onSaveWord ? saveExpression : undefined}
+        isExprSaved={isExpressionSaved}
+        listenBlurred={listenFirst && playing && index >= activeIndex && !peekActive}
+        replayCombo={combo('replay')}
+        replaySlowCombo={combo('replaySlow')}
+        virtualTop={virtualTop}
+        virtualized={virtualTop !== undefined}
+      />
+    );
+  };
 
   return (
     <aside
@@ -1100,6 +1724,8 @@ export function TranscriptRail(props: TranscriptRailProps) {
             }
             active={panelOpen}
             onClick={onTogglePanel}
+            onPointerEnter={onPanelHover}
+            onFocus={onPanelHover}
             data-kvl-rail-to-panel=""
             btnRef={toPanelRef}
           >
@@ -1277,7 +1903,10 @@ export function TranscriptRail(props: TranscriptRailProps) {
                   className="flex-1 min-w-0"
                   ariaLabel={t('rail.filterAria')}
                   value={lineFilter}
-                  onChange={setLineFilter}
+                  onChange={(next) => {
+                    if (next !== 'all') ensureTokensNow();
+                    setLineFilter(next);
+                  }}
                   options={[
                     { v: 'all', l: t('rail.filterAll'), count: lineCounts.all },
                     {
@@ -1322,7 +1951,8 @@ export function TranscriptRail(props: TranscriptRailProps) {
             onPointerDown={(event) => {
               if (event.target === event.currentTarget) stopFollow();
             }}
-            className="relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-2.5 space-y-1 [overflow-anchor:none]"
+            onScroll={onListScroll}
+            className={`relative flex-1 min-h-0 overflow-y-auto kvl-scroll py-2.5 ${virtualMetrics ? '' : 'space-y-1'} [overflow-anchor:none]`}
           >
             {shown.length === 0 && (
               <p
@@ -1334,59 +1964,18 @@ export function TranscriptRail(props: TranscriptRailProps) {
                   : t(lineFilter === 'saved' ? 'rail.emptySaved' : 'rail.emptyOneNew')}
               </p>
             )}
-            {shown.map((index) => (
-              <CueRow
-                key={cues[index].id}
-                cue={cues[index]}
-                index={index}
-                tokens={lineTokens[index]}
-                starts={tokenStarts[index]}
-                hits={searchHits?.[index]}
-                active={index === activeIndex}
-                past={index < activeIndex}
-                saved={savedLines.has(index)}
-                queued={queuedLines.has(index)}
-                inLoop={!!loopRange && index >= loopRange.start && index <= loopRange.end}
-                openTokIdx={openWord?.line === index ? openWord.tokIdx : null}
-                onOpenWord={toggleWord}
-                explaining={explainLine === index && ai !== null}
-                capturing={capturing}
-                newMarks={newMarks}
-                statusOf={study.statusOf}
-                prevText={cues[index - 1]?.text}
-                nextText={cues[index + 1]?.text}
-                lang={lang}
-                uiLang={uiLang}
-                nativeLang={nativeLang}
-                ai={ai}
-                registerRow={registerRow}
-                onSelect={selectRow}
-                onToggleExplain={toggleExplain}
-                onCloseExplain={closeExplain}
-                onRevealExplain={revealExplain}
-                onReplay={onReplay}
-                onReplaySlow={onReplaySlow}
-                onReplaySlowLine={onReplaySlowLine}
-                onSeekCue={onSeek}
-                onResumeExplainPause={resumeExplainPause}
-                nativeText={glossLines[index]}
-                nativeHits={nativeHits?.[index]}
-                nativeHidden={translation === 'hidden'}
-                peekActive={peekActive}
-                nativeBlurred={
-                  (translation === 'blur' && !peekActive && !(nativeHits?.[index]?.length))
-                  || (listenFirst && playing && index >= activeIndex && !peekActive)
-                }
-                // A queued line shows the amber clock instead of a second «+».
-                saveWord={queuedLines.has(index) ? undefined : oneNewWord.get(index)}
-                onSaveWord={onSaveWord}
-                onSaveExpr={onSaveWord ? saveExpression : undefined}
-                isExprSaved={isExpressionSaved}
-                listenBlurred={listenFirst && playing && index >= activeIndex && !peekActive}
-                replayCombo={combo('replay')}
-                replaySlowCombo={combo('replaySlow')}
-              />
-            ))}
+            {virtualMetrics && visibleWindow ? (
+              <div
+                data-kvl-lines-virtual=""
+                style={{ position: 'relative', height: `${virtualMetrics.total}px` }}
+              >
+                {shown.slice(visibleWindow.start, visibleWindow.end + 1).map((index, offset) =>
+                  renderCueRow(index, virtualMetrics.offsets[visibleWindow.start + offset]),
+                )}
+              </div>
+            ) : (
+              shown.map((index) => renderCueRow(index))
+            )}
             {!follow && !searchHits && (
               <button
                 type="button"
@@ -1491,7 +2080,7 @@ interface CueRowProps {
   /** A card capture is in flight: the explain card's save buttons wait. */
   capturing: boolean;
   newMarks: 'dotted' | 'i1' | 'none';
-  statusOf: StudyBinding['statusOf'];
+  statusOf: StudyBinding['statusOf'] | undefined;
   prevText: string | undefined;
   nextText: string | undefined;
   lang: string;
@@ -1534,6 +2123,10 @@ interface CueRowProps {
   replayCombo: string | undefined;
   /** Same, for the slow replay the hold triggers. */
   replaySlowCombo: string | undefined;
+  /** Virtualized row: absolute top inside the measured-height list container. */
+  virtualTop?: number;
+  /** Virtualized rows skip content-visibility: only ~20 nodes are mounted. */
+  virtualized?: boolean;
 }
 
 /**
@@ -1557,7 +2150,7 @@ const CueRow = memo(function CueRow({
   onReplaySlowLine, onSeekCue, onResumeExplainPause,
   nativeText, nativeHits, nativeHidden, nativeBlurred, peekActive, saveWord, onSaveWord,
   onSaveExpr, isExprSaved,
-  replayCombo, replaySlowCombo, listenBlurred,
+  replayCombo, replaySlowCombo, listenBlurred, virtualTop, virtualized,
 }: CueRowProps) {
   const jump = t('rail.jumpTitle', { time: fmtTime(cue.start) });
   // The pill exists while it has something to show: the row's own actions, the
@@ -1598,7 +2191,8 @@ const CueRow = memo(function CueRow({
       // label (QA: the ±0.5 s rule was unmeasurable without it).
       data-kvl-start={cue.start}
       data-in-loop={inLoop ? '' : undefined}
-      className="group/cue relative mx-4 [content-visibility:auto] [contain-intrinsic-size:auto_56px]"
+      className={`group/cue relative mx-4 ${virtualized ? '' : '[content-visibility:auto] [contain-intrinsic-size:auto_56px]'}`}
+      style={virtualTop === undefined ? undefined : { position: 'absolute', top: virtualTop, left: 0, right: 0 }}
     >
       <div
         role="button"
@@ -1974,13 +2568,15 @@ function fmtTime(ms: number): string {
 }
 
 function IconButton({
-  children, title, onClick, active, btnRef, ...dataAttrs
+  children, title, onClick, active, btnRef, onPointerEnter, onFocus, ...dataAttrs
 }: {
   children: React.ReactNode;
   title: string;
   onClick: () => void;
   active?: boolean;
   btnRef?: React.Ref<HTMLButtonElement>;
+  onPointerEnter?: () => void;
+  onFocus?: () => void;
 } & { 'data-kvl-rail-to-panel'?: string }) {
   return (
     <button
@@ -1990,6 +2586,8 @@ function IconButton({
       title={title}
       aria-label={title}
       onClick={onClick}
+      onPointerEnter={onPointerEnter}
+      onFocus={onFocus}
       className={`w-7.5 h-7.5 rounded-full flex items-center justify-center kvl-press ${FOCUS} ${
         active
           ? 'text-indigo-600 dark:text-indigo-300 bg-indigo-500/[0.12] dark:bg-indigo-400/[0.16]'

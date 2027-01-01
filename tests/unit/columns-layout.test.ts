@@ -45,10 +45,11 @@ const NONE: ColumnVisibility = { rail: false, panel: false };
 const PLATFORMS: Platform[] = ['youtube', 'netflix', 'hbo', 'disney', 'prime', 'generic'];
 
 afterEach(() => {
-  for (const style of Array.from(document.querySelectorAll('style[id^="kivara-columns-"]'))) {
+  for (const style of Array.from(document.querySelectorAll('style[id^="kivara-columns-"], style[id^="kivara-col-motion-"]'))) {
     style.remove();
   }
   document.documentElement.removeAttribute('data-kvl-columns');
+  document.documentElement.removeAttribute('data-kvl-columns-ready');
 });
 
 describe('computeColumnVisibility', () => {
@@ -335,5 +336,31 @@ describe('applyColumnsCss', () => {
     expect(styleFor('youtube')).toBeNull();
     // Nothing was applied, so there is nothing to re-measure.
     expect(resizeEvents()).toHaveLength(0);
+  });
+
+  it('R4B.8.1: preserves the ease across close/reopen without rewriting the motion sheet', () => {
+    const opts = { platform: 'netflix' as const, enabled: true, viewportWidth: 1920 };
+    applyColumnsCss({ ...opts, state: RAIL_ONLY });
+    expect(document.documentElement.getAttribute('data-kvl-columns-ready')).toBe('1');
+    expect(document.getElementById('kivara-col-motion-netflix'), 'the first enabled apply is un-eased').toBeNull();
+    // Close the last column, then reopen it: the ease installs on the reopen.
+    applyColumnsCss({ ...opts, state: NONE });
+    expect(document.documentElement.getAttribute('data-kvl-columns-ready')).toBe('1');
+    applyColumnsCss({ ...opts, state: RAIL_ONLY });
+    const motion = document.getElementById('kivara-col-motion-netflix');
+    expect(motion, 'motion survives close').not.toBeNull();
+    expect(motion?.textContent).toContain('transition: width 300ms');
+    const node = motion;
+    applyColumnsCss({ ...opts, state: NONE });
+    expect(document.getElementById('kivara-col-motion-netflix'), 'closing never removes the ease').toBe(node);
+    applyColumnsCss({ ...opts, state: RAIL_ONLY });
+    expect(document.getElementById('kivara-col-motion-netflix'), 'sheet is installed once').toBe(node);
+
+    // Disable/teardown is the ONLY path that clears the boot flag and ease.
+    applyColumnsCss({ ...opts, enabled: false, state: NONE });
+    expect(document.getElementById('kivara-col-motion-netflix')).toBeNull();
+    expect(document.documentElement.hasAttribute('data-kvl-columns-ready')).toBe(false);
+    applyColumnsCss({ ...opts, state: RAIL_ONLY });
+    expect(document.getElementById('kivara-col-motion-netflix'), 'a re-enable boots un-eased').toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import { getDictionary } from './dictionary';
 import { IRREGULAR_LEMMAS, isLikelyProperNoun, lemmaCandidates } from './lemma';
 import { mweLemmaCandidates } from './mwe-lemma';
 import type { TokenSpan } from '../../shared/types';
-import { contractionInfo, isContractionSurface, tokenPolarity, type LexicalPolarity } from './contractions';
+import { contractionInfo, tokenPolarity, type LexicalPolarity } from './contractions';
 import { sentencePosHint } from '../../shared/pos-hint';
 import { hasYomitanHeadword } from './yomitan-headwords';
 
@@ -166,6 +166,8 @@ const TEMPORAL_TIME_WORDS = new Set([
   'september', 'october', 'november', 'december',
 ]);
 
+const TEMPORAL_CLOCK_RE = /^\d{1,2}(?::\d{2})?$/;
+
 function startsTemporalAdverbial(
   words: Array<{ text: string }>,
   nextIndex: number,
@@ -175,9 +177,53 @@ function startsTemporalAdverbial(
   if (j >= words.length) return false;
   const next = words[j]!.text.toLowerCase();
   if (TEMPORAL_TIME_WORDS.has(next)) return true;
-  if (/^\d{1,2}(?::\d{2})?$/.test(next)) return true;
+  if (TEMPORAL_CLOCK_RE.test(next)) return true;
   return false;
 }
+
+// Token regex. Compound words with internal hyphens (well-known, mother-in-law,
+// self-aware) are kept as a single token so the dictionary lookup has a
+// chance to hit. Apostrophe-internal words (don't, John's, won't — ASCII
+// and typographic U+2019) are also single tokens. Unicode-aware via
+// `\p{L}`/`\p{N}`/`\p{M}` so accented words tokenize whole — including
+// decomposed forms (e + U+0301 combining acute) and Indic/Thai scripts
+// where vowels are combining marks — instead of splitting at the accent.
+// Pure punctuation runs and whitespace runs are emitted as their own tokens.
+const WORD_PATTERN = "[\\p{L}\\p{N}\\p{M}'\u2019]+(?:-[\\p{L}\\p{N}\\p{M}'\u2019]+)*";
+// Dotted acronyms (U.S., I.D., F.B.I., a.m., p.m.) are ONE token; the
+// lookup key normalizes by dropping the dots ("I.D." → "id").
+const DOTTED_PATTERN = "(?:\\p{L}\\.){2,}";
+const TOKEN_RE = new RegExp(`${DOTTED_PATTERN}|${WORD_PATTERN}|[^\\p{L}\\p{N}\\p{M}\\s-]+|-+|\\s+`, 'gu');
+const QUOTE_WORD_RE = /^['\u2019]([\p{L}]+)(['\u2019])?$/u;
+const ORAL_IN_WORD_RE = /^[\p{L}]{3,}in$/u;
+const ORAL_ELISION_RE = /^[\p{L}]{3,}in['\u2019]$/u;
+const WORD_CHAR_RE = /[\p{L}\p{N}\p{M}'\u2019]/u;
+const SPACES_RE = /^\s+$/u;
+const DETERMINER_FRAME_RE = /(?:^|[^\p{L}\p{N}])(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|some|any|no)\s+((?:[\p{L}'’-]+\s+){0,2})$/iu;
+const NON_MODIFIER_WORDS = new Set([
+  'and', 'or', 'but', 'so', 'because', 'while', 'when', 'if', 'that', 'to',
+  'of', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'as', 'than', 'then',
+  'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+  'do', 'does', 'did', 'will', 'would', 'can', 'could', 'should', 'may',
+  'might', 'must', 'not', 'never', 'no', 'a', 'an', 'the', 'this', 'that',
+]);
+const NUMERIC_RE = /^[\p{N}]+(?:[.,][\p{N}]+)?$/u;
+const PUNCT_ONLY_RE = /^[^\p{L}\p{N}\p{M}\s]+$/u;
+const LETTERS_ONLY_RE = /^[\p{L}]+$/u;
+const ENDS_S_RE = /s$/;
+const HAS_VOWEL_RE = /[aeiou]/;
+const TYPO_APOSTROPHES_RE = /\u2019/g;
+const PARTICLE_CLAUSE_END_RE = /^\s*[,.;:!?…—–-]/;
+const AUX_BEFORE = new Set([
+  'i', 'you', 'we', 'they', 'he', 'she', 'it', 'who', 'that', 'to', 'do', 'does', 'did',
+  'will', 'would', 'can', 'could', 'should', 'must', 'may', 'might', 'have', 'has', 'had',
+  'is', 'are', 'was', 'were', 'been', 'being', "don't", "doesn't", "didn't", "won't",
+  "can't", "couldn't", "shouldn't",
+]);
+const OBJ_AFTER = new Set([
+  'it', 'me', 'him', 'her', 'us', 'them', 'that', 'this', 'the', 'a', 'an', 'to', 'about',
+  'over', 'with', 'for', 'at', 'in', 'on', 'off', 'out', 'up', 'down',
+]);
 
 export function tokenizeSentence(
   sentence: string,
@@ -197,19 +243,8 @@ export function tokenizeSentence(
    */
   mastered: Set<string> = new Set(),
 ): Token[] {
-  // Token regex. Compound words with internal hyphens (well-known, mother-in-law,
-  // self-aware) are kept as a single token so the dictionary lookup has a
-  // chance to hit. Apostrophe-internal words (don't, John's, won't — ASCII
-  // and typographic U+2019) are also single tokens. Unicode-aware via
-  // `\p{L}`/`\p{N}`/`\p{M}` so accented words tokenize whole — including
-  // decomposed forms (e + U+0301 combining acute) and Indic/Thai scripts
-  // where vowels are combining marks — instead of splitting at the accent.
-  // Pure punctuation runs and whitespace runs are emitted as their own tokens.
-  const WORD = "[\\p{L}\\p{N}\\p{M}'\u2019]+(?:-[\\p{L}\\p{N}\\p{M}'\u2019]+)*";
-  // Dotted acronyms (U.S., I.D., F.B.I., a.m., p.m.) are ONE token; the
-  // lookup key normalizes by dropping the dots ("I.D." → "id").
-  const DOTTED = "(?:\\p{L}\\.){2,}";
-  const raw = sentence.match(new RegExp(`${DOTTED}|${WORD}|[^\\p{L}\\p{N}\\p{M}\\s-]+|-+|\\s+`, 'gu')) ?? [];
+  TOKEN_RE.lastIndex = 0;
+  const raw = sentence.match(TOKEN_RE) ?? [];
   // Split dialogue quoting from real words: a piece like `'hello'` or
   // `'hello` becomes punctuation + word (+ punctuation). Only the closed
   // apheresis list ('til, 'cause, 'em, 'bout, 'round) keeps the leading
@@ -217,7 +252,7 @@ export function tokenizeSentence(
   // so the note ranges (computed over the sentence) still line up.
   const pieces: string[] = [];
   for (const piece of raw) {
-    const m = /^['\u2019]([\p{L}]+)(['\u2019])?$/u.exec(piece);
+    const m = QUOTE_WORD_RE.exec(piece);
     if (m) {
       // `'em` / `’em` (apostrophe BEFORE) is apheresis; `talkin'` / `nothin'`
       // (apostrophe AFTER) is an oral -in' elision. Both are closed-list
@@ -225,7 +260,7 @@ export function tokenizeSentence(
       // entry instead of splitting into punctuation + stem.
       const lower = `'${m[1].toLowerCase()}`;
       const isApheresis = !m[2] && Object.prototype.hasOwnProperty.call(APHERESIS, lower);
-      const isOralElision = Boolean(m[2]) && /^[\p{L}]{3,}in$/u.test(m[1]);
+      const isOralElision = Boolean(m[2]) && ORAL_IN_WORD_RE.test(m[1]);
       if (!isApheresis && !isOralElision) {
         pieces.push(piece[0], m[1]);
         if (m[2]) pieces.push(m[2]);
@@ -257,107 +292,127 @@ export function tokenizeSentence(
     if (ranges.length && ranges.some((r) => start >= r.start && end <= r.end)) {
       noteIdx.add(idx);
       afterNote = true;
-    } else if (/[\p{L}\p{N}\p{M}'\u2019]/u.test(t)) {
+    } else if (WORD_CHAR_RE.test(t)) {
       words.push(afterNote ? { text: t, idx, start, end, blocked: true } : { text: t, idx, start, end });
       afterNote = false;
     }
   });
 
   const dict = getDictionary(lang);
-  /** True when only whitespace sits between two raw piece indices. */
-  const wordsAdjacent = (a: number, b: number): boolean => {
-    for (let k = a + 1; k < b; k += 1) {
-      if (!/^\s+$/u.test(pieces[k])) return false;
+  // Adjacency between consecutive spoken words (only whitespace between them):
+  // computed once per sentence instead of re-scanning raw pieces for every MWE.
+  const adjacent = new Array<boolean>(Math.max(0, words.length - 1));
+  for (let k = 0; k < words.length - 1; k += 1) {
+    let ok = true;
+    for (let p = words[k]!.idx + 1; p < words[k + 1]!.idx; p += 1) {
+      if (!SPACES_RE.test(pieces[p]!)) { ok = false; break; }
     }
-    return true;
-  };
-
-  const NON_MODIFIER_WORDS = new Set([
-    'and', 'or', 'but', 'so', 'because', 'while', 'when', 'if', 'that', 'to',
-    'of', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'as', 'than', 'then',
-    'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
-    'do', 'does', 'did', 'will', 'would', 'can', 'could', 'should', 'may',
-    'might', 'must', 'not', 'never', 'no', 'a', 'an', 'the', 'this', 'that',
-  ]);
+    adjacent[k] = ok;
+  }
   const hasDeterminerFrameAt = (start: number): boolean => {
     const before = sentence.slice(0, start);
-    const m = /(?:^|[^\p{L}\p{N}])(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|some|any|no)\s+((?:[\p{L}'’-]+\s+){0,2})$/iu.exec(before);
+    const m = DETERMINER_FRAME_RE.exec(before);
     if (!m) return false;
     const mods = m[1]!.trim().split(/\s+/).filter(Boolean).map((w) => w.toLowerCase());
     // R4A: "a company and runs" no es marco nominal de `runs`: una
     // conjunción/preposición/auxiliar entre determinante y token lo rompe.
     return mods.every((w) => !NON_MODIFIER_WORDS.has(w));
   };
+  /** Verbal frame around `literal`: aux before or object after (whitespace-only). */
+  const hasVerbalFrame = (literal: string): boolean => {
+    for (let k = 0; k < words.length - 1; k += 1) {
+      if (!adjacent[k]) continue;
+      const current = words[k]!.text.toLowerCase();
+      const next = words[k + 1]!.text.toLowerCase();
+      if (AUX_BEFORE.has(current) && next === literal) return true;
+      if (current === literal && OBJ_AFTER.has(next)) return true;
+    }
+    return false;
+  };
 
   const wordKey = new Map<number, Token>();
   let i = 0;
   while (i < words.length) {
     let matched = false;
-    // 1. Try MWE matches (longest first).
-    for (let len = Math.min(MAX_MWE_LEN, words.length - i); len >= 2; len--) {
-      const group = words.slice(i, i + len);
-      if (group.slice(1).some((w) => w.blocked)) continue;
-      // An oral -in' elision as the head word is never folded into an MWE:
-      // "talkin' about" must resolve `talkin'` → talk (the elided surface is
-      // not a reliable citation form for phrase matching).
-      if (/^[\p{L}]{3,}in['\u2019]$/u.test(group[0].text)) continue;
-      // R4A: una contracción nunca se lematiza dentro de una MWE: "Let's go"
-      // no es el phrasal "let go".
-      if (isContractionSurface(group[0]!.text)) continue;
-      // R4A: las palabras de una MWE deben ser contiguas (solo espacios entre
-      // piezas), nunca a través de comas u otra puntuación.
-      let adjacent = true;
-      for (let k = 0; k < group.length - 1; k += 1) {
-        if (!wordsAdjacent(group[k]!.idx, group[k + 1]!.idx)) { adjacent = false; break; }
+    const headWord = words[i]!;
+    const headText = headWord.text;
+    const headContraction = contractionInfo(headText);
+    // 1. Try MWE matches (longest first). An oral -in' elision or a
+    // contraction as the head word is never folded into an MWE: "talkin'
+    // about" must resolve `talkin'` → talk and "Let's go" is not "let go".
+    if (!headContraction && !ORAL_ELISION_RE.test(headText)) {
+      // Build the contiguous phrase prefixes once; a blocked word or a
+      // punctuation gap invalidates every longer phrase starting here.
+      const maxLen = Math.min(MAX_MWE_LEN, words.length - i);
+      const phrases: string[] = new Array(maxLen + 1);
+      const firstCands = lemmaCandidates(headText);
+      let phrase = headText.toLowerCase();
+      let validMax = 1;
+      for (let len = 2; len <= maxLen; len += 1) {
+        const nextWord = words[i + len - 1]!;
+        if (nextWord.blocked || !adjacent[i + len - 2]) break;
+        phrase += ` ${nextWord.text.toLowerCase()}`;
+        phrases[len] = phrase;
+        validMax = len;
       }
-      if (!adjacent) continue;
-      const phrase = group.map((w) => w.text).join(' ').toLowerCase();
-      // Probe the literal phrase first, then lemmatized candidates so an
-      // inflected MWE in speech ("big girls", "kicked the bucket",
-      // "looking up") still resolves to its dictionary citation form.
-      let entry = dict[phrase];
-      let matchedKey = phrase;
-      if (!(entry?.type === 'phrase')) {
-        const candidates = mweLemmaCandidates(phrase);
-        for (let c = 1; c < candidates.length; c += 1) {
-          const hit = dict[candidates[c]];
-          if (hit?.type === 'phrase') {
-            entry = hit;
-            matchedKey = candidates[c];
-            break;
+      for (let len = validMax; len >= 2; len -= 1) {
+        const phraseText = phrases[len]!;
+        // Probe the literal phrase first, then lemmatized candidates so an
+        // inflected MWE in speech ("big girls", "kicked the bucket",
+        // "looking up") still resolves to its dictionary citation form.
+        let entry = dict[phraseText];
+        let matchedKey = phraseText;
+        if (entry?.type !== 'phrase') {
+          const lastCands = lemmaCandidates(words[i + len - 1]!.text);
+          // With both heads already in citation form, mweLemmaCandidates would
+          // only return the literal phrase, which already missed above.
+          if (firstCands.length === 1 && lastCands.length === 1) continue;
+          const candidates = mweLemmaCandidates(phraseText);
+          for (let c = 1; c < candidates.length; c += 1) {
+            const hit = dict[candidates[c]!];
+            if (hit?.type === 'phrase') {
+              entry = hit;
+              matchedKey = candidates[c]!;
+              break;
+            }
           }
         }
-      }
-      if (entry?.type === 'phrase' && entry.phraseKind === 'phrasal') {
-        // R4A: un phrasal que empieza tras un determinante/posesivo
-        // ("the book on the shelf", "a saw in the workshop") es un
-        // sustantivo + preposición, no una MWE verbal.
-        const prevWord = words[i - 1];
-        if (prevWord && MWE_PREV_DETERMINERS.has(prevWord.text.toLowerCase())) continue;
-        // R4A: verb + pronombre + partícula ("give it up") es separable con
-        // spans discontinuos, no una MWE contigua que se trague el pronombre.
-        if (group.length >= 3) {
-          const middle = group.slice(1, -1).map((w) => w.text.toLowerCase());
-          if (middle.some((w) => PHRASAL_PRONOUN_OBJECTS.has(w))
-            && PHRASAL_PARTICLES.has(group[group.length - 1]!.text.toLowerCase())) continue;
+        if (entry?.type !== 'phrase') continue;
+        if (entry.phraseKind === 'phrasal') {
+          // R4A: un phrasal que empieza tras un determinante/posesivo
+          // ("the book on the shelf", "a saw in the workshop") es un
+          // sustantivo + preposición, no una MWE verbal.
+          const prevWord = words[i - 1];
+          if (prevWord && MWE_PREV_DETERMINERS.has(prevWord.text.toLowerCase())) continue;
+          // R4A: verb + pronombre + partícula ("give it up") es separable con
+          // spans discontinuos, no una MWE contigua que se trague el pronombre.
+          if (len >= 3) {
+            let pronounMiddle = false;
+            for (let k = 1; k < len - 1; k += 1) {
+              if (PHRASAL_PRONOUN_OBJECTS.has(words[i + k]!.text.toLowerCase())) {
+                pronounMiddle = true;
+                break;
+              }
+            }
+            if (pronounMiddle && PHRASAL_PARTICLES.has(words[i + len - 1]!.text.toLowerCase())) continue;
+          }
         }
-      }
-      if (
-        entry?.type === 'phrase'
-        && group.length === 2
-        && (entry.translation === '\u2014' || !entry.translation)
-        && !entry.monolingual
-        && TEMPORAL_PREPOSITIONS.has(group[1]!.text.toLowerCase())
-        && startsTemporalAdverbial(words, i + len)
-      ) continue;
-      if (entry?.type === 'phrase' && !expanded.has(phrase) && !expanded.has(matchedKey)) {
+        if (
+          len === 2
+          && (entry.translation === '\u2014' || !entry.translation)
+          && !entry.monolingual
+          && TEMPORAL_PREPOSITIONS.has(words[i + 1]!.text.toLowerCase())
+          && startsTemporalAdverbial(words, i + len)
+        ) continue;
+        if (expanded.has(phraseText) || expanded.has(matchedKey)) continue;
+        const group = words.slice(i, i + len);
         const start = group[0]!.start;
         const end = group[group.length - 1]!.end;
         const text = sentence.slice(start, end);
         let kind: TokenKind = 'mwe';
-        if (ignored.has(matchedKey) || ignored.has(phrase)) kind = 'ignored';
-        else if (mastered.has(matchedKey) || mastered.has(phrase)) kind = 'mastered';
-        wordKey.set(words[i].idx, {
+        if (ignored.has(matchedKey) || ignored.has(phraseText)) kind = 'ignored';
+        else if (mastered.has(matchedKey) || mastered.has(phraseText)) kind = 'mastered';
+        wordKey.set(words[i]!.idx, {
           text,
           key: matchedKey,
           kind,
@@ -369,10 +424,10 @@ export function tokenizeSentence(
           mweKind: entry.phraseKind ?? 'idiom',
           // Record the inflected→citation mapping so the popover can show
           // "big girls → big girl" the same way it does for single words.
-          lemma: matchedKey !== phrase ? matchedKey : undefined,
+          lemma: matchedKey !== phraseText ? matchedKey : undefined,
         });
         for (let k = 1; k < len; k++) {
-          wordKey.set(words[i + k].idx, { text: '', key: '', kind: 'mwe', start: group[k]!.start, end: group[k]!.end });
+          wordKey.set(words[i + k]!.idx, { text: '', key: '', kind: 'mwe', start: group[k]!.start, end: group[k]!.end });
         }
         i += len;
         matched = true;
@@ -384,17 +439,18 @@ export function tokenizeSentence(
     // 2. Single-word fallback: literal → lemma candidates → installed Yomitan
     //    packs (so words outside the bundled `en.json` but covered by an
     //    EN→ES / EN→EN pack still classify as `known`).
-    const w = words[i];
+    const w = words[i]!;
     const surface = w.text;
-    const contraction = contractionInfo(surface);
+    const lowerSurface = surface.toLowerCase();
+    const contraction = headContraction;
     const hasDots = surface.includes('.');
     // Dotted surfaces with their OWN entry ("a.m.", "p.m.") keep the dotted
     // key — `lookupDictionary(tok.key)` must reach the clock sense, not the
     // verb "am". Others without a dotted entry ("I.D.", "U.S.") fall to the
     // undotted key ("id", "us"→country below).
-    const dottedKey = hasDots ? surface.toLowerCase() : null;
+    const dottedKey = hasDots ? lowerSurface : null;
     const hasDottedEntry = dottedKey != null && !!dict[dottedKey];
-    const literal = hasDottedEntry ? dottedKey! : surface.toLowerCase().replace(/\./g, '');
+    const literal = hasDottedEntry ? dottedKey! : lowerSurface.replace(/\./g, '');
     let resolvedKey = literal;
     let resolvedLemma: string | undefined;
     let isKnown = !!dict[literal] || Boolean(contraction && dict[contraction.lookupKey]);
@@ -431,13 +487,8 @@ export function tokenizeSentence(
         if (!dict[cand]) continue;
         // A regular plural noun ("shoes", "keys") is not a verb inflection:
         // keep the literal when the token is not in a verbal frame.
-        if (/s$/.test(literal) && !IRREGULAR_LEMMAS[literal] && !/[aeiou]/.test(literal)) break;
-        const verbal = new RegExp(
-          `\\b(?:i|you|we|they|he|she|it|who|that|to|do|does|did|will|would|can|could|should|must|may|might|have|has|had|is|are|was|were|been|being|don't|doesn't|didn't|won't|can't|couldn't|shouldn't)\\s+${literal}\\b`,
-        ).test(sentence.toLowerCase())
-          || new RegExp(
-            `\\b${literal}\\s+(?:it|me|him|her|us|them|that|this|the|a|an|to|about|over|with|for|at|in|on|off|out|up|down)\\b`,
-          ).test(sentence.toLowerCase())
+        if (ENDS_S_RE.test(literal) && !IRREGULAR_LEMMAS[literal] && !HAS_VOWEL_RE.test(literal)) break;
+        const verbal = hasVerbalFrame(literal)
           // R4A: POS con la ocurrencia exacta (otras apariciones enmascaradas)
           || sentencePosHint(cand, sentence, {
             surface: w.text, startOffset: w.start, endOffset: w.end,
@@ -452,7 +503,7 @@ export function tokenizeSentence(
     // Oral apheresis ('til, 'cause, 'em, 'bout, 'round): the bundle carries
     // the contraction entry for its gloss, but the token's KEY is the real
     // lemma so popovers, dedup and status keys unify with the full form.
-    const apheresisLemma = APHERESIS[literal] ?? APHERESIS[literal.replace(/[’]/g, "'")];
+    const apheresisLemma = APHERESIS[literal] ?? APHERESIS[literal.replace(TYPO_APOSTROPHES_RE, "'")];
     if (apheresisLemma) {
       // The closed apheresis list is known even when its curated entry is not
       // in the bundle (`'em` under the typographic apostrophe): the key is
@@ -537,7 +588,7 @@ export function tokenizeSentence(
         // ("Throw it away, it is broken.") no es un complemento nominal; el
         // phrasal separable se enlaza igualmente.
         const particleWord = words[particleIdx]!;
-        if (/^\s*[,.;:!?…—–-]/.test(sentence.slice(particleWord.end))) return true;
+        if (PARTICLE_CLAUSE_END_RE.test(sentence.slice(particleWord.end))) return true;
         const aw = after.text.toLowerCase();
         if (PHRASAL_TRAILING_ADVERBS.has(aw)) return true;
         if (pronounWindow && (PHRASAL_PREPOSITIONS.has(aw) || PHRASAL_CONJUNCTIONS.has(aw))) return true;
@@ -546,9 +597,9 @@ export function tokenizeSentence(
       const tryLink = (particleIdx: number, pronounWindow: boolean): PhrasalLink | null => {
         const particle = words[particleIdx];
         if (!particle || particle.blocked) return null;
-        if (!wordsAdjacent(w.idx, words[i + 1].idx)) return null;
+        if (!adjacent[i]) return null;
         for (let k = i + 1; k < particleIdx; k += 1) {
-          if (!wordsAdjacent(words[k].idx, words[k + 1].idx)) return null;
+          if (!adjacent[k]) return null;
         }
         const p = particle.text.toLowerCase();
         if (!PHRASAL_PARTICLES.has(p)) return null;
@@ -578,7 +629,7 @@ export function tokenizeSentence(
         if (
           det && noun && !det.blocked && !noun.blocked
           && PHRASAL_DETERMINERS.has(det.text.toLowerCase())
-          && /^[\p{L}]+$/u.test(noun.text)
+          && LETTERS_ONLY_RE.test(noun.text)
         ) {
           phrasalLink = tryLink(i + 3, false);
         }
@@ -603,7 +654,7 @@ export function tokenizeSentence(
       // Las formas con apóstrofe tipográfico no encuentran la entrada ASCII:
       // su key canónica debe ser la lookupKey curada (salvo apheresis, que
       // conserva su key de lema por compatibilidad: 'em→them, 'til→until).
-      const apheresis = APHERESIS[literal] ?? APHERESIS[literal.replace(/[’]/g, "'")];
+      const apheresis = APHERESIS[literal] ?? APHERESIS[literal.replace(TYPO_APOSTROPHES_RE, "'")];
       if (!apheresis && !dict[literal] && dict[contraction.lookupKey]) {
         resolvedKey = contraction.lookupKey;
       }
@@ -619,7 +670,7 @@ export function tokenizeSentence(
     // 3. Decide final kind.
     let kind: TokenKind;
     // Pure numbers are never learnable vocabulary ("2024", "100", "5").
-    const isPureNumber = /^[\p{N}]+(?:[.,][\p{N}]+)?$/u.test(w.text.trim());
+    const isPureNumber = NUMERIC_RE.test(w.text.trim());
     // Short acronyms that collide with interjections/common words ("er" the
     // hesitation vs ER the emergency room): only an ALL-CAPS surface
     // consults the acronym entry — sentence-initial "Er" is the interjection.
@@ -672,7 +723,7 @@ export function tokenizeSentence(
         polarity: contraction.polarity,
         ...(contraction.expansion ? { expansion: contraction.expansion } : {}),
         ...(contraction.ambiguous ? { ambiguous: true } : {}),
-      } : { polarity: tokenPolarity(w.text) }),
+      } : { polarity: tokenPolarity(w.text, contraction) }),
       ...(phrasalEntry?.type === 'phrase' && phrasalEntry.phraseKind === 'phrasal'
         ? { mweKind: 'phrasal' as const }
         : {}),
@@ -685,8 +736,8 @@ export function tokenizeSentence(
     const start = pieceStarts[idx]!;
     const end = start + t.length;
     if (noteIdx.has(idx)) tokens.push({ text: t, key: `_n${idx}`, kind: 'punct', note: true, start, end });
-    else if (/^\s+$/u.test(t)) tokens.push({ text: t, key: `_sp${idx}`, kind: 'punct', start, end });
-    else if (/^[^\p{L}\p{N}\p{M}\s]+$/u.test(t)) tokens.push({ text: t, key: `_p${idx}`, kind: 'punct', start, end });
+    else if (SPACES_RE.test(t)) tokens.push({ text: t, key: `_sp${idx}`, kind: 'punct', start, end });
+    else if (PUNCT_ONLY_RE.test(t)) tokens.push({ text: t, key: `_p${idx}`, kind: 'punct', start, end });
     else {
       const tok = wordKey.get(idx);
       if (tok && tok.text) tokens.push(tok);

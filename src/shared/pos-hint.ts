@@ -193,6 +193,19 @@ const IRREGULAR_VERB_FORMS: Record<string, string[]> = {
   write: ['wrote', 'written'],
 };
 
+const POS_REGEX_CACHE = new Map<string, RegExp>();
+/** Compile-once cache for the dynamic token regexes (sentencePosHint builds
+ * dozens per call; the same token repeats across subtitle lines). */
+function rx(source: string, flags = ''): RegExp {
+  const key = flags ? `${flags}\u0000${source}` : source;
+  const hit = POS_REGEX_CACHE.get(key);
+  if (hit) return hit;
+  const re = RegExp(source, flags);
+  if (POS_REGEX_CACHE.size > 8192) POS_REGEX_CACHE.clear();
+  POS_REGEX_CACHE.set(key, re);
+  return re;
+}
+
 /** Infer the likely part of speech of the headword from the sentence.
  * General POS patterns — NOT token-specific rules. A subject pronoun or
  * auxiliary directly before the token marks a verb; a determiner/adjective
@@ -205,7 +218,7 @@ export function maskOtherOccurrences(
   endOffset: number,
 ): string {
   if (!surface) return sentence;
-  const re = new RegExp(
+  const re = rx(
     `(?<![\\p{L}\\p{N}])${surface.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
     'giu',
   );
@@ -248,8 +261,8 @@ export function sentencePosHint(
   // are closed-listed out: they fall through to the general rules below
   // (determiner→noun, subject→verb, copula→adjective).
   if (/ly$/.test(bare) && !LY_FALSE_FRIENDS.has(bare)) {
-    if (new RegExp(`\\b(?:i|you|we|they|he|she|it)\\s+${t}\\s+\\w+`).test(s)) return 'adverb';
-    if (new RegExp(`\\b\\w+(?:s|ed|ing)?\\s+${t}\\b`).test(s)) return 'adverb';
+    if (rx(`\\b(?:i|you|we|they|he|she|it)\\s+${t}\\s+\\w+`).test(s)) return 'adverb';
+    if (rx(`\\b\\w+(?:s|ed|ing)?\\s+${t}\\b`).test(s)) return 'adverb';
     // No adverbial position: leave it to the general rules (undefined when
     // they stay silent) instead of guessing by suffix.
   }
@@ -258,25 +271,25 @@ export function sentencePosHint(
     // early") → adverb; predicative after a copula that clarifies ("felt
     // early" is odd English — keep adjective only for clear copula+adj
     // frames like "was early"). Never verb.
-    if (new RegExp(`\\b(?:is|are|was|were|be|been|being|am)\\s+${t}\\b`).test(s)) return 'adjective';
-    if (new RegExp(`\\b(?:a|an|the|this|that)\\s+${t}\\s+\\w+`).test(s)) return 'adjective';
-    if (new RegExp(`\\b\\w+(?:s|ed|ing)?\\s+${t}\\b`).test(s)) return 'adverb';
+    if (rx(`\\b(?:is|are|was|were|be|been|being|am)\\s+${t}\\b`).test(s)) return 'adjective';
+    if (rx(`\\b(?:a|an|the|this|that)\\s+${t}\\s+\\w+`).test(s)) return 'adjective';
+    if (rx(`\\b\\w+(?:s|ed|ing)?\\s+${t}\\b`).test(s)) return 'adverb';
   }
   if (bare === 'only') {
     // Focus particle: never a verb. Post-verbal focus reads adverbial only
     // with a following verb ("only wanted"); otherwise undefined.
-    if (new RegExp(`\\b${t}\\s+\\w+(?:ed|ing|s)\\b`).test(s)) return 'adverb';
+    if (rx(`\\b${t}\\s+\\w+(?:ed|ing|s)\\b`).test(s)) return 'adverb';
   }
   // Infinitive/auxiliary + verb FIRST ("asked me to reply", "please reply",
   // "will apply"): only verbal categories reach here, and pure verbs are
   // never nouns — this check precedes every nominal rule below.
   if (LY_VERBS.has(bare)) {
-    if (new RegExp(`\\bto\\s+${t}\\b`).test(s)) return 'verb';
-    if (new RegExp(`\\b(?:will|would|can|could|shall|should|must|may|might|please)\\s+(?:\\w+\\s+)?${t}\\b`).test(s)) return 'verb';
+    if (rx(`\\bto\\s+${t}\\b`).test(s)) return 'verb';
+    if (rx(`\\b(?:will|would|can|could|shall|should|must|may|might|please)\\s+(?:\\w+\\s+)?${t}\\b`).test(s)) return 'verb';
     if (LY_PURE_VERBS.has(bare)) {
       // Pure verbs: a content-word subject right before ("friends rely",
       // "students apply") is a verb — never the nominal rules below.
-      const before = new RegExp(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
+      const before = rx(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
       const FUNC = new Set(['a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'their', 'our', 'its', 'is', 'are', 'was', 'were', 'be', 'to', 'of', 'for', 'in', 'on', 'at', 'with']);
       if (before && !FUNC.has(before)) return 'verb';
     }
@@ -291,16 +304,16 @@ export function sentencePosHint(
     // A plural noun in between is the SUBJECT, not a modifier ("the birds
     // fly", "my planes fly"): the token after it is its verb, handled by
     // the ambivalent rescue below — never a noun by distance.
-    const nominalMatch = new RegExp(`\\b${DET}\\s+(?:([a-z]+)\\s+)?${t}\\b`).exec(s);
+    const nominalMatch = rx(`\\b${DET}\\s+(?:([a-z]+)\\s+)?${t}\\b`).exec(s);
     if (nominalMatch && !(nominalMatch[1] && /s$/.test(nominalMatch[1]))) return 'noun';
-    if (new RegExp(`\\b[a-z]+\\s+${t}\\s+\\w+`).test(s) && LY_NOUNS.has(bare)) return 'noun';
-    if (new RegExp(`\\b(?:visited|visit|in|to|next|from)\\s+${t}\\b`).test(s)) return 'noun';
+    if (rx(`\\b[a-z]+\\s+${t}\\s+\\w+`).test(s) && LY_NOUNS.has(bare)) return 'noun';
+    if (rx(`\\b(?:visited|visit|in|to|next|from)\\s+${t}\\b`).test(s)) return 'noun';
   }
   if (LY_AMBIVALENT.has(bare)) {
     // Ambivalent verb reading without an infinitive marker: content-word
     // subject immediately before ("birds fly south") — never after a
     // determiner (handled as noun above).
-    const before = new RegExp(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
+    const before = rx(`\\b([a-z]+)\\s+${t}\\b`).exec(s)?.[1] ?? '';
     const FUNC = new Set(['a', 'an', 'the', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'their', 'our', 'its', 'is', 'are', 'was', 'were', 'be', 'to', 'of', 'for', 'in', 'on', 'at', 'with']);
     if (before && !FUNC.has(before)) return 'verb';
   }
@@ -309,7 +322,7 @@ export function sentencePosHint(
     // determiner/intensifier + token + following content word. Nouns of
     // LY_NOUNS never reach here.
     if (!LY_NOUNS.has(bare)
-      && new RegExp(`\\b(?:a|an|the|this|that|my|your|his|her|their|our|such|really|very|so)\\s+(?:\\w+\\s+)?${t}\\s+\\w+`).test(s)) return 'adjective';
+      && rx(`\\b(?:a|an|the|this|that|my|your|his|her|their|our|such|really|very|so)\\s+(?:\\w+\\s+)?${t}\\s+\\w+`).test(s)) return 'adjective';
   }
   // Inflectional stem set: citation form AND its common inflections, so
   // "she runs" matches the verb pattern of "run" (the hover token is the
@@ -330,8 +343,8 @@ export function sentencePosHint(
     && !LY_NOUNS.has(bare)
     && !COMMON_NOUN_AFTER_COPULA.has(bare)
     && !/ing$/.test(bare)
-    && !new RegExp(`\\b${t}\\s+(?:back|away|now|here|there|after|before)\\b`).test(s)
-    && new RegExp(`\\b(?:${COPULA})\\s+${t}\\b`).test(s)) return 'adjective';
+    && !rx(`\\b${t}\\s+(?:back|away|now|here|there|after|before)\\b`).test(s)
+    && rx(`\\b(?:${COPULA})\\s+${t}\\b`).test(s)) return 'adjective';
   const doubled = t.length >= 2 && /[bcdfgklmnprstvz]$/.test(t) ? `${t}${t.slice(-1)}` : '';
   const inflected = [
     t, `${t}s`, `${t}es`, `${t}ed`, `${t}d`, `${t}ing`,
@@ -343,30 +356,30 @@ export function sentencePosHint(
   ].filter((form, index, all) => form && all.indexOf(form) === index);
   const stems = inflected.join('|');
   // Verb: auxiliary or subject pronoun directly before any inflected form.
-  if (new RegExp(`\\b(?:to|do|does|did|will|would|can|could|should|must|may|might|wants? to|going to|try(?:ing)? to|tries to|am|is|are|was|were|been|being|has|have|had|don't|doesn't|didn't|won't|can't|couldn't|shouldn't)\\s+(?:${stems})\\b`).test(s)) return 'verb';
-  if (new RegExp(`\\b(?:i|you|we|they|he|she|it|who|that)\\s+(?:${stems})\\b`).test(s)) return 'verb';
+  if (rx(`\\b(?:to|do|does|did|will|would|can|could|should|must|may|might|wants? to|going to|try(?:ing)? to|tries to|am|is|are|was|were|been|being|has|have|had|don't|doesn't|didn't|won't|can't|couldn't|shouldn't)\\s+(?:${stems})\\b`).test(s)) return 'verb';
+  if (rx(`\\b(?:i|you|we|they|he|she|it|who|that)\\s+(?:${stems})\\b`).test(s)) return 'verb';
   // Pronoun + one non-determiner word + inflected token ("They kept looking",
   // "She really likes"). A determiner in between starts a noun phrase.
-  if (new RegExp(`\\b(?:i|you|we|they|he|she|it)\\s+(?!(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\b)\\w+\\s+(?:${stems})\\b`).test(s)) return 'verb';
+  if (rx(`\\b(?:i|you|we|they|he|she|it)\\s+(?!(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\b)\\w+\\s+(?:${stems})\\b`).test(s)) return 'verb';
   // Transitive frame: token + determiner/possessive + noun ("match your dress").
-  if (new RegExp(`\\b${t}(?:s|es|ed|d)?\\s+(?:a|an|the|my|your|his|her|our|their|this)\\s+\\w+`).test(s)) return 'verb';
-  const determinerBefore = new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+${t}\\b`).test(s);
+  if (rx(`\\b${t}(?:s|es|ed|d)?\\s+(?:a|an|the|my|your|his|her|our|their|this)\\s+\\w+`).test(s)) return 'verb';
+  const determinerBefore = rx(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+${t}\\b`).test(s);
   // Direction adverb after a motion verb ("turn right at the corner") is not
   // a phrasal verb even though the next word is a preposition.
-  const afterMotionVerb = new RegExp(`\\b(?:turn|turns|turned|go|goes|went|walk|walks|walked|look|looks|looked|come|comes|came|keep|keeps|kept|move|moves|moved|head|heads|headed)\\s+${t}\\b`).test(s);
+  const afterMotionVerb = rx(`\\b(?:turn|turns|turned|go|goes|went|walk|walks|walked|look|looks|looked|come|comes|came|keep|keeps|kept|move|moves|moved|head|heads|headed)\\s+${t}\\b`).test(s);
   // Direction adverb: "turn right at the corner", "go left".
   if (afterMotionVerb && (bare === 'right' || bare === 'left' || bare === 'straight')) return 'adverb';
   // Immediacy adverb: "be right back", "right away", "right now".
-  if (bare === 'right' && new RegExp(`\\b${t}\\s+(?:back|away|now|here|there|after|before)\\b`).test(s)) return 'adverb';
+  if (bare === 'right' && rx(`\\b${t}\\s+(?:back|away|now|here|there|after|before)\\b`).test(s)) return 'adverb';
   // R4A Bloque 9: "the right to remain silent" es el sustantivo derecho;
   // "the right answer"/"the right side" sí es adjetivo.
-  if (bare === 'right' && new RegExp(`\\b(?:the|a|an|this|that|my|your|his|her|their|our)\\s+right\\s+(?:to|of)\\b`).test(s)) return 'noun';
+  if (bare === 'right' && rx(`\\b(?:the|a|an|this|that|my|your|his|her|their|our)\\s+right\\s+(?:to|of)\\b`).test(s)) return 'noun';
   // "the right answer", "the right side" — right modifies a noun
   // (adjetivo), no es el sustantivo de la regla nominal final.
   if (bare === 'right'
-    && new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+right\\s+[a-z]+`).test(s)) return 'adjective';
-  if (!determinerBefore && !afterMotionVerb && new RegExp(`\\b${t}(?:s|es|ed|d|ing)?\\s+(?:over|about|with|for|to|at)\\b`).test(s)) return 'verb';
-  if (new RegExp(`\\b${t.replace(/e$/, '')}(?:ing|ed)\\b`).test(s)) return 'verb';
+    && rx(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+right\\s+[a-z]+`).test(s)) return 'adjective';
+  if (!determinerBefore && !afterMotionVerb && rx(`\\b${t}(?:s|es|ed|d|ing)?\\s+(?:over|about|with|for|to|at)\\b`).test(s)) return 'verb';
+  if (rx(`\\b${t.replace(/e$/, '')}(?:ing|ed)\\b`).test(s)) return 'verb';
   // Oral elision of the gerund: subtitles spell it `-in'` ("What are you
   // talkin' about?", "runnin' late", "comin' home"). The clipped form is
   // unambiguous evidence of a verb — the token IS the verb's citation form,
@@ -378,7 +391,7 @@ export function sentencePosHint(
     `${t}${t.slice(-1)}in`,
     `${t.replace(/e$/, '')}in`,
   ].filter((form, index, all) => form && all.indexOf(form) === index);
-  if (new RegExp(`\\b(?:${elided.join('|')})['’](?!\\w)`).test(s)) return 'verb';
+  if (rx(`\\b(?:${elided.join('|')})['’](?!\\w)`).test(s)) return 'verb';
   // Imperative at the head of the sentence: subtitles are full of them
   // ("Wait 'til tomorrow.", "Turn it off, please.", "Ring me tonight."). A
   // leading token directly followed by an object pronoun or a temporal /
@@ -386,10 +399,10 @@ export function sentencePosHint(
   // Separable phrasal tokens match on their FIRST word ("turn it off").
   const head = t.split(/\s+/)[0]!;
   const isPhrasal = t.includes(' ');
-  if (new RegExp(`^\\s*${head}\\s+(?:it|me|him|her|us|them|that|this|these|those|'til|til|till|until|please|here|there|now)\\b`).test(s)) return 'verb';
+  if (rx(`^\\s*${head}\\s+(?:it|me|him|her|us|them|that|this|these|those|'til|til|till|until|please|here|there|now)\\b`).test(s)) return 'verb';
   // Imperative + determiner ("Close the door", "Catch the ball").
-  if (new RegExp(`^\\s*${head}\\s+(?:a|an|the|my|your|his|her|our|their|this|that|these|those)\\s+\\w+`).test(s)) return 'verb';
-  if (new RegExp(`\\bplease\\s+${head}\\b`).test(s)) return 'verb';
+  if (rx(`^\\s*${head}\\s+(?:a|an|the|my|your|his|her|our|their|this|that|these|those)\\s+\\w+`).test(s)) return 'verb';
+  if (rx(`\\bplease\\s+${head}\\b`).test(s)) return 'verb';
   // Phrasal token: the HEAD verb decides the frame ("turn it off", "turns me
   // off", "Turn off the main road").
   if (isPhrasal) {
@@ -397,29 +410,29 @@ export function sentencePosHint(
     // "came up") and regular ones all count as the head verb present.
     const forms = PHRASAL_HEAD_FORMS[head] ?? [head, `${head}s`, `${head}es`, `${head}ed`, `${head}d`, `${head}ing`];
     const formsRe = forms.map((form) => form.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
-    if (new RegExp(`\\b(?:${formsRe})\\b`).test(s)
-      && !new RegExp(`\\b(?:a|an|the|this|that|my|your|his|her|their|our|its)\\s+${head}\\b`).test(s)) return 'verb';
+    if (rx(`\\b(?:${formsRe})\\b`).test(s)
+      && !rx(`\\b(?:a|an|the|this|that|my|your|his|her|their|our|its)\\s+${head}\\b`).test(s)) return 'verb';
   }
   // R4A Bloque 9: verbo flexionado sin determinante delante seguido de
   // complemento/adverbio temporal ("runs every morning", "runs a company").
   // El determinante delante ("the watches in the shop") lo excluye.
-  const determinerBeforeNow = new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+${t}\\b`).test(s);
+  const determinerBeforeNow = rx(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+${t}\\b`).test(s);
   if (!determinerBeforeNow
-    && new RegExp(`\\b(?:${stems})\\s+(?:a|an|the|every|each|daily|often|always|usually|sometimes|never|hardly|his|her|their|my|your|this|that|these|those|birds?|company|morning|evening|day|home|away|fast|quickly|miles?|kilomet(?:er|re)s?|one|two|three|four|five|six|seven|eight|nine|ten|at)\\b`).test(s)) return 'verb';
+    && rx(`\\b(?:${stems})\\s+(?:a|an|the|every|each|daily|often|always|usually|sometimes|never|hardly|his|her|their|my|your|this|that|these|those|birds?|company|morning|evening|day|home|away|fast|quickly|miles?|kilomet(?:er|re)s?|one|two|three|four|five|six|seven|eight|nine|ten|at)\\b`).test(s)) return 'verb';
   // Noun: determiner/adjective before the token, "of/for/a token",
   // plural agreement.
-  if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|last|next|every|some|any|no|pure|rare|public|strong|broad|full|moral|great|little|big|small)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
+  if (rx(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its|last|next|every|some|any|no|pure|rare|public|strong|broad|full|moral|great|little|big|small)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
   // Determiner + singular modifier + token ("a gold ring", "the river bank").
   // A plural modifier is a subject noun ("the birds fly"), not a modifier.
-  if (new RegExp(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+(?![a-z]+s\\b)\\w+\\s+${t}\\b`).test(s)) return 'noun';
-  if (new RegExp(`\\b(?:of|for)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
+  if (rx(`\\b(?:a|an|the|this|that|these|those|my|your|his|her|their|our|its)\\s+(?![a-z]+s\\b)\\w+\\s+${t}\\b`).test(s)) return 'noun';
+  if (rx(`\\b(?:of|for)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
   // Quantifier determiners ("more time", "most people", "less money",
   // "much time"): the token they quantify is a noun.
-  if (new RegExp(`\\b(?:more|most|less|much|many|some|any)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
-  if (new RegExp(`\\b${t}s\\b`).test(s) && !new RegExp(`\\b(?:i|you|we|they|he|she|it)\\s+${t}s\\b`).test(s)) return 'noun';
+  if (rx(`\\b(?:more|most|less|much|many|some|any)\\s+(?:${t}|${t}s|${t}es)\\b`).test(s)) return 'noun';
+  if (rx(`\\b${t}s\\b`).test(s) && !rx(`\\b(?:i|you|we|they|he|she|it)\\s+${t}s\\b`).test(s)) return 'noun';
   // Noun with an adjectival premodifier the base determiner list misses
   // ("high interest", "heavy rain"): a comparative/quality adjective right
   // before the bare token, followed by a preposition or clause end.
-  if (new RegExp(`\\b(?:high|low|great|heavy|deep|strong|weak|hot|cold|good|bad|new|old|free|full|real|broken|expensive|cheap|vintage|luxury|digital|quartz|analog|analogue)\\s+${t}\\b`).test(s)) return 'noun';
+  if (rx(`\\b(?:high|low|great|heavy|deep|strong|weak|hot|cold|good|bad|new|old|free|full|real|broken|expensive|cheap|vintage|luxury|digital|quartz|analog|analogue)\\s+${t}\\b`).test(s)) return 'noun';
   return undefined;
 }

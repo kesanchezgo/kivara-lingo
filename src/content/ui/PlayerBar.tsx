@@ -76,6 +76,8 @@ interface PlayerBarProps {
   onSpeed: (value: number) => void;
   onToggleRail: () => void;
   onTogglePanel: () => void;
+  /** Pointer/focus is on the panel button: warm its lazy tab chunk. */
+  onPanelHover?: () => void;
   /** ALWAYS the adapter/controller seek — Netflix M7375 forbids direct currentTime writes. */
   onSeek: (timeMs: number) => void;
   /** Bring Netflix's detached native row back before forwarding a native action. */
@@ -863,7 +865,7 @@ export function PlayerBar({
   playing, duration: durationProp, video, autoPauseCue, loopCue, speed, railOpen, panelOpen,
   capturing = false,
   onTogglePlay, onPrev, onReplay, onReplaySlow, onNext, onCueNav,
-  onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel,
+  onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel, onPanelHover,
   onSeek, onWakeNative, onSetVolume, onSetMuted, onVisibilityChange, onPopupChange,
   onManualSubtitleChoice, subtitlesVisible = true,
   platform,
@@ -1702,7 +1704,7 @@ ${withCombo(t('player.holdSlower'), combo('replaySlow'))}`} aria-label={t('short
             className={railOpen ? SMALL_ON : SMALL}>
             <AlignLeft size={19} />
           </button>
-          <button type="button" onClick={onTogglePanel} aria-pressed={panelOpen} title={withCombo(t('app.panelToggle'), combo('panel'))}
+          <button type="button" onClick={onTogglePanel} onPointerEnter={onPanelHover} onFocus={onPanelHover} aria-pressed={panelOpen} title={withCombo(t('app.panelToggle'), combo('panel'))}
             aria-label={t('app.panelToggle')}
             className={panelOpen ? SMALL_ON : SMALL}>
             <BrandGlyph size={18} />

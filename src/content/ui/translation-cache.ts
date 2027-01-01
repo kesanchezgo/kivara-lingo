@@ -48,19 +48,30 @@ export function translationVersion(): number {
   return version;
 }
 
+const PRIMARY_LANG_CACHE = new Map<string, string>();
 function language(lang: string): string {
   // PR #176: locale tags arrive as es_419, en_US, padded, or empty — the
   // PRIMARY subtag is the bucket, and an empty one reads as the default 'en'.
-  const primary = (lang ?? '').trim().split(/[-_]/)[0]!.toLowerCase();
-  return primary || 'en';
+  const key = lang ?? '';
+  const hit = PRIMARY_LANG_CACHE.get(key);
+  if (hit !== undefined) return hit;
+  const primary = key.trim().split(/[-_]/)[0]!.toLowerCase() || 'en';
+  if (PRIMARY_LANG_CACHE.size > 64) PRIMARY_LANG_CACHE.clear();
+  PRIMARY_LANG_CACHE.set(key, primary);
+  return primary;
 }
+
+/** Normalization changes the text only when whitespace is irregular. */
+const NORMALIZE_NEEDED = /[\r\n\t]|\s{2}|^\s|\s$/;
 
 export function translationCacheKey(
   text: string,
   sourceLang: string,
   targetLang: string,
 ): string {
-  const normalized = text.replace(/\r\n?/g, '\n').replace(/\s+/g, ' ').trim();
+  const normalized = NORMALIZE_NEEDED.test(text)
+    ? text.replace(/\r\n?/g, '\n').replace(/\s+/g, ' ').trim()
+    : text;
   return `${language(sourceLang)}\u0000${language(targetLang)}\u0000${normalized}`;
 }
 

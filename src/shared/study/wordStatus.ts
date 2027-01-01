@@ -61,8 +61,18 @@ const PROFILES_FLAG = 'kvl:profilesV';
 const langKey = (base: string, lang: string) => `${base}:${lang}`;
 
 /** Status keys are lemmas, lowercased, with typographic apostrophes folded. */
-export const normalizeStatusKey = (s: string): string =>
-  s.replace(/[\u2018\u2019\u02BC]/g, "'").trim().toLowerCase();
+const STATUS_KEY_CACHE = new Map<string, string>();
+const APOSTROPHE_RE = /[\u2018\u2019\u02BC]/g;
+export const normalizeStatusKey = (s: string): string => {
+  const hit = STATUS_KEY_CACHE.get(s);
+  if (hit !== undefined) return hit;
+  const key = (s.includes('\u2018') || s.includes('\u2019') || s.includes('\u02bc'))
+    ? s.replace(APOSTROPHE_RE, "'").trim().toLowerCase()
+    : s.trim().toLowerCase();
+  if (STATUS_KEY_CACHE.size > 8192) STATUS_KEY_CACHE.clear();
+  STATUS_KEY_CACHE.set(s, key);
+  return key;
+};
 
 /**
  * What the estimator needs to know about lexicon data. Implemented on top of

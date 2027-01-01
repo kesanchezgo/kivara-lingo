@@ -34,9 +34,13 @@ const MAX_MWE_WORDS = 5;
  * Given a raw multi-word phrase (already lowercased by the caller is fine,
  * we lowercase defensively), return candidate dictionary keys to probe.
  */
+const MWE_CACHE = new Map<string, string[]>();
+
 export function mweLemmaCandidates(phrase: string): string[] {
   const lower = phrase.trim().toLowerCase();
   if (!lower || !lower.includes(' ')) return lower ? [lower] : [];
+  const cached = MWE_CACHE.get(lower);
+  if (cached) return cached;
 
   const words = lower.split(/\s+/);
   if (words.length < 2 || words.length > MAX_MWE_WORDS) return [lower];
@@ -80,5 +84,7 @@ export function mweLemmaCandidates(phrase: string): string[] {
     push(rebuilt);
   }
 
+  if (MWE_CACHE.size > 4096) MWE_CACHE.clear();
+  MWE_CACHE.set(lower, out);
   return out;
 }

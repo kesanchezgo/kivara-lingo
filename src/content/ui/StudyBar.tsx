@@ -63,6 +63,8 @@ export interface StudyBarProps {
   onToggleRail(): void;
   panelOpen: boolean;
   onTogglePanel(): void;
+  /** Pointer/focus is on the panel button: warm its lazy tab chunk. */
+  onPanelHover?: () => void;
 }
 
 /** Root of the player as a rectangle: the bar is shown while the pointer is over it. */
@@ -77,7 +79,7 @@ export function StudyBar(props: StudyBarProps) {
   const {
     variant = 'floating', platform, enabled, playing, onTogglePlay, onPrev, onReplay, onReplaySlow, onNext,
     autoPause, onToggleAutoPause, loop, onToggleLoop, speed, onSpeed,
-    railOpen, onToggleRail, panelOpen, onTogglePanel,
+    railOpen, onToggleRail, panelOpen, onTogglePanel, onPanelHover,
   } = props;
   const native = variant === 'native';
 
@@ -386,6 +388,8 @@ export function StudyBar(props: StudyBarProps) {
         title={withCombo(t('app.panelToggle'), combo('panel'))}
         aria-label={t('app.panelToggle')}
         onClick={onTogglePanel}
+        onPointerEnter={onPanelHover}
+        onFocus={onPanelHover}
         className={native ? nativeChip(panelOpen) : `${NAV} ${panelOpen ? 'text-indigo-400' : ''}`}
       >
         <BrandGlyph size={16} />

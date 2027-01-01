@@ -53,6 +53,8 @@ export interface NoteRange { start: number; end: number; kind: NoteKind }
 
 /** Speaker name: at the start of the line, after a dialogue dash or after the end of another reply («Hi. MARY: Hello»). */
 const SPEAKER = /(^|\n|[.!?…]["'”’»)\]]*[ \t]+)([ \t]*[-–—][ \t]*)?([\p{Lu}\p{N}][\p{Lu}\p{M}\p{N} .'’&#-]{0,30}):(?=[ \t]|$)/gmu;
+const NOTE_HINT = /[♪♫#[(（【*:]/;
+const UPPER_RE = /\p{Lu}/gu;
 const PATTERNS: [NoteKind, RegExp][] = [
   ['music', /[♪♫][^♪♫\n]*[♪♫]/gu],
   ['music', /^[ \t]*[♪♫][^\n]*$|^[^\n]*[♪♫][ \t]*$/gmu],
@@ -64,6 +66,10 @@ const PATTERNS: [NoteKind, RegExp][] = [
 
 /** Ranges of the text that are not speech (descriptions, speakers, music), sorted and non-overlapping. */
 export function noteRanges(text: string): NoteRange[] {
+  // Fast path: every note pattern below needs one of these characters
+  // (music ♪/♫, `# ` comment, brackets/parens/asterisk descriptions, or the
+  // `NAME:` colon). Plain dialogue lines skip six regex scans entirely.
+  if (!NOTE_HINT.test(text)) return [];
   const found: NoteRange[] = [];
   for (const [kind, re] of PATTERNS) {
     for (const m of text.matchAll(re)) found.push({ start: m.index, end: m.index + m[0].length, kind });
@@ -71,7 +77,7 @@ export function noteRanges(text: string): NoteRange[] {
   for (const m of text.matchAll(SPEAKER)) {
     const name = m[3];
     // A name: at least two uppercase letters and no lowercase («JOHN:», «MAN 2:»; not «I:» nor «Look:»).
-    if ((name.match(/\p{Lu}/gu)?.length ?? 0) < 2) continue;
+    if ((name.match(UPPER_RE)?.length ?? 0) < 2) continue;
     const start = m.index + m[1].length + (m[2]?.length ?? 0);
     found.push({ start, end: start + name.length + 1, kind: 'speaker' });
   }

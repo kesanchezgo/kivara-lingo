@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Subtitles, LayoutGrid, SlidersHorizontal, X, ExternalLink, Moon, Sun, GripVertical, GraduationCap,
   AlignLeft,
@@ -22,9 +22,10 @@ import type { EpisodeCue } from './EpisodeWords';
 
 /**
  * Subtitles, Cards and Preferences are 174 KB of UI nobody needs at page load:
- * each is its own chunk, imported the first time the tab renders (§8). The
- * `lazy(...)` + `<Suspense fallback={null}>` mirrors SettingsTab's
- * `ShortcutEditor` precedent.
+ * each is its own chunk, imported the first time the tab is VISITED (§8).
+ * The loader keeps the loaded component in a module map so a chunk prefetched
+ * on hover/idle paints synchronously on the first click — no Suspense blank
+ * frame while the already-downloaded module resolves.
  *
  * `VocabTab` stays EAGER on purpose: it is the module that imports the bundled
  * dictionary (`content/nlp/dictionary`), and making it lazy moves the >1 MB
@@ -32,15 +33,68 @@ import type { EpisodeCue } from './EpisodeWords';
  * baseline and renames the deterministic dictionary chunk. See §8 in
  * docs/REDESIGN-V2.md.
  */
-const SubtitlesTab = lazy(() =>
-  import('../../app/components/tabs/SubtitlesTab').then((m) => ({ default: m.SubtitlesTab })),
-);
-const CardsTab = lazy(() =>
-  import('../../app/components/tabs/CardsTab').then((m) => ({ default: m.CardsTab })),
-);
-const SettingsTab = lazy(() =>
-  import('../../app/components/tabs/SettingsTab').then((m) => ({ default: m.SettingsTab })),
-);
+type LazyTabKey = 'subtitles' | 'cards' | 'settings';
+type TabComponents = {
+  subtitles: typeof import('../../app/components/tabs/SubtitlesTab').SubtitlesTab;
+  cards: typeof import('../../app/components/tabs/CardsTab').CardsTab;
+  settings: typeof import('../../app/components/tabs/SettingsTab').SettingsTab;
+};
+const loadedPanelTabs: Partial<{ [K in LazyTabKey]: TabComponents[K] }> = {};
+const loadingPanelTabs: Partial<Record<LazyTabKey, Promise<void>>> = {};
+
+/** Warm one lazy tab chunk (idle / pointerenter on the panel button). */
+export function preparePanelTab(tab: PanelTab): Promise<void> {
+  if (tab === 'vocab') return Promise.resolve();
+  if (loadedPanelTabs[tab]) return Promise.resolve();
+  const pending = loadingPanelTabs[tab];
+  if (pending) return pending;
+  const load = async () => {
+    if (tab === 'subtitles') {
+      loadedPanelTabs.subtitles = (await import('../../app/components/tabs/SubtitlesTab')).SubtitlesTab;
+    } else if (tab === 'cards') {
+      loadedPanelTabs.cards = (await import('../../app/components/tabs/CardsTab')).CardsTab;
+    } else {
+      loadedPanelTabs.settings = (await import('../../app/components/tabs/SettingsTab')).SettingsTab;
+    }
+  };
+  const promise = load()
+    .catch(() => { /* a failed chunk leaves the tab empty, same as Suspense */ })
+    .then(() => { delete loadingPanelTabs[tab]; });
+  loadingPanelTabs[tab] = promise;
+  return promise;
+}
+
+function usePreparedPanelTab<K extends LazyTabKey>(tab: K): TabComponents[K] | null {
+  const [Component, setComponent] = useState<TabComponents[K] | null>(
+    () => loadedPanelTabs[tab] ?? null,
+  );
+  useEffect(() => {
+    if (Component) return;
+    let alive = true;
+    void preparePanelTab(tab).then(() => {
+      if (!alive) return;
+      const loaded = loadedPanelTabs[tab];
+      if (loaded) setComponent(() => loaded as TabComponents[K]);
+    });
+    return () => { alive = false; };
+  }, [tab, Component]);
+  return Component;
+}
+
+function SubtitlesTabBody(props: React.ComponentProps<TabComponents['subtitles']>) {
+  const Tab = usePreparedPanelTab('subtitles');
+  return Tab ? <Tab {...props} /> : null;
+}
+
+function CardsTabBody(props: React.ComponentProps<TabComponents['cards']>) {
+  const Tab = usePreparedPanelTab('cards');
+  return Tab ? <Tab {...props} /> : null;
+}
+
+function SettingsTabBody(props: React.ComponentProps<TabComponents['settings']>) {
+  const Tab = usePreparedPanelTab('settings');
+  return Tab ? <Tab {...props} /> : null;
+}
 
 /**
  * Side panel. The layout is the prototype's (16px header, segmented tab bar,
@@ -183,6 +237,11 @@ export function SidePanel({
   const [internalTab, setInternalTab] = useState<PanelTab>(defaultTab);
   const activeTab = controlledTab ?? internalTab;
   const setActiveTab = useCallback((tab: PanelTab) => { setInternalTab(tab); onTabChange?.(tab); }, [onTabChange]);
+  // Lazy-on-visit: only tabs the user has actually entered mount. Once
+  // mounted they stay mounted (hidden) for the lifetime of this panel, so
+  // Settings/Cards local state survives tab switches exactly as before.
+  const visitedTabs = useRef<Set<PanelTab>>(new Set([activeTab]));
+  visitedTabs.current.add(activeTab);
 
   // A deep link must not land on Cards: that tab never mounts SettingsTab, so
   // the accordion the user was sent to expand would be unreachable. The nonce
@@ -477,8 +536,9 @@ export function SidePanel({
         </div>
       </div>
 
-      {/* Tab content — every tab stays mounted (hidden) so Settings/Cards keep
-          their local state when the user switches tabs. */}
+      {/* Tab content — lazy-on-visit: the active tab mounts on open and any
+          other tab mounts the first time the user enters it, then stays
+          mounted (hidden) so Settings/Cards keep their local state. */}
       {tabs.map((tab) => (
         <div
           key={tab.id}
@@ -489,32 +549,26 @@ export function SidePanel({
           tabIndex={0}
           className={`kvl-view-enter flex-1 min-h-0 overflow-hidden ${FOCUS} border-t border-black/[0.06] dark:border-white/[0.065] bg-inherit`}
         >
-          {tab.id === 'subtitles' && (
-            <Suspense fallback={null}>
-              <SubtitlesTab styles={styles} setStyles={setStyles} onOpenVocab={() => selectTabAndFocus('vocab')} />
-            </Suspense>
+          {visitedTabs.current.has(tab.id) && tab.id === 'subtitles' && (
+            <SubtitlesTabBody styles={styles} setStyles={setStyles} onOpenVocab={() => selectTabAndFocus('vocab')} />
           )}
-          {tab.id === 'cards' && (
-            <Suspense fallback={null}>
-              <CardsTab
-                mapping={mapping}
-                setMapping={setMapping}
-                mockData={mockData}
-                episodeLang={episodeLang}
-                onOpenVocab={() => selectTabAndFocus('vocab')}
-              />
-            </Suspense>
+          {visitedTabs.current.has(tab.id) && tab.id === 'cards' && (
+            <CardsTabBody
+              mapping={mapping}
+              setMapping={setMapping}
+              mockData={mockData}
+              episodeLang={episodeLang}
+              onOpenVocab={() => selectTabAndFocus('vocab')}
+            />
           )}
-          {tab.id === 'settings' && (
-            <Suspense fallback={null}>
-              <SettingsTab
-                initialSection={deepLink.section}
-                initialNonce={deepLink.nonce}
-                onOpenTab={(target) => selectTabAndFocus(target === 'vocab' ? 'vocab' : target)}
-              />
-            </Suspense>
+          {visitedTabs.current.has(tab.id) && tab.id === 'settings' && (
+            <SettingsTabBody
+              initialSection={deepLink.section}
+              initialNonce={deepLink.nonce}
+              onOpenTab={(target) => selectTabAndFocus(target === 'vocab' ? 'vocab' : target)}
+            />
           )}
-          {tab.id === 'vocab' && (
+          {visitedTabs.current.has(tab.id) && tab.id === 'vocab' && (
             <VocabTab
               onOpenCards={() => selectTabAndFocus('cards')}
               episode={episode}
