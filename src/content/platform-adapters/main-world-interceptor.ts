@@ -810,7 +810,14 @@ function readPlaygraphTimedTextTrack(session: unknown): Record<string, unknown> 
   const onDismissStage = (event: Event) => {
     if (event.type !== 'click') return;
     if (document.documentElement.getAttribute('data-kivara-stage-dismiss') !== '1') return;
-    if (event.target !== document.querySelector('video')) return;
+    const target = event.target;
+    const video = document.querySelector('video');
+    if (!video) return;
+    if (target !== video && !(target instanceof Element && (
+      target.closest('.player-timedtext')
+      || target.closest('[data-uia="player-controls"]')
+      || target.closest('.watch-video--autoplay-blocked')
+    ))) return;
     event.stopImmediatePropagation();
     event.stopPropagation();
     event.preventDefault();

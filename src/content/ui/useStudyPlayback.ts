@@ -103,6 +103,8 @@ const speedStore = createChromeLocalStore<number>('kvl:study.speed', 1, (raw) =>
   typeof raw === 'number' && Number.isFinite(raw) ? clampRate(raw) : 1,
 );
 
+export type PauseOwner = 'none' | 'lookup' | 'auto-cue' | 'explain' | 'manual' | 'capture';
+
 export interface StudyPlaybackOptions {
   controller: PlaybackController | null;
   cues: readonly SubtitleCue[];
@@ -110,6 +112,8 @@ export interface StudyPlaybackOptions {
   video?: HTMLVideoElement | null;
   /** The owner's pause flag (App's `kivaraPausedRef`). */
   pausedByKivara: MutableRefObject<boolean>;
+  /** The owner's pause-ownership ref (App's `pauseOwnerRef`). */
+  pauseOwner?: MutableRefObject<PauseOwner> | null;
   /** True while a capture is recording: no loop, no auto-pause, speed 1×. */
   suspended?: boolean;
   /** True while the extension is switched off: freezes and releases heldCue. */
@@ -122,6 +126,8 @@ export interface StudyPlaybackOptions {
    * ignored for as long as the range exists.
    */
   loopRange?: { start: number; end: number } | null;
+  /** Optional owner setter for `loopRange` (App owns the state). */
+  setLoopRange?: ((range: { start: number; end: number } | null) => void) | null;
 }
 
 export interface StudyPlayback {
@@ -141,11 +147,23 @@ export interface StudyPlayback {
   togglePlay(): void;
   /** Pause that Kivara owns (auto-pause, explain, lookup). Safe to resume later. */
   pauseForStudy(): void;
-  /** Resume only when Kivara is the one that paused. */
-  resumeIfKivaraPaused(): void;
+  /** Resume only when Kivara is the one that paused (with an explicit owner). */
+  resumeIfKivaraPaused(owner?: PauseOwner): void;
+  /** Tag the current Kivara pause with its owner. */
+  markPauseOwner(owner: PauseOwner): void;
+  /** Current pause owner, for surfaces sharing `pausedByKivara`. */
+  pauseOwner(): PauseOwner;
+  /** Cancel any in-flight seek / stale `.then(play())` (owned scrub, pause gesture). */
+  cancelInFlightSeek(): void;
+  clearIntendedCue(): void;
+  releaseSlowOnce(): void;
+  clearHeld(): void;
+  markAutoPaused(value: boolean): void;
   resume(): void;
   loop: boolean;
   setLoop(value: boolean): void;
+  /** Set/clear the A–B range, disabling simple loop while it is active. */
+  setLoopRange(range: { start: number; end: number } | null): void;
   speed: number;
   setSpeed(value: number): void;
   stepSpeed(direction: 1 | -1): number;
@@ -183,10 +201,12 @@ export function useStudyPlayback({
   cues,
   video = null,
   pausedByKivara,
+  pauseOwner = null,
   suspended = false,
   disabled = false,
   capturing = false,
   loopRange = null,
+  setLoopRange: setLoopRangeProp = null,
 }: StudyPlaybackOptions): StudyPlayback {
   const frozen = disabled || capturing || suspended;
   const autoPause = useKivaraStore((state) => state.study.autoPauseCue);
@@ -200,10 +220,10 @@ export function useStudyPlayback({
   const heldCueIndexRef = useRef<number | null>(null);
 
   /** Single place that keeps the state and the ref in step. */
-  const markAutoPaused = (value: boolean) => {
+  const markAutoPaused = useCallback((value: boolean) => {
     autoPausedRef.current = value;
     setAutoPaused(value);
-  };
+  }, []);
   const holdCue = useCallback((cue: SubtitleCue | null, index: number | null) => {
     heldCueRef.current = cue;
     heldCueIndexRef.current = index;
@@ -268,11 +288,46 @@ export function useStudyPlayback({
   const controllerRef = useRef(controller);
   controllerRef.current = controller;
 
+  /**
+   * Un seek intencional a un cue (o al inicio de un bucle) fija un margen de
+   * entrada: si MSE aterriza en un keyframe anterior (`target.start - 20..500
+   * ms`), el playhead está todavía en la línea PREVIA. Durante ese margen no
+   * se dispara fin de cue / loop / auto-pausa / fin de pasada lenta de la línea
+   * anterior, y `getActiveIndex()` / `replay()` apuntan al cue pedido.
+   * Se limpia en cuanto el playhead entra en `target` o avanza claramente más
+   * allá del destino (un scrub del usuario).
+   */
+  const intendedCueRef = useRef<{ index: number; startMs: number; targetMs: number } | null>(null);
+  const clearIntendedCue = useCallback(() => { intendedCueRef.current = null; }, []);
+  const ENTRY_MARGIN_MS = 650;
+  /** True only while the playhead is BEFORE the intended cue's start (the
+   *  keyframe-rounding window). Once we enter the cue, normal crossing rules
+   *  apply — a slow pass must still end at that cue's end. */
+  const inPreEntry = useCallback((timeMs: number): boolean => {
+    const intended = intendedCueRef.current;
+    if (!intended) return false;
+    const target = cuesRef.current[intended.index];
+    if (!target) { intendedCueRef.current = null; return false; }
+    if (timeMs >= target.start || timeMs < target.start - ENTRY_MARGIN_MS) {
+      intendedCueRef.current = null;
+      return false;
+    }
+    return true;
+  }, []);
+  const intendedActiveIndex = useCallback((timeMs: number): number => {
+    const intended = intendedCueRef.current;
+    if (!intended || !inPreEntry(timeMs)) return -1;
+    return intended.index;
+  }, [inPreEntry]);
+
   const getActiveIndex = useCallback((): number => {
     const active = controllerRef.current;
     if (!active) return -1;
-    return cueIndexAt(cuesRef.current, active.currentTimeMs());
-  }, []);
+    const time = active.currentTimeMs();
+    const intentional = intendedActiveIndex(time);
+    if (intentional >= 0) return intentional;
+    return cueIndexAt(cuesRef.current, time);
+  }, [intendedActiveIndex]);
 
   /**
    * Point the crossing bookkeeping at the cue under `timeMs`, without treating
@@ -294,6 +349,36 @@ export function useStudyPlayback({
     activeIndexRef.current = index;
   }, []);
 
+  // ── Seek generation / in-flight target ────────────────────────────────
+  // Netflix's MAIN-world seek is asynchronous: the bridge answers once the
+  // player API accepts the command, and the `<video>` may still be at the OLD
+  // time for hundreds of ms while ticks continue at 100 ms. A generation token
+  // makes every pending `.then(...)` answer to the LATEST intent, so a user
+  // pause or a newer seek cancels a stale `play()`, and `tick()` never reads
+  // pre-seek time as a cue crossing or re-anchors the active cue to it.
+  const seekGenRef = useRef(0);
+  const inFlightSeekRef = useRef<{ gen: number; targetMs: number } | null>(null);
+  const studySeekRef = useRef<{ gen: number; targetMs: number } | null>(null);
+  const beginStudySeek = useCallback((targetMs: number, cueIndex: number | null = null): number => {
+    seekGenRef.current += 1;
+    const gen = seekGenRef.current;
+    inFlightSeekRef.current = { gen, targetMs };
+    studySeekRef.current = { gen, targetMs };
+    slowOnceRef.current = false;
+    clearHeld();
+    markAutoPaused(false);
+    if (cueIndex !== null) {
+      const target = cuesRef.current[cueIndex];
+      intendedCueRef.current = target ? { index: cueIndex, startMs: target.start, targetMs } : null;
+    } else {
+      intendedCueRef.current = null;
+    }
+    return gen;
+  }, [clearHeld, markAutoPaused]);
+  const cancelInFlightSeek = useCallback((): void => {
+    seekGenRef.current += 1;
+    inFlightSeekRef.current = null;
+  }, []);
   useEffect(() => {
     if (!controller) return;
     let disposed = false;
@@ -305,12 +390,20 @@ export function useStudyPlayback({
       const time = controller.currentTimeMs();
       publishTime(time);
       const list = cuesRef.current;
-      const index = cueIndexAt(list, time);
+      const inFlight = inFlightSeekRef.current;
+      if (inFlight && time >= inFlight.targetMs - 600) inFlightSeekRef.current = null;
+      const preEntry = inPreEntry(time);
+      const preEntryIndex = preEntry ? intendedCueRef.current!.index : -1;
+      // Mientras el seek en vuelo no ha llegado, el reloj sigue en la posición
+      // anterior: NO puede re-anchorar ni disparar un cruce de cue.
+      if (inFlight && Math.abs(time - inFlight.targetMs) > 600) return;
+      // En la ventana previa al keyframe, el reloj del crossing bookkeeping es
+      // el CUE PEDIDO (el anterior ya se reprodujo antes del seek), y la
+      // posición de referencia para el cruce es el inicio de ese cue.
+      const index = preEntry ? preEntryIndex : cueIndexAt(list, time);
       const cue = index >= 0 ? list[index] : null;
       const previous = lastTimeRef.current;
       lastTimeRef.current = time;
-      // The cue we were in last tick is the one whose end we may have just
-      // passed; `cue` may already be the next one (or null in a gap).
       const endedCue = activeCueRef.current;
       const endedIndex = activeIndexRef.current;
       activeCueRef.current = cue;
@@ -319,84 +412,97 @@ export function useStudyPlayback({
         slowOnceRef.current = false;
         return;
       }
-      // Crossing the end of the cue. Loop wins over auto-pause; a slow pass
-      // always ends paused (you asked to hear THAT line).
-      //
-      // Belt and braces on top of the seek listeners: a tick whose video
-      // advance outruns the wall-clock advance at the current rate is a JUMP —
-      // a scrub, a platform chapter marker, a seek that landed between two
-      // ticks — so the end it appears to cross was never played. Measuring
-      // against real elapsed time (not a fixed gap) keeps a throttled hidden
-      // tab, where one tick legitimately advances ~1 s of video, a normal tick.
+      // Mientras el playhead está en el margen de entrada de un seek pedido,
+      // la línea ANTERIOR no puede agotarse (no se la ha oído): ni loop
+      // simple, ni auto-pausa, ni fin de pasada lenta, ni A–B.
       const rate = controller.getRate();
       const safeRate = Number.isFinite(rate) && rate > 0 ? rate : 1;
       const expectedAdvanceMs = elapsedMs * safeRate;
-      const crossed = time - previous <= expectedAdvanceMs + JUMP_MARGIN_MS
+      const normalCrossing = time - previous <= expectedAdvanceMs + JUMP_MARGIN_MS
         && endedCue !== null
         && previous < endedCue.end
         && time >= endedCue.end;
-      // Condense silences: while playing through a gap, jump to just before
-      // the next line. `time > previous + 50` keeps a paused video from being
-      // seeked forever; the 800 ms threshold leaves short beats intact.
-      if (!crossed && useKivaraStore.getState().study.condenseSilences && time > previous + 50) {
-        const nextCue = list.find((c) => c.start > time + 200);
-        if (nextCue && nextCue.start - time > 800) {
-          const targetMs = Math.max(0, nextCue.start - 150);
-          anchorAt(targetMs);
-          void controller.seek(targetMs).catch(() => {});
-          return;
-        }
+      const crossed = normalCrossing;
+      // Condensar silencios: sólo mientras se reproduce, nunca dentro de un
+      // cue activo ni con bucle, A–B, pasada lenta o seek en vuelo. El umbral
+      // de 800 ms deja intactos los silencios cortos entre líneas.
+      const activeCue = cue && time <= cue.end + 180 ? cue : null;
+      const nextCue = list.find((c) => c.start > time + 200);
+      const canCondense = useKivaraStore.getState().study.condenseSilences
+        && !controller.isPaused()
+        && !activeCue
+        && !!nextCue
+        && nextCue.start - time > 800
+        && !loopRef.current
+        && !loopRangeRef.current
+        && !slowOnceRef.current
+        && !inFlight
+        && time > previous + 50;
+      if (canCondense && nextCue) {
+        const targetMs = Math.max(0, nextCue.start - 150);
+        anchorAt(targetMs);
+        void controller.seek(targetMs).catch(() => {});
+        return;
       }
       if (!crossed) return;
       const endedSlow = slowOnceRef.current;
       slowOnceRef.current = false;
       if (endedSlow) {
-        applyRateRef.current(speedRef.current);
         pausedByKivara.current = true;
+        if (pauseOwner) pauseOwner.current = 'auto-cue';
         controller.pause();
         markAutoPaused(true);
         holdCue(endedCue, endedIndex >= 0 ? endedIndex : list.indexOf(endedCue));
         return;
       }
-      // Multi-line A–B loop: the cue whose end was crossed is the range's
-      // LAST line, so the playhead goes back to the FIRST one. The range owns
-      // the loop while it exists — the single-cue flag is not consulted.
+      // Multi-line A–B loop: A–B manda desde el principio hasta el final del
+      // rango; las líneas intermedias NO disparan ni bucle simple ni auto-pausa.
+      // Se compara por índice/id/tiempo, nunca por identidad de referencia.
       const range = loopRangeRef.current;
       if (range && range.start >= 0 && range.end >= range.start && list[range.start] && list[range.end]) {
+        // Antes de entrar en el rango, el A–B todavía no gobierna: dejar que
+        // la reproducción avance sin bucle simple ni auto-pausa.
+        if (endedIndex >= 0 && endedIndex < range.start) return;
         const endCue = list[range.end];
-        if (endedCue === endCue) {
+        const isRangeEnd = endedIndex === range.end
+          || (endedCue !== null && (
+            endedCue.id === endCue.id
+            || (endedCue.start === endCue.start && endedCue.end === endCue.end)
+          ));
+        if (isRangeEnd) {
           const startMs = Math.max(0, list[range.start].start + 10);
-          anchorAt(startMs);
+          const gen = beginStudySeek(startMs, range.start);
+          inFlightSeekRef.current = null;
           void controller
             .seek(startMs)
             .then(() => {
+              if (disposed || gen !== seekGenRef.current) return;
               anchorAt(startMs);
               void controller.play().catch(() => {});
             })
-            .catch(() => {
-              /* unseekable platform: the range simply does not loop */
-            });
+            .catch(() => {});
           return;
         }
+        // Dentro del rango (o antes de él): ni bucle simple ni auto-pausa.
+        return;
       }
       if (loopRef.current) {
         const start = endedCue.start;
-        // Anchor BEFORE the seek resolves: the loop's own jump is a seek, and
-        // the next tick may land inside the media element's seek.
-        anchorAt(start + 10);
+        const gen = beginStudySeek(start + 10, endedIndex >= 0 ? endedIndex : list.indexOf(endedCue));
+        inFlightSeekRef.current = null;
         void controller
           .seek(start + 10)
           .then(() => {
+            if (disposed || gen !== seekGenRef.current) return;
             anchorAt(start + 10);
             void controller.play().catch(() => {});
           })
-          .catch(() => {
-            /* unseekable platform: the loop simply does not run */
-          });
+          .catch(() => {});
         return;
       }
       if (autoPauseRef.current) {
         pausedByKivara.current = true;
+        if (pauseOwner) pauseOwner.current = 'auto-cue';
         controller.pause();
         markAutoPaused(true);
         holdCue(endedCue, endedIndex >= 0 ? endedIndex : list.indexOf(endedCue));
@@ -409,7 +515,7 @@ export function useStudyPlayback({
       disposed = true;
       window.clearInterval(handle);
     };
-  }, [controller, pausedByKivara, anchorAt, holdCue]);
+  }, [controller, pausedByKivara, pauseOwner, anchorAt, holdCue, inPreEntry, intendedActiveIndex, beginStudySeek, markAutoPaused]);
 
   /**
    * Seek listeners: a user scrub, the platform's own controls, or anything
@@ -421,9 +527,36 @@ export function useStudyPlayback({
   useEffect(() => {
     if (!video) return;
     const onSeek = () => {
-      anchorAt(video.currentTime * 1000);
-      // A manual scrub leaves the held AutoPause cue behind.
+      const ms = video.currentTime * 1000;
+      if (pauseOwner) pauseOwner.current = 'none';
+      const own = studySeekRef.current;
+      // Nuestro propio seek: el hilo de `seek().then(play())` sigue vivo y
+      // re-anchorará al aterrizar; no lo cancelamos con el `seeked` del vídeo.
+      if (own && Math.abs(ms - own.targetMs) <= 700) {
+        if (ms >= own.targetMs - 600) inFlightSeekRef.current = null;
+        anchorAt(ms);
+        // Un seekOwned / scrub también cancela la pasada lenta y restaura la
+        // velocidad general, exactamente como el `seekTime` del mock.
+        slowOnceRef.current = false;
+        const controller = controllerRef.current;
+        if (controller && Math.abs(controller.getRate() - speedRef.current) > 0.01) {
+          applyRateRef.current(speedRef.current);
+        }
+        return;
+      }
+      // Un seek del propio sitio / scrub del usuario cancela cualquier
+      // `seek().then(play())` en vuelo, y limpia el estado de estudio.
+      studySeekRef.current = null;
+      cancelInFlightSeek();
+      clearIntendedCue();
+      slowOnceRef.current = false;
       clearHeld();
+      markAutoPaused(false);
+      const controller = controllerRef.current;
+      if (controller && Math.abs(controller.getRate() - speedRef.current) > 0.01) {
+        applyRateRef.current(speedRef.current);
+      }
+      anchorAt(ms);
     };
     video.addEventListener('seeking', onSeek);
     video.addEventListener('seeked', onSeek);
@@ -431,7 +564,7 @@ export function useStudyPlayback({
       video.removeEventListener('seeking', onSeek);
       video.removeEventListener('seeked', onSeek);
     };
-  }, [video, anchorAt, clearHeld]);
+  }, [video, anchorAt, clearHeld, clearIntendedCue, cancelInFlightSeek, markAutoPaused, pauseOwner]);
 
   // A platform- or user-initiated play means the auto-pause is over, so the
   // hover-resume watchdog must stop treating the pause as ours.
@@ -444,8 +577,7 @@ export function useStudyPlayback({
     };
     video.addEventListener('play', onPlay);
     return () => video.removeEventListener('play', onPlay);
-  }, [video, clearHeld]);
-
+  }, [video, clearHeld, markAutoPaused, pauseOwner]);
   // A different video always starts with no held phrase. A new cues array
   // alone (segmented HLS/DASH tracks append a segment while paused) keeps the
   // held phrase when it is still present; a completely different track clears
@@ -512,18 +644,15 @@ export function useStudyPlayback({
       if (list.length === 0) return;
       const safe = Math.max(0, Math.min(list.length - 1, index));
       const target = list[safe];
-      clearHeld();
-      slowOnceRef.current = false;
-      applyRateRef.current(speedRef.current);
-      // Re-anchor at the DESTINATION before the seek lands: the controller may
-      // resolve after one or more ticks, and during a jump `previous` still
-      // points into the cue we are leaving.
-      anchorAt(target.start + 10);
+      const targetMs = target.start + 10;
+      const gen = beginStudySeek(targetMs, safe);
+      anchorAt(targetMs);
       void controller
-        .seek(target.start + 10)
+        .seek(targetMs)
         .then(() => {
-          anchorAt(target.start + 10);
-          markAutoPaused(false);
+          if (gen !== seekGenRef.current) return;
+          inFlightSeekRef.current = null;
+          anchorAt(targetMs);
           if (play) {
             pausedByKivara.current = false;
             void controller.play().catch(() => {});
@@ -532,9 +661,10 @@ export function useStudyPlayback({
         .catch(() => {
           // Netflix without its player API: the line is not seekable. Nothing
           // is written to the element, so playback just keeps going.
+          if (gen === seekGenRef.current) inFlightSeekRef.current = null;
         });
     },
-    [controller, pausedByKivara, anchorAt, clearHeld],
+    [controller, pausedByKivara, anchorAt, beginStudySeek],
   );
 
   const prev = useCallback(() => {
@@ -567,40 +697,75 @@ export function useStudyPlayback({
   const togglePlay = useCallback(() => {
     if (!controller) return;
     if (controller.isPaused()) {
+      cancelInFlightSeek();
+      studySeekRef.current = null;
+      clearIntendedCue();
       clearHeld();
       pausedByKivara.current = false;
       markAutoPaused(false);
       void controller.play().catch(() => {});
     } else {
+      cancelInFlightSeek();
+      studySeekRef.current = null;
+      clearIntendedCue();
       pausedByKivara.current = false;
       controller.pause();
     }
-  }, [controller, pausedByKivara, clearHeld]);
+  }, [controller, pausedByKivara, clearHeld, clearIntendedCue, cancelInFlightSeek, markAutoPaused]);
 
   const pauseForStudy = useCallback(() => {
     if (!controller) return;
     if (controller.isPaused()) return;
+    cancelInFlightSeek();
+    studySeekRef.current = null;
     pausedByKivara.current = true;
+    if (pauseOwner) pauseOwner.current = 'explain';
     controller.pause();
-  }, [controller, pausedByKivara]);
+  }, [controller, pausedByKivara, pauseOwner, cancelInFlightSeek]);
 
   const resume = useCallback(() => {
     if (!controller) return;
+    cancelInFlightSeek();
+    studySeekRef.current = null;
     clearHeld();
     markAutoPaused(false);
     pausedByKivara.current = false;
+    if (pauseOwner) pauseOwner.current = 'none';
     void controller.play().catch(() => {});
-  }, [controller, pausedByKivara, clearHeld]);
+  }, [controller, pausedByKivara, pauseOwner, clearHeld, cancelInFlightSeek, markAutoPaused]);
 
-  const resumeIfKivaraPaused = useCallback(() => {
+  const markPauseOwner = useCallback((owner: PauseOwner) => {
+    if (pauseOwner) pauseOwner.current = owner;
+  }, [pauseOwner]);
+  const pauseOwnerNow = useCallback((): PauseOwner => (pauseOwner ? pauseOwner.current : 'none'), [pauseOwner]);
+  const resumeIfKivaraPaused = useCallback((owner?: PauseOwner) => {
     if (!controller || !pausedByKivara.current) return;
+    // Closing an AI Explain card must not undo Auto-pause, and leaving a word
+    // hover must not undo an Explain pause: each resume may only release its
+    // own owner.
+    if (owner && pauseOwner && pauseOwner.current !== owner) return;
+    cancelInFlightSeek();
+    studySeekRef.current = null;
     clearHeld();
     markAutoPaused(false);
     pausedByKivara.current = false;
+    if (pauseOwner) pauseOwner.current = 'none';
     void controller.play().catch(() => {});
-  }, [controller, pausedByKivara, clearHeld]);
+  }, [controller, pausedByKivara, pauseOwner, clearHeld, cancelInFlightSeek, markAutoPaused]);
 
-  const setLoop = useCallback((value: boolean) => loopStore.set(value), []);
+  /**
+   * A–B manda: activar un rango (Shift+click) desactiva el bucle simple, como
+   * `updateLoopRange` del mock. Al quitar el rango el bucle simple sigue
+   * apagado hasta que el usuario lo vuelva a encender.
+   */
+  const setLoopRange = useCallback((value: { start: number; end: number } | null) => {
+    if (value) loopStore.set(false);
+    setLoopRangeProp?.(value);
+  }, [setLoopRangeProp]);
+  const setLoop = useCallback((value: boolean) => {
+    if (value) setLoopRangeProp?.(null);
+    loopStore.set(value);
+  }, [setLoopRangeProp]);
   const setSpeed = useCallback((value: number) => {
     if (!PLAYBACK_SPEEDS.includes(value)) return;
     speedStore.set(value);
@@ -628,9 +793,17 @@ export function useStudyPlayback({
     togglePlay,
     pauseForStudy,
     resumeIfKivaraPaused,
+    markPauseOwner,
+    pauseOwner: pauseOwnerNow,
+    cancelInFlightSeek,
+    clearIntendedCue,
+    releaseSlowOnce: useCallback(() => { slowOnceRef.current = false; }, []),
+    clearHeld,
+    markAutoPaused,
     resume,
     loop,
     setLoop,
+    setLoopRange,
     speed,
     setSpeed,
     stepSpeed,

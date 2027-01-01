@@ -719,6 +719,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     cues: episode.cues,
     video: videoElement,
     pausedByKivara: kivaraPausedRef,
+    pauseOwner: pauseOwnerRef,
     // PR #170: OFF is the strongest suspension — no loop, no auto-pause, no
     // rate — so switching the extension off leaves the video exactly as the
     // platform had it. A temporary capture only freezes playback; it keeps
@@ -735,6 +736,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
   // Latest study playback for the long-lived watchdog and key listeners.
   const studyPlaybackRef = useRef(studyPlayback);
   studyPlaybackRef.current = studyPlayback;
+  useEffect(() => {
+    if (studyPlayback.autoPaused) kivaraPausedRef.current = true;
+  }, [studyPlayback.autoPaused]);
 
   // ── Session harvest: the end of the last cue ─────────────────────────────
   // The card is offered once the playhead crosses the last cue's end and stays
@@ -1010,17 +1014,27 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
    * the seek (Netflix without its player API yet) leaves playback running
    * instead of breaking the stream — nothing is written to the element.
    */
-  const seekAndPlay = useCallback(
-    (timeMs: number) => {
-      const controller = episode.controller;
-      if (!controller) return;
-      void controller
-        .seek(timeMs)
-        .then(() => controller.play())
-        .catch(() => {});
-    },
-    [episode.controller],
-  );
+  /**
+   * Seek owned by the study clock: clears AutoPause / heldCue / slowOnce and
+   * restores the user's speed, matching the mock's `seekTime`. Generation
+   * tokens inside `useStudyPlayback` keep a user pause from being undone.
+   */
+  const seekOwned = useCallback((timeMs: number) => {
+    const controller = episode.controller;
+    if (!controller) return;
+    const target = Math.max(0, Math.round(timeMs));
+    const study = studyPlaybackRef.current;
+    study.cancelInFlightSeek();
+    study.clearIntendedCue();
+    study.releaseSlowOnce();
+    study.clearHeld();
+    study.markAutoPaused(false);
+    kivaraPausedRef.current = false;
+    pauseOwnerRef.current = 'none';
+    const speed = study.speed;
+    if (Math.abs(controller.getRate() - speed) > 0.01) controller.setRate(speed);
+    void controller.seek(target).catch(() => {});
+  }, [episode.controller]);
   // PR #177: NO cleanup on dependency changes. The old per-change cleanup
   // (applyColumnsCss with everything closed) ran on EVERY viewportWidth tick:
   // remove sheet → 100% + resize → re-create sheet → calc(100% - 420px) +
@@ -1121,11 +1135,6 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
     if (controller?.setMuted) controller.setMuted(muted);
     else if (videoElement) videoElement.muted = muted;
   }, [episode.controller, videoElement]);
-
-  // Manual scrubbing goes exclusively through the adapter/MAIN-world bridge.
-  const seekOwned = useCallback((timeMs: number) => {
-    void episode.controller?.seek(Math.max(0, Math.round(timeMs))).catch(() => {});
-  }, [episode.controller]);
 
   // Netflix detaches its native controls after ~3s. Wake the real row before
   // forwarding CC/next/fullscreen so the native menu actually opens.
@@ -1650,6 +1659,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
         if (!videoElement.paused) {
           kivaraPausedRef.current = true;
           pauseOwnerRef.current = 'lookup';
+          studyPlaybackRef.current.markPauseOwner('lookup');
           try {
             if (episode.controller) episode.controller.pause();
             else videoElement.pause();
@@ -1658,6 +1668,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             console.warn('[Kivara Lingo] pause() failed', err);
             kivaraPausedRef.current = false;
             pauseOwnerRef.current = 'none';
+            studyPlaybackRef.current.markPauseOwner('none');
             setLookupPaused(false);
           }
         }
@@ -2037,9 +2048,14 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       } else if (normLoop && combo === normLoop) {
         e.preventDefault();
         e.stopPropagation();
-        const next = !studyControl.loop;
-        studyControl.setLoop(next);
-        toast.message(next ? t('player.loopOn') : t('player.loopOff'), { duration: 1100 });
+        if (studyLoopRange) {
+          setStudyLoopRange(null);
+          toast.message(t('player.loopOff'), { duration: 1100 });
+        } else {
+          const next = !studyControl.loop;
+          studyControl.setLoop(next);
+          toast.message(next ? t('player.loopOn') : t('player.loopOff'), { duration: 1100 });
+        }
       } else if (normSlower && combo === normSlower) {
         e.preventDefault();
         e.stopPropagation();
@@ -2103,7 +2119,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       window.removeEventListener('keyup', onKeyUp, true);
       window.removeEventListener('blur', clearPeek);
     };
-  }, [setPanelOpen, setSubtitlesVisible, toggleRail]);
+  }, [setPanelOpen, setSubtitlesVisible, toggleRail, studyLoopRange]);
 
   // Bridge runtime messages (from background) → local actions.
   // Also listens for the in-page `kivara-recapture-frame` event fired by
@@ -2222,7 +2238,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
           // an alias for any external script that may still send it.
           case 'repeat_cue':
           case 'repeat_phrase':
-            if (displayCue?.start != null) seekAndPlay(displayCue.start);
+            studyPlaybackRef.current.replay();
+            flashCue(t('shortcut.replay'));
             break;
           case 'recapture_frame':
             doRecaptureFrame();
@@ -2259,7 +2276,8 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       // should not seek the video either. See the review's #6-2 note on
       // the in-page and switch cases.
       if (!useKivaraStore.getState().enabled) return;
-      if (displayCue?.start != null) seekAndPlay(displayCue.start);
+      studyPlaybackRef.current.replay();
+      flashCue(t('shortcut.replay'));
     };
     window.addEventListener('kivara-repeat-cue', onRepeatCueEvent);
     return () => {
@@ -2267,7 +2285,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
       window.removeEventListener('kivara-recapture-frame', onRecaptureEvent);
       window.removeEventListener('kivara-repeat-cue', onRepeatCueEvent);
     };
-  }, [displayCue, setPanelOpen, setSubtitlesVisible, videoElement, seekAndPlay]);
+  }, [setPanelOpen, setSubtitlesVisible, videoElement, flashCue]);
 
   // Per-CARD recapture: the Recent cards editor dispatches this in-page event
   // (panel and overlay share this context). The frame comes from the live
@@ -3308,6 +3326,7 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
               platform={adapter?.platform}
               autoPauseCue={study.autoPauseCue}
               loopCue={studyPlayback.loop}
+              loopRangeCueIndices={studyLoopRange}
               loopRangeMs={loopRangeMs}
               onClearLoopRange={() => setStudyLoopRange(null)}
               timelineCues={timelineCues}
@@ -3425,10 +3444,9 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
             onNext={studyPlayback.next}
             autoPause={study.autoPauseCue}
             onToggleAutoPause={() => {
-              useKivaraStore.setState((state) => ({
-                study: { ...state.study, autoPauseCue: !state.study.autoPauseCue },
-              }));
-            }}
+                const next = !useKivaraStore.getState().study.autoPauseCue;
+                setStudy((prev) => ({ ...prev, autoPauseCue: next }));
+              }}
             loop={studyPlayback.loop}
             onToggleLoop={() => studyPlayback.setLoop(!studyPlayback.loop)}
             speed={studyPlayback.speed}
@@ -3503,13 +3521,20 @@ export function App({ adapter, videoElement, videoOverlayRoot, videoPortalContai
                   loop={studyPlayback.loop}
                   onToggleLoop={() => studyPlayback.setLoop(!studyPlayback.loop)}
                   loopRange={studyLoopRange}
-                  onLoopRangeChange={setStudyLoopRange}
+                  onLoopRangeChange={(range) => {
+                    if (range) studyPlayback.setLoop(false);
+                    setStudyLoopRange(range);
+                  }}
                   speed={studyPlayback.speed}
                   onSpeed={studyPlayback.setSpeed}
                   playing={playing}
                   pauseOnExplain={study.pauseOnLookup}
-                  onStudyPause={studyPlayback.pauseForStudy}
-                  onStudyResume={studyPlayback.resumeIfKivaraPaused}
+                  onStudyPause={() => {
+                    studyPlayback.pauseForStudy();
+                    studyPlayback.markPauseOwner('explain');
+                    kivaraPausedRef.current = true;
+                  }}
+                  onStudyResume={() => studyPlayback.resumeIfKivaraPaused('explain')}
                   ai={aiOn ? aiPort : null}
                   explainRequest={explainTick}
                   nativeCues={nativeLines}

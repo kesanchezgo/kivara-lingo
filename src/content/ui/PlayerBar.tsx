@@ -123,6 +123,8 @@ interface PlayerBarProps {
    * (it owns the cues). Drawn as a band over the progress surface.
    */
   loopRangeMs?: { start: number; end: number } | null;
+  /** The real A–B cue indices, so the label never suffers an off-by-one. */
+  loopRangeCueIndices?: { start: number; end: number } | null;
   /** The episode cues the timeline paints (density bands, hover pill). */
   timelineCues?: TimelineCue[];
   /** Cue indices with exactly one new lemma (i+1). */
@@ -862,7 +864,7 @@ function popupOpenNow(platform?: MediaPlatform): boolean {
 
 
 export function PlayerBar({
-  playing, duration: durationProp, video, autoPauseCue, loopCue, speed, railOpen, panelOpen,
+  playing, duration: durationProp, video, autoPauseCue, loopCue, speed, railOpen, panelOpen, loopRangeCueIndices = null,
   capturing = false,
   onTogglePlay, onPrev, onReplay, onReplaySlow, onNext, onCueNav,
   onToggleAutoPause, onToggleLoop, onClearLoopRange, onSpeed, onToggleRail, onTogglePanel, onPanelHover,
@@ -878,9 +880,11 @@ export function PlayerBar({
   const [visible, setVisible] = useState(true);
   // The prototype prints the CUE numbers of the range on the loop button, not
   // «A–B»: the button then reads like the rail's own chip (rail.loopRange).
-  const loopCues = loopRangeMs && timelineCues.length
-    ? { a: cueIndexAt(timelineCues, loopRangeMs.start) + 1, b: cueIndexAt(timelineCues, loopRangeMs.end) + 1 }
-    : null;
+  const loopCues = loopRangeCueIndices
+    ? { a: loopRangeCueIndices.start + 1, b: loopRangeCueIndices.end + 1 }
+    : loopRangeMs && timelineCues.length
+      ? { a: cueIndexAt(timelineCues, loopRangeMs.start) + 1, b: cueIndexAt(timelineCues, loopRangeMs.end) + 1 }
+      : null;
   const [popupOpen, setPopupOpen] = useState(false);
   // El pulso HUD (play/pausa) del escenario: `seq` re-monta el nodo con `key`
   // para que la animación `kvl-hud-pop` se re-dispare en cada alternancia.
@@ -1153,17 +1157,24 @@ export function PlayerBar({
   }, [openPopover, playing]);
   useEffect(() => {
     if (openPopover === null) return;
-    // Latch a short-lived DOM flag when the stage is pressed while a menu is
-    // open. The MAIN-world interceptor checks it on the subsequent `click`
-    // and consumes the event BEFORE Netflix's own <video> handler plays/pauses.
-    const onStagePress = (event: Event) => {
+    // No 150 ms expiry: the latch stays up while the menu is open and is
+    // removed once it closes, so a slow click on the stage (or a child of
+    // `.watch-video`) dismisses the menu without toggling Netflix playback.
+    document.documentElement.setAttribute('data-kivara-stage-dismiss', '1');
+    const onMenuClosed = () => document.documentElement.removeAttribute('data-kivara-stage-dismiss');
+    // The outside-click listener closes the menu on pointerdown; our own
+    // capture listener runs BEFORE React commits that state, while the latch
+    // is still '1', so the following click is consumed by the MAIN world.
+    const onOutsideDown = (event: Event) => {
       const target = event.target as HTMLElement | null;
-      if (target?.tagName !== 'VIDEO' && !target?.closest?.('.watch-video')) return;
-      document.documentElement.setAttribute('data-kivara-stage-dismiss', '1');
-      window.setTimeout(() => document.documentElement.removeAttribute('data-kivara-stage-dismiss'), 150);
+      if (target?.closest?.('[data-kvl-player-bar]')) return;
+      onMenuClosed();
     };
-    window.addEventListener('pointerdown', onStagePress, true);
-    return () => window.removeEventListener('pointerdown', onStagePress, true);
+    window.addEventListener('pointerdown', onOutsideDown, true);
+    return () => {
+      window.removeEventListener('pointerdown', onOutsideDown, true);
+      onMenuClosed();
+    };
   }, [openPopover]);
   useEffect(() => {
     if (openPopover === null) return;
@@ -1271,14 +1282,21 @@ export function PlayerBar({
   // the sticky probes keep the controls visible; when the user moves the REAL
   // mouse, the row remounts and the probes follow.
 
+  // Rapid ±10 s clicks accumulate on the pending destination while the async
+  // Netflix seek is still in flight: without this, the second click read the
+  // OLD media clock and both sought to nearly the same point.
+  const pendingSeekByRef = useRef<{ at: number; targetMs: number } | null>(null);
   const seekBy = (deltaMs: number) => {
-    // PR #173: synchronous read, no subscription — the ROOT of the tray must
-    // not re-render at the tick rate; only SeekBar and TimeReadout follow the
-    // playhead (they are the leaves that draw it).
-    const target = readPlaybackTimeMs() + deltaMs;
+    const now = Date.now();
+    const pending = pendingSeekByRef.current;
+    const base = pending && now - pending.at < 1_500
+      ? pending.targetMs
+      : readPlaybackTimeMs();
+    const target = Math.max(0, duration > 0 ? Math.min(duration, base + deltaMs) : base + deltaMs);
+    pendingSeekByRef.current = { at: now, targetMs: target };
     // Through the adapter, never the element: Netflix rejects direct writes
     // (M7375) and the controller is what keeps seeking alive across episodes.
-    onSeek(deltaMs < 0 ? Math.max(0, target) : duration > 0 ? Math.min(duration, target) : target);
+    onSeek(target);
   };
 
   /**

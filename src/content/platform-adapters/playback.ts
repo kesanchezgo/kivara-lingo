@@ -130,6 +130,56 @@ function seekElement(video: HTMLVideoElement, seconds: number): Promise<void> {
   });
 }
 
+/** Cómo de cerca del destino debe quedar el playhead para dar el seek por
+ *  terminado. Cubre el redondeo a keyframe de Netflix/MSE (hasta ~500 ms antes
+ *  del `target` pedido en streams largos). */
+const NETFLIX_SEEK_LAND_TOLERANCE_MS = 500;
+/** Sondeo de respaldo para builds MSE que mueven `currentTime` sin emitir
+ *  `seeked` (el mismo contrato que `seekElement` para el elemento HTML5). */
+const NETFLIX_SEEK_POLL_MS = 50;
+
+/**
+ * Espera acotada a que el `<video>` de Netflix llegue al destino del seek.
+ *
+ * El puente MAIN responde en cuanto llama a `sessionPlayer.seek(ms)`, pero el
+ * `<video>` tarda cientos de ms (o más) en mover `currentTime`: los ticks de
+ * 100 ms leían el tiempo viejo y disparaban cruces de cue falsos. Se resuelve
+ * con `seeked` o cuando `currentTime` está cerca del destino; si el elemento
+ * ya estaba en el destino, no espera; si el build no emite `seeked`, el timeout
+ * evita bloquear el controlador.
+ */
+function waitForNetflixSeekLanding(
+  video: HTMLVideoElement,
+  timeMs: number,
+  timeoutMs: number = SEEK_TIMEOUT_MS,
+): Promise<void> {
+  return new Promise((resolve) => {
+    let done = false;
+    const near = () => Math.abs(video.currentTime * 1000 - timeMs) <= NETFLIX_SEEK_LAND_TOLERANCE_MS;
+    let poll = 0;
+    let timer = 0;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      video.removeEventListener('seeked', finish);
+      if (typeof window !== 'undefined') {
+        window.clearInterval(poll);
+        window.clearTimeout(timer);
+      }
+      resolve();
+    };
+    if (near()) {
+      resolve();
+      return;
+    }
+    video.addEventListener('seeked', finish, { once: true });
+    poll = window.setInterval(() => {
+      if (near()) finish();
+    }, NETFLIX_SEEK_POLL_MS);
+    timer = window.setTimeout(finish, timeoutMs);
+  });
+}
+
 /**
  * HTML5 controller. `getVideo()` is read on every call, never captured.
  *
@@ -309,10 +359,10 @@ export function createNetflixPlaybackController(
   getVideo: () => HTMLVideoElement | null,
 ): PlaybackController {
   /**
-   * The single pending revert watch (at most one retry per play request).
+   * The single pending revert watch (at most one retry per cold start).
    * While armed, a `pause` on the element is read as Cadmium reverting our own
-   * start — never as a user pause: OUR `pause()` disarms first, so a pause the
-   * user asked for can never be undone.
+   * cold start — never as a user pause: OUR `pause()`, a pause gesture, a
+   * seek or hiding the tab disarm it first.
    */
   let watch: { timer: number; detach: () => void } | null = null;
   const disarm = () => {
@@ -326,43 +376,71 @@ export function createNetflixPlaybackController(
   let bootUsed = false;
   let initialVideo: HTMLVideoElement | null = null;
   let onInitialPlay: (() => void) | null = null;
-  const detachBootListeners = () => {
-    document.removeEventListener('keydown', onBootKeyDown, true);
-    document.removeEventListener('pointerdown', onBootPointerDown, true);
-    document.removeEventListener('visibilitychange', onBootVisibility);
-  };
-  const disarmBoot = () => {
-    if (initialVideo && onInitialPlay) initialVideo.removeEventListener('play', onInitialPlay);
-    onInitialPlay = null;
-    detachBootListeners();
-    if (!boot) return;
-    boot.detach();
-    if (typeof window !== 'undefined') window.clearTimeout(boot.timer);
-    boot = null;
-  };
+  let detachBootGestures: (() => void) | null = null;
+  /**
+   * Una vez que el primer arranque frío de la sesión ocurrió (o el vídeo ya
+   * estaba avanzado), los `play()` posteriores son reproducción normal de
+   * estudio. El revert de Cadmium sólo ocurre en ese primer arranque; armar
+   * el watch en cada play convertía una pausa deliberada posterior en un
+   * play fantasma.
+   */
+  let coldStartCompleted = false;
   const isPauseKey = (event: KeyboardEvent): boolean => {
     if (event.ctrlKey || event.altKey || event.metaKey) return false;
     const t = event.target as HTMLElement | null;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
     return [' ', 'k', 'K', 'MediaPlayPause'].includes(event.key) || event.code === 'Space';
   };
-  const onBootKeyDown = (event: Event) => {
-    if (isPauseKey(event as KeyboardEvent)) disarmBoot();
+  const isPlayerPointer = (target: EventTarget | null): boolean => {
+    if (!target) return false;
+    if (target instanceof HTMLVideoElement) return true;
+    if (typeof Element !== 'undefined' && target instanceof Element) {
+      return !!target.closest('.watch-video, #kivara-lingo-video-host, video');
+    }
+    return false;
   };
-  const onBootPointerDown = (event: Event) => {
-    const target = event.target;
-    if (target === initialVideo || (target instanceof Element && target.closest('.watch-video, #kivara-lingo-video-host'))) disarmBoot();
+  /**
+   * Un gesto de pausa del usuario (Space/K, clic en el escenario/controles, o
+   * ocultar la pestaña) durante el cold start retira el watch: esa pausa es
+   * deliberada y no debe deshacerse. Se registra en fase de captura para verla
+   * antes de que el reproductor del sitio la procese.
+   */
+  const addGestureDisarm = (video: HTMLVideoElement, disarmFn: () => void): (() => void) => {
+    if (typeof document === 'undefined') return () => {};
+    const onKeyDown = (event: Event) => {
+      if (isPauseKey(event as KeyboardEvent)) disarmFn();
+    };
+    const onPointerDown = (event: Event) => {
+      if (isPlayerPointer(event.target)) disarmFn();
+    };
+    const onVisibility = () => {
+      if (document.hidden) disarmFn();
+    };
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('visibilitychange', onVisibility);
+    void video;
+    return () => {
+      document.removeEventListener('keydown', onKeyDown, true);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   };
-  const onBootVisibility = () => {
-    if (document.hidden) disarmBoot();
+  const disarmBoot = () => {
+    if (initialVideo && onInitialPlay) initialVideo.removeEventListener('play', onInitialPlay);
+    onInitialPlay = null;
+    detachBootGestures?.();
+    detachBootGestures = null;
+    if (!boot) return;
+    boot.detach();
+    if (typeof window !== 'undefined') window.clearTimeout(boot.timer);
+    boot = null;
   };
   const armBootRevert = () => {
     if (typeof document === 'undefined' || typeof window === 'undefined' || bootUsed) return;
     disarmBoot();
     bootUsed = true;
-    document.addEventListener('keydown', onBootKeyDown, true);
-    document.addEventListener('pointerdown', onBootPointerDown, true);
-    document.addEventListener('visibilitychange', onBootVisibility);
+    coldStartCompleted = true;
     const video = initialVideo ?? getVideo();
     if (!video) { disarmBoot(); return; }
     let retried = false;
@@ -380,29 +458,35 @@ export function createNetflixPlaybackController(
       disarmBoot();
     };
     video.addEventListener('pause', onPause);
+    detachBootGestures = addGestureDisarm(video, disarmBoot);
     const timer = window.setTimeout(disarmBoot, COLD_REVERT_WINDOW_MS);
     boot = { timer, detach: () => video.removeEventListener('pause', onPause) };
   };
   // Only arm on a video already playing early in a chapter (< 5 s); otherwise
-  // wait for the first `play` event on that exact element.
+  // wait for the first `play` event on that exact element. A video already
+  // past the opening (or paused mid-episode) is NOT a cold start.
   const initial = typeof document !== 'undefined' ? getVideo() : null;
-  if (initial && !initial.paused && initial.currentTime < 5) {
-    initialVideo = initial;
-    armBootRevert();
-  } else if (initial && initial.paused) {
-    initialVideo = initial;
-    onInitialPlay = () => {
-      if (!initial.paused) armBootRevert();
-      else disarmBoot();
-    };
-    initial.addEventListener('play', onInitialPlay, { once: true });
+  if (initial) {
+    if (initial.currentTime >= 5) {
+      coldStartCompleted = true;
+    } else if (!initial.paused) {
+      initialVideo = initial;
+      armBootRevert();
+    } else {
+      initialVideo = initial;
+      onInitialPlay = () => {
+        if (!initial.paused && !coldStartCompleted && initial.currentTime < 5) armBootRevert();
+        else disarmBoot();
+      };
+      initial.addEventListener('play', onInitialPlay, { once: true });
+    }
   }
   /**
-   * Wait for the platform's one revert and, when it arrives, re-request
-   * playback ONCE — over the same route as the original request (the platform
-   * button while its layer is still up, otherwise the element). A second
-   * `pause` inside the window ends the watch with NO further retry, so it can
-   * never loop; a `pause` that never comes just expires the window.
+   * Wait for the platform's one cold-start revert and, when it arrives,
+   * re-request playback ONCE — over the same route as the original request
+   * (the platform button while its layer is still up, otherwise the element).
+   * A second `pause` inside the window ends the watch with NO further retry,
+   * so it can never loop; a `pause` that never comes just expires the window.
    */
   const armRevertWatch = () => {
     if (typeof window === 'undefined') return;
@@ -425,15 +509,28 @@ export function createNetflixPlaybackController(
       if (target) void target.play().catch(() => {});
     };
     video.addEventListener('pause', onPause);
+    const detachGestures = addGestureDisarm(video, disarm);
     const timer = window.setTimeout(disarm, COLD_REVERT_WINDOW_MS);
-    watch = { timer, detach: () => video.removeEventListener('pause', onPause) };
+    watch = {
+      timer,
+      detach: () => {
+        video.removeEventListener('pause', onPause);
+        detachGestures();
+      },
+    };
   };
   return {
     async seek(timeMs) {
-      // A study seek is not a user pause gesture: an in-flight boot revert
-      // must not restart the video while the user is reading.
+      // A study seek is not a user pause gesture: an in-flight boot/watch
+      // revert must not restart the video while the user is reading.
       disarmBoot();
-      await seekThroughMainWorld(Math.max(0, timeMs));
+      disarm();
+      const target = Math.max(0, timeMs);
+      await seekThroughMainWorld(target);
+      // The bridge replies as soon as the player API accepted the command;
+      // wait (bounded) for the `<video>` to really arrive before resolving.
+      const video = getVideo();
+      if (video) await waitForNetflixSeekLanding(video, target);
     },
     async play() {
       const video = getVideo();
@@ -445,17 +542,27 @@ export function createNetflixPlaybackController(
       if (!video.paused) return;
       disarmBoot();
       disarm();
-      // Cold start with autoplay blocked: Cadmium ignores/reverts an external
-      // `play()` and waits for its OWN button, so press that instead of the
-      // element. Either way the platform's single revert is caught on the
-      // `pause` EVENT below, not by a fixed delay.
       const blocked = blockedPlayButton();
-      if (blocked) {
-        blocked.click();
+      // Cold start ONLY: the blocked layer is up, or this is the first start
+      // of a video still in its opening seconds. Never mid-episode study play.
+      const cold = blocked !== null || (!coldStartCompleted && video.currentTime < 5);
+      if (cold) {
+        coldStartCompleted = true;
+        if (blocked) {
+          blocked.click();
+          armRevertWatch();
+          return;
+        }
         armRevertWatch();
+        try {
+          await video.play();
+        } catch (err) {
+          disarm();
+          throw err;
+        }
         return;
       }
-      armRevertWatch();
+      coldStartCompleted = true;
       // Mismo aviso que el controlador HTML5: resuelve al ARRANCAR, así que un
       // stream atascado lo deja pendiente. Acótalo en quien lo espere sin
       // salida (`withDeadline`, media-wait.ts).
