@@ -150,7 +150,7 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
  * the content script does. A reopen reads it back — the prototype's
  * `savedScrollTopRef`/`follow`, one level up.
  */
-const railScrollMemory = { follow: true, savedScroll: 0 };
+export const railScrollMemory = { follow: true, savedScroll: 0 };
 
 /**
  * Token cache by episode/track + language (R4B.8). `cues` is the array the
@@ -712,6 +712,12 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (follow) setFollow(false);
   };
   const listRef = useRef<HTMLDivElement>(null);
+  // ONE estimate for both the initial scroll window seed and virtualMetrics:
+  // a mismatch between them opens mid-episode with a blank window for 1–2
+  // frames (R4B.8b). Bilingual rows carry a second line, hence the taller one.
+  const estimateRowHeight = nativeCues && nativeCues.length > 0 && translation !== 'hidden'
+    ? ROW_ESTIMATE_NATIVE_PX
+    : ROW_ESTIMATE_PX;
   // Virtualized lines list (R4B.8): the list height comes from the real
   // container; a zero-height container (happy-dom/jsdom, hidden tab) falls
   // back to rendering every row so layout-less tests and refs stay exact.
@@ -725,11 +731,66 @@ export function TranscriptRail(props: TranscriptRailProps) {
     if (!railScrollMemory.follow) return railScrollMemory.savedScroll;
     if (activeIndex <= 0) return 0;
     const vh = typeof window === 'undefined' ? 0 : Math.max(0, window.innerHeight || 0);
-    const pitch = ROW_ESTIMATE_PX + ROW_GAP_PX;
-    return Math.max(0, LIST_PAD_TOP_PX + activeIndex * pitch - vh / 2 + ROW_ESTIMATE_PX / 2);
+    const pitch = estimateRowHeight + ROW_GAP_PX;
+    return Math.max(0, LIST_PAD_TOP_PX + activeIndex * pitch - vh / 2 + estimateRowHeight / 2);
   });
   const rowHeightsRef = useRef<Map<number, number>>(new Map());
   const [heightVersion, setHeightVersion] = useState(0);
+  // Shared ResizeObserver for every mounted virtual row. A row's height can
+  // change asynchronously AFTER the explanation response arrives, with no
+  // dependency change in the measurement effect; observing the row elements
+  // itself is what keeps the offsets of following rows from overlapping it.
+  const rowResizeObserverRef = useRef<ResizeObserver | null>(null);
+  const rowResizeRafRef = useRef(0);
+  const scheduleRowHeightChange = useCallback((cueIndex: number, height: number) => {
+    if (height <= 0) return;
+    const prev = rowHeightsRef.current.get(cueIndex);
+    if (prev !== undefined && Math.abs(prev - height) < 0.5) return;
+    rowHeightsRef.current.set(cueIndex, height);
+    if (rowResizeRafRef.current) return; // coalesced into a single version bump
+    rowResizeRafRef.current = requestAnimationFrame(() => {
+      rowResizeRafRef.current = 0;
+      setHeightVersion((v) => v + 1);
+    });
+  }, []);
+  const registerRowHeightNode = useCallback((cueIndex: number, element: HTMLDivElement | null) => {
+    const ro = rowResizeObserverRef.current;
+    if (!ro) return;
+    if (element) {
+      ro.observe(element);
+      const height = element.offsetHeight;
+      if (height > 0) scheduleRowHeightChange(cueIndex, height);
+    }
+  }, [scheduleRowHeightChange]);
+  // Invalidate offscreen height measurements on track/language changes: a new
+  // episode (or hiding translations) makes cached row heights obsolete.
+  const lastHeightKeyRef = useRef({ cues, translation });
+  useEffect(() => {
+    const prev = lastHeightKeyRef.current;
+    if (prev.cues !== cues || prev.translation !== translation) {
+      rowHeightsRef.current.clear();
+      lastHeightKeyRef.current = { cues, translation };
+      setHeightVersion((v) => v + 1);
+    }
+  }, [cues, translation]);
+  useEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const node = entry.target as HTMLElement;
+        const cueRaw = node.getAttribute('data-kvl-cue');
+        if (cueRaw === null) continue;
+        const height = (entry.borderBoxSize?.[0]?.blockSize ?? node.offsetHeight);
+        scheduleRowHeightChange(Number(cueRaw), height);
+      }
+    });
+    rowResizeObserverRef.current = ro;
+    return () => {
+      ro.disconnect();
+      rowResizeObserverRef.current = null;
+      if (rowResizeRafRef.current) cancelAnimationFrame(rowResizeRafRef.current);
+    };
+  }, [scheduleRowHeightChange]);
   const scrollFrameRef = useRef(0);
   const onListScroll = useCallback(() => {
     if (scrollFrameRef.current) return;
@@ -1071,7 +1132,6 @@ export function TranscriptRail(props: TranscriptRailProps) {
   // no layout (happy-dom/clientHeight === 0) it renders the full list exactly
   // as before.
   const virtual = shown.length > VIRTUAL_MIN_ROWS && viewportHeight > 0;
-  const estimateRowHeight = nativeCues && nativeCues.length > 0 ? ROW_ESTIMATE_NATIVE_PX : ROW_ESTIMATE_PX;
   const shownPosByIdx = useMemo(() => {
     // Stable empty map when not virtualizing: a new identity here would
     // recreate `virtualPositionOf` → `revealExplain` → re-render memoised rows.
@@ -1127,26 +1187,17 @@ export function TranscriptRail(props: TranscriptRailProps) {
       height: virtualMetrics.heights[pos],
     };
   }, [virtualMetrics, shownPosByIdx]);
-  // Measure the rows currently in the window AFTER paint: the real height
-  // replaces the estimate in the next offsets pass (and picks up an opened
-  // explanation) without forcing a second render before the first paint.
+  // Observe the currently mounted virtual rows: this keeps the cache fresh for
+  // async size changes (e.g. ✦ Explicar resolving from "Cargando…" to the full
+  // card) with no dependency list to miss. The shared ResizeObserver coalesces
+  // all changes into one rAF-batched heightVersion bump.
   useEffect(() => {
     if (!virtualMetrics || !visibleWindow) return;
-    let changed = false;
     for (let pos = visibleWindow.start; pos <= visibleWindow.end; pos += 1) {
       const cueIndex = shown[pos];
-      const element = itemRefs.current[cueIndex];
-      if (!element) continue;
-      const height = element.offsetHeight;
-      if (height <= 0) continue;
-      const prev = rowHeightsRef.current.get(cueIndex);
-      if (prev === undefined || Math.abs(prev - height) >= 0.5) {
-        rowHeightsRef.current.set(cueIndex, height);
-        changed = true;
-      }
+      registerRowHeightNode(cueIndex, itemRefs.current[cueIndex] ?? null);
     }
-    if (changed) setHeightVersion((prev) => prev + 1);
-  }, [virtualMetrics, visibleWindow, shown, explainLine, glossLines, translation, searchHits, nativeHits]);
+  }, [virtualMetrics, visibleWindow, shown, registerRowHeightNode]);
 
   useEffect(() => {
     hitRef.current = -1;
@@ -1232,15 +1283,19 @@ export function TranscriptRail(props: TranscriptRailProps) {
       // No animation where the prototype has none: assign and paint once.
       list.scrollTop = target;
       // On first show the window was seeded at the follow target (or restored
-      // offset): the scroll event syncs the exact pixel after paint, so skip
-      // the pre-paint re-render.
-      if (virtualMetrics && !justShown) setScrollTopState(target);
+      // offset): normally the scroll event syncs the exact pixel after paint,
+      // but if the real geometry drifted far from the estimate (e.g. a cached
+      // height from a previous track), sync the window NOW so no blank frame
+      // appears mid-episode.
+      if (virtualMetrics && (!justShown || Math.abs(scrollTopState - target) > Math.max(80, viewportHeight / 2))) {
+        setScrollTopState(target);
+      }
       savedScrollRef.current = target;
       railScrollMemory.savedScroll = target;
     } else {
       list.scrollTo({ top: target, behavior: 'smooth' });
     }
-  }, [linesVisible, activeIndex, follow, lineFilter, searching, virtualMetrics, virtualPositionOf]);
+  }, [linesVisible, activeIndex, follow, lineFilter, searching, virtualMetrics, virtualPositionOf, scrollTopState, viewportHeight]);
 
   const goToHit = (direction: 1 | -1) => {
     if (matchLines.length === 0) return;
@@ -1274,8 +1329,12 @@ export function TranscriptRail(props: TranscriptRailProps) {
   // Stable identities: every one of these is a prop of the memoised cue row,
   // and a fresh closure here would defeat `memo` for all 900 lines at once.
   const registerRow = useCallback((index: number, element: HTMLDivElement | null) => {
+    const prev = itemRefs.current[index];
+    if (prev === element) return;
+    if (prev) rowResizeObserverRef.current?.unobserve(prev);
     itemRefs.current[index] = element;
-  }, []);
+    registerRowHeightNode(index, element);
+  }, [registerRowHeightNode]);
   const selectRow = useCallback(
     (index: number, extendRange: boolean) => {
       setOpenWord(null);
